@@ -1,0 +1,20 @@
+{
+  "name": "core",
+  "version": "1.0.0",
+  "description": "ekza core",
+  "repository": "https://github.com/ekza-space/core.git",
+  "author": "Wotori Movako",
+  "license": "MIT",
+  "scripts": {
+    "dev": "npx parcel ./src/index.html"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router": "^6.16.0"
+  },
+  "devDependencies": {
+    "parcel": "^2.9.3",
+    "process": "^0.11.10"
+  }
+}
