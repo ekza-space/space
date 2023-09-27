@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
 import { CapsuleCollider, RigidBody, useRapier } from "@react-three/rapier";
 
-import { Toka } from "./characters/toka";
+import { Character } from "./characters/toka";
 
 const SPEED = 10;
 const direction = new THREE.Vector3();
@@ -72,7 +72,7 @@ export function Player() {
         position={[0, 10, 0]}
         enabledRotations={[false, true, false]}
       >
-        <Toka refModel={refModel} charName="toka" rotationY={rotationY} />
+        <Character refModel={refModel} charName="wang" rotationY={rotationY} />
         <CapsuleCollider args={[0.75, 0.5]} />
       </RigidBody>
     </>

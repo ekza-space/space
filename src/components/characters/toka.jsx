@@ -2,7 +2,7 @@ import { useGLTF, useAnimations, useKeyboardControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 
-export function Toka({ charName, refModel, rotationY = 0 }) {
+export function Character({ charName, refModel, rotationY = 0 }) {
   const [, getKeys] = useKeyboardControls();
   const [move, setMove] = useState(false);
   const [prevState, setPrevState] = useState("idle");
