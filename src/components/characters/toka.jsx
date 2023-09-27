@@ -1,0 +1,67 @@
+import { useGLTF, useAnimations, useKeyboardControls } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useState } from "react";
+
+export function Toka({ charName, refModel, rotationY = 0 }) {
+  const [, getKeys] = useKeyboardControls();
+  const [move, setMove] = useState(false);
+  const [prevState, setPrevState] = useState("idle");
+
+  const model = useGLTF(`models/${charName}.glb`);
+  const { actions } = useAnimations(model.animations, model.scene);
+
+  model.scene.traverse((object) => {
+    if (object.isMesh) {
+      object.castShadow = false;
+    }
+  });
+
+  useFrame(() => {
+    const { forward, backward, left, right, jump } = getKeys();
+    let buttonPressed = forward || backward || left || right || jump;
+    console.log * "fuck!?";
+    if (buttonPressed && prevState !== "walk") {
+      console.log("set walk...");
+      setPrevState("walk");
+      setMove(true);
+      console.log("set true");
+    }
+
+    if (!buttonPressed && prevState !== "idle") {
+      console.log("set idle...");
+      setPrevState("idle");
+      setMove(false);
+      console.log("set false");
+    }
+  });
+
+  useEffect(() => {
+    console.log("play idle...");
+    actions.idle.play();
+    console.log("actions: ", actions);
+  }, []);
+
+  useEffect(() => {
+    if (move && prevState == "walk") {
+      actions.idle.fadeOut(0.2);
+      actions.walk.play();
+      actions.walk.reset().fadeIn(0.2);
+      console.log("play walk cycle!");
+    }
+
+    if (!move && prevState == "idle") {
+      actions.walk.fadeOut(0.2);
+      actions.idle.reset().fadeIn(0.2);
+      console.log("play idle cycle!");
+    }
+  }, [move]);
+
+  console.log("aimation model: ", model);
+  return (
+    <primitive
+      ref={refModel}
+      rotation={[0, rotationY, 0]}
+      object={model.scene}
+    />
+  );
+}

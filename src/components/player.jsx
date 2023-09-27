@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import * as RAPIER from "@dimforge/rapier3d-compat";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
 import { CapsuleCollider, RigidBody, useRapier } from "@react-three/rapier";
+
+import { Toka } from "./characters/toka";
 
 const SPEED = 10;
 const direction = new THREE.Vector3();
@@ -11,18 +13,16 @@ const frontVector = new THREE.Vector3();
 const sideVector = new THREE.Vector3();
 
 export function Player() {
-  /* most of the code here taken from minecraft r3f demo
-  https://codesandbox.io/s/vkgi6?file=/src/Player.js:0-2187 */
-
   const ref = useRef();
+  const refModel = useRef();
   const rapier = useRapier();
-  const [, get] = useKeyboardControls();
-  useFrame((state) => {
-    const { forward, backward, left, right, jump } = get();
-    const velocity = ref.current.linvel();
+  const [, getKeys] = useKeyboardControls();
+  const [rotationY, setRotationY] = useState(0);
 
-    // update camera
-    state.camera.position.set(...ref.current.translation());
+  useFrame((state) => {
+    const { forward, backward, left, right, jump } = getKeys();
+    let movement = forward || backward || left || right;
+    const velocity = ref.current.linvel();
 
     // movement
     frontVector.set(0, 0, backward - forward);
@@ -33,6 +33,25 @@ export function Player() {
       .multiplyScalar(SPEED)
       .applyEuler(state.camera.rotation);
     ref.current.setLinvel({ x: direction.x, y: velocity.y, z: direction.z });
+
+    if (forward) {
+      console.log(refModel);
+      console.log("camera pos:", state.camera.position );
+    }
+
+    let rotationTo = Number(
+      (Math.atan2(-direction.z, direction.x) - 4.6).toFixed(1)
+    );
+    if (movement) {
+      console.log("current rotation: ", rotationY);
+      console.log("rotation to: ", rotationTo);
+      if (rotationY < rotationTo) {
+        setRotationY(Number((rotationY + 0.1).toFixed(1)));
+      }
+      if (rotationY > rotationTo) {
+        setRotationY(Number((rotationY - 0.1).toFixed(1)));
+      }
+    }
 
     // jumping
     const world = rapier.world.raw();
@@ -50,8 +69,9 @@ export function Player() {
         mass={1}
         type="dynamic"
         position={[0, 10, 0]}
-        enabledRotations={[false, false, false]}
+        enabledRotations={[false, true, false]}
       >
+        <Toka refModel={refModel} charName="toka" rotationY={rotationY} />
         <CapsuleCollider args={[0.75, 0.5]} />
       </RigidBody>
     </>

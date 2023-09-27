@@ -1,10 +1,6 @@
 import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
-import {
-  PointerLockControls,
-  Stats,
-  KeyboardControls,
-} from "@react-three/drei";
+import { Stats, KeyboardControls, OrbitControls } from "@react-three/drei";
 import { Player } from "./components/player";
 import { Ground } from "./components/Ground";
 
@@ -20,19 +16,20 @@ export default function App() {
           { name: "jump", keys: ["Space"] },
         ]}
       >
-        <Canvas>
+        <Canvas camera={{ position: [5, 3, 14] }}>
           <Stats showPanel={0} />
-          <ambientLight intensity={0.4} />
+          <ambientLight castShadow intensity={1} />
           <directionalLight
             castShadow
             intensity={3}
             color="white"
             position={[0, 1, 0]}
           />
+          <OrbitControls />
           <Physics gravity={[0, -15, 0]}>
             <Ground />
             <Player />
-            <PointerLockControls />
+            {/* <PointerLockControls /> */}
           </Physics>
         </Canvas>
       </KeyboardControls>
