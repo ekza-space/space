@@ -36,9 +36,10 @@ export function Player() {
 
     if (forward) {
       console.log(refModel);
-      console.log("camera pos:", state.camera.position );
+      console.log("camera pos:", state.camera.position);
     }
 
+    // rotation
     let rotationTo = Number(
       (Math.atan2(-direction.z, direction.x) - 4.6).toFixed(1)
     );

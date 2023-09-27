@@ -5,6 +5,17 @@ import { Player } from "./components/player";
 import { Ground } from "./components/Ground";
 
 export default function App() {
+  const date = new Date();
+  const hours = date.getHours();
+  let value = 0;
+  if (hours >= 19 || hours <= 7) {
+    // NIGHT - black
+    value = 0;
+  } else if (hours >= 8) {
+    // DAY - white
+    value = 1;
+  }
+
   return (
     <>
       <KeyboardControls
@@ -16,9 +27,12 @@ export default function App() {
           { name: "jump", keys: ["Space"] },
         ]}
       >
-        <Canvas camera={{ position: [5, 3, 14] }}>
-          <Stats showPanel={0} />
-          <ambientLight castShadow intensity={1} />
+        <Canvas
+          camera={{ position: [5, 3, 14] }}
+          style={{ backgroundColor: `rgb(${value}, ${value}, ${value})` }}
+        >
+          {/* <Stats showPanel={0} /> */}
+          <ambientLight castShadow intensity={1.5} />
           <directionalLight
             castShadow
             intensity={3}
