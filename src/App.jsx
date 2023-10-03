@@ -1,6 +1,6 @@
 import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
-import { Stats, KeyboardControls, OrbitControls } from "@react-three/drei";
+import { KeyboardControls, OrbitControls } from "@react-three/drei";
 import { Player } from "./components/player";
 import { Ground } from "./components/Ground";
 import Header from "./components/header";
@@ -9,12 +9,19 @@ export default function App() {
   const date = new Date();
   const hours = date.getHours();
   let value;
+
   if (hours >= 19 || hours <= 7) {
     // NIGHT - black
+    console.log("set theme dark");
     value = 0;
+    localStorage.setItem("day", false);
+    document.body.classList.add("dark");
   } else if (hours >= 8) {
     // DAY - white
+    console.log("set theme day");
     value = 255;
+    localStorage.setItem("day", true);
+    document.body.classList.remove("dark");
   }
   const colorValue = `rgb(${value}, ${value}, ${value})`;
 

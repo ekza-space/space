@@ -14,6 +14,9 @@ const sideVector = new THREE.Vector3();
 
 function PlayerName({ textPosition, name = "undefined", ...props }) {
   const ref = useRef();
+
+  let day = Boolean(localStorage.getItem("day") === "true");
+
   useFrame(({ camera }) => {
     ref.current.quaternion.copy(camera.quaternion);
     ref.current.position.set(
@@ -30,7 +33,7 @@ function PlayerName({ textPosition, name = "undefined", ...props }) {
       characters="Loading!"
       position={[0, 10, 0]}
       {...props}
-      color={"black"}
+      color={day ? "white" : "black"}
       scale={10}
     >
       {name}
