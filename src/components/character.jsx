@@ -2,12 +2,13 @@ import { useGLTF, useAnimations, useKeyboardControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 
-export function Character({ charName, refModel, rotationY = 0 }) {
+export function Character({ charPath, refModel, rotationY = 0 }) {
   const [, getKeys] = useKeyboardControls();
   const [move, setMove] = useState(false);
   const [prevState, setPrevState] = useState("idle");
 
-  const model = useGLTF(`models/${charName}.glb`);
+  // const model = useGLTF(`models/${charPath}.glb`);
+  const model = useGLTF(`https://ekza.io/ipfs/${charPath}`);
   const { actions } = useAnimations(model.animations, model.scene);
 
   model.scene.traverse((object) => {
@@ -39,7 +40,7 @@ export function Character({ charName, refModel, rotationY = 0 }) {
     console.log("play idle...");
     actions.idle.play();
     console.log("actions: ", actions);
-  }, []);
+  }, [charPath]);
 
   useEffect(() => {
     if (move && prevState == "walk") {

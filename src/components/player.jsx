@@ -22,7 +22,7 @@ function PlayerName({ textPosition, name = "undefined" }) {
     ref.current.quaternion.copy(camera.quaternion);
     ref.current.position.set(
       textPosition.x,
-      textPosition.y + 8,
+      textPosition.y + 7.5,
       textPosition.z
     );
   });
@@ -36,7 +36,6 @@ function PlayerName({ textPosition, name = "undefined" }) {
     <Text
       ref={ref}
       characters="Loading!"
-      position={[0, 10, 0]}
       scale={10}
       color={day ? "black" : "white"}
     >
@@ -45,7 +44,8 @@ function PlayerName({ textPosition, name = "undefined" }) {
   );
 }
 
-export function Player() {
+// todo: refactor with TS
+export function Player({ charPath, charName }) {
   const ref = useRef();
   const [textPosition, setTextPosition] = useState([0, 10, 0]);
   const refModel = useRef();
@@ -105,7 +105,7 @@ export function Player() {
 
   return (
     <>
-      <PlayerName name={"Toka"} textPosition={textPosition} />
+      <PlayerName name={charName} textPosition={textPosition} />
       <RigidBody
         ref={ref}
         colliders={false}
@@ -114,7 +114,12 @@ export function Player() {
         position={[0, -1, 0]}
         enabledRotations={[false, true, false]}
       >
-        <Character refModel={refModel} charName="toka" rotationY={rotationY} />
+        <Character
+          refModel={refModel}
+          rotationY={rotationY}
+          charPath={charPath}
+          charName={charName}
+        />
         <CapsuleCollider args={[0.75, 0.5]} />
       </RigidBody>
     </>
