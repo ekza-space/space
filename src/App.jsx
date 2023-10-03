@@ -53,7 +53,7 @@ export default function App() {
       <Header setShowEditor={setShowEditor} />
       <div className="relative">
         {showEditor && (
-          <Editor setCharName={setCharName} setCharPath={setCharPath} />
+          <Editor setCharName={setCharName} setCharPath={setCharPath} setShowEditor={setShowEditor} />
         )}
       </div>
       <KeyboardControls

@@ -115,6 +115,7 @@ export function Player({ charPath, charName }) {
         enabledRotations={[false, true, false]}
       >
         <Character
+          key={charPath}
           refModel={refModel}
           rotationY={rotationY}
           charPath={charPath}

@@ -39,8 +39,7 @@ export function Character({ charPath, refModel, rotationY = 0 }) {
   useEffect(() => {
     console.log("play idle...");
     actions.idle.play();
-    console.log("actions: ", actions);
-  }, [charPath]);
+  }, []);
 
   useEffect(() => {
     if (move && prevState == "walk") {
