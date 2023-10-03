@@ -4,8 +4,11 @@ import { KeyboardControls, OrbitControls } from "@react-three/drei";
 import { Player } from "./components/player";
 import { Ground } from "./components/Ground";
 import Header from "./components/header";
+import { useState } from "react";
+import Editor from "./components/editor";
 
 export default function App() {
+  const [showEditor, setShowEditor] = useState(false);
   const date = new Date();
   const hours = date.getHours();
   let value;
@@ -27,7 +30,8 @@ export default function App() {
 
   return (
     <>
-      <Header />
+      <Header setShowEditor={setShowEditor} />
+      <div className="relative">{showEditor && <Editor />}</div>
       <KeyboardControls
         map={[
           { name: "forward", keys: ["ArrowUp", "w", "W"] },

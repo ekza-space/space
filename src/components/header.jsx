@@ -1,4 +1,4 @@
-export default function Header() {
+export default function Header({ setShowEditor }) {
   return (
     <header className="fixed top-0 z-20 w-full backdrop-blur backdrop-filter border-b border-gray-100">
       <div className="flex items-center justify-between">
@@ -9,7 +9,14 @@ export default function Header() {
 
         {/* MENU */}
         <div className="p-4 pr-8">
-          <p className="text-xl hover:cursor-pointer dark:text-white">config</p>
+          <p
+            onClick={() => {
+              setShowEditor((value) => !value);
+            }}
+            className="text-xl hover:cursor-pointer dark:text-white"
+          >
+            config
+          </p>
         </div>
       </div>
     </header>
