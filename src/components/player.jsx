@@ -2,18 +2,45 @@ import * as THREE from "three";
 import * as RAPIER from "@dimforge/rapier3d-compat";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useKeyboardControls } from "@react-three/drei";
+import { useKeyboardControls, Text } from "@react-three/drei";
 import { CapsuleCollider, RigidBody, useRapier } from "@react-three/rapier";
 
-import { Character } from "./characters/toka";
+import { Character } from "./character";
 
 const SPEED = 10;
 const direction = new THREE.Vector3();
 const frontVector = new THREE.Vector3();
 const sideVector = new THREE.Vector3();
 
+function PlayerName({ textPosition, name = "undefined", ...props }) {
+  const ref = useRef();
+  useFrame(({ camera }) => {
+    ref.current.quaternion.copy(camera.quaternion);
+    ref.current.position.set(
+      textPosition.x,
+      textPosition.y + 8,
+      textPosition.z
+    );
+  });
+  console.log("PlayerName ref: ", ref);
+  console.log("textPosition:  ", textPosition);
+  return (
+    <Text
+      ref={ref}
+      characters="Loading!"
+      position={[0, 10, 0]}
+      {...props}
+      color={"black"}
+      scale={10}
+    >
+      {name}
+    </Text>
+  );
+}
+
 export function Player() {
   const ref = useRef();
+  const [textPosition, setTextPosition] = useState([0, 10, 0]);
   const refModel = useRef();
   const rapier = useRapier();
   const [, getKeys] = useKeyboardControls();
@@ -32,14 +59,20 @@ export function Player() {
       .normalize()
       .multiplyScalar(SPEED)
       .applyEuler(state.camera.rotation);
+
     ref.current.setLinvel({ x: direction.x, y: velocity.y, z: direction.z });
 
+    setTextPosition(ref.current.translation());
+    // DEBUG
     if (forward) {
       console.log(refModel);
       console.log("camera pos:", state.camera.position);
+      console.log("ref: ", ref);
+      console.log("textPosition", textPosition);
+      console.log("camera: ", state.camera);
     }
 
-    // rotation
+    // model rotation
     let rotationTo = Number(
       (Math.atan2(-direction.z, direction.x) - 4.6).toFixed(1)
     );
@@ -62,17 +95,19 @@ export function Player() {
     const grounded = ray && ray.collider && Math.abs(ray.toi) <= 1.75;
     if (jump && grounded) ref.current.setLinvel({ x: 0, y: 7.5, z: 0 });
   });
+
   return (
     <>
+      <PlayerName name={"Toka"} textPosition={textPosition} />
       <RigidBody
         ref={ref}
         colliders={false}
         mass={1}
         type="dynamic"
-        position={[0, 10, 0]}
+        position={[0, -1, 0]}
         enabledRotations={[false, true, false]}
       >
-        <Character refModel={refModel} charName="wang" rotationY={rotationY} />
+        <Character refModel={refModel} charName="toka" rotationY={rotationY} />
         <CapsuleCollider args={[0.75, 0.5]} />
       </RigidBody>
     </>

@@ -12,14 +12,14 @@ export function Character({ charName, refModel, rotationY = 0 }) {
 
   model.scene.traverse((object) => {
     if (object.isMesh) {
-      object.castShadow = false;
+      object.castShadow = true;
+      object.frustumCulled = false;
     }
   });
 
   useFrame(() => {
     const { forward, backward, left, right, jump } = getKeys();
     let buttonPressed = forward || backward || left || right || jump;
-    console.log * "fuck!?";
     if (buttonPressed && prevState !== "walk") {
       console.log("set walk...");
       setPrevState("walk");

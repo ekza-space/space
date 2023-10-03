@@ -3,6 +3,7 @@ import { Physics } from "@react-three/rapier";
 import { Stats, KeyboardControls, OrbitControls } from "@react-three/drei";
 import { Player } from "./components/player";
 import { Ground } from "./components/Ground";
+import Header from "./components/header";
 
 export default function App() {
   const date = new Date();
@@ -19,6 +20,7 @@ export default function App() {
 
   return (
     <>
+      <Header />
       <KeyboardControls
         map={[
           { name: "forward", keys: ["ArrowUp", "w", "W"] },
@@ -29,11 +31,11 @@ export default function App() {
         ]}
       >
         <Canvas
-          camera={{ position: [5, 3, 14] }}
+          camera={{ position: [5, 3, 14], near: 0.1, far: 1000, fov: 75 }}
           style={{ backgroundColor: colorValue }}
         >
           {/* <Stats showPanel={0} /> */}
-          <ambientLight castShadow intensity={1.5} />
+          <ambientLight castShadow intensity={0.5} />
           <directionalLight
             castShadow
             intensity={3}
