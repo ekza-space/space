@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 export function UserWrapper({ position, id }) {
   return (
     <mesh position={position}>
-      <sphereGeometry args={[1, 16, 16]} />
+      <sphereGeometry args={[2, 16, 16]} />
       <meshStandardMaterial color={"orange"} />
     </mesh>
   );
@@ -20,7 +20,7 @@ export function ClearCharacter() {
   );
 }
 
-export function Character({ charPath, refModel, rotationY = 0 }) {
+export function Character({ charPath, rotationY = 0, position = null }) {
   const [, getKeys] = useKeyboardControls();
   const [move, setMove] = useState(false);
   const [prevState, setPrevState] = useState("idle");
@@ -76,10 +76,16 @@ export function Character({ charPath, refModel, rotationY = 0 }) {
 
   console.log("aimation model: ", model);
   return (
-    <primitive
-      ref={refModel}
-      rotation={[0, rotationY, 0]}
-      object={model.scene}
-    />
+    <>
+      {!position ? (
+        <primitive rotation={[0, rotationY, 0]} object={model.scene} />
+      ) : (
+        <primitive
+          rotation={[0, rotationY, 0]}
+          object={model.scene}
+          position={position}
+        />
+      )}
+    </>
   );
 }

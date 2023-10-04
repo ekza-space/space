@@ -48,7 +48,6 @@ function PlayerName({ textPosition, name = "undefined" }) {
 export function Player({ charPath, charName, socket }) {
   const ref = useRef();
   const [textPosition, setTextPosition] = useState([0, 10, 0]);
-  const refModel = useRef();
   const rapier = useRapier();
   const [, getKeys] = useKeyboardControls();
   const [rotationY, setRotationY] = useState(0);
@@ -90,7 +89,6 @@ export function Player({ charPath, charName, socket }) {
     setTextPosition(ref.current.translation());
     // DEBUG
     if (forward) {
-      console.log(refModel);
       console.log("camera pos:", state.camera.position);
       console.log("ref: ", ref);
       console.log("textPosition", textPosition);
@@ -135,7 +133,6 @@ export function Player({ charPath, charName, socket }) {
         {charPath ? (
           <Character
             key={charPath}
-            refModel={refModel}
             rotationY={rotationY}
             charPath={charPath}
             charName={charName}

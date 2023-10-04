@@ -12,7 +12,7 @@ import * as fcl from "@onflow/fcl";
 import "../flow/config";
 import { getUserProfile } from "./utils/flow";
 import { SayHi } from "./components/hi";
-import { UserWrapper } from "./components/character";
+import { Character, UserWrapper } from "./components/character";
 
 let serverProduction = "https://space.ekza.io/"; // TODO: move to .env
 let serverLocalhost = ":3001"; // TODO: move to .env
@@ -165,7 +165,19 @@ export default function App() {
               .map((client) => {
                 const { position } = clients[client];
                 return (
-                  <UserWrapper key={client} id={client} position={position} />
+                  <>
+                    {/* <Character
+                      charPath={
+                        "QmZfs6E2Sg2PaGavyjcgTZ9hbyqZLQzU2Xj5UnBefCxwSs"
+                      }
+                      position={position}
+                    /> */}
+                    <UserWrapper
+                      key={client}
+                      id={client}
+                      position={[position[0], position[1] + 2, position[2]]}
+                    />
+                  </>
                 );
               })}
             {/* <PointerLockControls /> */}
