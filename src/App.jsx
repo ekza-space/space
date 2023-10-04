@@ -10,6 +10,7 @@ import Editor from "./components/editor";
 import * as fcl from "@onflow/fcl";
 import "../flow/config";
 import { getUserProfile, instantiate } from "./utils/flow";
+import { ClearCharacter } from "./components/character";
 
 export default function App() {
   const [showEditor, setShowEditor] = useState(false);
@@ -20,6 +21,13 @@ export default function App() {
   useEffect(() => {
     fcl.currentUser().subscribe(setUser);
   }, []);
+
+  function resetCharacter() {
+    setCharName("");
+    setCharPath("");
+    localStorage.setItem("charName", "");
+    localStorage.setItem("charPath", "");
+  }
 
   const date = new Date();
   const hours = date.getHours();
@@ -47,38 +55,37 @@ export default function App() {
   useEffect(() => {
     if (!user) return;
 
-    const init = async () => {
-      let result = await instantiate("testName", "testAvatar");
-      console.log("instantiate response: ", result);
-      return result;
-    };
-
     // init(user);
-    getUserProfile(user).then((r) => {
-      if (!r) return;
-      console.log("response: ", r);
-      let name = r.nickname;
-      let path = r.avatarUrl;
-      console.log("name, path: ", name, path);
+    getUserProfile(user)
+      .then((r) => {
+        if (!r) return;
+        console.log("response: ", r);
+        let name = r.nickname;
+        let path = r.avatarUrl;
 
-      localStorage.setItem("charName", name);
-      localStorage.setItem("charPath", path);
-      setCharName(name);
-      setCharPath(path);
-      console.log("char name and path: ", name, path);
-    });
+        localStorage.setItem("charName", name);
+        localStorage.setItem("charPath", path);
+        setCharName(name);
+        setCharPath(path);
+        console.log("char name and path: ", name, path);
 
-    // const userInfo = getUser();
-    // console.log("userInfo: ", userInfo);
-
-    // load character configurations from blockchain
-    // let path = "QmYctsMK3iyHiAYEdPv4WuDv7FTiedmor5pj5pdV6vUvCN"; // toka
-    // let path = "QmZfs6E2Sg2PaGavyjcgTZ9hbyqZLQzU2Xj5UnBefCxwSs"; // wotori
+        // models example for development
+        // let path = "QmYctsMK3iyHiAYEdPv4WuDv7FTiedmor5pj5pdV6vUvCN"; // toka
+        // let path = "QmZfs6E2Sg2PaGavyjcgTZ9hbyqZLQzU2Xj5UnBefCxwSs"; // wotori
+      })
+      .catch((error) => {
+        console.error("An error occurred: ", error);
+        localStorage.setItem("charName", "");
+        localStorage.setItem("charPath", "");
+        setCharName(user?.addr);
+        setCharPath("");
+        // contract was not initiated by user...
+      });
   }, [user]);
 
   return (
     <>
-      <Header setShowEditor={setShowEditor} user={user} />
+      <Header setShowEditor={setShowEditor} user={user} resetCharacter={resetCharacter} />
       <div className="relative">
         {showEditor && (
           <Editor
@@ -112,9 +119,7 @@ export default function App() {
           <OrbitControls />
           <Physics gravity={[0, -15, 0]}>
             <Ground />
-            {charName && charPath && (
-              <Player charName={charName} charPath={charPath} />
-            )}
+            {charName && <Player charName={charName} charPath={charPath} />}
             {/* <PointerLockControls /> */}
           </Physics>
         </Canvas>

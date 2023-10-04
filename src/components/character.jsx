@@ -2,6 +2,15 @@ import { useGLTF, useAnimations, useKeyboardControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 
+export function ClearCharacter() {
+  return (
+    <mesh position={[0, 3 , 0]}>
+      <sphereGeometry args={[3, 16, 16]} />
+      <meshStandardMaterial color={"orange"} />
+    </mesh>
+  );
+}
+
 export function Character({ charPath, refModel, rotationY = 0 }) {
   const [, getKeys] = useKeyboardControls();
   const [move, setMove] = useState(false);

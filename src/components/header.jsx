@@ -1,6 +1,10 @@
 import * as fcl from "@onflow/fcl";
 
-export default function Header({ setShowEditor, user }) {
+export default function Header({ setShowEditor, user, resetCharacter }) {
+  function logout() {
+    resetCharacter();
+    fcl.unauthenticate();
+  }
   return (
     <header className="fixed top-0 z-20 w-full backdrop-blur backdrop-filter border-b border-gray-100">
       <div className="flex items-center justify-between">
@@ -31,7 +35,7 @@ export default function Header({ setShowEditor, user }) {
           ) : (
             <p
               className="text-xl hover:cursor-pointer dark:text-white m-2"
-              onClick={fcl.unauthenticate}
+              onClick={logout}
             >
               logout
             </p>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { updateProfile } from "../../utils/flow";
+import { instantiate, updateProfile } from "../../utils/flow";
 
 export default function Editor({ setCharName, setCharPath, setShowEditor }) {
   const [newName, setNewName] = useState("");
@@ -35,12 +35,24 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
   };
 
   async function saveToBlockchain() {
-    let response = await updateProfile(newName, newCharacter);
-    console.log("update response: ", response);
-    console.log(newName, newCharacter);
+    let storedName = localStorage.getItem("charName");
+    let storedAvatar = localStorage.getItem("charPath");
 
-    localStorage.setItem("charName", newName);
-    localStorage.setItem("charPath", newCharacter);
+    if (!storedName && !storedAvatar) {
+      instantiate(newName, newCharacter).then((response) => {
+        console.log("resoonse");
+        localStorage.setItem("charName", newName);
+        localStorage.setItem("charPath", newCharacter);
+      });
+    } else {
+      let response = await updateProfile(newName, newCharacter);
+      console.log("update response: ", response);
+      console.log(newName, newCharacter);
+
+      localStorage.setItem("charName", newName);
+      localStorage.setItem("charPath", newCharacter);
+    }
+
     setShowEditor(false);
   }
   return (

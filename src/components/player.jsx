@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls, Text } from "@react-three/drei";
 import { CapsuleCollider, RigidBody, useRapier } from "@react-three/rapier";
 
-import { Character } from "./character";
+import { Character, ClearCharacter } from "./character";
 
 const SPEED = 10;
 const direction = new THREE.Vector3();
@@ -114,13 +114,17 @@ export function Player({ charPath, charName }) {
         position={[0, -1, 0]}
         enabledRotations={[false, true, false]}
       >
-        <Character
-          key={charPath}
-          refModel={refModel}
-          rotationY={rotationY}
-          charPath={charPath}
-          charName={charName}
-        />
+        {charPath ? (
+          <Character
+            key={charPath}
+            refModel={refModel}
+            rotationY={rotationY}
+            charPath={charPath}
+            charName={charName}
+          />
+        ) : (
+          <ClearCharacter />
+        )}
         <CapsuleCollider args={[0.75, 0.5]} />
       </RigidBody>
     </>
