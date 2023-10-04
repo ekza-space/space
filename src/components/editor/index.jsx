@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { updateProfile } from "../../utils/flow";
 
 export default function Editor({ setCharName, setCharPath, setShowEditor }) {
   const [newName, setNewName] = useState("");
@@ -33,20 +34,23 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
     element.removeEventListener("mouseup", dragEnd);
   };
 
-  function saveToBlockchain() {
+  async function saveToBlockchain() {
+    let response = await updateProfile(newName, newCharacter);
+    console.log("update response: ", response);
     console.log(newName, newCharacter);
+
     localStorage.setItem("charName", newName);
     localStorage.setItem("charPath", newCharacter);
-    setShowEditor(false)
+    setShowEditor(false);
   }
   return (
     <div
-      ref={windowRef}
       onMouseDown={dragStart}
-      className="absolute z-50 flex flex-col items-center  border-4 border-black bg-yellow-400 cursor-move"
+      ref={windowRef}
+      className="absolute z-50 flex flex-col items-center  border-4 border-black bg-yellow-400"
       style={{ top: position.y, left: position.x, userSelect: "none" }}
     >
-      <div className="w-full bg-emerald-500 flex justify-between items-center">
+      <div className="w-full bg-emerald-500 flex justify-between items-center cursor-move">
         <button
           onClick={() => {
             setShowEditor(false);
@@ -86,7 +90,7 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
           ></img>
           <img
             className="hover:border-8 hover:border-emerald-400 w-32 h-32"
-            src="https://ekza.io/ipfs/QmVJ5qPRQiWUSt9JvXC4xngupaQSAN4AdA9xyovvYUUDkL"
+            src="https://ekza.io/ipfs/QmP1b8CgdfDCioH1L5FqmpWTugrQk28oJYEsF8bxA7Tgfn"
             draggable={false}
             onClick={(e) => {
               e.stopPropagation();
