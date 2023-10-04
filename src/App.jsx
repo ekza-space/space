@@ -6,20 +6,45 @@ import { Ground } from "./components/Ground";
 import Header from "./components/header";
 import { useEffect, useState } from "react";
 import Editor from "./components/editor";
+import { isMobile } from "react-device-detect";
 
 import * as fcl from "@onflow/fcl";
 import "../flow/config";
-import { getUserProfile, instantiate } from "./utils/flow";
-import { ClearCharacter } from "./components/character";
+import { getUserProfile } from "./utils/flow";
+import { SayHi } from "./components/hi";
+import { UserWrapper } from "./components/character";
+
+let serverProduction = "https://space.ekza.io/"; // TODO: move to .env
+let serverLocalhost = ":3001"; // TODO: move to .env
+let appStatus = process.env.NODE_ENV;
+console.log("current app state: ", appStatus);
 
 export default function App() {
   const [showEditor, setShowEditor] = useState(false);
   const [charName, setCharName] = useState("");
   const [charPath, setCharPath] = useState("");
 
+  // config wallet
   const [user, setUser] = useState({ loggedIn: false });
   useEffect(() => {
     fcl.currentUser().subscribe(setUser);
+  }, []);
+
+  // config socket.io
+  const [socketClient, setSocketClient] = useState(null);
+  const [clients, setClients] = useState({});
+  useEffect(() => {
+    if (isMobile)
+      alert("Not optimised for mobile phones. Use desktop computer.");
+    let serverURL =
+      appStatus == "production" ? serverProduction : serverLocalhost;
+    console.log("Init socket connection:", serverURL);
+    let socketConnecton = io(serverURL);
+    setSocketClient(socketConnecton);
+    console.log("Socket connection created:", socketConnecton.id);
+    return () => {
+      if (socketClient) socketClient.disconnect();
+    };
   }, []);
 
   function resetCharacter() {
@@ -34,8 +59,11 @@ export default function App() {
   let value;
 
   useEffect(() => {
-    console.log("char name was changed...");
-  }, [charName]);
+    if (!socketClient) return;
+    socketClient.on("move", (clients) => {
+      setClients(clients);
+    });
+  }, [socketClient]);
 
   if (hours >= 19 || hours <= 7) {
     // NIGHT - black
@@ -85,7 +113,12 @@ export default function App() {
 
   return (
     <>
-      <Header setShowEditor={setShowEditor} user={user} resetCharacter={resetCharacter} />
+      {appStatus === "production" && <SayHi />}
+      <Header
+        setShowEditor={setShowEditor}
+        user={user}
+        resetCharacter={resetCharacter}
+      />
       <div className="relative">
         {showEditor && (
           <Editor
@@ -119,7 +152,22 @@ export default function App() {
           <OrbitControls />
           <Physics gravity={[0, -15, 0]}>
             <Ground />
-            {charName && <Player charName={charName} charPath={charPath} />}
+            {charName && (
+              <Player
+                charName={charName}
+                charPath={charPath}
+                socket={socketClient}
+              />
+            )}
+
+            {Object.keys(clients)
+              .filter((clientKey) => clientKey !== socketClient.id)
+              .map((client) => {
+                const { position } = clients[client];
+                return (
+                  <UserWrapper key={client} id={client} position={position} />
+                );
+              })}
             {/* <PointerLockControls /> */}
           </Physics>
         </Canvas>

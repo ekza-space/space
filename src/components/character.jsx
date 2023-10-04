@@ -2,9 +2,18 @@ import { useGLTF, useAnimations, useKeyboardControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 
+export function UserWrapper({ position, id }) {
+  return (
+    <mesh position={position}>
+      <sphereGeometry args={[1, 16, 16]} />
+      <meshStandardMaterial color={"orange"} />
+    </mesh>
+  );
+}
+
 export function ClearCharacter() {
   return (
-    <mesh position={[0, 3 , 0]}>
+    <mesh position={[0, 3, 0]}>
       <sphereGeometry args={[3, 16, 16]} />
       <meshStandardMaterial color={"orange"} />
     </mesh>

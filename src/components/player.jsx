@@ -45,7 +45,7 @@ function PlayerName({ textPosition, name = "undefined" }) {
 }
 
 // todo: refactor with TS
-export function Player({ charPath, charName }) {
+export function Player({ charPath, charName, socket }) {
   const ref = useRef();
   const [textPosition, setTextPosition] = useState([0, 10, 0]);
   const refModel = useRef();
@@ -53,10 +53,28 @@ export function Player({ charPath, charName }) {
   const [, getKeys] = useKeyboardControls();
   const [rotationY, setRotationY] = useState(0);
 
+  const [curLocation, setCurLocation] = useState([0, 0, 0]);
+  const [prevLocation, setPrevLocation] = useState([0, 0, 0]);
   useFrame((state) => {
     const { forward, backward, left, right, jump } = getKeys();
     let movement = forward || backward || left || right;
     const velocity = ref.current.linvel();
+
+    // check if need to send to socket.io
+    let curLoc = ref.current.translation();
+    let loc = [curLoc.x, curLoc.y, curLoc.z];
+    setCurLocation(loc);
+    let comparison = loc.map((i, n) => {
+      return Math.abs(prevLocation[n] - i);
+    });
+    let updatePosition = Math.max(...comparison) > 0.05;
+    if (updatePosition) {
+      setPrevLocation(loc);
+      let playerData = { id: socket.id, position: loc };
+      // console.log(playerData);
+      socket.emit("move", playerData);
+    }
+    //finish check if need to send to socket.io
 
     // movement
     frontVector.set(0, 0, backward - forward);
