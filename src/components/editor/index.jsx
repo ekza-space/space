@@ -37,9 +37,7 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
     console.log(newName, newCharacter);
     localStorage.setItem("charName", newName);
     localStorage.setItem("charPath", newCharacter);
-    alert(
-      "data should be saved on blockchain. Wait a few minutes and reload the page..."
-    );
+    setShowEditor(false)
   }
   return (
     <div
