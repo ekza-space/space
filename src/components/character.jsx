@@ -1,12 +1,76 @@
 import { useGLTF, useAnimations, useKeyboardControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useState } from "react";
+import { Text } from "@react-three/drei";
+import { useEffect, useRef, useState } from "react";
 
-export function Character({ charPath, refModel, rotationY = 0 }) {
+function PlayerName({ playerName, position }) {
+  const ref = useRef();
+  let day = Boolean(localStorage.getItem("day") === "true");
+
+  useFrame(({ camera }) => {
+    ref.current.quaternion.copy(camera.quaternion);
+  });
+
+  let textPos = [0, 8, 0];
+  if (position) {
+    textPos = [position[0], position[1] + 8, position[2]];
+  }
+
+  return (
+    <Text
+      ref={ref}
+      characters="Loading!"
+      position={textPos}
+      // position={[position[0], position[1] + 2, position[2]]}
+      scale={10}
+      color={day ? "black" : "white"}
+    >
+      {playerName}
+    </Text>
+  );
+}
+
+export function UserWrapper({ position, playerName }) {
+  return (
+    <>
+      <Text
+        characters="Loading!"
+        position={[0, 8, 0]}
+        scale={10}
+        color={"white"}
+      >
+        {playerName}
+      </Text>
+      <mesh position={position}>
+        <sphereGeometry args={[2, 16, 16]} />
+        <meshStandardMaterial color={"orange"} />
+      </mesh>
+    </>
+  );
+}
+
+export function ClearCharacter() {
+  return (
+    <mesh position={[0, 3, 0]}>
+      <sphereGeometry args={[3, 16, 16]} />
+      <meshStandardMaterial color={"orange"} />
+    </mesh>
+  );
+}
+
+export function Character({
+  charPath,
+  rotationY = 0,
+  position = null,
+  isLocalPlayer = true,
+  playerName = "undefined",
+}) {
   const [, getKeys] = useKeyboardControls();
   const [move, setMove] = useState(false);
   const [prevState, setPrevState] = useState("idle");
 
+  const [previousPosition, setPreviousPosition] = useState([0, 0, 0]);
+  const [time, setTime] = useState(Date.now());
   // const model = useGLTF(`models/${charPath}.glb`);
   const model = useGLTF(`https://ekza.io/ipfs/${charPath}`);
   const { actions } = useAnimations(model.animations, model.scene);
@@ -19,20 +83,39 @@ export function Character({ charPath, refModel, rotationY = 0 }) {
   });
 
   useFrame(() => {
-    const { forward, backward, left, right, jump } = getKeys();
-    let buttonPressed = forward || backward || left || right || jump;
-    if (buttonPressed && prevState !== "walk") {
-      console.log("set walk...");
-      setPrevState("walk");
-      setMove(true);
-      console.log("set true");
-    }
+    if (isLocalPlayer) {
+      // player controlled character
+      const { forward, backward, left, right, jump } = getKeys();
+      let buttonPressed = forward || backward || left || right || jump;
+      if (buttonPressed && prevState !== "walk") {
+        setPrevState("walk");
+        setMove(true);
+      }
 
-    if (!buttonPressed && prevState !== "idle") {
-      console.log("set idle...");
-      setPrevState("idle");
-      setMove(false);
-      console.log("set false");
+      if (!buttonPressed && prevState !== "idle") {
+        setPrevState("idle");
+        setMove(false);
+      }
+    } else {
+      // online surrounding player
+      let delta = Date.now() - time;
+      if (delta > 50) {
+        let characterMoving = position !== previousPosition;
+        console.log("?", position, previousPosition);
+        if (characterMoving && !move) {
+          console.log("update to move", characterMoving, move);
+          setPrevState("walk");
+          setMove(true);
+        }
+
+        if (!characterMoving && move) {
+          console.log("update to idle", characterMoving, Date.now() - time);
+          setPrevState("idle");
+          setMove(false);
+        }
+        setPreviousPosition(position);
+        setTime(Date.now());
+      }
     }
   });
 
@@ -56,12 +139,18 @@ export function Character({ charPath, refModel, rotationY = 0 }) {
     }
   }, [move]);
 
-  console.log("aimation model: ", model);
   return (
-    <primitive
-      ref={refModel}
-      rotation={[0, rotationY, 0]}
-      object={model.scene}
-    />
+    <>
+      <PlayerName playerName={playerName} position={position} />
+      {!position ? (
+        <primitive rotation={[0, rotationY, 0]} object={model.scene} />
+      ) : (
+        <primitive
+          rotation={[0, rotationY, 0]}
+          object={model.scene}
+          position={position}
+        />
+      )}
+    </>
   );
 }

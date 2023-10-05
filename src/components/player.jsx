@@ -5,18 +5,17 @@ import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls, Text } from "@react-three/drei";
 import { CapsuleCollider, RigidBody, useRapier } from "@react-three/rapier";
 
-import { Character } from "./character";
+import { Character, ClearCharacter } from "./character";
 
 const SPEED = 10;
 const direction = new THREE.Vector3();
 const frontVector = new THREE.Vector3();
 const sideVector = new THREE.Vector3();
 
-function PlayerName({ textPosition, name = "undefined" }) {
+export function PlayerName({ textPosition, name = "undefined" }) {
   const ref = useRef();
 
   let day = Boolean(localStorage.getItem("day") === "true");
-  console.log("day: ", day, typeof day);
 
   useFrame(({ camera }) => {
     ref.current.quaternion.copy(camera.quaternion);
@@ -26,11 +25,6 @@ function PlayerName({ textPosition, name = "undefined" }) {
       textPosition.z
     );
   });
-
-  console.log("PlayerName ref: ", ref);
-  console.log("textPosition:  ", textPosition);
-  let color = "black";
-  console.log("color: ", color);
 
   return (
     <Text
@@ -45,18 +39,35 @@ function PlayerName({ textPosition, name = "undefined" }) {
 }
 
 // todo: refactor with TS
-export function Player({ charPath, charName }) {
+export function Player({ charPath, charName, socket }) {
   const ref = useRef();
   const [textPosition, setTextPosition] = useState([0, 10, 0]);
-  const refModel = useRef();
   const rapier = useRapier();
   const [, getKeys] = useKeyboardControls();
   const [rotationY, setRotationY] = useState(0);
 
+  const [curLocation, setCurLocation] = useState([0, 0, 0]);
+  const [prevLocation, setPrevLocation] = useState([0, 0, 0]);
   useFrame((state) => {
     const { forward, backward, left, right, jump } = getKeys();
     let movement = forward || backward || left || right;
     const velocity = ref.current.linvel();
+
+    // check if need to send to socket.io
+    let curLoc = ref.current.translation();
+    let loc = [curLoc.x, curLoc.y, curLoc.z];
+    setCurLocation(loc);
+    let comparison = loc.map((i, n) => {
+      return Math.abs(prevLocation[n] - i);
+    });
+    let updatePosition = Math.max(...comparison) > 0.05;
+    if (updatePosition && socket) {
+      setPrevLocation(loc);
+      let playerData = { id: socket.id, position: loc, rotation: rotationY };
+      // console.log(playerData);
+      socket.emit("move", playerData);
+    }
+    //finish check if need to send to socket.io
 
     // movement
     frontVector.set(0, 0, backward - forward);
@@ -72,10 +83,9 @@ export function Player({ charPath, charName }) {
     setTextPosition(ref.current.translation());
     // DEBUG
     if (forward) {
-      console.log(refModel);
       console.log("camera pos:", state.camera.position);
       console.log("ref: ", ref);
-      console.log("textPosition", textPosition);
+      // console.log("textPosition", textPosition);
       console.log("camera: ", state.camera);
     }
 
@@ -105,7 +115,7 @@ export function Player({ charPath, charName }) {
 
   return (
     <>
-      <PlayerName name={charName} textPosition={textPosition} />
+      {/* <PlayerName name={charName} textPosition={textPosition} /> */}
       <RigidBody
         ref={ref}
         colliders={false}
@@ -116,11 +126,12 @@ export function Player({ charPath, charName }) {
       >
         <Character
           key={charPath}
-          refModel={refModel}
           rotationY={rotationY}
           charPath={charPath}
           charName={charName}
+          playerName={charName}
         />
+
         <CapsuleCollider args={[0.75, 0.5]} />
       </RigidBody>
     </>
