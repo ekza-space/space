@@ -12,7 +12,7 @@ const direction = new THREE.Vector3();
 const frontVector = new THREE.Vector3();
 const sideVector = new THREE.Vector3();
 
-function PlayerName({ textPosition, name = "undefined" }) {
+export function PlayerName({ textPosition, name = "undefined" }) {
   const ref = useRef();
 
   let day = Boolean(localStorage.getItem("day") === "true");
@@ -63,7 +63,7 @@ export function Player({ charPath, charName, socket }) {
     let updatePosition = Math.max(...comparison) > 0.05;
     if (updatePosition) {
       setPrevLocation(loc);
-      let playerData = { id: socket.id, position: loc };
+      let playerData = { id: socket.id, position: loc, rotation: rotationY };
       // console.log(playerData);
       socket.emit("move", playerData);
     }
@@ -85,7 +85,7 @@ export function Player({ charPath, charName, socket }) {
     if (forward) {
       console.log("camera pos:", state.camera.position);
       console.log("ref: ", ref);
-      console.log("textPosition", textPosition);
+      // console.log("textPosition", textPosition);
       console.log("camera: ", state.camera);
     }
 
@@ -115,7 +115,7 @@ export function Player({ charPath, charName, socket }) {
 
   return (
     <>
-      <PlayerName name={charName} textPosition={textPosition} />
+      {/* <PlayerName name={charName} textPosition={textPosition} /> */}
       <RigidBody
         ref={ref}
         colliders={false}
@@ -130,6 +130,7 @@ export function Player({ charPath, charName, socket }) {
             rotationY={rotationY}
             charPath={charPath}
             charName={charName}
+            playerName={charName}
           />
         ) : (
           <ClearCharacter />

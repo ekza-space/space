@@ -11,7 +11,7 @@ import { isMobile } from "react-device-detect";
 import * as fcl from "@onflow/fcl";
 import "../flow/config";
 import { SayHi } from "./components/hi";
-import { UserWrapper } from "./components/character";
+import { Character, UserWrapper } from "./components/character";
 import { getAndSetUser, getRGBColor } from "./utils/basics";
 
 let serverProduction = "https://space.ekza.io/"; // TODO: move to .env
@@ -89,8 +89,8 @@ export default function App() {
       setClients(updated);
     });
 
-    socketClient.on("move", ({ id, position }) => {
-      console.log("clients: ", clients);
+    socketClient.on("move", ({ id, position, rotation }) => {
+      // console.log("clients: ", clients); // why it is always empty?!
       setClients((prevClients) => {
         if (id && prevClients[id]) {
           return {
@@ -98,6 +98,7 @@ export default function App() {
             [id]: {
               ...prevClients[id],
               position: position,
+              rotation: rotation,
             },
           };
         }
@@ -165,24 +166,31 @@ export default function App() {
             {Object.keys(clients)
               .filter((clientKey) => clientKey !== socketClient.id)
               .map((client) => {
-                const { position } = clients[client];
+                const { position, avatar, nickname, rotation } =
+                  clients[client];
                 // if (!position) return;
                 return (
                   <>
-                    {/* <Character
-                      charPath={
-                        "QmZfs6E2Sg2PaGavyjcgTZ9hbyqZLQzU2Xj5UnBefCxwSs"
-                      }
-                      position={position}
-                    /> */}
-                    <UserWrapper
-                      key={client}
-                      id={client}
-                      position={[position[0], position[1] + 2, position[2]]}
-                    />
+                    {avatar ? (
+                      <Character
+                        charPath={avatar}
+                        rotationY={rotation}
+                        position={position}
+                        playerName={nickname}
+                        isLocalPlayer={false}
+                      />
+                    ) : (
+                      <UserWrapper
+                        key={client}
+                        id={client}
+                        playerName={nickname}
+                        position={[position[0], position[1] + 2, position[2]]}
+                      />
+                    )}
                   </>
                 );
               })}
+
             {/* <PointerLockControls /> */}
           </Physics>
         </Canvas>
