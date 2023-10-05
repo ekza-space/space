@@ -9,6 +9,7 @@ export async function getUserProfile(user) {
     return null;
   }
 
+  console.log("query user profile from flow...");
   const result = await fcl.query({
     cadence: `
         import UserProfile from 0xDeployer
