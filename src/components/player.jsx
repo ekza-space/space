@@ -16,7 +16,6 @@ function PlayerName({ textPosition, name = "undefined" }) {
   const ref = useRef();
 
   let day = Boolean(localStorage.getItem("day") === "true");
-  console.log("day: ", day, typeof day);
 
   useFrame(({ camera }) => {
     ref.current.quaternion.copy(camera.quaternion);
@@ -26,11 +25,6 @@ function PlayerName({ textPosition, name = "undefined" }) {
       textPosition.z
     );
   });
-
-  console.log("PlayerName ref: ", ref);
-  console.log("textPosition:  ", textPosition);
-  let color = "black";
-  console.log("color: ", color);
 
   return (
     <Text

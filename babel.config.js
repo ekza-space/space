@@ -3,7 +3,7 @@ module.exports = function (api) {
 
   const presets = [];
   const plugins = [];
-  if (process.env["NODE_ENV"] === "development") {
+  if (process.env["NODE_ENV"] !== "development") {
     plugins.push("transform-remove-console");
   }
 

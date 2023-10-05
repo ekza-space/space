@@ -74,7 +74,6 @@ export function Character({ charPath, rotationY = 0, position = null }) {
     }
   }, [move]);
 
-  console.log("aimation model: ", model);
   return (
     <>
       {!position ? (

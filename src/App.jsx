@@ -10,7 +10,6 @@ import { isMobile } from "react-device-detect";
 
 import * as fcl from "@onflow/fcl";
 import "../flow/config";
-import { getUserProfile } from "./utils/flow";
 import { SayHi } from "./components/hi";
 import { UserWrapper } from "./components/character";
 import { getAndSetUser, getRGBColor } from "./utils/basics";
@@ -42,25 +41,70 @@ export default function App() {
 
   // connect socket.io
   useEffect(() => {
+    if (!charName) return;
     if (isMobile) {
       alert("Not optimised for mobile phones. Use desktop computer.");
     }
 
+    // connect
     console.log("Init socket connection:", serverURL);
-    let socketConnecton = io(serverURL);
-    console.log("Socket connection created:", socketConnecton.id);
-
-    socketConnecton.on("move", (clients) => {
-      setClients(clients);
-    });
-
-    setSocketClient(socketConnecton);
+    let socketConnection = io(serverURL);
+    console.log("Socket connection created:");
+    setSocketClient(socketConnection);
 
     // this returns save from memory leak
     return () => {
       if (socketClient) socketClient.disconnect();
     };
-  }, []);
+  }, [charName]);
+
+  // socket client events
+  useEffect(() => {
+    if (!socketClient) return;
+    console.log("socket client id: ", socketClient.id);
+    socketClient.on("existing clients", (existingClients) => {
+      console.log("load existing clients...: ", existingClients);
+      console.log("settings clients: ", existingClients);
+      setClients(existingClients);
+    });
+
+    let userCreds = { nickname: charName, avatar: charPath };
+    console.log("emmit set user data: ", userCreds);
+    socketClient.emit("set user data", userCreds);
+
+    socketClient.on("new user", ({ id, userData }) => {
+      if (socketClient.id !== id) {
+        console.log("adding new user: ", id, userData);
+        let update = { ...clients };
+        update[id] = userData;
+        console.log("settings clients: ", update);
+        setClients(update);
+      }
+    });
+
+    socketClient.on("delete", ({ id }) => {
+      let updated = { ...clients };
+      delete updated[id];
+      console.log("settings clients: ", updated);
+      setClients(updated);
+    });
+
+    socketClient.on("move", ({ id, position }) => {
+      console.log("clients: ", clients);
+      setClients((prevClients) => {
+        if (id && prevClients[id]) {
+          return {
+            ...prevClients,
+            [id]: {
+              ...prevClients[id],
+              position: position,
+            },
+          };
+        }
+        return prevClients;
+      });
+    });
+  }, [socketClient]);
 
   function resetCharacter() {
     setCharName("");
@@ -122,6 +166,7 @@ export default function App() {
               .filter((clientKey) => clientKey !== socketClient.id)
               .map((client) => {
                 const { position } = clients[client];
+                // if (!position) return;
                 return (
                   <>
                     {/* <Character
