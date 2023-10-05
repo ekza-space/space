@@ -61,7 +61,7 @@ export function Player({ charPath, charName, socket }) {
       return Math.abs(prevLocation[n] - i);
     });
     let updatePosition = Math.max(...comparison) > 0.05;
-    if (updatePosition) {
+    if (updatePosition && socket) {
       setPrevLocation(loc);
       let playerData = { id: socket.id, position: loc, rotation: rotationY };
       // console.log(playerData);
@@ -124,17 +124,14 @@ export function Player({ charPath, charName, socket }) {
         position={[0, -1, 0]}
         enabledRotations={[false, true, false]}
       >
-        {charPath ? (
-          <Character
-            key={charPath}
-            rotationY={rotationY}
-            charPath={charPath}
-            charName={charName}
-            playerName={charName}
-          />
-        ) : (
-          <ClearCharacter />
-        )}
+        <Character
+          key={charPath}
+          rotationY={rotationY}
+          charPath={charPath}
+          charName={charName}
+          playerName={charName}
+        />
+
         <CapsuleCollider args={[0.75, 0.5]} />
       </RigidBody>
     </>

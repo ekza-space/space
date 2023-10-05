@@ -41,6 +41,7 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
     if (!storedName && !storedAvatar) {
       instantiate(newName, newCharacter).then((response) => {
         console.log("resoonse");
+        setCharName(newName);
         localStorage.setItem("charName", newName);
         localStorage.setItem("charPath", newCharacter);
       });
@@ -80,7 +81,6 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
               let newName = e.target.value;
               console.log("newName: ", newName);
               setNewName(newName);
-              setCharName(newName);
             }}
             placeholder="nickname"
             defaultValue={localStorage.getItem("charName")}

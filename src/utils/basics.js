@@ -30,6 +30,7 @@ export function getRGBColor() {
 export function getAndSetUser(user, setCharName, setCharPath) {
   getUserProfile(user)
     .then((r) => {
+      console.log("got response: ", r);
       if (!r) return;
       console.log("response: ", r);
       let name = r.nickname;
