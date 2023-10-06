@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls, Text } from "@react-three/drei";
 import { CapsuleCollider, RigidBody, useRapier } from "@react-three/rapier";
 
-import { Character, ClearCharacter } from "./character";
+import { Character, UserWrapper } from "./character";
 
 const SPEED = 10;
 const direction = new THREE.Vector3();
@@ -39,7 +39,7 @@ export function PlayerName({ textPosition, name = "undefined" }) {
 }
 
 // todo: refactor with TS
-export function Player({ charPath, charName, socket }) {
+export function Player({ charPath = false, charName = false, socket }) {
   const ref = useRef();
   const [textPosition, setTextPosition] = useState([0, 10, 0]);
   const rapier = useRapier();
@@ -48,6 +48,7 @@ export function Player({ charPath, charName, socket }) {
 
   const [curLocation, setCurLocation] = useState([0, 0, 0]);
   const [prevLocation, setPrevLocation] = useState([0, 0, 0]);
+
   useFrame((state) => {
     const { forward, backward, left, right, jump } = getKeys();
     let movement = forward || backward || left || right;
@@ -64,7 +65,7 @@ export function Player({ charPath, charName, socket }) {
     if (updatePosition && socket) {
       setPrevLocation(loc);
       let playerData = { id: socket.id, position: loc, rotation: rotationY };
-      // console.log(playerData);
+      console.log("send socket data: ", playerData);
       socket.emit("move", playerData);
     }
     //finish check if need to send to socket.io
@@ -124,13 +125,17 @@ export function Player({ charPath, charName, socket }) {
         position={[0, -1, 0]}
         enabledRotations={[false, true, false]}
       >
-        <Character
-          key={charPath}
-          rotationY={rotationY}
-          charPath={charPath}
-          charName={charName}
-          playerName={charName}
-        />
+        {charPath && charName ? (
+          <Character
+            key={charPath}
+            rotationY={rotationY}
+            charPath={charPath}
+            charName={charName}
+            playerName={charName}
+          />
+        ) : (
+          <UserWrapper />
+        )}
 
         <CapsuleCollider args={[0.75, 0.5]} />
       </RigidBody>

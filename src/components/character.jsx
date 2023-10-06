@@ -30,18 +30,27 @@ function PlayerName({ playerName, position }) {
   );
 }
 
-export function UserWrapper({ position, playerName }) {
+export function UserWrapper({ position = false }) {
+  const ref = useRef();
+  let day = Boolean(localStorage.getItem("day") === "true");
+
+  useFrame(({ camera }) => {
+    ref.current.quaternion.copy(camera.quaternion);
+  });
+
   return (
     <>
       <Text
-        characters="Loading!"
-        position={[0, 8, 0]}
+        ref={ref}
+        position={
+          position ? [position[0], position[1] + 3, position[2]] : [0, 5, 0]
+        }
         scale={10}
-        color={"white"}
+        color={day ? "black" : "white"}
       >
-        {playerName}
+        {"Undefined"}
       </Text>
-      <mesh position={position}>
+      <mesh position={position ? position : [0, 2, 0]}>
         <sphereGeometry args={[2, 16, 16]} />
         <meshStandardMaterial color={"orange"} />
       </mesh>
@@ -101,7 +110,6 @@ export function Character({
       let delta = Date.now() - time;
       if (delta > 50) {
         let characterMoving = position !== previousPosition;
-        console.log("?", position, previousPosition);
         if (characterMoving && !move) {
           console.log("update to move", characterMoving, move);
           setPrevState("walk");

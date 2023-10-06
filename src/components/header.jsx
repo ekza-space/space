@@ -17,14 +17,16 @@ export default function Header({ setShowEditor, user, resetCharacter }) {
 
         {/* MENU */}
         <div className="p-4 pr-8 flex">
-          <p
-            onClick={() => {
-              setShowEditor((value) => !value);
-            }}
-            className="text-xl hover:cursor-pointer dark:text-white m-2"
-          >
-            config
-          </p>
+          {user.loggedIn && (
+            <p
+              onClick={() => {
+                setShowEditor((value) => !value);
+              }}
+              className="text-xl hover:cursor-pointer dark:text-white m-2"
+            >
+              config
+            </p>
+          )}
           {!user.loggedIn ? (
             <p
               className="text-xl hover:cursor-pointer dark:text-white m-2"

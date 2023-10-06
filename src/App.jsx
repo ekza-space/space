@@ -5,6 +5,7 @@ import * as fcl from "@onflow/fcl";
 import "../flow/config";
 import { SayHi } from "./components/hi";
 import Ekza from "./components/ekza";
+import { isFirefox, isMobile } from "react-device-detect";
 
 let appStatus = process.env.NODE_ENV;
 
@@ -14,9 +15,28 @@ export default function App() {
   const [charName, setCharName] = useState("");
   const [charPath, setCharPath] = useState("");
 
+  const [sayHiLoaded, setSayHiLoaded] = useState(false);
+  const loadSayHiOnce = () => {
+    if (!sayHiLoaded && appStatus === "production") {
+      setSayHiLoaded(true);
+      return <SayHi />;
+    }
+    return null;
+  };
+
   // config wallet
   useEffect(() => {
     fcl.currentUser().subscribe(setUser);
+
+    if (isMobile) {
+      alert("Not optimised for mobile phones. Use desktop computer.");
+    }
+
+    if (isFirefox) {
+      alert(
+        "Ufortunately Flow Core currently does not support Firefox :( Try log in with Chrome"
+      );
+    }
   }, []);
 
   function resetCharacter() {
@@ -28,7 +48,7 @@ export default function App() {
 
   return (
     <>
-      {appStatus === "production" && <SayHi />}
+      {loadSayHiOnce()}
       <Header
         setShowEditor={setShowEditor}
         user={user}

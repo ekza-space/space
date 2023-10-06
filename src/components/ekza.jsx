@@ -4,7 +4,6 @@ import { KeyboardControls, OrbitControls } from "@react-three/drei";
 import { Player } from "../components/player";
 import { Ground } from "../components/Ground";
 import { useEffect, useState } from "react";
-import { isMobile } from "react-device-detect";
 
 import "../../flow/config";
 import { Character, UserWrapper } from "../components/character";
@@ -42,11 +41,6 @@ export default function Ekza({
 
   // connect socket.io
   useEffect(() => {
-    if (!charName) return;
-    if (isMobile) {
-      alert("Not optimised for mobile phones. Use desktop computer.");
-    }
-
     // connect
     console.log("Init socket connection:", serverURL);
     let socketConnection = io(serverURL);
@@ -59,10 +53,15 @@ export default function Ekza({
     };
   }, [charName]);
 
+  useEffect(() => {
+    console.log("clients loaded: ", clients);
+  }, [clients]);
+
   // socket client events
   useEffect(() => {
     if (!socketClient) return;
     console.log("socket client id: ", socketClient.id);
+
     socketClient.on("existing clients", (existingClients) => {
       console.log("load existing clients...: ", existingClients);
       console.log("settings clients: ", existingClients);
@@ -79,7 +78,9 @@ export default function Ekza({
         let update = { ...clients };
         update[id] = userData;
         console.log("settings clients: ", update);
-        setClients(update);
+        if (update) {
+          // setClients(update);
+        }
       }
     });
 
@@ -87,25 +88,28 @@ export default function Ekza({
       let updated = { ...clients };
       delete updated[id];
       console.log("settings clients: ", updated);
-      setClients(updated);
+      // setClients(updated);
     });
 
-    socketClient.on("move", ({ id, position, rotation }) => {
-      // console.log("clients: ", clients); // why it is always empty?!
-      setClients((prevClients) => {
-        if (id && prevClients[id]) {
-          return {
-            ...prevClients,
-            [id]: {
-              ...prevClients[id],
-              position: position,
-              rotation: rotation,
-            },
-          };
-        }
-        return prevClients;
+      socketClient.on("move", ({ id, position, rotation, avatar, nickname }) => {
+        // console.log("clients: ", clients); // why it is always empty?!
+        console.log("someone moves...", id, position, rotation);
+        setClients((prevClients) => {
+          if (id && prevClients) {
+            return {
+              ...prevClients,
+              [id]: {
+                ...prevClients[id],
+                position: position,
+                rotation: rotation,
+                avatar: avatar,
+                nickname: nickname,
+              },
+            };
+          }
+          return prevClients;
+        });
       });
-    });
   }, [socketClient]);
 
   return (
@@ -133,39 +137,42 @@ export default function Ekza({
         <OrbitControls />
         <Physics gravity={[0, -15, 0]}>
           <Ground />
-          {charPath && (
-            <Player
-              charName={charName}
-              charPath={charPath}
-              socket={socketClient}
-            />
-          )}
-          {Object.keys(clients)
-            .filter((clientKey) => clientKey !== socketClient.id)
-            .map((client) => {
-              const { position, avatar, nickname, rotation } = clients[client];
-              if (!rotation) return;
-              return (
-                <>
-                  {avatar && nickname ? (
-                    <Character
-                      charPath={avatar}
-                      rotationY={rotation}
-                      position={position}
-                      playerName={nickname}
-                      isLocalPlayer={false}
-                    />
-                  ) : (
-                    <UserWrapper
-                      key={client}
-                      id={client}
-                      playerName={nickname}
-                      position={[position[0], position[1] + 2, position[2]]}
-                    />
-                  )}
-                </>
-              );
-            })}
+
+          <Player
+            charName={charName}
+            charPath={charPath}
+            socket={socketClient}
+          />
+
+          {clients &&
+            Object.keys(clients)
+              .filter((clientKey) => clientKey !== socketClient.id)
+              .map((client) => {
+                const { position, avatar, nickname, rotation } =
+                  clients[client];
+                if (!Math.abs(rotation)) return; // this used to filter out ghost clients
+                // if (!client) return;
+                console.log("client rnder", client);
+                return (
+                  <>
+                    {avatar && nickname ? (
+                      <Character
+                        key={client}
+                        charPath={avatar}
+                        rotationY={rotation}
+                        position={position}
+                        playerName={nickname}
+                        isLocalPlayer={false}
+                      />
+                    ) : (
+                      <UserWrapper
+                        key={client}
+                        position={[position[0], position[1] + 2, position[2]]}
+                      />
+                    )}
+                  </>
+                );
+              })}
 
           {/* <PointerLockControls /> */}
         </Physics>
