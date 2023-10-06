@@ -28,6 +28,9 @@ export function PlayerName({ textPosition, name = "undefined" }) {
 
   return (
     <Text
+      font={
+        "https://ekza.io/ipfs/QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
+      }
       ref={ref}
       characters="Loading!"
       scale={10}

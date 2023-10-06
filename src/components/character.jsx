@@ -18,6 +18,9 @@ function PlayerName({ playerName, position }) {
 
   return (
     <Text
+      font={
+        "https://ekza.io/ipfs/QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
+      }
       ref={ref}
       characters="Loading!"
       position={textPos}
@@ -41,6 +44,9 @@ export function UserWrapper({ position = false }) {
   return (
     <>
       <Text
+        font={
+          "https://ekza.io/ipfs/QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
+        }
         ref={ref}
         position={
           position ? [position[0], position[1] + 3, position[2]] : [0, 5, 0]
