@@ -91,7 +91,7 @@ export function Character({
   const { actions } = useAnimations(model.animations, model.scene);
 
   model.scene.traverse((object) => {
-    if (object.isMesh) {
+    if (object.isObject3D) {
       object.castShadow = true;
       object.frustumCulled = false;
     }
