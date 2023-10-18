@@ -6,11 +6,19 @@ import "../flow/config";
 import Ekza from "./components/ekza";
 import { isFirefox, isMobile } from "react-device-detect";
 
+import { SigningCosmWasmProvider } from "./wallets/keplr";
+import chainInfo from "./wallets/keplr/cahiInfo";
+import UniversalWallet from "./wallets";
+
 export default function App() {
   const [user, setUser] = useState({ loggedIn: false });
   const [showEditor, setShowEditor] = useState(false);
   const [charName, setCharName] = useState("");
   const [charPath, setCharPath] = useState("");
+
+  const [showConnect, setShowConnect] = useState(false);
+  const [walletConnected, setWalletConnected] = useState(false);
+  const [userName, setUserName] = useState("");
 
   // config wallet
   useEffect(() => {
@@ -20,11 +28,11 @@ export default function App() {
       alert("Not optimised for mobile phones. Use desktop computer.");
     }
 
-    if (isFirefox) {
-      alert(
-        "Ufortunately Flow Core currently does not support Firefox :( Try log in with Chrome"
-      );
-    }
+    // if (isFirefox) {
+    //   alert(
+    //     "Ufortunately Flow Core currently does not support Firefox :( Try log in with Chrome"
+    //   );
+    // }
   }, []);
 
   function resetCharacter() {
@@ -36,27 +44,44 @@ export default function App() {
 
   return (
     <>
-      <Header
-        setShowEditor={setShowEditor}
-        user={user}
-        resetCharacter={resetCharacter}
-      />
-      <div className="relative">
-        {showEditor && (
-          <Editor
-            setCharName={setCharName}
-            setCharPath={setCharPath}
-            setShowEditor={setShowEditor}
+      <SigningCosmWasmProvider networkConfig={chainInfo}>
+        {showConnect && (
+          <UniversalWallet
+            setShowConnect={setShowConnect}
+            walletConnected={walletConnected}
+            setWalletConnected={setWalletConnected}
+            setUserName={setUserName}
+            resetCharacter={resetCharacter}
           />
         )}
-      </div>
-      <Ekza
-        user={user}
-        charName={charName}
-        setCharName={setCharName}
-        charPath={charPath}
-        setCharPath={setCharPath}
-      />
+        <Header
+          setShowEditor={setShowEditor}
+          user={user}
+          resetCharacter={resetCharacter}
+          setShowConnect={setShowConnect}
+          walletConnected={walletConnected}
+          setWalletConnected={setWalletConnected}
+          userName={userName}
+          setUserName={setUserName}
+        />
+        <div className="relative">
+          {showEditor && (
+            <Editor
+              setCharName={setCharName}
+              setCharPath={setCharPath}
+              setShowEditor={setShowEditor}
+            />
+          )}
+        </div>
+        <Ekza
+          key={user}
+          user={user}
+          charName={charName}
+          setCharName={setCharName}
+          charPath={charPath}
+          setCharPath={setCharPath}
+        />
+      </SigningCosmWasmProvider>
     </>
   );
 }

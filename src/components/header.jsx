@@ -1,20 +1,29 @@
+import { useEffect } from "react";
+import UniversalWallet from "../wallets";
 import * as fcl from "@onflow/fcl";
 
-export default function Header({ setShowEditor, user, resetCharacter }) {
-  function logout() {
-    resetCharacter();
-    fcl.unauthenticate();
-  }
+export default function Header({
+  setShowEditor,
+  user,
+  setShowConnect,
+  userName,
+}) {
+  useEffect(() => {
+    console.log("userName: ", userName);
+  }, [userName]);
+
   return (
-    <header className="fixed top-0 z-20 w-full backdrop-blur backdrop-filter border-b border-gray-100">
+    <header
+      key={userName}
+      className="fixed top-0 z-20 w-full backdrop-blur backdrop-filter border-b border-gray-100"
+    >
       <div className="flex items-center justify-between">
         {/* LOGO */}
         <h1 className="p-4 pl-8 text-4xl font-audiowide dark:text-white">
           ekza space
         </h1>
-
-        <p className="dark:text-white">{user.loggedIn ? user.addr : ""}</p>
-
+        {/* todo: add username support */}
+        <p className="dark:text-white">{userName ? userName.addr : ""}</p>
         {/* MENU */}
         <div className="p-4 pr-8 flex">
           {user.loggedIn && (
@@ -27,10 +36,18 @@ export default function Header({ setShowEditor, user, resetCharacter }) {
               config
             </p>
           )}
-          {!user.loggedIn ? (
+          <p
+            className="text-xl hover:cursor-pointer dark:text-white m-2"
+            // onClick={fcl.authenticate}
+            onClick={() => setShowConnect(true)}
+          >
+            wallet
+          </p>
+          {/* {!walletConnected ? (
             <p
               className="text-xl hover:cursor-pointer dark:text-white m-2"
-              onClick={fcl.authenticate}
+              // onClick={fcl.authenticate}
+              onClick={() => setShowConnect(true)}
             >
               connect
             </p>
@@ -41,7 +58,7 @@ export default function Header({ setShowEditor, user, resetCharacter }) {
             >
               logout
             </p>
-          )}
+          )} */}
         </div>
       </div>
     </header>
