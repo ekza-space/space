@@ -7,7 +7,8 @@ export default function UniversalWallet({
   setWalletConnected,
   resetCharacter,
 }) {
-  const { connectWallet, signingClient, client } = useSigningClient();
+  const { disconnect, connectWallet, signingClient, client } =
+    useSigningClient();
 
   useEffect(() => {
     if (signingClient) {
@@ -15,9 +16,9 @@ export default function UniversalWallet({
       console.log("cosmos state changed: ", signingClient);
       console.log("client: ", client);
     }
-  }, [signingClient]);
+  }, [signingClient, client]);
 
-  function connectCosmos() {
+  function loginCosmos() {
     console.log("connecting to cosmos...");
     if (connectWallet) {
       connectWallet();
@@ -38,37 +39,44 @@ export default function UniversalWallet({
     fcl.unauthenticate();
     // setUserName("");
     setShowConnect(false);
+    setWalletConnected(false);
+    setShowConnect(false);
   }
 
   function logoutCosmos() {
-    console.log("logout cosmos...", signingClient);
-    signingClient?.disconnect();
+    console.log("logout cosmos... signingClient:", signingClient);
+    console.log("logout cosmos... client", client);
+    if (disconnect) disconnect();
     window.keplr.disable(); // todo: probably should be moved to package disconnect method like connectWallet
+    setWalletConnected(false);
   }
 
   return (
     <div
       className="absolute z-30 top-1/2 left-1/2 
                  transform -translate-x-1/2 -translate-y-1/2 
-                 bg-green-500 p-4 rounded-lg"
+                 bg-white p-4 rounded-lg"
     >
       <div className="">
         <p>Select blockchain you want to connect: </p>
         <div className="m-2">
-          <p
-            onClick={connectCosmos}
-            className="hover:cursor-pointer hover:underline"
-          >
-            login cosmos
-          </p>
-          <p
-            onClick={() => logoutCosmos()}
-            className="hover:cursor-pointer hover:underline"
-          >
-            logout cosmos
-          </p>
+          {signingClient ? (
+            <p
+              onClick={() => logoutCosmos()}
+              className="hover:cursor-pointer hover:underline"
+            >
+              logout cosmos keplr
+            </p>
+          ) : (
+            <p
+              onClick={loginCosmos}
+              className="hover:cursor-pointer hover:underline"
+            >
+              login cosmos keplr
+            </p>
+          )}
         </div>
-        <div className="m-2">
+        {/* <div className="m-2">
           <p
             onClick={connectFlow}
             className="hover:cursor-pointer hover:underline"
@@ -81,7 +89,7 @@ export default function UniversalWallet({
           >
             logout flow
           </p>
-        </div>
+        </div> */}
         <p
           onClick={() => setShowConnect(false)}
           className="hover:cursor-pointer hover:underline"

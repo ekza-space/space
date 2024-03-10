@@ -128,7 +128,7 @@ export function Player({ charPath = false, charName = false, socket }) {
         position={[0, -1, 0]}
         enabledRotations={[false, true, false]}
       >
-        {charPath && charName ? (
+        {charPath ? (
           <Character
             key={charPath}
             rotationY={rotationY}
@@ -137,7 +137,7 @@ export function Player({ charPath = false, charName = false, socket }) {
             playerName={charName}
           />
         ) : (
-          <UserWrapper />
+          <UserWrapper name={charName ? charName : "undefined"} />
         )}
 
         <CapsuleCollider args={[0.75, 0.5]} />

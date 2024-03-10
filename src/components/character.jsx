@@ -33,7 +33,7 @@ function PlayerName({ playerName, position }) {
   );
 }
 
-export function UserWrapper({ position = false }) {
+export function UserWrapper({ position = false, name = "Undefined" }) {
   const ref = useRef();
   let day = Boolean(localStorage.getItem("day") === "true");
 
@@ -54,7 +54,7 @@ export function UserWrapper({ position = false }) {
         scale={10}
         color={day ? "black" : "white"}
       >
-        {"Undefined"}
+        {name}
       </Text>
       <mesh position={position ? position : [0, 2, 0]}>
         <sphereGeometry args={[2, 16, 16]} />
@@ -132,6 +132,10 @@ export function Character({
       }
     }
   });
+
+  useEffect(() => {
+    console.log("avatar design was changed: ", charPath);
+  }, [charPath]);
 
   useEffect(() => {
     console.log("play idle...");

@@ -27,7 +27,7 @@ export function getRGBColor() {
   return `rgb(${value}, ${value}, ${value})`;
 }
 
-export function getAndSetUser(user, setCharName, setCharPath) {
+export function getAndSetUserFlow(user, setCharName, setCharPath) {
   getUserProfile(user)
     .then((r) => {
       console.log("got response: ", r);

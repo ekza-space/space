@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import "../../flow/config";
 import { Character, UserWrapper } from "../components/character";
-import { getAndSetUser, getRGBColor } from "../utils/basics";
+import { getAndSetUserFlow, getRGBColor } from "../utils/basics";
 
 let serverProduction = "https://space.ekza.io/"; // TODO: move to .env
 let serverLocalhost = ":3001"; // TODO: move to .env
@@ -26,18 +26,36 @@ export default function Ekza({
   const [clients, setClients] = useState({});
 
   // get flow user
+  // useEffect(() => {
+  //   console.log("load user...");
+  //   if (!user) {
+  //     console.log("user undefined...");
+  //     setCharName("undefined");
+  //     setCharPath("");
+  //     return;
+  //   }
+
+  //   console.log("getting user...");
+  //   getAndSetUserFlow(user, setCharName, setCharPath);
+  // }, [user]);
+
+  // get consoms user
   useEffect(() => {
     console.log("load user...");
     if (!user) {
-      console.log("user undefined...");
-      setCharName("undefined");
-      setCharPath("");
+      // console.log("user undefined...");
+      // setCharName("undefined");
+      // setCharPath("");
       return;
     }
 
     console.log("getting user...");
-    getAndSetUser(user, setCharName, setCharPath);
+    // TODO: add query user smart contract
   }, [user]);
+
+  useEffect(() => {
+    console.log("char path was updated: ", charPath);
+  }, [charPath]);
 
   // connect socket.io
   useEffect(() => {
@@ -91,25 +109,25 @@ export default function Ekza({
       // setClients(updated);
     });
 
-      socketClient.on("move", ({ id, position, rotation, avatar, nickname }) => {
-        // console.log("clients: ", clients); // why it is always empty?!
-        console.log("someone moves...", id, position, rotation);
-        setClients((prevClients) => {
-          if (id && prevClients) {
-            return {
-              ...prevClients,
-              [id]: {
-                ...prevClients[id],
-                position: position,
-                rotation: rotation,
-                avatar: avatar,
-                nickname: nickname,
-              },
-            };
-          }
-          return prevClients;
-        });
+    socketClient.on("move", ({ id, position, rotation, avatar, nickname }) => {
+      // console.log("clients: ", clients); // why it is always empty?!
+      console.log("someone moves...", id, position, rotation);
+      setClients((prevClients) => {
+        if (id && prevClients) {
+          return {
+            ...prevClients,
+            [id]: {
+              ...prevClients[id],
+              position: position,
+              rotation: rotation,
+              avatar: avatar,
+              nickname: nickname,
+            },
+          };
+        }
+        return prevClients;
       });
+    });
   }, [socketClient]);
 
   return (

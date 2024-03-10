@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { instantiate, updateProfile } from "../../utils/flow";
+import { useSigningClient } from "../../wallets/keplr";
 
 export default function Editor({ setCharName, setCharPath, setShowEditor }) {
+  const { signingClient } = useSigningClient();
   const [newName, setNewName] = useState("");
   const [newCharacter, setNewCharacter] = useState("");
   const windowRef = useRef(null);
@@ -34,7 +36,7 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
     element.removeEventListener("mouseup", dragEnd);
   };
 
-  async function saveToBlockchain() {
+  async function saveToFlowBlockchain() {
     let storedName = localStorage.getItem("charName");
     let storedAvatar = localStorage.getItem("charPath");
 
@@ -55,6 +57,16 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
     }
 
     setShowEditor(false);
+  }
+
+  async function saveToArchway() {
+    if (!signingClient) {
+      alert("login to be able to store your settings");
+    }
+    console.log(
+      "TODO: save to Archway blockchain user smart contract. still dont have avatar smart contract..."
+    );
+    alert("not implemented yet...");
   }
   return (
     <div
@@ -81,6 +93,7 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
               let newName = e.target.value;
               console.log("newName: ", newName);
               setNewName(newName);
+              setCharName(newName);
             }}
             placeholder="nickname"
             defaultValue={localStorage.getItem("charName")}
@@ -98,6 +111,7 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
               const path = "QmZfs6E2Sg2PaGavyjcgTZ9hbyqZLQzU2Xj5UnBefCxwSs";
               setCharPath(path);
               setNewCharacter(path);
+              console.log("Wang design was selected...");
             }}
           ></img>
           <img
@@ -109,6 +123,7 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
               const path = "QmYctsMK3iyHiAYEdPv4WuDv7FTiedmor5pj5pdV6vUvCN";
               setCharPath(path);
               setNewCharacter(path);
+              console.log("Toka design was selected...");
             }}
           ></img>
         </div>
@@ -122,7 +137,7 @@ export default function Editor({ setCharName, setCharPath, setShowEditor }) {
           reset
         </button>
         <button
-          onClick={saveToBlockchain}
+          onClick={saveToArchway}
           className="m-2 px-4 py-2 font-semibold text-sm bg-emerald-500 text-white rounded-none shadow-sm"
         >
           Save Changes
