@@ -12,89 +12,66 @@ export default function UniversalWallet({
 
   useEffect(() => {
     if (signingClient) {
-      // cosmos
       console.log("cosmos state changed: ", signingClient);
       console.log("client: ", client);
     }
   }, [signingClient, client]);
 
-  function loginCosmos() {
-    console.log("connecting to cosmos...");
-    if (connectWallet) {
-      connectWallet();
+  const handleLoginCosmos = async () => {
+    try {
+      console.log("connecting to cosmos...");
+      await connectWallet();
+      setShowConnect(false);
+    } catch (error) {
+      console.error("Failed to connect to Cosmos:", error);
     }
-  }
+  };
 
-  function connectFlow() {
-    console.log("connecting to flow...");
-    // todo: save to localstorage that login with flow...
-    fcl.authenticate();
-    setWalletConnected(true);
-    setShowConnect(false);
-  }
-
-  function logout() {
-    setWalletConnected(false);
-    resetCharacter();
-    fcl.unauthenticate();
-    // setUserName("");
-    setShowConnect(false);
-    setWalletConnected(false);
-    setShowConnect(false);
-  }
-
-  function logoutCosmos() {
-    console.log("logout cosmos... signingClient:", signingClient);
-    console.log("logout cosmos... client", client);
-    if (disconnect) disconnect();
-    window.keplr.disable(); // todo: probably should be moved to package disconnect method like connectWallet
-    setWalletConnected(false);
-  }
+  const handleLogoutCosmos = () => {
+    try {
+      console.log("logout cosmos... signingClient:", signingClient);
+      console.log("logout cosmos... client", client);
+      if (disconnect) disconnect();
+      window.keplr.disable();
+      setWalletConnected(false);
+      setShowConnect(false);
+    } catch (error) {
+      console.error("Failed to logout from Cosmos:", error);
+    }
+  };
 
   return (
-    <div
-      className="absolute z-30 top-1/2 left-1/2 
-                 transform -translate-x-1/2 -translate-y-1/2 
-                 bg-white p-4 rounded-lg"
-    >
-      <div className="">
-        <p>Select blockchain you want to connect: </p>
+    <div className="absolute z-30 top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white p-6 rounded-lg shadow-lg">
+      <div>
+        <p className="text-lg font-semibold mb-2">Select wallet:</p>
         <div className="m-2">
           {signingClient ? (
             <p
-              onClick={() => logoutCosmos()}
-              className="hover:cursor-pointer hover:underline"
+              onClick={handleLogoutCosmos}
+              className="hover:cursor-pointer hover:underline text-blue-600"
+              role="button"
+              aria-label="Logout from Keplr"
             >
-              logout cosmos keplr
+              Logout Keplr
             </p>
           ) : (
             <p
-              onClick={loginCosmos}
-              className="hover:cursor-pointer hover:underline"
+              onClick={handleLoginCosmos}
+              className="hover:cursor-pointer hover:underline text-blue-600"
+              role="button"
+              aria-label="Login to Keplr"
             >
-              login cosmos keplr
+              Login Keplr
             </p>
           )}
         </div>
-        {/* <div className="m-2">
-          <p
-            onClick={connectFlow}
-            className="hover:cursor-pointer hover:underline"
-          >
-            login flow
-          </p>
-          <p
-            onClick={() => logout()}
-            className="hover:cursor-pointer hover:underline"
-          >
-            logout flow
-          </p>
-        </div> */}
         <p
           onClick={() => setShowConnect(false)}
-          className="hover:cursor-pointer hover:underline"
+          className="hover:cursor-pointer hover:underline text-red-600 mt-4"
+          role="button"
+          aria-label="Close wallet selection"
         >
-          close
+          Close
         </p>
       </div>
     </div>

@@ -10,7 +10,7 @@ export default function Header({
   userName,
   walletConnected,
 }) {
-  const { signingClient, client } = useSigningClient();
+  const { signingClient, client, walletAddress } = useSigningClient();
   useEffect(() => {
     console.log("userName: ", userName);
     console.log("walletConnected: ", walletConnected);
@@ -33,14 +33,16 @@ export default function Header({
         {/* <p className="dark:text-white">{userName ? userName.addr : ""}</p> */}
         {/* MENU */}
         <div className="p-4 pr-8 flex">
-          <p
-            onClick={() => {
-              setShowEditor((value) => !value);
-            }}
-            className="text-xl hover:cursor-pointer dark:text-white m-2"
-          >
-            config
-          </p>
+          {client && walletAddress && (
+            <p
+              onClick={() => {
+                setShowEditor((value) => !value);
+              }}
+              className="text-xl hover:cursor-pointer dark:text-white m-2"
+            >
+              config
+            </p>
+          )}
 
           <p
             className="text-xl hover:cursor-pointer dark:text-white m-2"

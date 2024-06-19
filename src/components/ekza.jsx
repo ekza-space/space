@@ -8,12 +8,14 @@ import { useEffect, useState } from "react";
 import "../../flow/config";
 import { Character, UserWrapper } from "../components/character";
 import { getAndSetUserFlow, getRGBColor } from "../utils/basics";
+import { useSigningClient } from "../wallets/keplr";
 
 let serverProduction = "https://space.ekza.io/"; // TODO: move to .env
 let serverLocalhost = ":3001"; // TODO: move to .env
 let appStatus = process.env.NODE_ENV;
 let serverURL = appStatus == "production" ? serverProduction : serverLocalhost;
 console.log("current app state: ", appStatus);
+const IDENTITY_CONTRACT = process.env.IDENTITY_CONTRACT;
 
 export default function Ekza({
   user,
@@ -22,6 +24,7 @@ export default function Ekza({
   charPath,
   setCharPath,
 }) {
+  const { signingClient, walletAddress } = useSigningClient();
   const [socketClient, setSocketClient] = useState(null);
   const [clients, setClients] = useState({});
 
@@ -38,6 +41,36 @@ export default function Ekza({
   //   console.log("getting user...");
   //   getAndSetUserFlow(user, setCharName, setCharPath);
   // }, [user]);
+
+  useEffect(() => {
+    if (!signingClient || !walletAddress) {
+      console.log("user undefined...", signingClient, walletAddress);
+      setCharName("undefined");
+      setCharPath("");
+      return;
+    }
+
+    console.log("query user data...", walletAddress);
+    async function queryUser() {
+      try {
+        let reponse = await signingClient.queryContractSmart(
+          IDENTITY_CONTRACT,
+          {
+            user_info: {
+              address: walletAddress,
+            },
+          },
+          "auto"
+        );
+        console.log("Profile successfully loaded", reponse);
+        setCharName(reponse.name); // TODO: add static typing
+        setCharPath(reponse.avatar); // TODO: add static typing
+      } catch (error) {
+        console.error("Error loading the profile:", error);
+      }
+    }
+    queryUser();
+  }, [signingClient, walletAddress]);
 
   // get consoms user
   useEffect(() => {

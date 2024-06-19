@@ -20,21 +20,6 @@ export default function App() {
   const [walletConnected, setWalletConnected] = useState(false);
   const [userName, setUserName] = useState("");
 
-  // config wallet
-  useEffect(() => {
-    fcl.currentUser().subscribe(setUser);
-
-    if (isMobile) {
-      alert("Not optimised for mobile phones. Use desktop computer.");
-    }
-
-    // if (isFirefox) {
-    //   alert(
-    //     "Ufortunately Flow Core currently does not support Firefox :( Try log in with Chrome"
-    //   );
-    // }
-  }, []);
-
   function resetCharacter() {
     setCharName("");
     setCharPath("");
