@@ -42,7 +42,7 @@ export function PlayerName({ textPosition, name = "undefined" }) {
 }
 
 // todo: refactor with TS
-export function Player({ charPath = false, charName = false, socket }) {
+export function Player({ charPath = "", charName = "", socket }) {
   const ref = useRef();
   const [textPosition, setTextPosition] = useState([0, 10, 0]);
   const rapier = useRapier();
@@ -55,10 +55,10 @@ export function Player({ charPath = false, charName = false, socket }) {
   useFrame((state) => {
     const { forward, backward, left, right, jump } = getKeys();
     let movement = forward || backward || left || right;
-    const velocity = ref.current.linvel();
+    const velocity = ref.current?.linvel();
 
     // check if need to send to socket.io
-    let curLoc = ref.current.translation();
+    let curLoc = ref.current?.translation();
     let loc = [curLoc.x, curLoc.y, curLoc.z];
     setCurLocation(loc);
     let comparison = loc.map((i, n) => {

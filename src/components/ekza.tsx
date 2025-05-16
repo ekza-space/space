@@ -4,6 +4,7 @@ import { KeyboardControls, OrbitControls } from "@react-three/drei";
 import { Player } from "./player";
 import { Ground } from "./Ground";
 import { useEffect, useState } from "react";
+import { io, Socket } from "socket.io-client";
 
 import { Character, UserWrapper } from "./character";
 import { getAndSetUserFlow, getRGBColor } from "../utils/basics";
@@ -13,18 +14,18 @@ import { useWallet, useAnchorWallet } from "@solana/wallet-adapter-react";
 import { Connection, PublicKey, clusterApiUrl } from "@solana/web3.js";
 import type { UserProfile } from "../../sdk/src";
 import { decodeByteArray } from "../utils/bytes";
-import { fetchUserNFTs } from "../../tmp2";
 import { AnchorProvider, Program } from "@coral-xyz/anchor";
+import { fetchUserNFTs } from "../utils/fetchUserNfts";
 
 let serverProduction = "https://space.ekza.io/"; // TODO: move to .env
 let serverLocalhost = ":3001"; // TODO: move to .env
 // let appStatus = process.env.NODE_ENV; // TODO: 
-let appStatus = "dev";
+let appStatus = "production";
 let serverURL = appStatus == "production" ? serverProduction : serverLocalhost;
 console.log("current app state: ", appStatus);
 
 export default function Ekza() {
-  const [socketClient, setSocketClient] = useState(null);
+  const [socketClient, setSocketClient] = useState<Socket | null>(null);
   const [clients, setClients] = useState({});
 
   const [charName, setCharName] = useState("");
@@ -70,11 +71,42 @@ export default function Ekza() {
           const avatarNft = nftList.find(
             (n) => n.mint === account.avatarMint.toString()
           );
-          if (avatarNft?.metadata?.modelHash) {
-            // Character component expects a direct model URL
-            let charPath = `https://ipfs.io/ipfs/${avatarNft.metadata.modelHash}`;
-            console.log("charPath", charPath);
-            setCharPath(charPath);
+          console.log("nftList: ", nftList)
+          console.log("avatarNft: ", avatarNft)
+          if (avatarNft?.metadata) {
+            // Attempt to resolve the GLB model hash from the NFT metadata structure
+            let modelHash: string | undefined;
+
+            // 1. Prefer an explicit animation_url (commonly used for 3D assets)
+            if (avatarNft.metadata.animation_url) {
+              modelHash = avatarNft.metadata.animation_url;
+            }
+
+            // 2. Fallback: search the properties.files array for a GLB/GLTF binary entry
+            if (
+              !modelHash &&
+              Array.isArray(avatarNft.metadata.properties?.files)
+            ) {
+              const modelFile = avatarNft.metadata.properties.files.find(
+                (f: any) =>
+                  f.type === "model/gltf-binary" ||
+                  (f.uri &&
+                    (f.uri.endsWith(".glb") || f.uri.endsWith(".gltf")))
+              );
+              modelHash = modelFile?.uri;
+            }
+
+            if (modelHash) {
+              // Character component expects a direct model URL
+              const charUrl = modelHash;
+              console.log("modelPath: ", charUrl)
+              setCharPath(charUrl);
+            } else {
+              console.warn(
+                "No GLB model hash found in avatar NFT metadata:",
+                avatarNft.metadata
+              );
+            }
           }
         } catch (metaErr) {
           console.warn("Unable to resolve avatar NFT metadata", metaErr);
@@ -207,7 +239,7 @@ export default function Ekza() {
 
           {clients &&
             Object.keys(clients)
-              .filter((clientKey) => clientKey !== socketClient.id)
+              .filter((clientKey) => clientKey !== socketClient?.id)
               .map((client) => {
                 const { position, avatar, nickname, rotation } =
                   clients[client];
@@ -228,7 +260,7 @@ export default function Ekza() {
                     ) : (
                       <UserWrapper
                         key={client}
-                        position={[position[0], position[1] + 2, position[2]]}
+                      // position={[position[0], position[1] + 2, position[2]]}
                       />
                     )}
                   </>
