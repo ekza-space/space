@@ -1,4 +1,3 @@
-import { getUserProfile } from "./flow";
 
 export function defineColor() {
   const date = new Date();
