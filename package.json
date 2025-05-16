@@ -12,6 +12,7 @@
     "clear": "rm -rf dist .parcel-cache"
   },
   "dependencies": {
+    "@coral-xyz/anchor": "^0.31.1",
     "@dimforge/rapier3d-compat": "^0.11.2",
     "@react-three/drei": "9.34.4",
     "@react-three/fiber": "8.8.10",
@@ -28,11 +29,13 @@
     "react-device-detect": "^2.2.3",
     "react-dom": "^18.2.0",
     "react-router": "^6.16.0",
-    "three": "^0.139.2",
-    "@coral-xyz/anchor": "^0.31.1"
+    "three": "^0.139.2"
   },
   "devDependencies": {
     "@babel/core": "^7.12.0",
+    "@esbuild-plugins/node-globals-polyfill": "^0.2.1",
+    "@esbuild-plugins/node-modules-polyfill": "^0.2.2",
+    "@vitejs/plugin-react": "^4.0.0",
     "babel-plugin-transform-remove-console": "^6.9.4",
     "buffer": "^5.5.0||^6.0.0",
     "crypto-browserify": "^3.12.0",
@@ -41,10 +44,7 @@
     "process": "^0.11.10",
     "stream-browserify": "^3.0.0",
     "tailwindcss": "^3.3.3",
-    "vite": "^4.3.9",
-    "@vitejs/plugin-react": "^4.0.0",
-    "@esbuild-plugins/node-globals-polyfill": "^0.2.1",
-    "@esbuild-plugins/node-modules-polyfill": "^0.3.1"
+    "vite": "^4.3.9"
   },
   "engines": {
     "node": ">=20.0.0"
