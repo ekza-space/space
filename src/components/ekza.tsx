@@ -1,12 +1,20 @@
 import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
 import { KeyboardControls, OrbitControls } from "@react-three/drei";
-import { Player } from "../components/player";
-import { Ground } from "../components/Ground";
+import { Player } from "./player";
+import { Ground } from "./Ground";
 import { useEffect, useState } from "react";
 
-import { Character, UserWrapper } from "../components/character";
+import { Character, UserWrapper } from "./character";
 import { getAndSetUserFlow, getRGBColor } from "../utils/basics";
+
+import sdk from "../../sdk/src";
+import { useWallet, useAnchorWallet } from "@solana/wallet-adapter-react";
+import { Connection, PublicKey, clusterApiUrl } from "@solana/web3.js";
+import type { UserProfile } from "../../sdk/src";
+import { decodeByteArray } from "../utils/bytes";
+import { fetchUserNFTs } from "../../tmp2";
+import { AnchorProvider, Program } from "@coral-xyz/anchor";
 
 let serverProduction = "https://space.ekza.io/"; // TODO: move to .env
 let serverLocalhost = ":3001"; // TODO: move to .env
@@ -15,41 +23,78 @@ let appStatus = "dev";
 let serverURL = appStatus == "production" ? serverProduction : serverLocalhost;
 console.log("current app state: ", appStatus);
 
-export default function Ekza({
-  user,
-  charName,
-  setCharName,
-  charPath,
-  setCharPath,
-}) {
+export default function Ekza() {
   const [socketClient, setSocketClient] = useState(null);
   const [clients, setClients] = useState({});
 
+  const [charName, setCharName] = useState("");
+  const [charPath, setCharPath] = useState("");
+
+  const { publicKey, connected } = useWallet();
+  const anchorWallet = useAnchorWallet();
+
+
+  // ---------------------------------------------
+  // Fetch the on‑chain user profile once the wallet
+  // is connected and populate charName/charPath.
+  // ---------------------------------------------
   useEffect(() => {
-    async function queryUser() {
+    const loadProfile = async () => {
+      if (!connected || !anchorWallet || !publicKey) return;
+
       try {
-        setCharName("undefined"); // TODO: add static typing
-        // setCharPath(reponse.avatar); // TODO: add static typing
-      } catch (error) {
-        console.error("Error loading the profile:", error);
+        const connection = new Connection(clusterApiUrl("devnet"));
+        const provider = new AnchorProvider(
+          connection,
+          anchorWallet,
+          AnchorProvider.defaultOptions()
+        );
+        const program = new Program<UserProfile>(
+          sdk.idlJson as UserProfile,
+          provider
+        );
+        const avatars = sdk.create(provider, program);
+
+        // Derive PDA and fetch profile account
+        const [profilePda] = avatars.getProfilePda();
+        const account = await program.account.userProfile.fetch(profilePda);
+        console.log("account fetched", account)
+
+        // Decode username stored as byte array
+        setCharName(decodeByteArray(account.username));
+
+        // Resolve avatar model path from NFT metadata
+        try {
+          const nftList = await fetchUserNFTs(connection, publicKey);
+          console.log("user nfts: ", nftList)
+          const avatarNft = nftList.find(
+            (n) => n.mint === account.avatarMint.toString()
+          );
+          if (avatarNft?.metadata?.modelHash) {
+            // Character component expects a direct model URL
+            let charPath = `https://ipfs.io/ipfs/${avatarNft.metadata.modelHash}`;
+            console.log("charPath", charPath);
+            setCharPath(charPath);
+          }
+        } catch (metaErr) {
+          console.warn("Unable to resolve avatar NFT metadata", metaErr);
+        }
+
+        console.log("Profile successfully loaded");
+      } catch (err) {
+        console.error("Failed to load user profile:", err);
       }
-    }
-    queryUser();
-  }, []);
+    };
+
+    loadProfile();
+  }, [connected, anchorWallet, publicKey]);
 
   // get consoms user
   useEffect(() => {
     console.log("load user...");
-    if (!user) {
-      // console.log("user undefined...");
-      // setCharName("undefined");
-      // setCharPath("");
-      return;
-    }
-
     console.log("getting user...");
     // TODO: add query user smart contract
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     console.log("char path was updated: ", charPath);
