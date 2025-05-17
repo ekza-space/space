@@ -134,19 +134,21 @@ export default function Ekza() {
     console.log("char path was updated: ", charPath);
   }, [charPath]);
 
-  // connect socket.io
+  // -------------------------------------------------
+  // Establish exactly ONE socket.io connection
+  // for the lifetime of this component.
+  // -------------------------------------------------
   useEffect(() => {
-    // connect
     console.log("Init socket connection:", serverURL);
-    let socketConnection = io(serverURL);
-    console.log("Socket connection created:");
+    const socketConnection = io(serverURL);
+    console.log("Socket connection created:", socketConnection.id);
     setSocketClient(socketConnection);
 
-    // this returns save from memory leak
+    // Clean up on unmount
     return () => {
-      if (socketClient) socketClient.disconnect();
+      socketConnection.disconnect();
     };
-  }, [charName]);
+  }, []);
 
   useEffect(() => {
     console.log("clients loaded: ", clients);
@@ -180,11 +182,12 @@ export default function Ekza() {
       }));
     });
 
-    socketClient.on("delete", ({ id }) => {
-      let updated = { ...clients };
-      delete updated[id];
-      console.log("settings clients: ", updated);
-      // setClients(updated);
+    socketClient.on("delete", (id) => {
+      setClients(prev => {
+        const updated = { ...prev };
+        delete updated[id];
+        return updated;
+      });
     });
 
     socketClient.on("move", ({ id, position, rotation, avatar, nickname }) => {
