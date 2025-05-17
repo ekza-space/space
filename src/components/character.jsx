@@ -1,7 +1,8 @@
 import { useGLTF, useAnimations, useKeyboardControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils";
 
 function PlayerName({ playerName, position }) {
   const ref = useRef();
@@ -88,10 +89,11 @@ export function Character({
   const [time, setTime] = useState(Date.now());
   // const model = useGLTF(`models/${charPath}.glb`);
   const url = charPath.startsWith("http") ? charPath : `https://ekza.io/ipfs/${charPath}`;
-  const model = useGLTF(url);
-  const { actions } = useAnimations(model.animations, model.scene);
+  const original = useGLTF(url);
+  const model = useMemo(() => clone(original.scene), [original.scene]);
+  const { actions } = useAnimations(original.animations, model);
 
-  model.scene.traverse((object) => {
+  model.traverse((object) => {
     if (object.isObject3D) {
       object.castShadow = true;
       object.frustumCulled = false;
@@ -162,11 +164,11 @@ export function Character({
     <>
       <PlayerName playerName={playerName} position={position} />
       {!position ? (
-        <primitive rotation={[0, rotationY, 0]} object={model.scene} />
+        <primitive rotation={[0, rotationY, 0]} object={model} />
       ) : (
         <primitive
           rotation={[0, rotationY, 0]}
-          object={model.scene}
+          object={model}
           position={position}
         />
       )}
