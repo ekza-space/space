@@ -17,11 +17,13 @@ import { decodeByteArray } from "../utils/bytes";
 import { AnchorProvider, Program } from "@coral-xyz/anchor";
 import { fetchUserNFTs } from "../utils/fetchUserNfts";
 
-let serverProduction = "https://space.ekza.io/"; // TODO: move to .env
-let serverLocalhost = ":3001"; // TODO: move to .env
-// let appStatus = process.env.NODE_ENV; // TODO: 
 let appStatus = "production";
-let serverURL = appStatus == "production" ? serverProduction : serverLocalhost;
+
+// @ts-ignore
+const serverURL = import.meta.env.PROD
+  ? "https://space.ekza.io/"
+  : "http://localhost:3001";
+
 console.log("current app state: ", appStatus);
 
 export default function Ekza() {
@@ -185,23 +187,17 @@ export default function Ekza() {
     });
 
     socketClient.on("move", ({ id, position, rotation, avatar, nickname }) => {
-      // console.log("clients: ", clients); // why it is always empty?!
-      console.log("someone moves...", id, position, rotation);
-      setClients((prevClients) => {
-        if (id && prevClients) {
-          return {
-            ...prevClients,
-            [id]: {
-              ...prevClients[id],
-              position: position,
-              rotation: rotation,
-              avatar: avatar,
-              nickname: nickname,
-            },
-          };
-        }
-        return prevClients;
-      });
+      setClients((prev) => ({
+        ...prev,
+        [id]: {
+          ...(prev[id] ?? {}),
+          // make sure we hand React a *new* array reference each tick
+          position: Array.isArray(position) ? [...position] : position,
+          rotation,
+          avatar,
+          nickname,
+        },
+      }));
     });
   }, [socketClient]);
 
@@ -243,27 +239,24 @@ export default function Ekza() {
               .map((client) => {
                 const { position, avatar, nickname, rotation } =
                   clients[client];
-                if (!Math.abs(rotation)) return; // this used to filter out ghost clients
+                if (!position) return null;     // only skip completely missing data
                 // if (!client) return;
                 console.log("client rnder", client);
-                return (
-                  <>
-                    {avatar && nickname ? (
-                      <Character
-                        key={client}
-                        charPath={avatar}
-                        rotationY={rotation}
-                        position={position}
-                        playerName={nickname}
-                        isLocalPlayer={false}
-                      />
-                    ) : (
-                      <UserWrapper
-                        key={client}
-                      // position={[position[0], position[1] + 2, position[2]]}
-                      />
-                    )}
-                  </>
+                return avatar && nickname ? (
+                  <Character
+                    key={client}
+                    charPath={avatar}
+                    rotationY={rotation}
+                    position={position}
+                    playerName={nickname}
+                    isLocalPlayer={false}
+                  />
+                ) : (
+                  <UserWrapper
+                    key={client}
+                    position={[position[0], position[1] + 2, position[2]]}
+                    name={nickname || "Undefined"}
+                  />
                 );
               })}
 
