@@ -163,20 +163,21 @@ export default function Ekza() {
       setClients(existingClients);
     });
 
-    let userCreds = { nickname: charName, avatar: charPath };
-    console.log("emmit set user data: ", userCreds);
-    socketClient.emit("set user data", userCreds);
+    if (charName || charPath) {
+      const userCreds = { nickname: charName, avatar: charPath };
+      console.log("emit set user data: ", userCreds);
+      socketClient.emit("set user data", userCreds);
+    }
 
     socketClient.on("new user", ({ id, userData }) => {
-      if (socketClient.id !== id) {
-        console.log("adding new user: ", id, userData);
-        let update = { ...clients };
-        update[id] = userData;
-        console.log("settings clients: ", update);
-        if (update) {
-          // setClients(update);
-        }
-      }
+      if (socketClient.id === id) return;            // ignore ourselves
+      setClients(prev => ({
+        ...prev,
+        [id]: {
+          ...(prev[id] ?? {}),
+          ...userData,
+        },
+      }));
     });
 
     socketClient.on("delete", ({ id }) => {
@@ -199,7 +200,7 @@ export default function Ekza() {
         },
       }));
     });
-  }, [socketClient]);
+  }, [socketClient, charName, charPath]);
 
   return (
     <KeyboardControls

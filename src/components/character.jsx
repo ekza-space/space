@@ -87,7 +87,8 @@ export function Character({
   const [previousPosition, setPreviousPosition] = useState([0, 0, 0]);
   const [time, setTime] = useState(Date.now());
   // const model = useGLTF(`models/${charPath}.glb`);
-  const model = useGLTF(`https://ekza.io/ipfs/${charPath}`);
+  const url = charPath.startsWith("http") ? charPath : `https://ekza.io/ipfs/${charPath}`;
+  const model = useGLTF(url);
   const { actions } = useAnimations(model.animations, model.scene);
 
   model.scene.traverse((object) => {
