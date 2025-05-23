@@ -141,22 +141,26 @@ export function Character({
   }, [charPath]);
 
   useEffect(() => {
-    console.log("play idle...");
-    actions.idle.play();
+    if (actions.idle) {
+      console.log("play idle...");
+      actions.idle.play();
+    }
   }, []);
 
   useEffect(() => {
-    if (move && prevState == "walk") {
-      actions.idle.fadeOut(0.2);
-      actions.walk.play();
-      actions.walk.reset().fadeIn(0.2);
-      console.log("play walk cycle!");
-    }
+    if (actions.idle && actions.walk) {
+      if (move && prevState == "walk") {
+        actions.idle.fadeOut(0.2);
+        actions.walk.play();
+        actions.walk.reset().fadeIn(0.2);
+        console.log("play walk cycle!");
+      }
 
-    if (!move && prevState == "idle") {
-      actions.walk.fadeOut(0.2);
-      actions.idle.reset().fadeIn(0.2);
-      console.log("play idle cycle!");
+      if (!move && prevState == "idle") {
+        actions.walk.fadeOut(0.2);
+        actions.idle.reset().fadeIn(0.2);
+        console.log("play idle cycle!");
+      }
     }
   }, [move]);
 

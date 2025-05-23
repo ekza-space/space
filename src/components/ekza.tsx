@@ -69,43 +69,32 @@ export default function Ekza() {
         // Resolve avatar model path from NFT metadata
         try {
           const nftList = await fetchUserNFTs(connection, publicKey);
-          console.log("user nfts: ", nftList)
+          console.log("nftList: ", nftList);
           const avatarNft = nftList.find(
             (n) => n.mint === account.avatarMint.toString()
           );
-          console.log("nftList: ", nftList)
-          console.log("avatarNft: ", avatarNft)
+          console.log("avatarNft: ", avatarNft);
           if (avatarNft?.metadata) {
-            // Attempt to resolve the GLB model hash from the NFT metadata structure
-            let modelHash: string | undefined;
+            let modelFile: any = null;
 
-            // 1. Prefer an explicit animation_url (commonly used for 3D assets)
-            if (avatarNft.metadata.animation_url) {
-              modelHash = avatarNft.metadata.animation_url;
-            }
-
-            // 2. Fallback: search the properties.files array for a GLB/GLTF binary entry
-            if (
-              !modelHash &&
-              Array.isArray(avatarNft.metadata.properties?.files)
-            ) {
-              const modelFile = avatarNft.metadata.properties.files.find(
-                (f: any) =>
-                  f.type === "model/gltf-binary" ||
-                  (f.uri &&
-                    (f.uri.endsWith(".glb") || f.uri.endsWith(".gltf")))
+            const files = avatarNft.metadata?.properties?.files;
+            if (Array.isArray(files)) {
+              modelFile = files.find((f: any) =>
+                f.type === "model/gltf-binary" || f.type === "model/vrm"
               );
-              modelHash = modelFile?.uri;
             }
 
-            if (modelHash) {
-              // Character component expects a direct model URL
-              const charUrl = modelHash;
-              console.log("modelPath: ", charUrl)
+            if (!modelFile && avatarNft.metadata.animation_url) {
+              modelFile = { uri: avatarNft.metadata.animation_url };
+            }
+
+            if (modelFile?.uri) {
+              const charUrl = modelFile.uri;
+              console.log("modelPath: ", charUrl);
               setCharPath(charUrl);
             } else {
               console.warn(
-                "No GLB model hash found in avatar NFT metadata:",
+                "No compatible 3D model found in avatar NFT metadata:",
                 avatarNft.metadata
               );
             }
