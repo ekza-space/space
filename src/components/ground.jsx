@@ -1,5 +1,5 @@
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { Model } from "./Model";
+import { Model } from "./model";
 
 export function Ground(props) {
   return (

@@ -3,7 +3,7 @@ import { Physics } from "@react-three/rapier";
 import { KeyboardControls, OrbitControls } from "@react-three/drei";
 import { Player } from "./player";
 import { Ground } from "./Ground";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { io, Socket } from "socket.io-client";
 
 import { Character, UserWrapper } from "./character";
@@ -217,44 +217,46 @@ export default function Ekza() {
           position={[0, 1, 0]}
         />
         <OrbitControls />
-        <Physics gravity={[0, -15, 0]}>
-          <Ground />
+        <Suspense fallback={null}>
+            <Physics gravity={[0, -15, 0]}>
+            <Ground />
 
-          <Player
-            charName={charName}
-            charPath={charPath}
-            socket={socketClient}
-          />
+            <Player
+                charName={charName}
+                charPath={charPath}
+                socket={socketClient}
+            />
 
-          {clients &&
-            Object.keys(clients)
-              .filter((clientKey) => clientKey !== socketClient?.id)
-              .map((client) => {
-                const { position, avatar, nickname, rotation } =
-                  clients[client];
-                if (!position) return null;     // only skip completely missing data
-                // if (!client) return;
-                console.log("client rnder", client);
-                return avatar && nickname ? (
-                  <Character
-                    key={client}
-                    charPath={avatar}
-                    rotationY={rotation}
-                    position={position}
-                    playerName={nickname}
-                    isLocalPlayer={false}
-                  />
-                ) : (
-                  <UserWrapper
-                    key={client}
-                    position={[position[0], position[1] + 2, position[2]]}
-                    name={nickname || "Undefined"}
-                  />
-                );
-              })}
+            {clients &&
+                Object.keys(clients)
+                .filter((clientKey) => clientKey !== socketClient?.id)
+                .map((client) => {
+                    const { position, avatar, nickname, rotation } =
+                    clients[client];
+                    if (!position) return null;     // only skip completely missing data
+                    // if (!client) return;
+                    console.log("client rnder", client);
+                    return avatar && nickname ? (
+                    <Character
+                        key={client}
+                        charPath={avatar}
+                        rotationY={rotation}
+                        position={position}
+                        playerName={nickname}
+                        isLocalPlayer={false}
+                    />
+                    ) : (
+                    <UserWrapper
+                        key={client}
+                        position={[position[0], position[1] + 2, position[2]]}
+                        name={nickname || "Undefined"}
+                    />
+                    );
+                })}
 
-          {/* <PointerLockControls /> */}
-        </Physics>
+            {/* <PointerLockControls /> */}
+            </Physics>
+        </Suspense>
       </Canvas>
     </KeyboardControls>
   );

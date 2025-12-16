@@ -7,6 +7,8 @@ const METADATA_PROGRAM_ID = new PublicKey(
     "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
 );
 
+const DEFAULT_GATEWAY = import.meta.env.VITE_IPFS_GATEWAY || "http://localhost:8080/ipfs/";
+
 // todo: move to SDK
 export async function fetchUserNFTs(
     connection: Connection,
