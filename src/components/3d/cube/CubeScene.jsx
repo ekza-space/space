@@ -1,11 +1,13 @@
-import React, { useMemo, useState, useEffect, useRef } from "react";
-import { useThree, useFrame, useLoader } from "@react-three/fiber";
+import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { useThree, useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { pointOnSphere, pointInSphere } from "./layout";
 import { fitModelToBox } from "./modelUtils";
+import { OrbitingSatellite } from "../OrbitCube";
 
 // @ts-nocheck
+const orbRad = 3.3;
 
 const LAYERS = [
   { name: "inner", slots: 777, radius: 2.5, wireColor: "#4FD1C5" },
@@ -16,6 +18,8 @@ const LAYERS = [
 const LAYOUT_MODE = "surface"; // "surface" | "volume"
 const SPECIAL_MODEL_ID = 27;
 const CELL_SIZE = 0.2;
+const HOVER_SCALE = 1.8;
+const HOVER_LERP = 0.2;
 
 function getPositionById(id, radius, slots) {
   if (LAYOUT_MODE === "volume") {
@@ -35,7 +39,11 @@ export default function CubeScene({
   const focusRef = useRef(null);
   const selectionRef = useRef(null);
   const meshRef = useRef(null);
+  const prevHoverRef = useRef(null);
   const tempMatrix = useRef(new THREE.Matrix4()).current;
+  const currentScaleRef = useRef(new Map());
+  const targetScaleRef = useRef(new Map());
+  const dirtyRef = useRef(new Set());
 
   const positions = useMemo(() => {
     const count =
@@ -78,22 +86,37 @@ export default function CubeScene({
     [rawUserModel]
   );
 
-  useEffect(() => {
-    if (!meshRef.current) return;
-    positions.forEach((slot, index) => {
+  const applyTransform = useCallback(
+    (slot, scale = 1) => {
+      if (!meshRef.current || !slot) return;
       if (slot.globalId === SPECIAL_MODEL_ID) {
         tempMatrix.makeTranslation(9999, 9999, 9999);
       } else {
-        tempMatrix.makeTranslation(
-          slot.position[0],
-          slot.position[1],
-          slot.position[2]
+        tempMatrix.compose(
+          new THREE.Vector3(...slot.position),
+          new THREE.Quaternion(),
+          new THREE.Vector3(scale, scale, scale)
         );
       }
-      meshRef.current.setMatrixAt(index, tempMatrix);
+      meshRef.current.setMatrixAt(slot.index, tempMatrix);
+    },
+    [meshRef, tempMatrix]
+  );
+
+  useEffect(() => {
+    if (!meshRef.current) return;
+    // reset scale state whenever layout changes
+    currentScaleRef.current = new Map();
+    targetScaleRef.current = new Map();
+    dirtyRef.current = new Set();
+
+    positions.forEach((slot) => {
+      currentScaleRef.current.set(slot.index, 1);
+      targetScaleRef.current.set(slot.index, 1);
+      applyTransform(slot, 1);
     });
     meshRef.current.instanceMatrix.needsUpdate = true;
-  }, [positions, tempMatrix]);
+  }, [positions, applyTransform]);
 
   useEffect(() => {
     if (!activeGlobalId) {
@@ -156,18 +179,91 @@ export default function CubeScene({
     );
   }, [hoveredInstanceId, activeGlobalId, positions]);
 
+  // Smoothly animate hover scaling instead of snapping
+  useFrame(() => {
+    if (!meshRef.current) return;
+    const dirty = dirtyRef.current;
+    if (!dirty.size) return;
+
+    dirty.forEach((idx) => {
+      const slot = positions[idx];
+      if (!slot) {
+        dirty.delete(idx);
+        return;
+      }
+      const current = currentScaleRef.current.get(idx) ?? 1;
+      const target = targetScaleRef.current.get(idx) ?? 1;
+      const next = THREE.MathUtils.lerp(current, target, HOVER_LERP);
+      currentScaleRef.current.set(idx, next);
+      applyTransform(slot, next);
+
+      if (Math.abs(next - target) < 0.001) {
+        currentScaleRef.current.set(idx, target);
+        dirty.delete(idx);
+      }
+    });
+
+    meshRef.current.instanceMatrix.needsUpdate = true;
+  });
+
   return (
     <group>
+      {/* Subtle center sphere so the space is not empty */}
+      <mesh>
+        <sphereGeometry args={[2.4, 32, 18]} />
+        <meshStandardMaterial
+          color="#a5b4fc"
+          wireframe
+          opacity={0.45}
+          transparent
+          emissive="#a5b4fc"
+          emissiveIntensity={0.35}
+        />
+      </mesh>
+
+      {/* Three orbiting electrons around the center */}
+      {/* <OrbitingSatellite orbitRadius={orbRad + 0.5} sphereRadius={0.015} rotate={[0, 0, 0]} />
+      <OrbitingSatellite
+        orbitRadius={orbRad + 0.7}
+        sphereRadius={0.012}
+        rotate={[35, 15, 10]}
+      />
+      <OrbitingSatellite
+        orbitRadius={orbRad + 0.9}
+        sphereRadius={0.01}
+        rotate={[-20, 45, -10]}
+      /> */}
+
       <instancedMesh
         ref={meshRef}
         args={[null, null, positions.length]}
         frustumCulled={false}
         onPointerMove={(e) => {
           e.stopPropagation();
-          setHoveredInstanceId(e.instanceId);
+          const nextId = e.instanceId;
+          if (nextId === hoveredInstanceId) return;
+
+          const nextSlot = positions[nextId];
+          if (!nextSlot) return;
+
+          if (prevHoverRef.current != null && prevHoverRef.current !== nextId) {
+            targetScaleRef.current.set(prevHoverRef.current, 1);
+            dirtyRef.current.add(prevHoverRef.current);
+          }
+
+          targetScaleRef.current.set(nextId, HOVER_SCALE);
+          dirtyRef.current.add(nextId);
+
+          prevHoverRef.current = nextId;
+          setHoveredInstanceId(nextId);
         }}
         onPointerOut={(e) => {
           e.stopPropagation();
+          if (prevHoverRef.current != null) {
+            targetScaleRef.current.set(prevHoverRef.current, 1);
+            dirtyRef.current.add(prevHoverRef.current);
+          }
+          prevHoverRef.current = null;
           setHoveredInstanceId(null);
         }}
         onClick={(e) => {

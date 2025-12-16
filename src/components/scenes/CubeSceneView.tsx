@@ -5,6 +5,7 @@ import { OrbitControls } from "@react-three/drei";
 
 import CosmoDust from "../3d/CosmoDust";
 import CubeScene from "../3d/cube/CubeScene";
+import Sphere from "../3d/Sphere";
 
 type SceneConfig = {
   background: string;
@@ -169,14 +170,15 @@ export default function CubeSceneView({
       </div>
 
       <Canvas
-        camera={{ position: [0, 0, 20], fov: 60 }}
+        camera={{ position: [0, 0, 9], fov: 50, near: 0.05, far: 2000 }}
         style={{ backgroundColor: sceneConfig.background }}
       >
         <CosmoDust />
-        <OrbitControls enablePan enableZoom enableRotate />
-        <ambientLight intensity={0.5} />
+        <OrbitControls makeDefault enablePan={false} enableZoom enableRotate />
+        <ambientLight intensity={3} color="#E2E0F4" />
         <directionalLight position={[5, 5, 5]} intensity={1.2} />
         <Suspense fallback={null}>
+          {/* <Sphere /> */}
           <CubeScene
             activeGlobalId={selectedSlot?.globalId}
             visibleLayerCount={visibleLayerCount}

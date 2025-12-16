@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { useNavigate, useParams } from "react-router-dom";
-import SceneSelector, { useSceneSelection } from "./SceneSelector";
+import Header from "./header";
+import { useSceneSelection } from "./SceneSelector";
 
 import CosmosScene from "./scenes/CosmosScene";
 import CubeSceneView from "./scenes/CubeSceneView";
@@ -39,7 +40,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const [activeScene, setActiveScene] = useSceneSelection("space");
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [cubeInputValue, setCubeInputValue] = useState("");
-  const [visibleLayerCount, setVisibleLayerCount] = useState(3);
+  const [visibleLayerCount, setVisibleLayerCount] = useState(1);
 
   const SCENE_CONFIG: Record<string, { background: string }> = {
     space: {
@@ -276,17 +277,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
 
   return (
     <>
-      <div
-        style={{
-          position: "absolute",
-          top: 16,
-          left: 16,
-          zIndex: 1000,
-          pointerEvents: "auto",
-        }}
-      >
-        <SceneSelector activeScene={activeScene} onChange={handleSceneChange} />
-      </div>
+      <Header activeScene={activeScene} onSceneChange={handleSceneChange} />
 
       {activeScene === "space" && (
         <SpaceScene

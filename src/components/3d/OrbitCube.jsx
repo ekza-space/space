@@ -66,10 +66,16 @@ export function OrbitingCube({
 export function OrbitingSatellite({
   position = [0, 0, 0],
   rotate = [Math.random() * 360, Math.random() * 360, Math.random() * 360],
+  orbitRadius = 1.3,
+  sphereRadius = 0.01,
 }) {
   return (
     <group position={position}>
-      <OrbitingCube rotate={rotate} orbitRadius={0.3} />
+      <OrbitingCube
+        rotate={rotate}
+        orbitRadius={orbitRadius}
+        sphereRadius={sphereRadius}
+      />
     </group>
   );
 }

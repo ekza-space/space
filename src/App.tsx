@@ -1,7 +1,5 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { BrowserRouter, Routes, Route, useParams, Navigate } from "react-router-dom";
-import Header from "./components/header";
-import { isFirefox, isMobile } from "react-device-detect";
 import "@solana/wallet-adapter-react-ui/styles.css";
 import {
   ConnectionProvider,
@@ -36,7 +34,6 @@ export default function App() {
       <ConnectionProvider endpoint={endpoint}>
         <WalletProvider wallets={wallets} autoConnect>
           <WalletModalProvider>
-            <Header />
             <Routes>
               <Route path="/space/:spaceId" element={<EkzaWithSpace />} />
               <Route path="/cosmos" element={<EkzaCosmos />} />
