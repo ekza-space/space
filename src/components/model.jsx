@@ -4,7 +4,8 @@ import { RigidBody } from "@react-three/rapier";
 
 export function Model(props) {
   const { fileName } = props;
-  const modelPath = `./models/${fileName}`;
+  // Use absolute path so routing (e.g. /space/:id) doesn't break asset loading
+  const modelPath = `/models/${fileName}`;
   console.log("mode path: ", modelPath);
   const gltf = useLoader(GLTFLoader, modelPath);
 

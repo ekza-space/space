@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:warn": "vite build --logLevel warn",
+    "ts:check": "tsc --project tsconfig.json",
     "preview": "vite preview",
     "clear": "rm -rf dist"
   },
@@ -29,6 +31,7 @@
     "react-device-detect": "^2.2.3",
     "react-dom": "^18.2.0",
     "react-router": "^6.16.0",
+    "react-router-dom": "^6.16.0",
     "socket.io-client": "^4.8.1",
     "three": "^0.139.2"
   },
@@ -46,7 +49,8 @@
     "tailwindcss": "^3.3.3",
     "util": "^0.12.5",
     "vite": "^7.3.0",
-    "vite-plugin-node-polyfills": "^0.24.0"
+    "vite-plugin-node-polyfills": "^0.24.0",
+    "typescript": "^5.4.5"
   },
   "engines": {
     "node": ">=20.0.0"

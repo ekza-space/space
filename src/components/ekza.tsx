@@ -26,7 +26,15 @@ const serverURL = import.meta.env.PROD
 
 console.log("current app state: ", appStatus);
 
-export default function Ekza() {
+type RouteContext =
+  | { type: "space"; id?: string }
+  | { type: "default" };
+
+type EkzaProps = {
+  routeContext?: RouteContext;
+};
+
+export default function Ekza({ routeContext }: EkzaProps) {
   const [socketClient, setSocketClient] = useState<Socket | null>(null);
   const [clients, setClients] = useState({});
 
@@ -118,6 +126,17 @@ export default function Ekza() {
     console.log("getting user...");
     // TODO: add query user smart contract
   }, []);
+
+  useEffect(() => {
+    if (routeContext?.type === "space") {
+      console.log("route type: space");
+      if (routeContext.id) {
+        console.log("space id:", routeContext.id);
+      }
+    } else {
+      console.log("route type: default");
+    }
+  }, [routeContext]);
 
   useEffect(() => {
     console.log("char path was updated: ", charPath);
