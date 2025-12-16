@@ -20,16 +20,34 @@ export default function PlaneAvatar({ position, textureUrl, user, onClick }) {
     textureUrl ||
       "https://ekza.io/ipfs/QmWTvKbPeWDwNQMFgbmWzciq7NNcwsQcBgV5jLNNhPNwF6"
   );
+
   const [isZoomed, setIsZoomed] = useState(false);
   const [showUserName, setShowUserName] = useState(false);
   const isGrowing = useRef(false);
   const isShrinking = useRef(false);
   const tweenGroup = useRef(new Group());
+  const defaultCameraPosition = useRef(null);
 
   useEffect(() => {
     if (meshRef.current) {
       meshRef.current.scale.set(DEF_SIZE, DEF_SIZE, DEF_SIZE);
     }
+    defaultCameraPosition.current = camera.position.clone();
+  }, [camera]);
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" || event.key === "Backspace") {
+        resetCamera();
+        setIsZoomed(false);
+        shrink();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   useFrame(() => {
@@ -44,7 +62,7 @@ export default function PlaneAvatar({ position, textureUrl, user, onClick }) {
     setShowUserName(true);
 
     const tween = new Tween(meshRef.current.scale)
-      .to({ x: GROW_SIZE, y: GROW_SIZE, z: GROW_SIZE }, 350)
+      .to({ x: GROW_SIZE, y: GROW_SIZE, z: GROW_SIZE }, 500)
       .easing(TWEEN.Easing.Quadratic.InOut)
       .onComplete(() => {
         isGrowing.current = false;
@@ -61,7 +79,7 @@ export default function PlaneAvatar({ position, textureUrl, user, onClick }) {
     setShowUserName(false);
 
     const tween = new Tween(meshRef.current.scale)
-      .to({ x: DEF_SIZE, y: DEF_SIZE, z: DEF_SIZE }, 350)
+      .to({ x: DEF_SIZE, y: DEF_SIZE, z: DEF_SIZE }, 500)
       .easing(TWEEN.Easing.Quadratic.InOut)
       .onComplete(() => {
         isShrinking.current = false;
@@ -71,17 +89,131 @@ export default function PlaneAvatar({ position, textureUrl, user, onClick }) {
     tween.start();
   };
 
-  const handlePlaneClick = () => {
-    setIsZoomed((prev) => !prev);
+  const zoomToAvatar = (point) => {
+    if (!point) return;
+
+    const zoomPower = 1.1;
+    const targetPosition = new THREE.Vector3(point.x, point.y, point.z);
+    const offsetPosition = new THREE.Vector3(
+      targetPosition.x + zoomPower,
+      targetPosition.y + zoomPower,
+      targetPosition.z + zoomPower
+    );
+
+    const startCameraPosition = camera.position.clone();
+    const startCameraQuaternion = camera.quaternion.clone();
+
+    camera.position.copy(offsetPosition);
+    camera.lookAt(targetPosition);
+    const endCameraQuaternion = camera.quaternion.clone();
+
+    camera.position.copy(startCameraPosition);
+    camera.quaternion.copy(startCameraQuaternion);
+
+    const tweenParams = { t: 0 };
+    const tweenCamera = new Tween(tweenParams)
+      .to({ t: 1 }, 1500)
+      .easing(TWEEN.Easing.Quadratic.InOut)
+      .onUpdate(() => {
+        camera.position.lerpVectors(
+          startCameraPosition,
+          offsetPosition,
+          tweenParams.t
+        );
+        camera.quaternion.slerpQuaternions(
+          startCameraQuaternion,
+          endCameraQuaternion,
+          tweenParams.t
+        );
+      })
+      .onComplete(() => {
+        camera.position.copy(offsetPosition);
+        camera.quaternion.copy(endCameraQuaternion);
+      });
+
+    tweenGroup.current.add(tweenCamera);
+    tweenCamera.start();
+  };
+
+  const resetCamera = () => {
+    if (!defaultCameraPosition.current) return;
+
+    const endCameraPosition = defaultCameraPosition.current.clone();
+    const endCameraTarget = new THREE.Vector3(0, 0, 0);
+
+    const startCameraPosition = camera.position.clone();
+    const startCameraQuaternion = camera.quaternion.clone();
+
+    camera.position.copy(endCameraPosition);
+    camera.lookAt(endCameraTarget);
+    const endCameraQuaternion = camera.quaternion.clone();
+
+    camera.position.copy(startCameraPosition);
+    camera.quaternion.copy(startCameraQuaternion);
+
+    const tweenParams = { t: 0 };
+    const tweenCamera = new Tween(tweenParams)
+      .to({ t: 1 }, 1500)
+      .easing(TWEEN.Easing.Quadratic.InOut)
+      .onUpdate(() => {
+        camera.position.lerpVectors(
+          startCameraPosition,
+          endCameraPosition,
+          tweenParams.t
+        );
+        camera.quaternion.slerpQuaternions(
+          startCameraQuaternion,
+          endCameraQuaternion,
+          tweenParams.t
+        );
+      })
+      .onComplete(() => {
+        camera.position.copy(endCameraPosition);
+        camera.quaternion.copy(endCameraQuaternion);
+      });
+
+    tweenGroup.current.add(tweenCamera);
+    tweenCamera.start();
+  };
+
+  const handlePlaneClick = (event) => {
+    event?.stopPropagation?.();
+
+    if (isZoomed) {
+      setIsZoomed(false);
+      shrink();
+      resetCamera();
+      setShowUserName(false);
+    } else {
+      setIsZoomed(true);
+      grow();
+      zoomToAvatar(event?.point);
+      setShowUserName(true);
+    }
+
     if (onClick) onClick(user);
   };
 
   return (
     <group position={position}>
       {/* Three small orbits around each user */}
-      <OrbitingSatellite position={[0, 0, 0]} orbitRadius={0.35} sphereRadius={0.015} />
-      <OrbitingSatellite position={[0, 0, 0]} orbitRadius={0.45} sphereRadius={0.012} rotate={[25, 15, 5]} />
-      <OrbitingSatellite position={[0, 0, 0]} orbitRadius={0.55} sphereRadius={0.01} rotate={[-20, 35, 15]} />
+      <OrbitingSatellite
+        position={[0, 0, 0]}
+        orbitRadius={0.35}
+        sphereRadius={0.015}
+      />
+      <OrbitingSatellite
+        position={[0, 0, 0]}
+        orbitRadius={0.45}
+        sphereRadius={0.012}
+        rotate={[25, 15, 5]}
+      />
+      <OrbitingSatellite
+        position={[0, 0, 0]}
+        orbitRadius={0.55}
+        sphereRadius={0.01}
+        rotate={[-20, 35, 15]}
+      />
       <mesh
         ref={meshRef}
         position={[0, 0, 0]}

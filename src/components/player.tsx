@@ -34,6 +34,8 @@ export function PlayerName({
     );
   });
 
+  day = false;
+  
   return (
     <Text
       font={

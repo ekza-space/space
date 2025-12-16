@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from "react";
 import * as THREE from "three";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import PlaneAvatar from "./PlaneAvatar";
 import { users_data } from "../../users_data";
 
@@ -9,10 +9,9 @@ import { users_data } from "../../users_data";
 export default function PlaneGroup() {
   const groupRef = useRef(null);
   const [planes, setPlanes] = useState([]);
+  const { raycaster, mouse, camera } = useThree();
 
-  // Fallback texture for mock users
-  const defaultTextureUrl =
-    "https://ekza.io/ipfs/QmWTvKbPeWDwNQMFgbmWzciq7NNcwsQcBgV5jLNNhPNwF6";
+  const defaultTextureUrl = "/image1.png";
 
   useEffect(() => {
     const mockedUsers = users_data.map((u, index) => ({
@@ -22,14 +21,24 @@ export default function PlaneGroup() {
       pic: u.pic,
       profile: {
         nickname: u.name,
+        description: u.location,
+        pic: u.pic,
+        avatar: "",
+        websiteLink: "",
+        twitterLink: "",
+        email: "",
+        following: [],
+        owner: null,
       },
     }));
 
     const initialPlanes = mockedUsers.map((user, index) => {
-      const imgUrl =
-        user.pic && user.pic.startsWith("http")
-          ? user.pic
-          : defaultTextureUrl;
+      const isValidPic =
+        user.pic &&
+        (user.pic.startsWith("http") || user.pic.startsWith("https"));
+
+      const imgUrl = isValidPic ? user.pic : defaultTextureUrl;
+
       return {
         id: index,
         position: new THREE.Vector3(
@@ -51,7 +60,25 @@ export default function PlaneGroup() {
       groupRef.current.rotation.x -= rotationSpeed;
       groupRef.current.rotation.y -= rotationSpeed;
     }
+
+    if (groupRef.current) {
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(
+        groupRef.current.children,
+        true
+      );
+
+      if (intersects.length > 0) {
+        document.body.style.cursor = "pointer";
+      } else {
+        document.body.style.cursor = "default";
+      }
+    }
   });
+
+  const handlePlaneClick = (plane) => {
+    console.log("Plane clicked", plane.user?.name);
+  };
 
   return (
     <group ref={groupRef}>
@@ -61,7 +88,7 @@ export default function PlaneGroup() {
           position={plane.position}
           textureUrl={plane.textureUrl}
           user={plane.user}
-          onClick={() => console.log("Plane clicked", plane.user?.name)}
+          onClick={() => handlePlaneClick(plane)}
         />
       ))}
     </group>

@@ -16,7 +16,8 @@ function PlayerName({ playerName, position }) {
   if (position) {
     textPos = [position[0], position[1] + 8, position[2]];
   }
-
+  
+  day = false;
   return (
     <Text
       font={
@@ -41,6 +42,8 @@ export function UserWrapper({ position = false, name = "Undefined" }) {
   useFrame(({ camera }) => {
     ref.current.quaternion.copy(camera.quaternion);
   });
+
+  day = false;
 
   return (
     <>

@@ -5,7 +5,9 @@ export function pointOnSphere(id, slots, radius) {
   const offset = 2 / slots;
   const increment = Math.PI * (3 - Math.sqrt(5));
 
-  const y = ((id - 1) * offset - 1) + offset / 2;
+  // Distribute ids from top (north pole) to bottom (south pole)
+  // so id 1 starts near +Y and increases downward.
+  const y = 1 - offset * (id - 0.5);
   const r = Math.sqrt(1 - y * y);
   const phi = ((id - 1) % slots) * increment;
 
