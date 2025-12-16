@@ -13,6 +13,9 @@ const SPEED = 10;
 const direction = new THREE.Vector3();
 const frontVector = new THREE.Vector3();
 const sideVector = new THREE.Vector3();
+const CAPSULE_HALF_HEIGHT = 0.75;
+const CAPSULE_RADIUS = 0.5;
+const FOOT_TO_CENTER = CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS;
 
 export function PlayerName({
   textPosition,
@@ -52,7 +55,21 @@ export function PlayerName({
 }
 
 // todo: refactor with TS
-export function Player({ charPath = "", charName = "", socket }) {
+export function Player({
+  charPath = "",
+  charName = "",
+  socket,
+  spawnPosition = [0, 2, 0],
+  fallResetY = -25,
+  enableFallReset = true,
+}: {
+  charPath?: string;
+  charName?: string;
+  socket?: any;
+  spawnPosition?: [number, number, number];
+  fallResetY?: number;
+  enableFallReset?: boolean;
+}) {
   const ref = useRef<RigidBodyApi | null>(null);
   const [textPosition, setTextPosition] = useState<THREE.Vector3>(
     () => new THREE.Vector3()
@@ -70,6 +87,20 @@ export function Player({ charPath = "", charName = "", socket }) {
     if (!ref.current) return;
 
     const velocity = ref.current.linvel();
+
+    // respawn if fell below the world (acts like a huge invisible plane below)
+    if (enableFallReset) {
+      const t0 = ref.current.translation();
+      if (t0.y < fallResetY) {
+        ref.current.setLinvel({ x: 0, y: 0, z: 0 });
+        ref.current.setAngvel({ x: 0, y: 0, z: 0 });
+        ref.current.setTranslation(
+          { x: spawnPosition[0], y: spawnPosition[1], z: spawnPosition[2] },
+          true
+        );
+        return;
+      }
+    }
 
     // check if need to send to socket.io
     const curLoc = ref.current.translation();
@@ -115,10 +146,12 @@ export function Player({ charPath = "", charName = "", socket }) {
 
     // jumping
     const world = rapier.world.raw();
-    const ray = world.castRay(
-      new RAPIER.Ray(ref.current.translation(), { x: 0, y: -1, z: 0 })
+    const hit = world.castRay(
+      new RAPIER.Ray(ref.current.translation(), { x: 0, y: -1, z: 0 }),
+      FOOT_TO_CENTER + 0.15,
+      true
     );
-    const grounded = ray && ray.collider && Math.abs(ray.toi) <= 1.75;
+    const grounded = hit && hit.collider && hit.toi <= FOOT_TO_CENTER + 0.1;
     if (jump && grounded) ref.current.setLinvel({ x: 0, y: 7.5, z: 0 });
   });
 
@@ -131,8 +164,9 @@ export function Player({ charPath = "", charName = "", socket }) {
         mass={1}
         type="dynamic"
         ccd
-        position={[0, -1, 0]}
-        enabledRotations={[false, true, false]}
+        position={spawnPosition}
+        enabledRotations={[false, false, false]}
+        angularDamping={8}
       >
         {charPath ? (
           <Character
@@ -146,7 +180,7 @@ export function Player({ charPath = "", charName = "", socket }) {
           <UserWrapper name={charName ? charName : "undefined"} />
         )}
 
-        <CapsuleCollider args={[0.75, 0.5]} />
+        <CapsuleCollider args={[CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS]} />
       </RigidBody>
     </>
   );

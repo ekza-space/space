@@ -68,7 +68,7 @@ export default function SpaceScene({
               windFrequency={GRASS_WIND_FREQUENCY}
               gustAmplitude={GRASS_GUST_AMPLITUDE}
             />
-            <Ground />
+            {/* <Ground /> */}
 
             <Player charName={charName} charPath={charPath} socket={socketClient} />
 

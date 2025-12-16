@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
-import { MeshCollider, RigidBody } from "@react-three/rapier";
+import { RigidBody, TrimeshCollider } from "@react-three/rapier";
 import { createNoise2D } from "simplex-noise";
 import {
   CircleGeometry,
@@ -170,6 +170,12 @@ export default function GrassField({
     [patchWidth, shape, terrainAmplitude, terrainOffsetY, terrainMinY]
   );
 
+  const trimeshArgs = useMemo(() => {
+    const positions = groundGeometry.attributes.position.array;
+    const indices = groundGeometry.index?.array;
+    return [positions, indices] as any;
+  }, [groundGeometry]);
+
   useEffect(
     () => () => {
       groundGeometry.dispose();
@@ -203,9 +209,7 @@ export default function GrassField({
       {/* physics should not be nested under transformed parents */}
       {enableCollider && (
         <RigidBody type="fixed" colliders={false} position={position}>
-          <MeshCollider type="trimesh">
-            <mesh geometry={groundGeometry} visible={false} />
-          </MeshCollider>
+          <TrimeshCollider args={trimeshArgs} />
         </RigidBody>
       )}
     </>
