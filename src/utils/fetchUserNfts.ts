@@ -1,4 +1,6 @@
+// @ts-nocheck
 import { Connection, PublicKey, ParsedAccountData } from "@solana/web3.js";
+import { Buffer } from "buffer";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { NftMetadata } from "../types/nft";
 

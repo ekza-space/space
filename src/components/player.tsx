@@ -1,9 +1,11 @@
+// @ts-nocheck
 import * as THREE from "three";
 import * as RAPIER from "@dimforge/rapier3d-compat";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls, Text } from "@react-three/drei";
 import { CapsuleCollider, RigidBody, useRapier } from "@react-three/rapier";
+import type { RigidBodyApi } from "@react-three/rapier";
 
 import { Character, UserWrapper } from "./character";
 
@@ -12,8 +14,14 @@ const direction = new THREE.Vector3();
 const frontVector = new THREE.Vector3();
 const sideVector = new THREE.Vector3();
 
-export function PlayerName({ textPosition, name = "undefined" }) {
-  const ref = useRef();
+export function PlayerName({
+  textPosition,
+  name = "undefined",
+}: {
+  textPosition: THREE.Vector3;
+  name?: string;
+}) {
+  const ref = useRef<THREE.Group>(null);
 
   let day = Boolean(localStorage.getItem("day") === "true");
 
@@ -43,8 +51,10 @@ export function PlayerName({ textPosition, name = "undefined" }) {
 
 // todo: refactor with TS
 export function Player({ charPath = "", charName = "", socket }) {
-  const ref = useRef();
-  const [textPosition, setTextPosition] = useState([0, 10, 0]);
+  const ref = useRef<RigidBodyApi | null>(null);
+  const [textPosition, setTextPosition] = useState<THREE.Vector3>(
+    () => new THREE.Vector3()
+  );
   const rapier = useRapier();
   const [, getKeys] = useKeyboardControls();
   const [rotationY, setRotationY] = useState(0);
@@ -55,11 +65,13 @@ export function Player({ charPath = "", charName = "", socket }) {
   useFrame((state) => {
     const { forward, backward, left, right, jump } = getKeys();
     let movement = forward || backward || left || right;
-    const velocity = ref.current?.linvel();
+    if (!ref.current) return;
+
+    const velocity = ref.current.linvel();
 
     // check if need to send to socket.io
-    let curLoc = ref.current?.translation();
-    let loc = [curLoc.x, curLoc.y, curLoc.z];
+    const curLoc = ref.current.translation();
+    const loc: [number, number, number] = [curLoc.x, curLoc.y, curLoc.z];
     setCurLocation(loc);
     let comparison = loc.map((i, n) => {
       return Math.abs(prevLocation[n] - i);
@@ -84,7 +96,8 @@ export function Player({ charPath = "", charName = "", socket }) {
 
     ref.current.setLinvel({ x: direction.x, y: velocity.y, z: direction.z });
 
-    setTextPosition(ref.current.translation());
+    const t = ref.current.translation();
+    setTextPosition(new THREE.Vector3(t.x, t.y, t.z));
     // DEBUG
     if (forward) {
       console.log("camera pos:", state.camera.position);

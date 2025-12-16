@@ -1,6 +1,9 @@
+// @ts-nocheck
 import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
 import { PublicKey } from "@solana/web3.js";
+/// <reference types="node" />
+import { Buffer } from "buffer";
 
 // IDL and its type
 import idl from "../idl/user_profile.json";

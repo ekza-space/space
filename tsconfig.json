@@ -13,7 +13,11 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
-    "types": ["vite/client"]
+    "types": ["vite/client", "node", "@react-three/fiber"],
+    "baseUrl": ".",
+    "paths": {
+      "@solana/web3.js": ["node_modules/@solana/web3.js"]
+    }
   },
   "include": ["src"],
   "exclude": ["node_modules", "dist", "public"]

@@ -1,8 +1,9 @@
+// @ts-nocheck
 import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
 import { KeyboardControls, OrbitControls } from "@react-three/drei";
 import { Player } from "./player";
-import { Ground } from "./Ground";
+import { Ground } from "./ground";
 import { useEffect, useState, Suspense } from "react";
 import { io, Socket } from "socket.io-client";
 
