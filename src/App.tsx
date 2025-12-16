@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { BrowserRouter, Routes, Route, useParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useParams, Navigate } from "react-router-dom";
 import Header from "./components/header";
 import { isFirefox, isMobile } from "react-device-detect";
 import "@solana/wallet-adapter-react-ui/styles.css";
@@ -18,6 +18,14 @@ function EkzaWithSpace() {
   return <Ekza routeContext={{ type: "space", id: spaceId }} />;
 }
 
+function EkzaCosmos() {
+  return <Ekza routeContext={{ type: "cosmos" }} />;
+}
+
+function EkzaCube() {
+  return <Ekza routeContext={{ type: "cube" }} />;
+}
+
 export default function App() {
   const network = WalletAdapterNetwork.Devnet;
   const endpoint = useMemo(() => clusterApiUrl(network), [network]);
@@ -31,7 +39,9 @@ export default function App() {
             <Header />
             <Routes>
               <Route path="/space/:spaceId" element={<EkzaWithSpace />} />
-              <Route path="*" element={<Ekza />} />
+              <Route path="/cosmos" element={<EkzaCosmos />} />
+              <Route path="/cube" element={<EkzaCube />} />
+              <Route path="*" element={<Navigate to="/space/1" replace />} />
             </Routes>
           </WalletModalProvider>
         </WalletProvider>

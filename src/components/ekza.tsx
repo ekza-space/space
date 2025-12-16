@@ -1,18 +1,16 @@
 // @ts-nocheck
-import { Canvas } from "@react-three/fiber";
-import { Physics } from "@react-three/rapier";
-import { KeyboardControls, OrbitControls } from "@react-three/drei";
-import { Player } from "./player";
-import { Ground } from "./ground";
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState } from "react";
 import { io, Socket } from "socket.io-client";
+import { useNavigate, useParams } from "react-router-dom";
+import SceneSelector, { useSceneSelection } from "./SceneSelector";
 
-import { Character, UserWrapper } from "./character";
-import { getAndSetUserFlow, getRGBColor } from "../utils/basics";
+import CosmosScene from "./scenes/CosmosScene";
+import CubeSceneView from "./scenes/CubeSceneView";
+import SpaceScene from "./scenes/SpaceScene";
 
 import sdk from "../../sdk/src";
 import { useWallet, useAnchorWallet } from "@solana/wallet-adapter-react";
-import { Connection, PublicKey, clusterApiUrl } from "@solana/web3.js";
+import { Connection, clusterApiUrl } from "@solana/web3.js";
 import type { UserProfile } from "../../sdk/src";
 import { decodeByteArray } from "../utils/bytes";
 import { AnchorProvider, Program } from "@coral-xyz/anchor";
@@ -38,6 +36,24 @@ type EkzaProps = {
 export default function Ekza({ routeContext }: EkzaProps) {
   const [socketClient, setSocketClient] = useState<Socket | null>(null);
   const [clients, setClients] = useState({});
+  const [activeScene, setActiveScene] = useSceneSelection("space");
+  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [cubeInputValue, setCubeInputValue] = useState("");
+  const [visibleLayerCount, setVisibleLayerCount] = useState(3);
+
+  const SCENE_CONFIG: Record<string, { background: string }> = {
+    space: {
+      background: "#000000",
+    },
+    cosmos: {
+      background: "#000000",
+    },
+    cube: {
+      background: "#000000",
+    },
+  };
+
+  const sceneConfig = SCENE_CONFIG[activeScene] || SCENE_CONFIG.space;
 
   const [charName, setCharName] = useState("");
   const [charPath, setCharPath] = useState("");
@@ -140,6 +156,50 @@ export default function Ekza({ routeContext }: EkzaProps) {
   }, [routeContext]);
 
   useEffect(() => {
+    if (selectedSlot) {
+      console.log("selected slot:", selectedSlot);
+    }
+  }, [selectedSlot]);
+
+  const navigate = useNavigate();
+  const params = useParams();
+
+  // Sync scene with current route
+  useEffect(() => {
+    if (routeContext?.type === "space") {
+      setActiveScene("space");
+    } else if (routeContext?.type === "cosmos") {
+      setActiveScene("cosmos");
+    } else if (routeContext?.type === "cube") {
+      setActiveScene("cube");
+    }
+  }, [routeContext, setActiveScene]);
+
+  const handleSceneChange = (scene: string, targetId?: string | number) => {
+    setActiveScene(scene);
+    if (scene === "space") {
+      const id = targetId ?? selectedSlot?.globalId ?? params.spaceId ?? 1;
+      navigate(`/space/${id}`, { replace: true });
+    } else if (scene === "cosmos") {
+      navigate("/cosmos", { replace: true });
+    } else if (scene === "cube") {
+      navigate("/cube", { replace: true });
+    }
+  };
+
+  const handleSlotSelect = (slot: any) => {
+    setSelectedSlot(slot);
+    if (slot?.globalId) {
+      setCubeInputValue(String(slot.globalId));
+    }
+  };
+
+  const handleOpenWorld = (targetId?: string | number) => {
+    const fallbackId = targetId ?? selectedSlot?.globalId ?? params.spaceId ?? 1;
+    handleSceneChange("space", fallbackId);
+  };
+
+  useEffect(() => {
     console.log("char path was updated: ", charPath);
   }, [charPath]);
 
@@ -215,69 +275,44 @@ export default function Ekza({ routeContext }: EkzaProps) {
   }, [socketClient, charName, charPath]);
 
   return (
-    <KeyboardControls
-      map={[
-        { name: "forward", keys: ["ArrowUp", "w", "W"] },
-        { name: "backward", keys: ["ArrowDown", "s", "S"] },
-        { name: "left", keys: ["ArrowLeft", "a", "A"] },
-        { name: "right", keys: ["ArrowRight", "d", "D"] },
-        { name: "jump", keys: ["Space"] },
-      ]}
-    >
-      <Canvas
-        camera={{ position: [5, 3, 14], near: 0.1, far: 1000, fov: 75 }}
-        style={{ backgroundColor: getRGBColor() }}
+    <>
+      <div
+        style={{
+          position: "absolute",
+          top: 16,
+          left: 16,
+          zIndex: 1000,
+          pointerEvents: "auto",
+        }}
       >
-        {/* <Stats showPanel={0} /> */}
-        <ambientLight castShadow intensity={0.5} />
-        <directionalLight
-          castShadow
-          intensity={3}
-          color="white"
-          position={[0, 1, 0]}
+        <SceneSelector activeScene={activeScene} onChange={handleSceneChange} />
+      </div>
+
+      {activeScene === "space" && (
+        <SpaceScene
+          sceneConfig={sceneConfig}
+          charName={charName}
+          charPath={charPath}
+          socketClient={socketClient}
+          clients={clients}
         />
-        <OrbitControls />
-        <Suspense fallback={null}>
-            <Physics gravity={[0, -15, 0]}>
-            <Ground />
+      )}
 
-            <Player
-                charName={charName}
-                charPath={charPath}
-                socket={socketClient}
-            />
+      {activeScene === "cosmos" && <CosmosScene sceneConfig={sceneConfig} />}
 
-            {clients &&
-                Object.keys(clients)
-                .filter((clientKey) => clientKey !== socketClient?.id)
-                .map((client) => {
-                    const { position, avatar, nickname, rotation } =
-                    clients[client];
-                    if (!position) return null;     // only skip completely missing data
-                    // if (!client) return;
-                    console.log("client rnder", client);
-                    return avatar && nickname ? (
-                    <Character
-                        key={client}
-                        charPath={avatar}
-                        rotationY={rotation}
-                        position={position}
-                        playerName={nickname}
-                        isLocalPlayer={false}
-                    />
-                    ) : (
-                    <UserWrapper
-                        key={client}
-                        position={[position[0], position[1] + 2, position[2]]}
-                        name={nickname || "Undefined"}
-                    />
-                    );
-                })}
-
-            {/* <PointerLockControls /> */}
-            </Physics>
-        </Suspense>
-      </Canvas>
-    </KeyboardControls>
+      {activeScene === "cube" && (
+        <CubeSceneView
+          sceneConfig={sceneConfig}
+          selectedSlot={selectedSlot}
+          cubeInputValue={cubeInputValue}
+          visibleLayerCount={visibleLayerCount}
+          onCubeInputChange={setCubeInputValue}
+          onVisibleLayerChange={setVisibleLayerCount}
+          onSelectSlot={handleSlotSelect}
+          onOpenWorld={handleOpenWorld}
+          fallbackSpaceId={params.spaceId}
+        />
+      )}
+    </>
   );
 }

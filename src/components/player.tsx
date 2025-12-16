@@ -80,7 +80,7 @@ export function Player({ charPath = "", charName = "", socket }) {
     if (updatePosition && socket) {
       setPrevLocation(loc);
       let playerData = { id: socket.id, position: loc, rotation: rotationY };
-      console.log("send socket data: ", playerData);
+      // console.log("send socket data: ", playerData);
       socket.emit("move", playerData);
     }
     //finish check if need to send to socket.io
@@ -98,21 +98,11 @@ export function Player({ charPath = "", charName = "", socket }) {
 
     const t = ref.current.translation();
     setTextPosition(new THREE.Vector3(t.x, t.y, t.z));
-    // DEBUG
-    if (forward) {
-      console.log("camera pos:", state.camera.position);
-      console.log("ref: ", ref);
-      // console.log("textPosition", textPosition);
-      console.log("camera: ", state.camera);
-    }
-
     // model rotation
     let rotationTo = Number(
       (Math.atan2(-direction.z, direction.x) - 4.6).toFixed(1)
     );
     if (movement) {
-      console.log("current rotation: ", rotationY);
-      console.log("rotation to: ", rotationTo);
       if (rotationY < rotationTo) {
         setRotationY(Number((rotationY + 0.1).toFixed(1)));
       }
