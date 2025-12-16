@@ -28,6 +28,8 @@ console.log("current app state: ", appStatus);
 
 type RouteContext =
   | { type: "space"; id?: string }
+  | { type: "cosmos"; id?: string }
+  | { type: "cube"; id?: string }
   | { type: "default" };
 
 type EkzaProps = {

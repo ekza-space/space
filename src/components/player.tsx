@@ -35,7 +35,7 @@ export function PlayerName({
   });
 
   day = false;
-  
+
   return (
     <Text
       font={
@@ -130,6 +130,7 @@ export function Player({ charPath = "", charName = "", socket }) {
         colliders={false}
         mass={1}
         type="dynamic"
+        ccd
         position={[0, -1, 0]}
         enabledRotations={[false, true, false]}
       >

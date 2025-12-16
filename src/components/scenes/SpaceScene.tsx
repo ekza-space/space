@@ -5,9 +5,17 @@ import { KeyboardControls, OrbitControls } from "@react-three/drei";
 import { Suspense } from "react";
 
 import CosmoDust from "../3d/CosmoDust";
+import GrassField from "../3d/GrassField";
 import { Ground } from "../ground";
 import { Player } from "../player";
 import { Character, UserWrapper } from "../character";
+
+// 0 = flat, >0 = bumpy
+const GRASS_TERRAIN_AMPLITUDE = 0;
+const GRASS_TERRAIN_MIN_Y = 0;
+const GRASS_WIND_STRENGTH = 0.07;
+const GRASS_WIND_FREQUENCY = 0.03;
+const GRASS_GUST_AMPLITUDE = 0.07;
 
 type SceneConfig = {
   background: string;
@@ -53,6 +61,13 @@ export default function SpaceScene({
         <OrbitControls />
         <Suspense fallback={null}>
           <Physics gravity={[0, -15, 0]}>
+            <GrassField
+              terrainAmplitude={GRASS_TERRAIN_AMPLITUDE}
+              terrainMinY={GRASS_TERRAIN_MIN_Y}
+              windStrength={GRASS_WIND_STRENGTH}
+              windFrequency={GRASS_WIND_FREQUENCY}
+              gustAmplitude={GRASS_GUST_AMPLITUDE}
+            />
             <Ground />
 
             <Player charName={charName} charPath={charPath} socket={socketClient} />
