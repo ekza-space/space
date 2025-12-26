@@ -10,35 +10,105 @@ import { OrbitingSatellite } from "../OrbitCube";
 const orbRad = 3.3;
 
 const LAYERS = [
-  { name: "inner", slots: 777, radius: 2.5, wireColor: "#4FD1C5" },
-  { name: "outer", slots: 1000, radius: 10.3, wireColor: "#38BDF8" },
-  { name: "outer", slots: 1000, radius: 20.3, wireColor: "#38BDF8" },
+  { name: "inner", slots: 1024, radius: 2.5, wireColor: "#4FD1C5" },
+  { name: "outer", slots: 1024, radius: 10.3, wireColor: "#38BDF8" },
+  { name: "outer", slots: 1024, radius: 20.3, wireColor: "#38BDF8" },
 ];
 
-const LAYOUT_MODE = "surface"; // "surface" | "volume"
 const SPECIAL_MODEL_ID = 27;
 const CELL_SIZE = 0.2;
 const HOVER_SCALE = 1.8;
 const HOVER_LERP = 0.2;
+const LAYER_COLORS = [
+  "#00ffff", // Bright Cyan
+  "#ff00ff", // Magenta
+  "#ffff00", // Yellow
+  "#00ff00", // Bright Green
+  "#ff0000", // Bright Red
+  "#0000ff", // Bright Blue
+];
 
-function getPositionById(id, radius, slots) {
-  if (LAYOUT_MODE === "volume") {
-    return pointInSphere(id, radius);
+function spiralCoords(index) {
+  // Clockwise square spiral: right -> down -> left -> up (repeat)
+  if (index === 1) return [0, 0];
+
+  let x = 0;
+  let z = 0;
+  let dx = 1;
+  let dz = 0;
+  let segmentLength = 1;
+  let segmentUsed = 0;
+  let segmentRepeats = 0;
+
+  for (let i = 2; i <= index; i++) {
+    x += dx;
+    z += dz;
+    segmentUsed += 1;
+
+    if (segmentUsed === segmentLength) {
+      // rotate clockwise
+      const nextDx = dz * -1;
+      const nextDz = dx;
+      dx = nextDx;
+      dz = nextDz;
+      segmentUsed = 0;
+      segmentRepeats += 1;
+      if (segmentRepeats === 2) {
+        segmentRepeats = 0;
+        segmentLength += 1;
+      }
+    }
   }
-  return pointOnSphere(id, slots, radius);
+
+  return [x, z];
+}
+
+function pointOnPlane(order, totalSlots, maxRadius) {
+  // Single continuous square grid centered at origin, filled as a square spiral
+  const side = Math.ceil(Math.sqrt(totalSlots)); // e.g., 3072 -> 56x56
+  const spacing = Math.max(
+    (maxRadius * 2) / Math.max(side - 1, 1), // fit inside overall visual radius
+    CELL_SIZE * 2.5
+  );
+
+  const [gridX, gridZ] = spiralCoords(order);
+  const x = gridX * spacing;
+  const z = gridZ * spacing;
+  const y = 0; // keep everything on one plane
+
+  return [x, y, z];
+}
+
+function getPositionById(
+  id,
+  layer,
+  layoutMode,
+  layerIndex,
+  planeOrder,
+  totalSlots,
+  maxRadius
+) {
+  if (layoutMode === "volume") {
+    return pointInSphere(id, layer.radius);
+  }
+  if (layoutMode === "plane") {
+    return pointOnPlane(planeOrder, totalSlots, maxRadius);
+  }
+  return pointOnSphere(id, layer.slots, layer.radius);
 }
 
 export default function CubeScene({
   activeGlobalId,
   onSelectSlot,
   visibleLayerCount = LAYERS.length,
+  layoutMode = "surface", // "surface" | "volume" | "plane"
 }) {
   const [hoveredInstanceId, setHoveredInstanceId] = useState(null);
   const { camera, controls } = useThree();
 
   const focusRef = useRef(null);
   const selectionRef = useRef(null);
-  const meshRef = useRef(null);
+  const meshRef = useRef(null); // colored wireframe instances
   const prevHoverRef = useRef(null);
   const tempMatrix = useRef(new THREE.Matrix4()).current;
   const currentScaleRef = useRef(new Map());
@@ -52,9 +122,24 @@ export default function CubeScene({
         : LAYERS.length;
     const arr = [];
     let globalId = 1;
+    let planeOrder = 1;
+    const totalSlots = LAYERS.slice(0, count).reduce(
+      (sum, layer) => sum + layer.slots,
+      0
+    );
+    const maxRadius = LAYERS[count - 1]?.radius ?? 1;
+
     LAYERS.slice(0, count).forEach((layer, layerIndex) => {
       for (let localId = 1; localId <= layer.slots; localId++) {
-        const [x, y, z] = getPositionById(localId, layer.radius, layer.slots);
+        const [x, y, z] = getPositionById(
+          localId,
+          layer,
+          layoutMode,
+          layerIndex,
+          planeOrder,
+          totalSlots,
+          maxRadius
+        );
         arr.push({
           index: arr.length,
           id: localId,
@@ -64,10 +149,11 @@ export default function CubeScene({
           position: [x, y, z],
         });
         globalId += 1;
+        planeOrder += 1;
       }
     });
     return arr;
-  }, [visibleLayerCount]);
+  }, [visibleLayerCount, layoutMode]);
 
   const specialSlot = useMemo(
     () => positions.find((p) => p.globalId === SPECIAL_MODEL_ID),
@@ -88,7 +174,8 @@ export default function CubeScene({
 
   const applyTransform = useCallback(
     (slot, scale = 1) => {
-      if (!meshRef.current || !slot) return;
+      if (!slot) return;
+      const mesh = meshRef.current;
       if (slot.globalId === SPECIAL_MODEL_ID) {
         tempMatrix.makeTranslation(9999, 9999, 9999);
       } else {
@@ -98,7 +185,9 @@ export default function CubeScene({
           new THREE.Vector3(scale, scale, scale)
         );
       }
-      meshRef.current.setMatrixAt(slot.index, tempMatrix);
+      if (mesh) {
+        mesh.setMatrixAt(slot.index, tempMatrix);
+      }
     },
     [meshRef, tempMatrix]
   );
@@ -119,6 +208,27 @@ export default function CubeScene({
   }, [positions, applyTransform]);
 
   useEffect(() => {
+    if (!meshRef.current) return;
+    // three@0.139: be explicit, otherwise instanceColor can remain null -> black
+    if (!meshRef.current.instanceColor) {
+      meshRef.current.instanceColor = new THREE.InstancedBufferAttribute(
+        new Float32Array(meshRef.current.count * 3),
+        3
+      );
+    }
+    const color = new THREE.Color();
+    positions.forEach((slot) => {
+      const layerColor =
+        LAYER_COLORS[slot.layerIndex % LAYER_COLORS.length] || "#4FD1C5";
+      color.set(layerColor);
+      meshRef.current.setColorAt(slot.index, color);
+    });
+    if (meshRef.current.instanceColor) {
+      meshRef.current.instanceColor.needsUpdate = true;
+    }
+  }, [positions]);
+
+  useEffect(() => {
     if (!activeGlobalId) {
       focusRef.current = null;
       return;
@@ -127,31 +237,42 @@ export default function CubeScene({
     if (!slot) return;
 
     const target = new THREE.Vector3(...slot.position);
-    const dir = target.clone().normalize();
-    const distance = target.length() + 5;
-    const desiredPos = dir.multiplyScalar(distance);
+    // Keep the current direction from camera to target, but get closer
+    const currentPos = camera.position.clone();
+    const dir = currentPos.clone().sub(target).normalize();
+    
+    // Just move slightly closer than current distance, but respect minimum
+    const currentDist = currentPos.distanceTo(target);
+    const desiredDist = Math.max(3, currentDist * 0.6); // move 40% closer, but not too close
+    const desiredPos = target.clone().add(dir.multiplyScalar(desiredDist));
 
     focusRef.current = { target, desiredPos };
-  }, [activeGlobalId, positions]);
+  }, [activeGlobalId, positions, camera]);
+
+  // Cancel auto-focus if user interacts with controls
+  useEffect(() => {
+    if (!controls) return;
+    const onStart = () => {
+      focusRef.current = null;
+    };
+    controls.addEventListener("start", onStart);
+    return () => controls.removeEventListener("start", onStart);
+  }, [controls]);
 
   useFrame(() => {
     if (!focusRef.current) return;
     const { target, desiredPos } = focusRef.current;
 
-    camera.position.lerp(desiredPos, 0.08);
-    camera.lookAt(target);
-
+    // Slower, smoother lerp
+    camera.position.lerp(desiredPos, 0.04);
+    
     if (controls && controls.target) {
-      controls.target.lerp(target, 0.08);
+      controls.target.lerp(target, 0.04);
       controls.update();
     }
 
-    if (camera.position.distanceTo(desiredPos) < 0.01) {
-      camera.position.copy(desiredPos);
-      if (controls && controls.target) {
-        controls.target.copy(target);
-        controls.update();
-      }
+    if (camera.position.distanceTo(desiredPos) < 0.1) {
+      // Don't snap exactly, just stop animating when close enough
       focusRef.current = null;
     }
   });
@@ -208,18 +329,37 @@ export default function CubeScene({
 
   return (
     <group>
+      {layoutMode === "plane" && (
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, -CELL_SIZE * 2, 0]}
+          receiveShadow
+          raycast={null}
+        >
+          <planeGeometry args={[120, 120, 1, 1]} />
+          <meshStandardMaterial
+            color="#0f172a"
+            opacity={0.55}
+            transparent
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
+
       {/* Subtle center sphere so the space is not empty */}
-      <mesh>
-        <sphereGeometry args={[2.4, 32, 18]} />
-        <meshStandardMaterial
-          color="#a5b4fc"
-          wireframe
-          opacity={0.45}
-          transparent
-          emissive="#a5b4fc"
-          emissiveIntensity={0.35}
-        />
-      </mesh>
+      {layoutMode !== "plane" && (
+        <mesh>
+          <sphereGeometry args={[2.4, 32, 18]} />
+          <meshStandardMaterial
+            color="#a5b4fc"
+            wireframe
+            opacity={0.45}
+            transparent
+            emissive="#a5b4fc"
+            emissiveIntensity={0.35}
+          />
+        </mesh>
+      )}
 
       {/* Three orbiting electrons around the center */}
       {/* <OrbitingSatellite orbitRadius={orbRad + 0.5} sphereRadius={0.015} rotate={[0, 0, 0]} />
@@ -276,7 +416,14 @@ export default function CubeScene({
         }}
       >
         <sphereGeometry args={[CELL_SIZE / 3, 18, 8]} />
-        <meshBasicMaterial color="#4FD1C5" wireframe />
+        <meshBasicMaterial
+          wireframe
+          color="#ffffff"
+          toneMapped={false}
+          transparent
+          opacity={0.95}
+          depthWrite={false}
+        />
       </instancedMesh>
 
       {specialSlot && (
