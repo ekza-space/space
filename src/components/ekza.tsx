@@ -20,9 +20,12 @@ import { fetchUserNFTs } from "../utils/fetchUserNfts";
 let appStatus = "production";
 
 // @ts-ignore
-const serverURL = import.meta.env.PROD
-  ? "https://space.ekza.io/"
-  : "http://localhost:3001";
+const envSocketUrl = (import.meta.env.VITE_SOCKET_URL || "").trim();
+const serverURL = envSocketUrl
+  ? envSocketUrl
+  : import.meta.env.PROD
+    ? "https://space.ekza.io/"
+    : "";
 
 console.log("current app state: ", appStatus);
 
@@ -211,8 +214,8 @@ export default function Ekza({ routeContext }: EkzaProps) {
   // for the lifetime of this component.
   // -------------------------------------------------
   useEffect(() => {
-    console.log("Init socket connection:", serverURL);
-    const socketConnection = io(serverURL);
+    console.log("Init socket connection:", serverURL || "same-origin");
+    const socketConnection = serverURL ? io(serverURL) : io();
     console.log("Socket connection created:", socketConnection.id);
     setSocketClient(socketConnection);
 

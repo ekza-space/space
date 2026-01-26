@@ -1,23 +1,26 @@
-import React, { useRef } from "react";
+import React, { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 // @ts-nocheck
-export default function CosmoDust() {
+function CosmoDust() {
   const groupRef = useRef();
 
-  const particles = new THREE.BufferGeometry();
-  const particlesCount = 100_000;
-  const positions = new Float32Array(particlesCount * 3);
+  const particles = useMemo(() => {
+    const geometry = new THREE.BufferGeometry();
+    const particlesCount = 100_000;
+    const positions = new Float32Array(particlesCount * 3);
 
-  const delta = 2000;
-  for (let i = 0; i < particlesCount; i++) {
-    positions[i * 3] = Math.random() * delta - 1000;
-    positions[i * 3 + 1] = Math.random() * delta - 1000;
-    positions[i * 3 + 2] = Math.random() * delta - 1000;
-  }
+    const delta = 2000;
+    for (let i = 0; i < particlesCount; i++) {
+      positions[i * 3] = Math.random() * delta - 1000;
+      positions[i * 3 + 1] = Math.random() * delta - 1000;
+      positions[i * 3 + 2] = Math.random() * delta - 1000;
+    }
 
-  particles.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    return geometry;
+  }, []);
 
   const speed = 11;
   useFrame(() => {
@@ -34,4 +37,6 @@ export default function CosmoDust() {
     </group>
   );
 }
+
+export default React.memo(CosmoDust);
 

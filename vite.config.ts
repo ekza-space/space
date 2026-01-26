@@ -16,6 +16,13 @@ export default defineConfig({
     ],
     server: {
         port: 3000,
+        proxy: {
+            '/socket.io': {
+                target: 'http://localhost:3001',
+                ws: true,
+                changeOrigin: true,
+            },
+        },
     },
     build: {
         target: 'esnext',
