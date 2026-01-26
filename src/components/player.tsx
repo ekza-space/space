@@ -4,7 +4,12 @@ import * as RAPIER from "@dimforge/rapier3d-compat";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls, Text } from "@react-three/drei";
-import { CapsuleCollider, RigidBody, useRapier } from "@react-three/rapier";
+import {
+  BallCollider,
+  CapsuleCollider,
+  RigidBody,
+  useRapier,
+} from "@react-three/rapier";
 import type { RigidBodyApi } from "@react-three/rapier";
 
 import { Character, UserWrapper } from "./character";
@@ -16,6 +21,7 @@ const sideVector = new THREE.Vector3();
 const CAPSULE_HALF_HEIGHT = 0.75;
 const CAPSULE_RADIUS = 0.5;
 const FOOT_TO_CENTER = CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS;
+const FALLBACK_SPHERE_RADIUS = 2;
 
 export function PlayerName({
   textPosition,
@@ -71,6 +77,7 @@ export function Player({
   enableFallReset?: boolean;
 }) {
   const ref = useRef<RigidBodyApi | null>(null);
+  const hasAvatar = Boolean(charPath);
   const [textPosition, setTextPosition] = useState<THREE.Vector3>(
     () => new THREE.Vector3()
   );
@@ -146,12 +153,16 @@ export function Player({
 
     // jumping
     const world = rapier.world.raw();
+    const groundCheckDistance = hasAvatar
+      ? FOOT_TO_CENTER
+      : FALLBACK_SPHERE_RADIUS;
     const hit = world.castRay(
       new RAPIER.Ray(ref.current.translation(), { x: 0, y: -1, z: 0 }),
-      FOOT_TO_CENTER + 0.15,
+      groundCheckDistance + 0.15,
       true
     );
-    const grounded = hit && hit.collider && hit.toi <= FOOT_TO_CENTER + 0.1;
+    const grounded =
+      hit && hit.collider && hit.toi <= groundCheckDistance + 0.1;
     if (jump && grounded) ref.current.setLinvel({ x: 0, y: 7.5, z: 0 });
   });
 
@@ -168,7 +179,7 @@ export function Player({
         enabledRotations={[false, false, false]}
         angularDamping={8}
       >
-        {charPath ? (
+        {hasAvatar ? (
           <Character
             key={charPath}
             rotationY={rotationY}
@@ -177,10 +188,18 @@ export function Player({
             playerName={charName}
           />
         ) : (
-          <UserWrapper name={charName ? charName : "undefined"} />
+          <UserWrapper
+            position={[0, 0, 0]}
+            radius={FALLBACK_SPHERE_RADIUS}
+            name={charName ? charName : "undefined"}
+          />
         )}
 
-        <CapsuleCollider args={[CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS]} />
+        {hasAvatar ? (
+          <CapsuleCollider args={[CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS]} />
+        ) : (
+          <BallCollider args={[FALLBACK_SPHERE_RADIUS]} />
+        )}
       </RigidBody>
     </>
   );

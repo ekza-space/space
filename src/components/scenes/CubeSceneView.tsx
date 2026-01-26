@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 
@@ -38,8 +38,6 @@ export default function CubeSceneView({
   onOpenWorld,
   fallbackSpaceId,
 }: CubeSceneViewProps) {
-  const [layoutMode, setLayoutMode] = useState("surface");
-
   const handleSubmit = (e: any) => {
     e.preventDefault();
     const value = Number(cubeInputValue);
@@ -116,26 +114,6 @@ export default function CubeSceneView({
             </select>
           </label>
 
-          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span>Visualizer layout</span>
-            <select
-              value={layoutMode}
-              onChange={(e) => setLayoutMode(e.target.value)}
-              style={{
-                width: 180,
-                padding: "4px 6px",
-                borderRadius: 6,
-                border: "1px solid rgba(148,163,184,0.7)",
-                background: "rgba(15,23,42,0.85)",
-                color: "white",
-                fontSize: 12,
-              }}
-            >
-              <option value="surface">Sphere surface</option>
-              <option value="plane">Ground plane</option>
-            </select>
-          </label>
-
           <div
             style={{
               display: "flex",
@@ -204,7 +182,6 @@ export default function CubeSceneView({
           <CubeScene
             activeGlobalId={selectedSlot?.globalId}
             visibleLayerCount={visibleLayerCount}
-            layoutMode={layoutMode}
             onSelectSlot={(slot) => {
               onSelectSlot(slot);
               onCubeInputChange(String(slot.globalId));

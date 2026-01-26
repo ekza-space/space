@@ -1,7 +1,6 @@
-// @ts-nocheck
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
-import { RigidBody, TrimeshCollider } from "@react-three/rapier";
+import { MeshCollider, RigidBody } from "@react-three/rapier";
 import { createNoise2D } from "simplex-noise";
 import {
   CircleGeometry,
@@ -58,7 +57,7 @@ export default function GrassField({
   shape = "circle",
   terrainAmplitude = 1,
   terrainOffsetY = 0,
-  terrainMinY = null,
+  terrainMinY = 0,
   windStrength = 0.12,
   windFrequency = 0.15,
   gustAmplitude = 0.15,
@@ -69,30 +68,6 @@ export default function GrassField({
     diffusePath,
     alphaPath,
   ]);
-
-  // IMPORTANT: keep uniforms stable across React re-renders (scene can re-render often)
-  const uniforms = useMemo(
-    () => ({
-      map: { value: null as any },
-      alphaMap: { value: null as any },
-      time: { value: 0 },
-      windStrength: { value: windStrength },
-      windFrequency: { value: windFrequency },
-      gustAmplitude: { value: gustAmplitude },
-    }),
-    []
-  );
-
-  useEffect(() => {
-    uniforms.map.value = bladeTexture;
-    uniforms.alphaMap.value = bladeAlpha;
-  }, [bladeTexture, bladeAlpha, uniforms]);
-
-  useEffect(() => {
-    uniforms.windStrength.value = windStrength;
-    uniforms.windFrequency.value = windFrequency;
-    uniforms.gustAmplitude.value = gustAmplitude;
-  }, [windStrength, windFrequency, gustAmplitude, uniforms]);
 
   const attributeData = useMemo(
     () =>
@@ -170,12 +145,6 @@ export default function GrassField({
     [patchWidth, shape, terrainAmplitude, terrainOffsetY, terrainMinY]
   );
 
-  const trimeshArgs = useMemo(() => {
-    const positions = groundGeometry.attributes.position.array;
-    const indices = groundGeometry.index?.array;
-    return [positions, indices] as any;
-  }, [groundGeometry]);
-
   useEffect(
     () => () => {
       groundGeometry.dispose();
@@ -184,7 +153,9 @@ export default function GrassField({
   );
 
   useFrame(({ clock }) => {
-    uniforms.time.value = clock.elapsedTime;
+    if (materialRef.current) {
+      materialRef.current.uniforms.time.value = clock.elapsedTime;
+    }
   });
 
   return (
@@ -194,7 +165,14 @@ export default function GrassField({
         <mesh geometry={instancedGeometry}>
           <rawShaderMaterial
             ref={materialRef}
-            uniforms={uniforms as any}
+            uniforms={{
+              map: { value: bladeTexture },
+              alphaMap: { value: bladeAlpha },
+              time: { value: 0 },
+              windStrength: { value: windStrength },
+              windFrequency: { value: windFrequency },
+              gustAmplitude: { value: gustAmplitude },
+            }}
             vertexShader={getVertexSource(bladeOptions.height)}
             fragmentShader={fragmentShader}
             side={DoubleSide}
@@ -209,7 +187,9 @@ export default function GrassField({
       {/* physics should not be nested under transformed parents */}
       {enableCollider && (
         <RigidBody type="fixed" colliders={false} position={position}>
-          <TrimeshCollider args={trimeshArgs} />
+          <MeshCollider type="trimesh" friction={1}>
+            <mesh geometry={groundGeometry} visible={false} />
+          </MeshCollider>
         </RigidBody>
       )}
     </>

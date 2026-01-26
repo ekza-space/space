@@ -35,9 +35,10 @@ function PlayerName({ playerName, position }) {
   );
 }
 
-export function UserWrapper({ position = false, name = "Undefined" }) {
+export function UserWrapper({ position = false, name = "Undefined", radius = 2 }) {
   const ref = useRef();
   let day = Boolean(localStorage.getItem("day") === "true");
+  const labelOffset = radius + 1;
 
   useFrame(({ camera }) => {
     ref.current.quaternion.copy(camera.quaternion);
@@ -53,15 +54,17 @@ export function UserWrapper({ position = false, name = "Undefined" }) {
         }
         ref={ref}
         position={
-          position ? [position[0], position[1] + 3, position[2]] : [0, 5, 0]
+          position
+            ? [position[0], position[1] + labelOffset, position[2]]
+            : [0, radius + labelOffset, 0]
         }
         scale={10}
         color={day ? "black" : "white"}
       >
         {name}
       </Text>
-      <mesh position={position ? position : [0, 2, 0]}>
-        <sphereGeometry args={[2, 16, 16]} />
+      <mesh position={position ? position : [0, radius, 0]}>
+        <sphereGeometry args={[radius, 16, 16]} />
         <meshStandardMaterial color={"orange"} />
       </mesh>
     </>
