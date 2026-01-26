@@ -22,6 +22,14 @@ const CAPSULE_HALF_HEIGHT = 0.75;
 const CAPSULE_RADIUS = 0.5;
 const FOOT_TO_CENTER = CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS;
 const FALLBACK_SPHERE_RADIUS = 2;
+const ROTATION_STEP = 0.1;
+const TWO_PI = Math.PI * 2;
+
+const roundRotation = (value: number) => Number(value.toFixed(1));
+const normalizeAngle = (angle: number) => {
+  const wrapped = ((angle + Math.PI) % TWO_PI + TWO_PI) % TWO_PI - Math.PI;
+  return wrapped;
+};
 
 export function PlayerName({
   textPosition,
@@ -139,15 +147,16 @@ export function Player({
     const t = ref.current.translation();
     setTextPosition(new THREE.Vector3(t.x, t.y, t.z));
     // model rotation
-    let rotationTo = Number(
-      (Math.atan2(-direction.z, direction.x) - 4.6).toFixed(1)
+    const rotationTo = roundRotation(
+      normalizeAngle(Math.atan2(-direction.z, direction.x) - 4.6)
     );
     if (movement) {
-      if (rotationY < rotationTo) {
-        setRotationY(Number((rotationY + 0.1).toFixed(1)));
-      }
-      if (rotationY > rotationTo) {
-        setRotationY(Number((rotationY - 0.1).toFixed(1)));
+      const delta = normalizeAngle(rotationTo - rotationY);
+      if (Math.abs(delta) <= ROTATION_STEP) {
+        setRotationY(rotationTo);
+      } else {
+        const nextRotation = rotationY + Math.sign(delta) * ROTATION_STEP;
+        setRotationY(roundRotation(normalizeAngle(nextRotation)));
       }
     }
 
