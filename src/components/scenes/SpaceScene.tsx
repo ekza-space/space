@@ -16,9 +16,10 @@ const GRASS_TERRAIN_MIN_Y = 0;
 const GRASS_WIND_STRENGTH = 0.07;
 const GRASS_WIND_FREQUENCY = 0.03;
 const GRASS_GUST_AMPLITUDE = 0.07;
+const GRASS_PATCH_WIDTH = 80;
 const GRASS_FIELD_POSITION: [number, number, number] = [0, -1.7, 0];
 const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
-const FALLBACK_GROUND_SIZE = 200;
+const FALLBACK_GROUND_SIZE = GRASS_PATCH_WIDTH / 2;
 
 type SceneConfig = {
   background: string;
@@ -30,6 +31,9 @@ type SpaceSceneProps = {
   charPath: string;
   socketClient: any;
   clients: Record<string, any>;
+  chatBubbles: Record<string, { message: string; expiresAt: number }>;
+  localClientId?: string;
+  controlsEnabled?: boolean;
 };
 
 export default function SpaceScene({
@@ -38,7 +42,13 @@ export default function SpaceScene({
   charPath,
   socketClient,
   clients,
+  chatBubbles,
+  localClientId,
+  controlsEnabled = true,
 }: SpaceSceneProps) {
+  const localChatMessage = localClientId
+    ? chatBubbles[localClientId]?.message
+    : undefined;
   return (
     <KeyboardControls
       map={[
@@ -64,15 +74,13 @@ export default function SpaceScene({
         <OrbitControls />
         <Suspense fallback={null}>
           <Physics gravity={[0, -15, 0]}>
-            {/* fallback floor so player doesn't fall before grass collider loads */}
+            {/* fallback floor matches grass patch size */}
             <RigidBody
               type="fixed"
               colliders={false}
               position={[
                 GRASS_FIELD_POSITION[0],
-                GRASS_FIELD_POSITION[1] -
-                  FALLBACK_GROUND_HALF_HEIGHT -
-                  0.05,
+                GRASS_FIELD_POSITION[1] - FALLBACK_GROUND_HALF_HEIGHT - 0.05,
                 GRASS_FIELD_POSITION[2],
               ]}
             >
@@ -85,6 +93,7 @@ export default function SpaceScene({
               />
             </RigidBody>
             <GrassField
+              patchWidth={GRASS_PATCH_WIDTH}
               terrainAmplitude={GRASS_TERRAIN_AMPLITUDE}
               terrainMinY={GRASS_TERRAIN_MIN_Y}
               position={GRASS_FIELD_POSITION}
@@ -94,7 +103,13 @@ export default function SpaceScene({
             />
             {/* <Ground /> */}
 
-            <Player charName={charName} charPath={charPath} socket={socketClient} />
+            <Player
+              charName={charName}
+              charPath={charPath}
+              socket={socketClient}
+              chatMessage={localChatMessage}
+              controlsEnabled={controlsEnabled}
+            />
 
             {clients &&
               Object.keys(clients)
@@ -102,6 +117,7 @@ export default function SpaceScene({
                 .map((client) => {
                   const { position, avatar, nickname, rotation } = clients[client];
                   if (!position) return null;
+                  const chatMessage = chatBubbles[client]?.message;
                   return avatar && nickname ? (
                     <Character
                       key={client}
@@ -110,12 +126,14 @@ export default function SpaceScene({
                       position={position}
                       playerName={nickname}
                       isLocalPlayer={false}
+                      chatMessage={chatMessage}
                     />
                   ) : (
                     <UserWrapper
                       key={client}
                       position={[position[0], position[1] + 2, position[2]]}
                       name={nickname || "Undefined"}
+                      chatMessage={chatMessage}
                     />
                   );
                 })}

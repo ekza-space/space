@@ -36,6 +36,7 @@ type GrassFieldProps = {
   windFrequency?: number;
   gustAmplitude?: number;
   enableCollider?: boolean;
+  onReady?: () => void;
 };
 
 type AttributeData = {
@@ -62,8 +63,10 @@ export default function GrassField({
   windFrequency = 0.15,
   gustAmplitude = 0.15,
   enableCollider = true,
+  onReady,
 }: GrassFieldProps) {
   const materialRef = useRef<any>(null);
+  const readyRef = useRef(false);
   const [bladeTexture, bladeAlpha] = useLoader(TextureLoader, [
     diffusePath,
     alphaPath,
@@ -151,6 +154,12 @@ export default function GrassField({
     },
     [groundGeometry]
   );
+
+  useEffect(() => {
+    if (readyRef.current) return;
+    readyRef.current = true;
+    onReady?.();
+  }, [onReady]);
 
   useFrame(({ clock }) => {
     if (materialRef.current) {

@@ -73,6 +73,8 @@ export function Player({
   charPath = "",
   charName = "",
   socket,
+  chatMessage,
+  controlsEnabled = true,
   spawnPosition = [0, 2, 0],
   fallResetY = -25,
   enableFallReset = true,
@@ -80,6 +82,8 @@ export function Player({
   charPath?: string;
   charName?: string;
   socket?: any;
+  chatMessage?: string;
+  controlsEnabled?: boolean;
   spawnPosition?: [number, number, number];
   fallResetY?: number;
   enableFallReset?: boolean;
@@ -97,7 +101,9 @@ export function Player({
   const [prevLocation, setPrevLocation] = useState([0, 0, 0]);
 
   useFrame((state) => {
-    const { forward, backward, left, right, jump } = getKeys();
+    const { forward, backward, left, right, jump } = controlsEnabled
+      ? getKeys()
+      : { forward: false, backward: false, left: false, right: false, jump: false };
     let movement = forward || backward || left || right;
     if (!ref.current) return;
 
@@ -142,8 +148,6 @@ export function Player({
       .multiplyScalar(SPEED)
       .applyEuler(state.camera.rotation);
 
-    ref.current.setLinvel({ x: direction.x, y: velocity.y, z: direction.z });
-
     const t = ref.current.translation();
     setTextPosition(new THREE.Vector3(t.x, t.y, t.z));
     // model rotation
@@ -160,7 +164,7 @@ export function Player({
       }
     }
 
-    // jumping
+    // ground check
     const world = rapier.world.raw();
     const groundCheckDistance = hasAvatar
       ? FOOT_TO_CENTER
@@ -172,6 +176,18 @@ export function Player({
     );
     const grounded =
       hit && hit.collider && hit.toi <= groundCheckDistance + 0.1;
+
+    const shouldDrive = controlsEnabled && movement;
+    if (shouldDrive) {
+      ref.current.setLinvel(
+        { x: direction.x, y: velocity.y, z: direction.z },
+        true
+      );
+    } else if (grounded) {
+      ref.current.setLinvel({ x: 0, y: velocity.y, z: 0 }, true);
+    }
+
+    // jumping
     if (jump && grounded) ref.current.setLinvel({ x: 0, y: 7.5, z: 0 });
   });
 
@@ -195,12 +211,15 @@ export function Player({
             charPath={charPath}
             charName={charName}
             playerName={charName}
+            chatMessage={chatMessage}
+            controlsEnabled={controlsEnabled}
           />
         ) : (
           <UserWrapper
             position={[0, 0, 0]}
             radius={FALLBACK_SPHERE_RADIUS}
             name={charName ? charName : "undefined"}
+            chatMessage={chatMessage}
           />
         )}
 

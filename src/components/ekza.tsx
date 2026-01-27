@@ -1,9 +1,10 @@
 // @ts-nocheck
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSceneSelection } from "./SceneSelector";
+import ChatPanel, { type ChatEntry } from "./ChatPanel";
 
 import CosmosScene from "./scenes/CosmosScene";
 import CubeSceneView from "./scenes/CubeSceneView";
@@ -29,6 +30,9 @@ const serverURL = envSocketUrl
 
 console.log("current app state: ", appStatus);
 
+const CHAT_BUBBLE_MS = 5000;
+const MAX_CHAT_LOG = 200;
+
 type RouteContext =
   | { type: "space"; id?: string }
   | { type: "cosmos"; id?: string }
@@ -46,6 +50,14 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [cubeInputValue, setCubeInputValue] = useState("");
   const [visibleLayerCount, setVisibleLayerCount] = useState(1);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatInput, setChatInput] = useState("");
+  const [chatLog, setChatLog] = useState<ChatEntry[]>([]);
+  const [chatTyping, setChatTyping] = useState(false);
+  const [chatBubbles, setChatBubbles] = useState<
+    Record<string, { message: string; expiresAt: number }>
+  >({});
+  const chatTimeouts = useRef<Record<string, number>>({});
 
   const SCENE_CONFIG: Record<string, { background: string }> = {
     space: {
@@ -205,6 +217,15 @@ export default function Ekza({ routeContext }: EkzaProps) {
     handleSceneChange("space", fallbackId);
   };
 
+  const handleSendChat = () => {
+    if (!socketClient) return;
+    const message = chatInput.trim();
+    if (!message) return;
+    socketClient.emit("chat message", message);
+    setChatInput("");
+    setChatOpen(true);
+  };
+
   useEffect(() => {
     console.log("char path was updated: ", charPath);
   }, [charPath]);
@@ -241,7 +262,11 @@ export default function Ekza({ routeContext }: EkzaProps) {
     });
 
     if (charName || charPath) {
-      const userCreds = { nickname: charName, avatar: charPath };
+      const nickname =
+        typeof charName === "string" && charName.trim().length > 0
+          ? charName
+          : "Unknown";
+      const userCreds = { nickname, avatar: charPath };
       console.log("emit set user data: ", userCreds);
       socketClient.emit("set user data", userCreds);
     }
@@ -280,6 +305,70 @@ export default function Ekza({ routeContext }: EkzaProps) {
     });
   }, [socketClient, charName, charPath]);
 
+  useEffect(() => {
+    if (!socketClient) return;
+
+    const normalizeChatPayload = (payload: any) => {
+      if (!payload) return null;
+      if (typeof payload === "string") {
+        return { id: "", nickname: "Unknown", message: payload };
+      }
+      const { id, nickname, message } = payload;
+      if (typeof message !== "string") return null;
+      const safeId = typeof id === "string" ? id : "";
+      let safeNickname =
+        typeof nickname === "string" && nickname.trim().length > 0
+          ? nickname
+          : "Unknown";
+      if (safeId && safeId === socketClient.id && !nickname && charName) {
+        safeNickname = charName;
+      }
+      return { id: safeId, nickname: safeNickname, message };
+    };
+
+    const handleChatMessage = (payload: any) => {
+      const normalized = normalizeChatPayload(payload);
+      if (!normalized) return;
+      const { id, nickname, message } = normalized;
+      const receivedAt = Date.now();
+      setChatLog((prev) => {
+        const next = [...prev, { id, nickname, message, receivedAt }];
+        return next.slice(-MAX_CHAT_LOG);
+      });
+
+      if (id) {
+        const expiresAt = Date.now() + CHAT_BUBBLE_MS;
+        setChatBubbles((prev) => ({
+          ...prev,
+          [id]: { message, expiresAt },
+        }));
+
+        if (chatTimeouts.current[id]) {
+          window.clearTimeout(chatTimeouts.current[id]);
+        }
+        chatTimeouts.current[id] = window.setTimeout(() => {
+          setChatBubbles((prev) => {
+            const entry = prev[id];
+            if (!entry || entry.expiresAt !== expiresAt) {
+              return prev;
+            }
+            const { [id]: _, ...rest } = prev;
+            return rest;
+          });
+        }, CHAT_BUBBLE_MS);
+      }
+    };
+
+    socketClient.on("chat message", handleChatMessage);
+    return () => {
+      socketClient.off("chat message", handleChatMessage);
+      Object.values(chatTimeouts.current).forEach((timeoutId) => {
+        window.clearTimeout(timeoutId);
+      });
+      chatTimeouts.current = {};
+    };
+  }, [socketClient, charName]);
+
   return (
     <>
       <Header activeScene={activeScene} onSceneChange={handleSceneChange} />
@@ -291,6 +380,9 @@ export default function Ekza({ routeContext }: EkzaProps) {
           charPath={charPath}
           socketClient={socketClient}
           clients={clients}
+          chatBubbles={chatBubbles}
+          localClientId={socketClient?.id}
+          controlsEnabled={!chatTyping}
         />
       )}
 
@@ -309,6 +401,17 @@ export default function Ekza({ routeContext }: EkzaProps) {
           fallbackSpaceId={params.spaceId}
         />
       )}
+
+      <ChatPanel
+        open={chatOpen}
+        onToggle={() => setChatOpen((prev) => !prev)}
+        log={chatLog}
+        input={chatInput}
+        onInputChange={setChatInput}
+        onSend={handleSendChat}
+        hasConnection={Boolean(socketClient?.connected)}
+        onInputFocusChange={setChatTyping}
+      />
     </>
   );
 }

@@ -35,7 +35,50 @@ function PlayerName({ playerName, position }) {
   );
 }
 
-export function UserWrapper({ position = false, name = "Undefined", radius = 2 }) {
+function ChatBubble({ message, position, offset = 11 }) {
+  const ref = useRef();
+  let day = Boolean(localStorage.getItem("day") === "true");
+
+  useFrame(({ camera }) => {
+    if (ref.current) {
+      ref.current.quaternion.copy(camera.quaternion);
+    }
+  });
+
+  if (!message) return null;
+
+  const textPos = position
+    ? [position[0], position[1] + offset, position[2]]
+    : [0, offset, 0];
+
+  day = false;
+
+  return (
+    <Text
+      font={
+        "https://ekza.io/ipfs/QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
+      }
+      ref={ref}
+      position={textPos}
+      scale={8}
+      maxWidth={24}
+      textAlign="center"
+      outlineWidth={0.25}
+      outlineOpacity={0.9}
+      outlineColor="#000000"
+      color={day ? "black" : "white"}
+    >
+      {message}
+    </Text>
+  );
+}
+
+export function UserWrapper({
+  position = false,
+  name = "Undefined",
+  radius = 2,
+  chatMessage = "",
+}) {
   const ref = useRef();
   let day = Boolean(localStorage.getItem("day") === "true");
   const labelOffset = radius + 1;
@@ -63,6 +106,11 @@ export function UserWrapper({ position = false, name = "Undefined", radius = 2 }
       >
         {name}
       </Text>
+      <ChatBubble
+        message={chatMessage}
+        position={position}
+        offset={labelOffset + 3}
+      />
       <mesh position={position ? position : [0, radius, 0]}>
         <sphereGeometry args={[radius, 16, 16]} />
         <meshStandardMaterial color={"orange"} />
@@ -86,6 +134,8 @@ export function Character({
   position = null,
   isLocalPlayer = true,
   playerName = "undefined",
+  chatMessage = "",
+  controlsEnabled = true,
 }) {
   const [, getKeys] = useKeyboardControls();
   const [move, setMove] = useState(false);
@@ -109,7 +159,9 @@ export function Character({
   useFrame(() => {
     if (isLocalPlayer) {
       // player controlled character
-      const { forward, backward, left, right, jump } = getKeys();
+      const { forward, backward, left, right, jump } = controlsEnabled
+        ? getKeys()
+        : { forward: false, backward: false, left: false, right: false, jump: false };
       let buttonPressed = forward || backward || left || right || jump;
       if (buttonPressed && prevState !== "walk") {
         setPrevState("walk");
@@ -173,6 +225,7 @@ export function Character({
   return (
     <>
       <PlayerName playerName={playerName} position={position} />
+      <ChatBubble message={chatMessage} position={position} />
       {!position ? (
         <primitive rotation={[0, rotationY, 0]} object={model} />
       ) : (
