@@ -18,8 +18,6 @@ import { decodeByteArray } from "../utils/bytes";
 import { AnchorProvider, Program } from "@coral-xyz/anchor";
 import { fetchUserNFTs } from "../utils/fetchUserNfts";
 
-let appStatus = "production";
-
 // @ts-ignore
 const envSocketUrl = (import.meta.env.VITE_SOCKET_URL || "").trim();
 const serverURL = envSocketUrl
@@ -27,8 +25,6 @@ const serverURL = envSocketUrl
   : import.meta.env.PROD
     ? "https://space.ekza.io/"
     : "";
-
-console.log("current app state: ", appStatus);
 
 const CHAT_BUBBLE_MS = 5000;
 const MAX_CHAT_LOG = 200;
@@ -58,6 +54,10 @@ export default function Ekza({ routeContext }: EkzaProps) {
     Record<string, { message: string; expiresAt: number }>
   >({});
   const chatTimeouts = useRef<Record<string, number>>({});
+  const clientsRef = useRef<Record<string, any>>({});
+  const lastLocalChatRef = useRef<{ message: string; sentAt: number } | null>(
+    null
+  );
 
   const SCENE_CONFIG: Record<string, { background: string }> = {
     space: {
@@ -78,6 +78,10 @@ export default function Ekza({ routeContext }: EkzaProps) {
 
   const { publicKey, connected } = useWallet();
   const anchorWallet = useAnchorWallet();
+
+  useEffect(() => {
+    clientsRef.current = clients;
+  }, [clients]);
 
 
   // ---------------------------------------------
@@ -104,7 +108,6 @@ export default function Ekza({ routeContext }: EkzaProps) {
         // Derive PDA and fetch profile account
         const [profilePda] = avatars.getProfilePda();
         const account = await program.account.userProfile.fetch(profilePda);
-        console.log("account fetched", account)
 
         // Decode username stored as byte array
         setCharName(decodeByteArray(account.username));
@@ -112,12 +115,15 @@ export default function Ekza({ routeContext }: EkzaProps) {
         // Resolve avatar model path from NFT metadata
         try {
           const nftList = await fetchUserNFTs(connection, publicKey);
-          console.log("nftList: ", nftList);
           const avatarNft = nftList.find(
             (n) => n.mint === account.avatarMint.toString()
           );
-          console.log("avatarNft: ", avatarNft);
           if (avatarNft?.metadata) {
+            console.log(
+              "[avatar] metadata source",
+              avatarNft.metadataSource || "unknown"
+            );
+            console.log("[avatar] metadata", avatarNft.metadata);
             let modelFile: any = null;
 
             const files = avatarNft.metadata?.properties?.files;
@@ -133,51 +139,33 @@ export default function Ekza({ routeContext }: EkzaProps) {
 
             if (modelFile?.uri) {
               const charUrl = modelFile.uri;
-              console.log("modelPath: ", charUrl);
+              console.log("[avatar] resolved model uri", charUrl);
               setCharPath(charUrl);
             } else {
               console.warn(
-                "No compatible 3D model found in avatar NFT metadata:",
+                "[avatar] no compatible 3d model found in metadata:",
                 avatarNft.metadata
               );
             }
+          } else {
+            console.warn("[avatar] missing avatar metadata", {
+              avatarMint: account.avatarMint?.toString?.(),
+            });
           }
         } catch (metaErr) {
-          console.warn("Unable to resolve avatar NFT metadata", metaErr);
+          console.warn("[avatar] unable to resolve avatar metadata", metaErr);
         }
 
-        console.log("Profile successfully loaded");
+        console.log("[avatar] profile loaded");
       } catch (err) {
-        console.error("Failed to load user profile:", err);
+        console.error("[avatar] failed to load user profile", err);
       }
     };
 
     loadProfile();
   }, [connected, anchorWallet, publicKey]);
 
-  // get consoms user
-  useEffect(() => {
-    console.log("load user...");
-    console.log("getting user...");
-    // TODO: add query user smart contract
-  }, []);
-
-  useEffect(() => {
-    if (routeContext?.type === "space") {
-      console.log("route type: space");
-      if (routeContext.id) {
-        console.log("space id:", routeContext.id);
-      }
-    } else {
-      console.log("route type: default");
-    }
-  }, [routeContext]);
-
-  useEffect(() => {
-    if (selectedSlot) {
-      console.log("selected slot:", selectedSlot);
-    }
-  }, [selectedSlot]);
+  // TODO: add query user smart contract
 
   const navigate = useNavigate();
   const params = useParams();
@@ -221,13 +209,15 @@ export default function Ekza({ routeContext }: EkzaProps) {
     if (!socketClient) return;
     const message = chatInput.trim();
     if (!message) return;
+    lastLocalChatRef.current = { message, sentAt: Date.now() };
     socketClient.emit("chat message", message);
     setChatInput("");
     setChatOpen(true);
   };
 
   useEffect(() => {
-    console.log("char path was updated: ", charPath);
+    if (!charPath) return;
+    console.log("[avatar] charPath updated", charPath);
   }, [charPath]);
 
   // -------------------------------------------------
@@ -235,9 +225,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
   // for the lifetime of this component.
   // -------------------------------------------------
   useEffect(() => {
-    console.log("Init socket connection:", serverURL || "same-origin");
     const socketConnection = serverURL ? io(serverURL) : io();
-    console.log("Socket connection created:", socketConnection.id);
     setSocketClient(socketConnection);
 
     // Clean up on unmount
@@ -246,18 +234,11 @@ export default function Ekza({ routeContext }: EkzaProps) {
     };
   }, []);
 
-  useEffect(() => {
-    console.log("clients loaded: ", clients);
-  }, [clients]);
-
   // socket client events
   useEffect(() => {
     if (!socketClient) return;
-    console.log("socket client id: ", socketClient.id);
 
     socketClient.on("existing clients", (existingClients) => {
-      console.log("load existing clients...: ", existingClients);
-      console.log("settings clients: ", existingClients);
       setClients(existingClients);
     });
 
@@ -267,7 +248,6 @@ export default function Ekza({ routeContext }: EkzaProps) {
           ? charName
           : "Unknown";
       const userCreds = { nickname, avatar: charPath };
-      console.log("emit set user data: ", userCreds);
       socketClient.emit("set user data", userCreds);
     }
 
@@ -308,20 +288,47 @@ export default function Ekza({ routeContext }: EkzaProps) {
   useEffect(() => {
     if (!socketClient) return;
 
+    const matchesRecentLocal = (text: string) => {
+      const local = lastLocalChatRef.current;
+      if (!local) return false;
+      const age = Date.now() - local.sentAt;
+      return age >= 0 && age < 2000 && local.message === text;
+    };
+
     const normalizeChatPayload = (payload: any) => {
       if (!payload) return null;
       if (typeof payload === "string") {
+        if (matchesRecentLocal(payload) && socketClient?.id) {
+          const fallbackNickname =
+            typeof charName === "string" && charName.trim().length > 0
+              ? charName
+              : "Unknown";
+          return {
+            id: socketClient.id,
+            nickname: fallbackNickname,
+            message: payload,
+          };
+        }
         return { id: "", nickname: "Unknown", message: payload };
       }
       const { id, nickname, message } = payload;
       if (typeof message !== "string") return null;
-      const safeId = typeof id === "string" ? id : "";
-      let safeNickname =
-        typeof nickname === "string" && nickname.trim().length > 0
-          ? nickname
-          : "Unknown";
-      if (safeId && safeId === socketClient.id && !nickname && charName) {
-        safeNickname = charName;
+      let safeId = typeof id === "string" ? id : "";
+      const hasNickname =
+        typeof nickname === "string" && nickname.trim().length > 0;
+      let safeNickname = hasNickname ? nickname : "Unknown";
+      if (!safeId && socketClient?.id && matchesRecentLocal(message)) {
+        safeId = socketClient.id;
+      }
+      if (safeId && safeId === socketClient.id) {
+        if (!hasNickname && charName) {
+          safeNickname = charName;
+        }
+      } else if (!hasNickname && safeId) {
+        const knownNickname = clientsRef.current?.[safeId]?.nickname;
+        if (typeof knownNickname === "string" && knownNickname.trim().length > 0) {
+          safeNickname = knownNickname;
+        }
       }
       return { id: safeId, nickname: safeNickname, message };
     };

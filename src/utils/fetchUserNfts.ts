@@ -9,18 +9,59 @@ const METADATA_PROGRAM_ID = new PublicKey(
     "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
 );
 
-const DEFAULT_GATEWAY = import.meta.env.VITE_IPFS_GATEWAY || "http://localhost:8080/ipfs/";
+const IPFS_GATEWAYS = [
+    (import.meta.env.VITE_IPFS_GATEWAY || "").trim(),
+    "https://ekza.io/ipfs/",
+    "https://cloudflare-ipfs.com/ipfs/",
+    "https://ipfs.io/ipfs/",
+].filter(Boolean);
+
+const normalizeIpfsPath = (value: string) => {
+    let next = value.trim();
+    if (next.startsWith("ipfs://")) {
+        next = next.slice("ipfs://".length);
+    }
+    if (next.startsWith("/")) {
+        next = next.slice(1);
+    }
+    if (next.startsWith("ipfs/")) {
+        next = next.slice("ipfs/".length);
+    }
+    if (next.startsWith("/")) {
+        next = next.slice(1);
+    }
+    return next;
+};
+
+const buildMetadataUrls = (uri: string) => {
+    const trimmed = uri.trim();
+    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+        return [trimmed];
+    }
+    if (trimmed.startsWith("ar://")) {
+        return [`https://arweave.net/${trimmed.slice("ar://".length)}`];
+    }
+    const ipfsPath = normalizeIpfsPath(trimmed);
+    return IPFS_GATEWAYS.map((gateway) =>
+        gateway.endsWith("/") ? `${gateway}${ipfsPath}` : `${gateway}/${ipfsPath}`
+    );
+};
 
 // todo: move to SDK
 export async function fetchUserNFTs(
     connection: Connection,
     ownerPk: PublicKey
-): Promise<Array<{ mint: string; uri: string; metadata?: NftMetadata }>> {
+): Promise<Array<{ mint: string; uri: string; metadata?: NftMetadata; metadataSource?: string }>> {
     const resp = await connection.getParsedTokenAccountsByOwner(ownerPk, {
         programId: TOKEN_PROGRAM_ID,
     });
     const decoder = new TextDecoder();
-    const results: Array<{ mint: string; uri: string; metadata?: NftMetadata }> = [];
+    const results: Array<{
+        mint: string;
+        uri: string;
+        metadata?: NftMetadata;
+        metadataSource?: string;
+    }> = [];
 
     for (const { account } of resp.value) {
         const data = account.data as ParsedAccountData;
@@ -63,31 +104,23 @@ export async function fetchUserNFTs(
                 readBorshString(); // symbol
                 const uri = readBorshString();
 
-                // Resolve metadata URL.
-                // Possible cases:
-                //  - raw CID          => DEFAULT_GATEWAY + cid
-                //  - ipfs://<cid>     => DEFAULT_GATEWAY + cid
-                //  - http(s)://...    => use as‑is
-                let metadataUrl: string;
-                if (uri.startsWith("http://") || uri.startsWith("https://")) {
-                    metadataUrl = uri;
-                } else if (uri.startsWith("ipfs://")) {
-                    metadataUrl = uri.replace("ipfs://", DEFAULT_GATEWAY);
-                } else {
-                    metadataUrl = `${DEFAULT_GATEWAY}${uri}`;
-                }
-
-                // Fetch metadata JSON from local IPFS gateway
+                // Fetch metadata JSON (try multiple gateways if needed)
                 let metadata: NftMetadata | undefined = undefined;
-                try {
-                    const res = await fetch(metadataUrl);
-                    if (res.ok) {
-                        metadata = await res.json() as NftMetadata;
+                let metadataSource: string | undefined = undefined;
+                const metadataUrls = buildMetadataUrls(uri);
+                for (const metadataUrl of metadataUrls) {
+                    try {
+                        const res = await fetch(metadataUrl);
+                        if (res.ok) {
+                            metadata = await res.json() as NftMetadata;
+                            metadataSource = metadataUrl;
+                            break;
+                        }
+                    } catch (e) {
+                        // swallow and try next gateway
                     }
-                } catch (e) {
-                    console.warn("Failed to fetch metadata for", uri, e);
                 }
-                results.push({ mint: mintPubkey.toString(), uri, metadata });
+                results.push({ mint: mintPubkey.toString(), uri, metadata, metadataSource });
             }
         }
     }

@@ -4,6 +4,37 @@ import { Text } from "@react-three/drei";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils";
 
+const stripIpfsPrefix = (value) => {
+  let next = value;
+  if (next.startsWith("ipfs://")) {
+    next = next.slice("ipfs://".length);
+  }
+  if (next.startsWith("/")) {
+    next = next.slice(1);
+  }
+  if (next.startsWith("ipfs/")) {
+    next = next.slice("ipfs/".length);
+  }
+  if (next.startsWith("/")) {
+    next = next.slice(1);
+  }
+  return next;
+};
+
+const resolveAvatarUrl = (path) => {
+  if (!path || typeof path !== "string") return "";
+  const trimmed = path.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return trimmed;
+  }
+  if (trimmed.startsWith("ar://")) {
+    return `https://arweave.net/${trimmed.slice("ar://".length)}`;
+  }
+  const ipfsPath = stripIpfsPrefix(trimmed);
+  return `https://ekza.io/ipfs/${ipfsPath}`;
+};
+
 function PlayerName({ playerName, position }) {
   const ref = useRef();
   let day = Boolean(localStorage.getItem("day") === "true");
@@ -63,8 +94,8 @@ function ChatBubble({ message, position, offset = 11 }) {
       scale={8}
       maxWidth={24}
       textAlign="center"
-      outlineWidth={0.25}
-      outlineOpacity={0.9}
+      outlineWidth={0.08}
+      outlineOpacity={0.6}
       outlineColor="#000000"
       color={day ? "black" : "white"}
     >
@@ -144,7 +175,11 @@ export function Character({
   const [previousPosition, setPreviousPosition] = useState([0, 0, 0]);
   const [time, setTime] = useState(Date.now());
   // const model = useGLTF(`models/${charPath}.glb`);
-  const url = charPath.startsWith("http") ? charPath : `https://ekza.io/ipfs/${charPath}`;
+  const url = useMemo(() => resolveAvatarUrl(charPath), [charPath]);
+  useEffect(() => {
+    if (!url) return;
+    console.log("[avatar] loading model", url);
+  }, [url]);
   const original = useGLTF(url);
   const model = useMemo(() => clone(original.scene), [original.scene]);
   const { actions } = useAnimations(original.animations, model);
@@ -178,13 +213,11 @@ export function Character({
       if (delta > 50) {
         let characterMoving = position !== previousPosition;
         if (characterMoving && !move) {
-          console.log("update to move", characterMoving, move);
           setPrevState("walk");
           setMove(true);
         }
 
         if (!characterMoving && move) {
-          console.log("update to idle", characterMoving, Date.now() - time);
           setPrevState("idle");
           setMove(false);
         }
@@ -195,12 +228,12 @@ export function Character({
   });
 
   useEffect(() => {
-    console.log("avatar design was changed: ", charPath);
-  }, [charPath]);
+    if (!url) return;
+    console.log("[avatar] model source updated", url);
+  }, [url]);
 
   useEffect(() => {
     if (actions.idle) {
-      console.log("play idle...");
       actions.idle.play();
     }
   }, []);
@@ -211,16 +244,25 @@ export function Character({
         actions.idle.fadeOut(0.2);
         actions.walk.play();
         actions.walk.reset().fadeIn(0.2);
-        console.log("play walk cycle!");
       }
 
       if (!move && prevState == "idle") {
         actions.walk.fadeOut(0.2);
         actions.idle.reset().fadeIn(0.2);
-        console.log("play idle cycle!");
       }
     }
   }, [move]);
+
+  useEffect(() => {
+    if (!url || !original?.scene) return;
+    const animationCount = Array.isArray(original.animations)
+      ? original.animations.length
+      : 0;
+    console.log("[avatar] model loaded", {
+      url,
+      animations: animationCount,
+    });
+  }, [original, url]);
 
   return (
     <>
