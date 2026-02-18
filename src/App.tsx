@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { BrowserRouter, Routes, Route, useParams, Navigate } from "react-router-dom";
 import "@solana/wallet-adapter-react-ui/styles.css";
 import {
@@ -28,11 +28,15 @@ export default function App() {
   const network = WalletAdapterNetwork.Devnet;
   const endpoint = useMemo(() => clusterApiUrl(network), [network]);
   const wallets = useMemo(() => [new PhantomWalletAdapter()], [network]);
+  const handleWalletError = useCallback((error: Error) => {
+    // Keep wallet errors visible but concise; this helps debug extension-side failures.
+    console.error(`[wallet] ${error.message}`, error);
+  }, []);
 
   return (
     <BrowserRouter>
       <ConnectionProvider endpoint={endpoint}>
-        <WalletProvider wallets={wallets} autoConnect>
+        <WalletProvider wallets={wallets} onError={handleWalletError}>
           <WalletModalProvider>
             <Routes>
               <Route path="/space/:spaceId" element={<EkzaWithSpace />} />

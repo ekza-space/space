@@ -20,8 +20,10 @@ type CubeSceneViewProps = {
   selectedSlot: SelectedSlot | null;
   cubeInputValue: string;
   visibleLayerCount: number;
+  layoutMode: "surface" | "plane";
   onCubeInputChange: (value: string) => void;
   onVisibleLayerChange: (value: number) => void;
+  onLayoutModeChange: (value: "surface" | "plane") => void;
   onSelectSlot: (slot: SelectedSlot) => void;
   onOpenWorld: (targetId?: string | number) => void;
   fallbackSpaceId?: string | number;
@@ -32,8 +34,10 @@ export default function CubeSceneView({
   selectedSlot,
   cubeInputValue,
   visibleLayerCount,
+  layoutMode,
   onCubeInputChange,
   onVisibleLayerChange,
+  onLayoutModeChange,
   onSelectSlot,
   onOpenWorld,
   fallbackSpaceId,
@@ -114,6 +118,26 @@ export default function CubeSceneView({
             </select>
           </label>
 
+          <button
+            type="button"
+            onClick={() =>
+              onLayoutModeChange(layoutMode === "plane" ? "surface" : "plane")
+            }
+            style={{
+              padding: "6px 10px",
+              borderRadius: 999,
+              border: "1px solid rgba(244,114,182,0.9)",
+              background:
+                "radial-gradient(circle at 0 0, rgba(244,114,182,0.35), rgba(15,23,42,0.95))",
+              color: "#fbcfe8",
+              cursor: "pointer",
+              fontSize: 12,
+              fontWeight: 600,
+            }}
+          >
+            {layoutMode === "plane" ? "Return to Sphere" : "Transform to Plane"}
+          </button>
+
           <div
             style={{
               display: "flex",
@@ -182,6 +206,7 @@ export default function CubeSceneView({
           <CubeScene
             activeGlobalId={selectedSlot?.globalId}
             visibleLayerCount={visibleLayerCount}
+            layoutMode={layoutMode}
             onSelectSlot={(slot) => {
               onSelectSlot(slot);
               onCubeInputChange(String(slot.globalId));

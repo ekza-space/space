@@ -46,6 +46,9 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [cubeInputValue, setCubeInputValue] = useState("");
   const [visibleLayerCount, setVisibleLayerCount] = useState(1);
+  const [cubeLayoutMode, setCubeLayoutMode] = useState<"surface" | "plane">(
+    "surface"
+  );
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatLog, setChatLog] = useState<ChatEntry[]>([]);
@@ -401,8 +404,10 @@ export default function Ekza({ routeContext }: EkzaProps) {
           selectedSlot={selectedSlot}
           cubeInputValue={cubeInputValue}
           visibleLayerCount={visibleLayerCount}
+          layoutMode={cubeLayoutMode}
           onCubeInputChange={setCubeInputValue}
           onVisibleLayerChange={setVisibleLayerCount}
+          onLayoutModeChange={setCubeLayoutMode}
           onSelectSlot={handleSlotSelect}
           onOpenWorld={handleOpenWorld}
           fallbackSpaceId={params.spaceId}
