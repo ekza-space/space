@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import type { RefObject } from "react";
 
 export type ChatEntry = {
   id: string;
@@ -16,6 +17,8 @@ type ChatPanelProps = {
   onSend: () => void;
   hasConnection: boolean;
   onInputFocusChange?: (focused: boolean) => void;
+  inputRef?: RefObject<HTMLInputElement | null>;
+  layout?: "default" | "mobile";
 };
 
 const TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
@@ -32,8 +35,15 @@ export default function ChatPanel({
   onSend,
   hasConnection,
   onInputFocusChange,
+  inputRef,
+  layout = "default",
 }: ChatPanelProps) {
   const hasMessage = input.trim().length > 0;
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
+  const shouldAutoScrollRef = useRef(true);
+  const prevLogLenRef = useRef<number>(0);
+  const prevOpenRef = useRef(open);
 
   const renderedLog = useMemo(() => {
     return log.map((entry) => ({
@@ -45,8 +55,142 @@ export default function ChatPanel({
     }));
   }, [log]);
 
+  useEffect(() => {
+    const wasOpen = prevOpenRef.current;
+    prevOpenRef.current = open;
+
+    if (!open) return;
+
+    const logLen = log.length;
+    const prevLen = prevLogLenRef.current;
+    prevLogLenRef.current = logLen;
+
+    // Only scroll if the user is already near the bottom.
+    if (!shouldAutoScrollRef.current) return;
+    if (!bottomAnchorRef.current) return;
+
+    const behavior: ScrollBehavior =
+      !wasOpen ? "auto" : logLen > prevLen ? "smooth" : "auto";
+    bottomAnchorRef.current.scrollIntoView({ block: "end", behavior });
+  }, [open, log.length]);
+
+  if (layout === "mobile" && !open) {
+    // On mobile we open chat from the HUD button, so don't render a clipped
+    // "Show chat" toggle that competes for space.
+    return null;
+  }
+
+  if (layout === "mobile") {
+    return (
+      <div
+        className="fixed inset-0"
+        style={{
+          zIndex: 9200,
+          paddingTop: "env(safe-area-inset-top)",
+        }}
+      >
+        <button
+          type="button"
+          className="absolute inset-0 bg-black/55"
+          onClick={onToggle}
+          aria-label="Close chat"
+        />
+
+        <div
+          className="absolute inset-x-0 bottom-0 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3"
+          style={{ pointerEvents: "none" }}
+        >
+          <div
+            className="pointer-events-auto flex flex-col rounded-2xl border border-gray-800 bg-black/80 text-white shadow-2xl backdrop-blur backdrop-filter"
+            style={{
+              height:
+                "calc(var(--app-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-gray-800 px-3 py-2">
+              <div className="text-sm font-semibold text-white/90">Chat</div>
+              <button
+                type="button"
+                onClick={onToggle}
+                className="rounded-lg border border-gray-700 bg-white/10 px-3 py-2 text-xs font-semibold text-white/90"
+              >
+                Close
+              </button>
+            </div>
+
+            <div
+              ref={scrollContainerRef}
+              className="flex-1 overflow-y-auto overscroll-contain touch-pan-y px-3 py-3 text-xs"
+              onScroll={() => {
+                const el = scrollContainerRef.current;
+                if (!el) return;
+                const distanceFromBottom =
+                  el.scrollHeight - (el.scrollTop + el.clientHeight);
+                shouldAutoScrollRef.current = distanceFromBottom < 80;
+              }}
+            >
+              {renderedLog.length === 0 ? (
+                <div className="text-white/60">No messages yet.</div>
+              ) : (
+                renderedLog.map((entry, index) => (
+                  <div
+                    key={entry.id ?? `${entry.receivedAt}-${index}`}
+                    className="mb-2"
+                  >
+                    <div className="text-white/70">{entry.timeLabel}</div>
+                    <div className="text-white">
+                      {entry.nickname}: {entry.message}
+                    </div>
+                  </div>
+                ))
+              )}
+              <div ref={bottomAnchorRef} />
+            </div>
+
+            <form
+              className="flex items-center gap-2 border-t border-gray-800 px-3 py-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (hasConnection && hasMessage) {
+                  onSend();
+                }
+              }}
+            >
+              <input
+                type="text"
+                value={input}
+                ref={inputRef}
+                onChange={(event) => onInputChange(event.target.value)}
+                onFocus={() => onInputFocusChange?.(true)}
+                onBlur={() => onInputFocusChange?.(false)}
+                placeholder={hasConnection ? "Type a message..." : "Connecting..."}
+                className="flex-1 rounded-lg border border-gray-700 bg-black/50 px-3 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
+                maxLength={200}
+                disabled={!hasConnection}
+              />
+              <button
+                type="submit"
+                disabled={!hasConnection || !hasMessage}
+                className="rounded-lg border border-gray-700 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Send
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="fixed bottom-4 left-4 z-30 w-80 max-w-[90vw]">
+    <div
+      className={[
+        "fixed z-[2050] w-80 max-w-[90vw]",
+        layout === "mobile"
+          ? "bottom-40 left-4"
+          : "bottom-4 left-4",
+      ].join(" ")}
+    >
       <div className="flex flex-col gap-2">
         <button
           type="button"
@@ -60,12 +204,22 @@ export default function ChatPanel({
 
         {open && (
           <div className="rounded-2xl border border-gray-800 bg-black/70 p-3 text-white shadow-xl backdrop-blur backdrop-filter">
-            <div className="max-h-60 overflow-y-auto pr-1 text-xs">
+            <div
+              ref={scrollContainerRef}
+              className="max-h-60 overflow-y-auto overscroll-contain touch-pan-y pr-1 text-xs"
+              onScroll={() => {
+                const el = scrollContainerRef.current;
+                if (!el) return;
+                const distanceFromBottom =
+                  el.scrollHeight - (el.scrollTop + el.clientHeight);
+                shouldAutoScrollRef.current = distanceFromBottom < 80;
+              }}
+            >
               {renderedLog.length === 0 ? (
                 <div className="text-white/60">No messages yet.</div>
               ) : (
                 renderedLog.map((entry, index) => (
-                  <div key={`${entry.receivedAt}-${index}`} className="mb-2">
+                  <div key={entry.id ?? `${entry.receivedAt}-${index}`} className="mb-2">
                     <div className="text-white/70">
                       {entry.timeLabel}
                     </div>
@@ -75,6 +229,7 @@ export default function ChatPanel({
                   </div>
                 ))
               )}
+              <div ref={bottomAnchorRef} />
             </div>
 
             <form
@@ -89,6 +244,7 @@ export default function ChatPanel({
               <input
                 type="text"
                 value={input}
+                ref={inputRef}
                 onChange={(event) => onInputChange(event.target.value)}
                 onFocus={() => onInputFocusChange?.(true)}
                 onBlur={() => onInputFocusChange?.(false)}

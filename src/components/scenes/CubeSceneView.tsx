@@ -196,6 +196,7 @@ export default function CubeSceneView({
       <Canvas
         camera={{ position: [0, 0, 9], fov: 50, near: 0.05, far: 2000 }}
         style={{ backgroundColor: sceneConfig.background }}
+        frameloop="always"
       >
         <CosmoDust />
         <OrbitControls makeDefault enablePan={false} enableZoom enableRotate />

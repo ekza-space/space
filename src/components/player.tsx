@@ -13,6 +13,7 @@ import {
 import type { RigidBodyApi } from "@react-three/rapier";
 
 import { Character, UserWrapper } from "./character";
+import { useVirtualControlsStore } from "./input/VirtualControlsContext";
 
 const SPEED = 10;
 const direction = new THREE.Vector3();
@@ -95,15 +96,37 @@ export function Player({
   );
   const rapier = useRapier();
   const [, getKeys] = useKeyboardControls();
+  const virtualControls = useVirtualControlsStore();
   const [rotationY, setRotationY] = useState(0);
 
   const [curLocation, setCurLocation] = useState([0, 0, 0]);
   const [prevLocation, setPrevLocation] = useState([0, 0, 0]);
 
   useFrame((state) => {
-    const { forward, backward, left, right, jump } = controlsEnabled
+    const keyboard = controlsEnabled
       ? getKeys()
-      : { forward: false, backward: false, left: false, right: false, jump: false };
+      : {
+          forward: false,
+          backward: false,
+          left: false,
+          right: false,
+          jump: false,
+        };
+    const virtual = controlsEnabled
+      ? virtualControls.get()
+      : {
+          forward: false,
+          backward: false,
+          left: false,
+          right: false,
+          jump: false,
+        };
+
+    const forward = Boolean(keyboard.forward || virtual.forward);
+    const backward = Boolean(keyboard.backward || virtual.backward);
+    const left = Boolean(keyboard.left || virtual.left);
+    const right = Boolean(keyboard.right || virtual.right);
+    const jump = Boolean(keyboard.jump || virtual.jump);
     let movement = forward || backward || left || right;
     if (!ref.current) return;
 

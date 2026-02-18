@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils";
+import { useVirtualControlsStore } from "./input/VirtualControlsContext";
 
 const stripIpfsPrefix = (value) => {
   let next = value;
@@ -169,6 +170,7 @@ export function Character({
   controlsEnabled = true,
 }) {
   const [, getKeys] = useKeyboardControls();
+  const virtualControls = useVirtualControlsStore();
   const [move, setMove] = useState(false);
   const [prevState, setPrevState] = useState("idle");
 
@@ -194,9 +196,17 @@ export function Character({
   useFrame(() => {
     if (isLocalPlayer) {
       // player controlled character
-      const { forward, backward, left, right, jump } = controlsEnabled
+      const keyboard = controlsEnabled
         ? getKeys()
         : { forward: false, backward: false, left: false, right: false, jump: false };
+      const virtual = controlsEnabled
+        ? virtualControls.get()
+        : { forward: false, backward: false, left: false, right: false, jump: false };
+      const forward = Boolean(keyboard.forward || virtual.forward);
+      const backward = Boolean(keyboard.backward || virtual.backward);
+      const left = Boolean(keyboard.left || virtual.left);
+      const right = Boolean(keyboard.right || virtual.right);
+      const jump = Boolean(keyboard.jump || virtual.jump);
       let buttonPressed = forward || backward || left || right || jump;
       if (buttonPressed && prevState !== "walk") {
         setPrevState("walk");

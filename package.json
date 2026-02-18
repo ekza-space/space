@@ -7,6 +7,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "dev:lan": "vite --host 0.0.0.0 --port 5173",
     "build": "vite build",
     "build:warn": "vite build --logLevel warn",
     "ts:check": "tsc --project tsconfig.json",

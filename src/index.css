@@ -2,6 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+#app {
+  width: 100%;
+  height: var(--app-height, 100%);
+  overflow: hidden;
+  position: relative;
+}
+
 @font-face {
   font-family: "regular";
   src: url("/src/fonts/Audiowide/Audiowide-Regular.ttf") format("truetype");

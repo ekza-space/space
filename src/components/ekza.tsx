@@ -5,6 +5,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSceneSelection } from "./SceneSelector";
 import ChatPanel, { type ChatEntry } from "./ChatPanel";
+import MobileControls from "./MobileControls";
+import { VirtualControlsProvider } from "./input/VirtualControlsContext";
+import { useIsMobileUi } from "../utils/useIsMobileUi";
 
 import CosmosScene from "./scenes/CosmosScene";
 import CubeSceneView from "./scenes/CubeSceneView";
@@ -53,6 +56,8 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const [chatInput, setChatInput] = useState("");
   const [chatLog, setChatLog] = useState<ChatEntry[]>([]);
   const [chatTyping, setChatTyping] = useState(false);
+  const chatInputRef = useRef<HTMLInputElement | null>(null);
+  const mobileUi = useIsMobileUi();
   const [chatBubbles, setChatBubbles] = useState<
     Record<string, { message: string; expiresAt: number }>
   >({});
@@ -379,9 +384,12 @@ export default function Ekza({ routeContext }: EkzaProps) {
     };
   }, [socketClient, charName]);
 
+  const controlsEnabled = !chatTyping && !(mobileUi && chatOpen);
+
   return (
-    <>
-      <Header activeScene={activeScene} onSceneChange={handleSceneChange} />
+    <VirtualControlsProvider>
+      <>
+        <Header activeScene={activeScene} onSceneChange={handleSceneChange} />
 
       {activeScene === "space" && (
         <SpaceScene
@@ -392,7 +400,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
           clients={clients}
           chatBubbles={chatBubbles}
           localClientId={socketClient?.id}
-          controlsEnabled={!chatTyping}
+          controlsEnabled={controlsEnabled}
         />
       )}
 
@@ -414,16 +422,34 @@ export default function Ekza({ routeContext }: EkzaProps) {
         />
       )}
 
-      <ChatPanel
-        open={chatOpen}
-        onToggle={() => setChatOpen((prev) => !prev)}
-        log={chatLog}
-        input={chatInput}
-        onInputChange={setChatInput}
-        onSend={handleSendChat}
-        hasConnection={Boolean(socketClient?.connected)}
-        onInputFocusChange={setChatTyping}
-      />
-    </>
+        {mobileUi && !chatOpen && (
+          <MobileControls
+            controlsEnabled={controlsEnabled}
+            chatOpen={chatOpen}
+            onOpenChat={() => setChatOpen(true)}
+            onFocusChatInput={() => {
+              if (!chatOpen) {
+                window.setTimeout(() => chatInputRef.current?.focus(), 0);
+                return;
+              }
+              chatInputRef.current?.focus();
+            }}
+          />
+        )}
+
+        <ChatPanel
+          open={chatOpen}
+          onToggle={() => setChatOpen((prev) => !prev)}
+          log={chatLog}
+          input={chatInput}
+          onInputChange={setChatInput}
+          onSend={handleSendChat}
+          hasConnection={Boolean(socketClient?.connected)}
+          onInputFocusChange={setChatTyping}
+          inputRef={chatInputRef}
+          layout={mobileUi ? "mobile" : "default"}
+        />
+      </>
+    </VirtualControlsProvider>
   );
 }

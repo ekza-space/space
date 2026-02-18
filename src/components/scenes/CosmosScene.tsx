@@ -20,6 +20,7 @@ export default function CosmosScene({ sceneConfig }: CosmosSceneProps) {
       camera={{ position: [0, 0, 9], fov: 50, near: 0.05, far: 2000 }}
       style={{ backgroundColor: sceneConfig.background }}
       className="absolute w-full h-full bg-black"
+      frameloop="always"
     >
       <ambientLight intensity={3} color="#E2E0F4" />
       <Suspense fallback={null}>

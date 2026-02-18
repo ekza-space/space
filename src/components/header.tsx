@@ -1,6 +1,7 @@
 import SceneSelector from "./SceneSelector";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { useEffect, useState } from "react";
+import { useIsMobileUi } from "../utils/useIsMobileUi";
 
 type HeaderProps = {
   activeScene: string;
@@ -10,6 +11,8 @@ type HeaderProps = {
 export default function Header({ activeScene, onSceneChange }: HeaderProps) {
   const STORAGE_KEY = "ekza.ui.headerCollapsed";
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileUi = useIsMobileUi();
 
   useEffect(() => {
     try {
@@ -30,7 +33,10 @@ export default function Header({ activeScene, onSceneChange }: HeaderProps) {
 
   if (collapsed) {
     return (
-      <div className="fixed left-3 top-3 z-30">
+      <div
+        className="fixed left-[max(0.75rem,env(safe-area-inset-left))] top-[calc(env(safe-area-inset-top)+0.75rem)]"
+        style={{ zIndex: 9000 }}
+      >
         <button
           type="button"
           onClick={() => setCollapsed(false)}
@@ -44,13 +50,110 @@ export default function Header({ activeScene, onSceneChange }: HeaderProps) {
     );
   }
 
+  if (mobileUi) {
+    return (
+      <>
+        <header
+          className="fixed left-0 right-0 top-0 border-b border-gray-800 bg-black/40 text-white backdrop-blur backdrop-filter"
+          style={{
+            zIndex: 9000,
+            paddingTop: "env(safe-area-inset-top)",
+          }}
+        >
+          <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="rounded-lg border border-gray-800 bg-black/50 px-3 py-2 text-xs font-semibold text-white/90"
+              aria-label="Open menu"
+              title="Menu"
+            >
+              Menu
+            </button>
+            <div className="text-sm font-audiowide tracking-wide text-white/95">
+              ekza
+            </div>
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              className="rounded-lg border border-gray-800 bg-black/30 px-3 py-2 text-xs font-semibold text-white/80"
+              aria-label="Hide header"
+              title="Hide"
+            >
+              Hide
+            </button>
+          </div>
+        </header>
+
+        {mobileMenuOpen && (
+          <div
+            className="fixed inset-0"
+            style={{ zIndex: 9100 }}
+            role="dialog"
+            aria-modal="true"
+          >
+            <button
+              type="button"
+              className="absolute inset-0 bg-black/60"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close menu overlay"
+            />
+            <div
+              className="absolute left-0 right-0 top-0 border-b border-gray-800 bg-black/85 text-white backdrop-blur backdrop-filter"
+              style={{
+                paddingTop: "env(safe-area-inset-top)",
+              }}
+            >
+              <div className="flex items-center justify-between px-3 py-3">
+                <div className="text-base font-semibold">Menu</div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-lg border border-gray-800 bg-white/10 px-3 py-2 text-xs font-semibold text-white"
+                >
+                  Close
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-3 px-3 pb-4">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-white/70">Scene</span>
+                  <SceneSelector
+                    activeScene={activeScene}
+                    onChange={(scene: string) => {
+                      onSceneChange(scene);
+                      setMobileMenuOpen(false);
+                    }}
+                  />
+                </div>
+
+                <a
+                  href="https://avatar.ekza.io"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-white/90 underline underline-offset-4"
+                >
+                  setup avatar
+                </a>
+
+                <div className="pt-1">
+                  <WalletMultiButton className="px-5 py-3 rounded-lg font-semibold transition-colors duration-200 focus:outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <header
-      className="fixed top-0 z-20 w-full backdrop-blur backdrop-filter border-b border-gray-800 bg-black/40 text-white"
+      className="fixed left-0 right-0 top-0 z-[2000] border-b border-gray-800 bg-black/40 text-white backdrop-blur backdrop-filter pt-[env(safe-area-inset-top)]"
     >
-      <div className="flex items-center justify-between px-6 py-3">
-        <div className="flex items-center space-x-4">
-          <h1 className="text-3xl font-audiowide tracking-wide text-white drop-shadow">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-audiowide tracking-wide text-white drop-shadow sm:text-3xl">
             ekza space
           </h1>
           <SceneSelector activeScene={activeScene} onChange={onSceneChange} />
@@ -58,13 +161,13 @@ export default function Header({ activeScene, onSceneChange }: HeaderProps) {
             href="https://avatar.ekza.io"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-white/80 hover:text-white transition-colors"
+            className="hidden text-sm text-white/80 transition-colors hover:text-white sm:inline"
           >
             setup avatar
           </a>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => setCollapsed(true)}

@@ -62,6 +62,7 @@ export default function SpaceScene({
       <Canvas
         camera={{ position: [5, 3, 14], near: 0.1, far: 1000, fov: 75 }}
         style={{ backgroundColor: sceneConfig.background }}
+        frameloop="always"
       >
         <CosmoDust />
         <ambientLight castShadow intensity={0.5} />
