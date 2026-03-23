@@ -1,6 +1,5 @@
 // @ts-nocheck
 import * as THREE from "three";
-import * as RAPIER from "@dimforge/rapier3d-compat";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls, Text } from "@react-three/drei";
@@ -94,7 +93,7 @@ export function Player({
   const [textPosition, setTextPosition] = useState<THREE.Vector3>(
     () => new THREE.Vector3()
   );
-  const rapier = useRapier();
+  const { world: rapierWorld, rapier: rapier3d } = useRapier();
   const [, getKeys] = useKeyboardControls();
   const virtualControls = useVirtualControlsStore();
   const [rotationY, setRotationY] = useState(0);
@@ -188,12 +187,12 @@ export function Player({
     }
 
     // ground check
-    const world = rapier.world.raw();
+    const world = rapierWorld.raw();
     const groundCheckDistance = hasAvatar
       ? FOOT_TO_CENTER
       : FALLBACK_SPHERE_RADIUS;
     const hit = world.castRay(
-      new RAPIER.Ray(ref.current.translation(), { x: 0, y: -1, z: 0 }),
+      new rapier3d.Ray(ref.current.translation(), { x: 0, y: -1, z: 0 }),
       groundCheckDistance + 0.15,
       true
     );
