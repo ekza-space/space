@@ -218,7 +218,11 @@ export default function Ekza({ routeContext }: EkzaProps) {
     const message = chatInput.trim();
     if (!message) return;
     lastLocalChatRef.current = { message, sentAt: Date.now() };
-    socketClient.emit("chat message", message);
+    const nickname =
+      typeof charName === "string" && charName.trim().length > 0
+        ? charName.trim()
+        : "Unknown";
+    socketClient.emit("chat message", { message, nickname });
     setChatInput("");
     setChatOpen(true);
   };
@@ -303,6 +307,46 @@ export default function Ekza({ routeContext }: EkzaProps) {
       return age >= 0 && age < 2000 && local.message === text;
     };
 
+    const pickMessageText = (payload: Record<string, any>) => {
+      const m =
+        payload.message ?? payload.text ?? payload.body ?? payload.msg;
+      return typeof m === "string" ? m : null;
+    };
+
+    const pickSenderId = (payload: Record<string, any>) => {
+      const candidates = [
+        payload.id,
+        payload.socketId,
+        payload.socket_id,
+        payload.from,
+        payload.userId,
+        payload.user_id,
+        payload.senderId,
+        payload.clientId,
+        payload.sid,
+        payload.user?.id,
+        payload.author?.id,
+        payload.sender?.id,
+      ];
+      for (const v of candidates) {
+        if (v == null || v === "") continue;
+        const s = String(v).trim();
+        if (s) return s;
+      }
+      return "";
+    };
+
+    const resolveIdByNickname = (nickname: string) => {
+      const want = nickname.trim();
+      if (!want) return "";
+      const entries = Object.entries(clientsRef.current || {});
+      const match = entries.find(
+        ([, u]) =>
+          typeof u?.nickname === "string" && u.nickname.trim() === want
+      );
+      return match ? match[0] : "";
+    };
+
     const normalizeChatPayload = (payload: any) => {
       if (!payload) return null;
       if (typeof payload === "string") {
@@ -319,14 +363,26 @@ export default function Ekza({ routeContext }: EkzaProps) {
         }
         return { id: "", nickname: "Unknown", message: payload };
       }
-      const { id, nickname, message } = payload;
-      if (typeof message !== "string") return null;
-      let safeId = typeof id === "string" ? id : "";
+      if (typeof payload !== "object") return null;
+
+      const message = pickMessageText(payload);
+      if (message === null) return null;
+
+      let safeId = pickSenderId(payload);
+      const nicknameRaw =
+        payload.nickname ??
+        payload.username ??
+        payload.name ??
+        payload.user?.name;
       const hasNickname =
-        typeof nickname === "string" && nickname.trim().length > 0;
-      let safeNickname = hasNickname ? nickname : "Unknown";
+        typeof nicknameRaw === "string" && nicknameRaw.trim().length > 0;
+      let safeNickname = hasNickname ? nicknameRaw.trim() : "Unknown";
+
       if (!safeId && socketClient?.id && matchesRecentLocal(message)) {
         safeId = socketClient.id;
+      }
+      if (!safeId && hasNickname) {
+        safeId = resolveIdByNickname(safeNickname);
       }
       if (safeId && safeId === socketClient.id) {
         if (!hasNickname && charName) {
@@ -341,7 +397,20 @@ export default function Ekza({ routeContext }: EkzaProps) {
       return { id: safeId, nickname: safeNickname, message };
     };
 
-    const handleChatMessage = (payload: any) => {
+    const handleChatMessage = (...args: any[]) => {
+      let payload = args[0];
+      if (
+        args.length >= 2 &&
+        typeof args[0] === "string" &&
+        typeof args[1] === "string" &&
+        args[0] !== args[1]
+      ) {
+        const a = args[0].trim();
+        const b = args[1];
+        if (/^[\w-]{8,}$/.test(a)) {
+          payload = { id: a, message: b };
+        }
+      }
       const normalized = normalizeChatPayload(payload);
       if (!normalized) return;
       const { id, nickname, message } = normalized;
