@@ -4,6 +4,8 @@ import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
 import { KeyboardControls, OrbitControls } from "@react-three/drei";
 import { Suspense } from "react";
 
+import { useVirtualControlsStore } from "../input/VirtualControlsContext";
+import { useReleaseMovementInputOnHidden } from "../../utils/useReleaseMovementInputOnHidden";
 import CosmoDust from "../3d/CosmoDust";
 import GrassField from "../3d/GrassField";
 import { Ground } from "../ground";
@@ -46,6 +48,9 @@ export default function SpaceScene({
   localClientId,
   controlsEnabled = true,
 }: SpaceSceneProps) {
+  const virtualControls = useVirtualControlsStore();
+  useReleaseMovementInputOnHidden(virtualControls);
+
   const localChatMessage = localClientId
     ? chatBubbles[localClientId]?.message
     : undefined;
@@ -132,7 +137,7 @@ export default function SpaceScene({
                   ) : (
                     <UserWrapper
                       key={client}
-                      position={[position[0], position[1] + 2, position[2]]}
+                      position={position}
                       name={nickname || "Undefined"}
                       chatMessage={chatMessage}
                     />

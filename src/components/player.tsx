@@ -100,6 +100,8 @@ export function Player({
 
   const [curLocation, setCurLocation] = useState([0, 0, 0]);
   const [prevLocation, setPrevLocation] = useState([0, 0, 0]);
+  /** Until Rapier settles, server still has default [0,0,0]; sync often so others see correct Y. */
+  const moveBootstrapFrames = useRef(0);
 
   useFrame((state) => {
     const keyboard = controlsEnabled
@@ -153,10 +155,11 @@ export function Player({
       return Math.abs(prevLocation[n] - i);
     });
     let updatePosition = Math.max(...comparison) > 0.05;
-    if (updatePosition && socket) {
+    const bootstrapping = moveBootstrapFrames.current < 36;
+    if (bootstrapping) moveBootstrapFrames.current += 1;
+    if (socket && (updatePosition || bootstrapping)) {
       setPrevLocation(loc);
       let playerData = { id: socket.id, position: loc, rotation: rotationY };
-      // console.log("send socket data: ", playerData);
       socket.emit("move", playerData);
     }
     //finish check if need to send to socket.io
