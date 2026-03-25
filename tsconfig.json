@@ -19,7 +19,7 @@
       "@solana/web3.js": ["node_modules/@solana/web3.js"]
     }
   },
-  "include": ["src"],
+  "include": ["src", "api"],
   "exclude": ["node_modules", "dist", "public"]
 }
 

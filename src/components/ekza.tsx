@@ -23,10 +23,11 @@ import { fetchUserNFTs } from "../utils/fetchUserNfts";
 
 // @ts-ignore
 const envSocketUrl = (import.meta.env.VITE_SOCKET_URL || "").trim();
+/** Realtime (Socket.IO). Prod: wss via https://wss.ekza.io (TLS on 443; origin server :300 behind proxy). */
 const serverURL = envSocketUrl
   ? envSocketUrl
   : import.meta.env.PROD
-    ? "https://space.ekza.io/"
+    ? "https://wss.ekza.io"
     : "";
 
 const CHAT_BUBBLE_MS = 5000;

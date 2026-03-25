@@ -1,5 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { BrowserRouter, Routes, Route, useParams, Navigate } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
+import { FirstPartyAnalyticsTracker } from "./analytics/first-party";
 import "@solana/wallet-adapter-react-ui/styles.css";
 import {
   ConnectionProvider,
@@ -35,6 +37,8 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <FirstPartyAnalyticsTracker />
+      <Analytics />
       <ConnectionProvider endpoint={endpoint}>
         <WalletProvider wallets={wallets} onError={handleWalletError}>
           <WalletModalProvider>
