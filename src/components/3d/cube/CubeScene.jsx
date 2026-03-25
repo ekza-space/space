@@ -5,8 +5,13 @@ import * as THREE from "three";
 import { pointOnSphere, pointInSphere } from "./layout";
 import { fitModelToBox } from "./modelUtils";
 import { OrbitingSatellite } from "../OrbitCube";
+import { ipfsGatewayUrl } from "../../../utils/ipfsGateway";
 
 // @ts-nocheck
+
+const SPECIAL_CUBE_MODEL_URL = ipfsGatewayUrl(
+  "QmRjJ4CUVXNrqT17DaKcBotJCaw7hh4nodPrr7DMW2XvTm"
+);
 const orbRad = 3.3;
 
 const LAYERS = [
@@ -164,9 +169,7 @@ export default function CubeScene({
     specialSlot && hoveredInstanceId === specialSlot.index;
   const isSpecialActive = activeGlobalId === SPECIAL_MODEL_ID;
 
-  const rawUserModel = useGLTF(
-    "https://ekza.io/ipfs/QmRjJ4CUVXNrqT17DaKcBotJCaw7hh4nodPrr7DMW2XvTm"
-  );
+  const rawUserModel = useGLTF(SPECIAL_CUBE_MODEL_URL);
   const fittedUserModel = useMemo(
     () => (rawUserModel?.scene ? fitModelToBox(rawUserModel.scene, CELL_SIZE) : null),
     [rawUserModel]

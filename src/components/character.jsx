@@ -4,6 +4,11 @@ import { Text } from "@react-three/drei";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils";
 import { useVirtualControlsStore } from "./input/VirtualControlsContext";
+import { getIpfsGateway, ipfsGatewayUrl } from "../utils/ipfsGateway";
+
+const DEFAULT_TEXT_FONT_URL = ipfsGatewayUrl(
+  "QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
+);
 
 const stripIpfsPrefix = (value) => {
   let next = value;
@@ -33,7 +38,7 @@ const resolveAvatarUrl = (path) => {
     return `https://arweave.net/${trimmed.slice("ar://".length)}`;
   }
   const ipfsPath = stripIpfsPrefix(trimmed);
-  return `https://ekza.io/ipfs/${ipfsPath}`;
+  return `${getIpfsGateway()}${ipfsPath}`;
 };
 
 function PlayerName({ playerName, position }) {
@@ -52,9 +57,7 @@ function PlayerName({ playerName, position }) {
   day = false;
   return (
     <Text
-      font={
-        "https://ekza.io/ipfs/QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
-      }
+      font={DEFAULT_TEXT_FONT_URL}
       ref={ref}
       characters="Loading!"
       position={textPos}
@@ -87,9 +90,7 @@ function ChatBubble({ message, position, offset = 11 }) {
 
   return (
     <Text
-      font={
-        "https://ekza.io/ipfs/QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
-      }
+      font={DEFAULT_TEXT_FONT_URL}
       ref={ref}
       position={textPos}
       scale={8}
@@ -124,9 +125,7 @@ export function UserWrapper({
   return (
     <>
       <Text
-        font={
-          "https://ekza.io/ipfs/QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
-        }
+        font={DEFAULT_TEXT_FONT_URL}
         ref={ref}
         position={
           position

@@ -13,6 +13,11 @@ import type { RigidBodyApi } from "@react-three/rapier";
 
 import { Character, UserWrapper } from "./character";
 import { useVirtualControlsStore } from "./input/VirtualControlsContext";
+import { ipfsGatewayUrl } from "../utils/ipfsGateway";
+
+const PLAYER_NAME_FONT_URL = ipfsGatewayUrl(
+  "QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
+);
 
 const SPEED = 10;
 const direction = new THREE.Vector3();
@@ -55,9 +60,7 @@ export function PlayerName({
 
   return (
     <Text
-      font={
-        "https://ekza.io/ipfs/QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
-      }
+      font={PLAYER_NAME_FONT_URL}
       ref={ref}
       characters="Loading!"
       scale={10}

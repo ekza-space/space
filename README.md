@@ -1,10 +1,11 @@
 # ekza core
 This project is built using React and R3F as front-end technologies, and Flow with Cadence to provide web3 accessibility. Users can customize their visual representation in web3 networks and see each other based on smart contract configurations.
 
-<img src="https://ekza.io/ipfs/Qmb64btGXcLwaW6kLJgxQYLJRV6VDsdYTcP1pys3GxsGwT" width="800">
+<img src="https://ipfs.io/ipfs/Qmb64btGXcLwaW6kLJgxQYLJRV6VDsdYTcP1pys3GxsGwT" width="800">
 
 # Configure
 
+- Optional: `VITE_IPFS_GATEWAY` — base URL for IPFS assets (must end with `/` or it will be added). Default in code: `https://ipfs.io/ipfs/`.
 - `flow emulator start -v`
 - `flow project deploy`
 - `flow dev-wallet`

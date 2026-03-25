@@ -3,6 +3,7 @@ import { Connection, PublicKey, ParsedAccountData } from "@solana/web3.js";
 import { Buffer } from "buffer";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { NftMetadata } from "../types/nft";
+import { getIpfsGateway } from "./ipfsGateway";
 
 // Metaplex Token Metadata program id for on-chain metadata
 const METADATA_PROGRAM_ID = new PublicKey(
@@ -10,11 +11,9 @@ const METADATA_PROGRAM_ID = new PublicKey(
 );
 
 const IPFS_GATEWAYS = [
-    (import.meta.env.VITE_IPFS_GATEWAY || "").trim(),
-    "https://ekza.io/ipfs/",
+    getIpfsGateway(),
     "https://cloudflare-ipfs.com/ipfs/",
-    "https://ipfs.io/ipfs/",
-].filter(Boolean);
+].filter((g, i, arr) => Boolean(g) && arr.indexOf(g) === i);
 
 const normalizeIpfsPath = (value: string) => {
     let next = value.trim();

@@ -5,8 +5,13 @@ import * as TWEEN from "@tweenjs/tween.js";
 import { Tween, Group } from "@tweenjs/tween.js";
 import { OrbitingSatellite } from "./OrbitCube";
 import { Text, Billboard } from "@react-three/drei";
+import { ipfsGatewayUrl } from "../../utils/ipfsGateway";
 
 // @ts-nocheck
+
+const DEFAULT_PLANE_AVATAR_TEXTURE = ipfsGatewayUrl(
+  "QmWTvKbPeWDwNQMFgbmWzciq7NNcwsQcBgV5jLNNhPNwF6"
+);
 
 const DEF_SIZE = 0.35;
 const GROW_SIZE = 0.5;
@@ -17,8 +22,7 @@ export default function PlaneAvatar({ position, textureUrl, user, onClick }) {
   const { camera } = useThree();
   const texture = useLoader(
     THREE.TextureLoader,
-    textureUrl ||
-      "https://ekza.io/ipfs/QmWTvKbPeWDwNQMFgbmWzciq7NNcwsQcBgV5jLNNhPNwF6"
+    textureUrl || DEFAULT_PLANE_AVATAR_TEXTURE
   );
 
   const [isZoomed, setIsZoomed] = useState(false);
