@@ -1,10 +1,9 @@
-import React, { useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-// @ts-nocheck
 function CosmoDust() {
-  const groupRef = useRef();
+  const groupRef = useRef<THREE.Group>(null);
 
   const particles = useMemo(() => {
     const geometry = new THREE.BufferGeometry();
@@ -22,6 +21,12 @@ function CosmoDust() {
     return geometry;
   }, []);
 
+  useEffect(() => {
+    return () => {
+      particles.dispose();
+    };
+  }, [particles]);
+
   const speed = 11;
   useFrame(() => {
     if (groupRef.current) {
@@ -38,4 +43,4 @@ function CosmoDust() {
   );
 }
 
-export default React.memo(CosmoDust);
+export default memo(CosmoDust);
