@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSceneSelection } from "./SceneSelector";
@@ -16,13 +16,13 @@ import type {
   SelectedSlot,
 } from "../world/types";
 
-import CosmosScene from "./scenes/CosmosScene";
-import CubeSceneView from "./scenes/CubeSceneView";
-import SpaceScene from "./scenes/SpaceScene";
-
 type EkzaProps = {
   routeContext?: RouteContext;
 };
+
+const CosmosScene = lazy(() => import("./scenes/CosmosScene"));
+const CubeSceneView = lazy(() => import("./scenes/CubeSceneView"));
+const SpaceScene = lazy(() => import("./scenes/SpaceScene"));
 
 const sceneFromRoute = (routeContext?: RouteContext): SceneId | null => {
   if (!routeContext || routeContext.type === "default") return null;
@@ -104,36 +104,38 @@ export default function Ekza({ routeContext }: EkzaProps) {
       <>
         <Header activeScene={activeScene} onSceneChange={handleSceneChange} />
 
-        {activeScene === "space" && (
-          <SpaceScene
-            sceneConfig={sceneConfig}
-            charName={charName}
-            charPath={charPath}
-            socketClient={socketClient}
-            clients={clients}
-            chatBubbles={chatBubbles}
-            localClientId={localClientId}
-            controlsEnabled={controlsEnabled}
-          />
-        )}
+        <Suspense fallback={null}>
+          {activeScene === "space" && (
+            <SpaceScene
+              sceneConfig={sceneConfig}
+              charName={charName}
+              charPath={charPath}
+              socketClient={socketClient}
+              clients={clients}
+              chatBubbles={chatBubbles}
+              localClientId={localClientId}
+              controlsEnabled={controlsEnabled}
+            />
+          )}
 
-        {activeScene === "cosmos" && <CosmosScene sceneConfig={sceneConfig} />}
+          {activeScene === "cosmos" && <CosmosScene sceneConfig={sceneConfig} />}
 
-        {activeScene === "cube" && (
-          <CubeSceneView
-            sceneConfig={sceneConfig}
-            selectedSlot={selectedSlot}
-            cubeInputValue={cubeInputValue}
-            visibleLayerCount={visibleLayerCount}
-            layoutMode={cubeLayoutMode}
-            onCubeInputChange={setCubeInputValue}
-            onVisibleLayerChange={setVisibleLayerCount}
-            onLayoutModeChange={setCubeLayoutMode}
-            onSelectSlot={handleSlotSelect}
-            onOpenWorld={handleOpenWorld}
-            fallbackSpaceId={params.spaceId}
-          />
-        )}
+          {activeScene === "cube" && (
+            <CubeSceneView
+              sceneConfig={sceneConfig}
+              selectedSlot={selectedSlot}
+              cubeInputValue={cubeInputValue}
+              visibleLayerCount={visibleLayerCount}
+              layoutMode={cubeLayoutMode}
+              onCubeInputChange={setCubeInputValue}
+              onVisibleLayerChange={setVisibleLayerCount}
+              onLayoutModeChange={setCubeLayoutMode}
+              onSelectSlot={handleSlotSelect}
+              onOpenWorld={handleOpenWorld}
+              fallbackSpaceId={params.spaceId}
+            />
+          )}
+        </Suspense>
 
         {mobileUi && !chatOpen && (
           <MobileControls
