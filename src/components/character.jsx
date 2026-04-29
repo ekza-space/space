@@ -4,41 +4,16 @@ import { Text } from "@react-three/drei";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils";
 import { useVirtualControlsStore } from "./input/VirtualControlsContext";
-import { getIpfsGateway, ipfsGatewayUrl } from "../utils/ipfsGateway";
+import { ipfsGatewayUrl } from "../utils/ipfsGateway";
+import { resolveAssetUrl } from "../assets/avatarAssets";
 
 const DEFAULT_TEXT_FONT_URL = ipfsGatewayUrl(
   "QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
 );
 
-const stripIpfsPrefix = (value) => {
-  let next = value;
-  if (next.startsWith("ipfs://")) {
-    next = next.slice("ipfs://".length);
-  }
-  if (next.startsWith("/")) {
-    next = next.slice(1);
-  }
-  if (next.startsWith("ipfs/")) {
-    next = next.slice("ipfs/".length);
-  }
-  if (next.startsWith("/")) {
-    next = next.slice(1);
-  }
-  return next;
-};
-
 const resolveAvatarUrl = (path) => {
   if (!path || typeof path !== "string") return "";
-  const trimmed = path.trim();
-  if (!trimmed) return "";
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    return trimmed;
-  }
-  if (trimmed.startsWith("ar://")) {
-    return `https://arweave.net/${trimmed.slice("ar://".length)}`;
-  }
-  const ipfsPath = stripIpfsPrefix(trimmed);
-  return `${getIpfsGateway()}${ipfsPath}`;
+  return resolveAssetUrl(path);
 };
 
 function PlayerName({ playerName, position }) {

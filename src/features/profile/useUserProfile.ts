@@ -3,10 +3,10 @@ import { AnchorProvider, Program } from "@coral-xyz/anchor";
 import { useAnchorWallet, useWallet } from "@solana/wallet-adapter-react";
 import { Connection } from "@solana/web3.js";
 import sdk, { type UserProfile } from "../../../sdk/src";
+import { findAvatarModelUri } from "../../assets/avatarAssets";
 import { getSolanaEndpoint } from "../../config/appConfig";
 import { decodeByteArray } from "../../utils/bytes";
 import { fetchUserNFTs } from "../../utils/fetchUserNfts";
-import type { NftMetadata } from "../../types/nft";
 
 type ProfileState = {
   charName: string;
@@ -19,20 +19,6 @@ const initialState: ProfileState = {
   charPath: "",
   loading: false,
 };
-
-function findAvatarModelUri(metadata?: NftMetadata) {
-  if (!metadata) return "";
-
-  const files = metadata.properties?.files;
-  if (Array.isArray(files)) {
-    const modelFile = files.find(
-      (file) => file.type === "model/gltf-binary" || file.type === "model/vrm"
-    );
-    if (modelFile?.uri) return modelFile.uri;
-  }
-
-  return metadata.animation_url || "";
-}
 
 export function useUserProfile() {
   const { publicKey, connected } = useWallet();
