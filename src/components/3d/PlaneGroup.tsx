@@ -4,17 +4,40 @@ import { useFrame, useThree } from "@react-three/fiber";
 import PlaneAvatar from "./PlaneAvatar";
 import { users_data } from "../../users_data";
 
-// @ts-nocheck
+type MockUser = {
+  publicKey: string;
+  name: string;
+  location: string;
+  pic: string;
+  profile: {
+    nickname: string;
+    description: string;
+    pic: string;
+    avatar: string;
+    websiteLink: string;
+    twitterLink: string;
+    email: string;
+    following: string[];
+    owner: null;
+  };
+};
+
+export type AvatarPlane = {
+  id: number;
+  position: THREE.Vector3;
+  textureUrl: string;
+  user: MockUser;
+};
 
 export default function PlaneGroup() {
-  const groupRef = useRef(null);
-  const [planes, setPlanes] = useState([]);
+  const groupRef = useRef<THREE.Group>(null);
+  const [planes, setPlanes] = useState<AvatarPlane[]>([]);
   const { raycaster, mouse, camera } = useThree();
 
   const defaultTextureUrl = "/image1.png";
 
   useEffect(() => {
-    const mockedUsers = users_data.map((u, index) => ({
+    const mockedUsers: MockUser[] = users_data.map((u, index) => ({
       publicKey: `MOCK_USER_${index}`,
       name: u.name,
       location: u.location,
@@ -76,7 +99,7 @@ export default function PlaneGroup() {
     }
   });
 
-  const handlePlaneClick = (plane) => {
+  const handlePlaneClick = (plane: AvatarPlane) => {
     console.log("Plane clicked", plane.user?.name);
   };
 

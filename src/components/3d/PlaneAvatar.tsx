@@ -1,13 +1,12 @@
 import React, { useRef, useEffect, useState } from "react";
-import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import { useFrame, useLoader, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import * as TWEEN from "@tweenjs/tween.js";
-import { Tween, Group } from "@tweenjs/tween.js";
+import { Tween, Group as TweenGroup } from "@tweenjs/tween.js";
 import { OrbitingSatellite } from "./OrbitCube";
 import { Text, Billboard } from "@react-three/drei";
 import { ipfsGatewayUrl } from "../../utils/ipfsGateway";
-
-// @ts-nocheck
+import type { AvatarPlane } from "./PlaneGroup";
 
 const DEFAULT_PLANE_AVATAR_TEXTURE = ipfsGatewayUrl(
   "QmWTvKbPeWDwNQMFgbmWzciq7NNcwsQcBgV5jLNNhPNwF6"
@@ -16,9 +15,21 @@ const DEFAULT_PLANE_AVATAR_TEXTURE = ipfsGatewayUrl(
 const DEF_SIZE = 0.35;
 const GROW_SIZE = 0.5;
 
-export default function PlaneAvatar({ position, textureUrl, user, onClick }) {
-  const meshRef = useRef(null);
-  const textNameRef = useRef(null);
+type PlaneAvatarProps = {
+  position: THREE.Vector3;
+  textureUrl?: string;
+  user: AvatarPlane["user"];
+  onClick?: (user: AvatarPlane["user"]) => void;
+};
+
+export default function PlaneAvatar({
+  position,
+  textureUrl,
+  user,
+  onClick,
+}: PlaneAvatarProps) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const textNameRef = useRef<THREE.Group>(null);
   const { camera } = useThree();
   const texture = useLoader(
     THREE.TextureLoader,
@@ -29,8 +40,8 @@ export default function PlaneAvatar({ position, textureUrl, user, onClick }) {
   const [showUserName, setShowUserName] = useState(false);
   const isGrowing = useRef(false);
   const isShrinking = useRef(false);
-  const tweenGroup = useRef(new Group());
-  const defaultCameraPosition = useRef(null);
+  const tweenGroup = useRef(new TweenGroup());
+  const defaultCameraPosition = useRef<THREE.Vector3 | null>(null);
 
   useEffect(() => {
     if (meshRef.current) {
@@ -40,7 +51,7 @@ export default function PlaneAvatar({ position, textureUrl, user, onClick }) {
   }, [camera]);
 
   useEffect(() => {
-    const handleKeyDown = (event) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" || event.key === "Backspace") {
         resetCamera();
         setIsZoomed(false);
@@ -93,7 +104,7 @@ export default function PlaneAvatar({ position, textureUrl, user, onClick }) {
     tween.start();
   };
 
-  const zoomToAvatar = (point) => {
+  const zoomToAvatar = (point?: THREE.Vector3) => {
     if (!point) return;
 
     const zoomPower = 1.1;
@@ -180,7 +191,7 @@ export default function PlaneAvatar({ position, textureUrl, user, onClick }) {
     tweenCamera.start();
   };
 
-  const handlePlaneClick = (event) => {
+  const handlePlaneClick = (event: ThreeEvent<MouseEvent>) => {
     event?.stopPropagation?.();
 
     if (isZoomed) {
