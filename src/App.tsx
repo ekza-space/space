@@ -7,11 +7,10 @@ import {
   ConnectionProvider,
   WalletProvider
 } from "@solana/wallet-adapter-react";
-import { WalletAdapterNetwork } from "@solana/wallet-adapter-base";
 import { PhantomWalletAdapter } from "@solana/wallet-adapter-phantom";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
-import { clusterApiUrl } from "@solana/web3.js";
 import Ekza from "./components/ekza";
+import { getSolanaEndpoint } from "./config/appConfig";
 
 function EkzaWithSpace() {
   const { spaceId } = useParams();
@@ -27,9 +26,8 @@ function EkzaCube() {
 }
 
 export default function App() {
-  const network = WalletAdapterNetwork.Devnet;
-  const endpoint = useMemo(() => clusterApiUrl(network), [network]);
-  const wallets = useMemo(() => [new PhantomWalletAdapter()], [network]);
+  const endpoint = useMemo(() => getSolanaEndpoint(), []);
+  const wallets = useMemo(() => [new PhantomWalletAdapter()], []);
   const handleWalletError = useCallback((error: Error) => {
     // Keep wallet errors visible but concise; this helps debug extension-side failures.
     console.error(`[wallet] ${error.message}`, error);

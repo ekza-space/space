@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useRef, useState } from "react";
-import { io, Socket } from "socket.io-client";
+import { io } from "socket.io-client";
 import { useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSceneSelection } from "./SceneSelector";
@@ -8,6 +8,13 @@ import ChatPanel, { type ChatEntry } from "./ChatPanel";
 import MobileControls from "./MobileControls";
 import { VirtualControlsProvider } from "./input/VirtualControlsContext";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
+import { getSocketUrl, getSolanaEndpoint } from "../config/appConfig";
+import { REALTIME_EVENTS, type RealtimeSocket } from "../realtime/protocol";
+import type {
+  ChatBubbleState,
+  RemoteClients,
+  RouteContext,
+} from "../world/types";
 
 import CosmosScene from "./scenes/CosmosScene";
 import CubeSceneView from "./scenes/CubeSceneView";
@@ -15,37 +22,24 @@ import SpaceScene from "./scenes/SpaceScene";
 
 import sdk from "../../sdk/src";
 import { useWallet, useAnchorWallet } from "@solana/wallet-adapter-react";
-import { Connection, clusterApiUrl } from "@solana/web3.js";
+import { Connection } from "@solana/web3.js";
 import type { UserProfile } from "../../sdk/src";
 import { decodeByteArray } from "../utils/bytes";
 import { AnchorProvider, Program } from "@coral-xyz/anchor";
 import { fetchUserNFTs } from "../utils/fetchUserNfts";
 
-// @ts-ignore
-const envSocketUrl = (import.meta.env.VITE_SOCKET_URL || "").trim();
-/** Realtime (Socket.IO). Prod: wss via https://wss.ekza.io (TLS on 443; origin server :300 behind proxy). */
-const serverURL = envSocketUrl
-  ? envSocketUrl
-  : import.meta.env.PROD
-    ? "https://wss.ekza.io"
-    : "";
+const serverURL = getSocketUrl();
 
 const CHAT_BUBBLE_MS = 5000;
 const MAX_CHAT_LOG = 200;
-
-type RouteContext =
-  | { type: "space"; id?: string }
-  | { type: "cosmos"; id?: string }
-  | { type: "cube"; id?: string }
-  | { type: "default" };
 
 type EkzaProps = {
   routeContext?: RouteContext;
 };
 
 export default function Ekza({ routeContext }: EkzaProps) {
-  const [socketClient, setSocketClient] = useState<Socket | null>(null);
-  const [clients, setClients] = useState({});
+  const [socketClient, setSocketClient] = useState<RealtimeSocket | null>(null);
+  const [clients, setClients] = useState<RemoteClients>({});
   const [activeScene, setActiveScene] = useSceneSelection("space");
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [cubeInputValue, setCubeInputValue] = useState("");
@@ -60,10 +54,10 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const chatInputRef = useRef<HTMLInputElement | null>(null);
   const mobileUi = useIsMobileUi();
   const [chatBubbles, setChatBubbles] = useState<
-    Record<string, { message: string; expiresAt: number }>
+    Record<string, ChatBubbleState>
   >({});
   const chatTimeouts = useRef<Record<string, number>>({});
-  const clientsRef = useRef<Record<string, any>>({});
+  const clientsRef = useRef<RemoteClients>({});
   const lastLocalChatRef = useRef<{ message: string; sentAt: number } | null>(
     null
   );
@@ -102,7 +96,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
       if (!connected || !anchorWallet || !publicKey) return;
 
       try {
-        const connection = new Connection(clusterApiUrl("devnet"));
+        const connection = new Connection(getSolanaEndpoint());
         const provider = new AnchorProvider(
           connection,
           anchorWallet,
@@ -223,7 +217,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
       typeof charName === "string" && charName.trim().length > 0
         ? charName.trim()
         : "Unknown";
-    socketClient.emit("chat message", { message, nickname });
+    socketClient.emit(REALTIME_EVENTS.chatMessage, { message, nickname });
     setChatInput("");
     setChatOpen(true);
   };
@@ -238,7 +232,9 @@ export default function Ekza({ routeContext }: EkzaProps) {
   // for the lifetime of this component.
   // -------------------------------------------------
   useEffect(() => {
-    const socketConnection = serverURL ? io(serverURL) : io();
+    const socketConnection = (
+      serverURL ? io(serverURL) : io()
+    ) as RealtimeSocket;
     setSocketClient(socketConnection);
 
     // Clean up on unmount
@@ -251,7 +247,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
   useEffect(() => {
     if (!socketClient) return;
 
-    socketClient.on("existing clients", (existingClients) => {
+    socketClient.on(REALTIME_EVENTS.existingClients, (existingClients) => {
       setClients(existingClients);
     });
 
@@ -261,10 +257,10 @@ export default function Ekza({ routeContext }: EkzaProps) {
           ? charName
           : "Unknown";
       const userCreds = { nickname, avatar: charPath };
-      socketClient.emit("set user data", userCreds);
+      socketClient.emit(REALTIME_EVENTS.setUserData, userCreds);
     }
 
-    socketClient.on("new user", ({ id, userData }) => {
+    socketClient.on(REALTIME_EVENTS.newUser, ({ id, userData }) => {
       if (socketClient.id === id) return;            // ignore ourselves
       setClients(prev => ({
         ...prev,
@@ -275,7 +271,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
       }));
     });
 
-    socketClient.on("delete", (id) => {
+    socketClient.on(REALTIME_EVENTS.deleteClient, (id) => {
       setClients(prev => {
         const updated = { ...prev };
         delete updated[id];
@@ -283,19 +279,22 @@ export default function Ekza({ routeContext }: EkzaProps) {
       });
     });
 
-    socketClient.on("move", ({ id, position, rotation, avatar, nickname }) => {
-      setClients((prev) => ({
-        ...prev,
-        [id]: {
-          ...(prev[id] ?? {}),
-          // make sure we hand React a *new* array reference each tick
-          position: Array.isArray(position) ? [...position] : position,
-          rotation,
-          avatar,
-          nickname,
-        },
-      }));
-    });
+    socketClient.on(
+      REALTIME_EVENTS.move,
+      ({ id, position, rotation, avatar, nickname }) => {
+        setClients((prev) => ({
+          ...prev,
+          [id]: {
+            ...(prev[id] ?? {}),
+            // make sure we hand React a *new* array reference each tick
+            position: Array.isArray(position) ? [...position] : position,
+            rotation,
+            avatar,
+            nickname,
+          },
+        }));
+      }
+    );
   }, [socketClient, charName, charPath]);
 
   useEffect(() => {
@@ -444,9 +443,9 @@ export default function Ekza({ routeContext }: EkzaProps) {
       }
     };
 
-    socketClient.on("chat message", handleChatMessage);
+    socketClient.on(REALTIME_EVENTS.chatMessage, handleChatMessage);
     return () => {
-      socketClient.off("chat message", handleChatMessage);
+      socketClient.off(REALTIME_EVENTS.chatMessage, handleChatMessage);
       Object.values(chatTimeouts.current).forEach((timeoutId) => {
         window.clearTimeout(timeoutId);
       });
