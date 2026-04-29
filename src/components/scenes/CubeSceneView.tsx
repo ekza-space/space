@@ -1,19 +1,12 @@
-// @ts-nocheck
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
+import type { FormEvent } from "react";
+import type { SceneConfig, SelectedSlot } from "../../world/types";
 
 import CosmoDust from "../3d/CosmoDust";
 import CubeScene from "../3d/cube/CubeScene";
 import Sphere from "../3d/Sphere";
-
-type SceneConfig = {
-  background: string;
-};
-
-type SelectedSlot = {
-  globalId: number;
-};
 
 type CubeSceneViewProps = {
   sceneConfig: SceneConfig;
@@ -29,6 +22,8 @@ type CubeSceneViewProps = {
   fallbackSpaceId?: string | number;
 };
 
+const CUBE_CAMERA_POSITION: [number, number, number] = [0, 0, 9];
+
 export default function CubeSceneView({
   sceneConfig,
   selectedSlot,
@@ -42,7 +37,7 @@ export default function CubeSceneView({
   onOpenWorld,
   fallbackSpaceId,
 }: CubeSceneViewProps) {
-  const handleSubmit = (e: any) => {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const value = Number(cubeInputValue);
     if (!Number.isFinite(value) || value <= 0) return;
@@ -194,7 +189,12 @@ export default function CubeSceneView({
       </div>
 
       <Canvas
-        camera={{ position: [0, 0, 9], fov: 50, near: 0.05, far: 2000 }}
+        camera={{
+          position: CUBE_CAMERA_POSITION,
+          fov: 50,
+          near: 0.05,
+          far: 2000,
+        }}
         style={{ backgroundColor: sceneConfig.background }}
         frameloop="always"
       >

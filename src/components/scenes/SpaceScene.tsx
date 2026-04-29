@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { Canvas } from "@react-three/fiber";
 import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
 import { KeyboardControls, OrbitControls } from "@react-three/drei";
@@ -6,34 +5,36 @@ import { Suspense } from "react";
 
 import { useVirtualControlsStore } from "../input/VirtualControlsContext";
 import { useReleaseMovementInputOnHidden } from "../../utils/useReleaseMovementInputOnHidden";
+import { useIsMobileUi } from "../../utils/useIsMobileUi";
+import {
+  getGrassInstanceBudget,
+  SPACE_GRASS_CONFIG,
+  SPACE_KEYBOARD_MAP,
+} from "../../features/scenes/sceneConfig";
+import type { RealtimeSocket } from "../../realtime/protocol";
+import type {
+  ChatBubbleState,
+  RemoteClients,
+  SceneConfig,
+} from "../../world/types";
 import CosmoDust from "../3d/CosmoDust";
 import GrassField from "../3d/GrassField";
-import { Ground } from "../ground";
 import { Player } from "../player";
 import { Character, UserWrapper } from "../character";
 
-// 0 = flat, >0 = bumpy
-const GRASS_TERRAIN_AMPLITUDE = 0;
-const GRASS_TERRAIN_MIN_Y = 0;
-const GRASS_WIND_STRENGTH = 0.07;
-const GRASS_WIND_FREQUENCY = 0.03;
-const GRASS_GUST_AMPLITUDE = 0.07;
-const GRASS_PATCH_WIDTH = 80;
-const GRASS_FIELD_POSITION: [number, number, number] = [0, -1.7, 0];
 const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
-const FALLBACK_GROUND_SIZE = GRASS_PATCH_WIDTH / 2;
-
-type SceneConfig = {
-  background: string;
-};
+const FALLBACK_GROUND_SIZE = SPACE_GRASS_CONFIG.patchWidth / 2;
+const SPACE_CAMERA_POSITION: [number, number, number] = [5, 3, 14];
+const RemoteCharacter = Character as any;
+const RemoteUserWrapper = UserWrapper as any;
 
 type SpaceSceneProps = {
   sceneConfig: SceneConfig;
   charName: string;
   charPath: string;
-  socketClient: any;
-  clients: Record<string, any>;
-  chatBubbles: Record<string, { message: string; expiresAt: number }>;
+  socketClient: RealtimeSocket | null;
+  clients: RemoteClients;
+  chatBubbles: Record<string, ChatBubbleState>;
   localClientId?: string;
   controlsEnabled?: boolean;
 };
@@ -49,23 +50,24 @@ export default function SpaceScene({
   controlsEnabled = true,
 }: SpaceSceneProps) {
   const virtualControls = useVirtualControlsStore();
+  const mobileUi = useIsMobileUi();
   useReleaseMovementInputOnHidden(virtualControls);
+  const grassInstances = getGrassInstanceBudget(mobileUi);
 
   const localChatMessage = localClientId
     ? chatBubbles[localClientId]?.message
     : undefined;
   return (
     <KeyboardControls
-      map={[
-        { name: "forward", keys: ["ArrowUp", "w", "W"] },
-        { name: "backward", keys: ["ArrowDown", "s", "S"] },
-        { name: "left", keys: ["ArrowLeft", "a", "A"] },
-        { name: "right", keys: ["ArrowRight", "d", "D"] },
-        { name: "jump", keys: ["Space"] },
-      ]}
+      map={SPACE_KEYBOARD_MAP}
     >
       <Canvas
-        camera={{ position: [5, 3, 14], near: 0.1, far: 1000, fov: 75 }}
+        camera={{
+          position: SPACE_CAMERA_POSITION,
+          near: 0.1,
+          far: 1000,
+          fov: 75,
+        }}
         style={{ backgroundColor: sceneConfig.background }}
         frameloop="always"
       >
@@ -85,9 +87,11 @@ export default function SpaceScene({
               type="fixed"
               colliders={false}
               position={[
-                GRASS_FIELD_POSITION[0],
-                GRASS_FIELD_POSITION[1] - FALLBACK_GROUND_HALF_HEIGHT - 0.05,
-                GRASS_FIELD_POSITION[2],
+                SPACE_GRASS_CONFIG.position[0],
+                SPACE_GRASS_CONFIG.position[1] -
+                  FALLBACK_GROUND_HALF_HEIGHT -
+                  0.05,
+                SPACE_GRASS_CONFIG.position[2],
               ]}
             >
               <CuboidCollider
@@ -99,15 +103,15 @@ export default function SpaceScene({
               />
             </RigidBody>
             <GrassField
-              patchWidth={GRASS_PATCH_WIDTH}
-              terrainAmplitude={GRASS_TERRAIN_AMPLITUDE}
-              terrainMinY={GRASS_TERRAIN_MIN_Y}
-              position={GRASS_FIELD_POSITION}
-              windStrength={GRASS_WIND_STRENGTH}
-              windFrequency={GRASS_WIND_FREQUENCY}
-              gustAmplitude={GRASS_GUST_AMPLITUDE}
+              instances={grassInstances}
+              patchWidth={SPACE_GRASS_CONFIG.patchWidth}
+              terrainAmplitude={SPACE_GRASS_CONFIG.terrainAmplitude}
+              terrainMinY={SPACE_GRASS_CONFIG.terrainMinY}
+              position={SPACE_GRASS_CONFIG.position}
+              windStrength={SPACE_GRASS_CONFIG.windStrength}
+              windFrequency={SPACE_GRASS_CONFIG.windFrequency}
+              gustAmplitude={SPACE_GRASS_CONFIG.gustAmplitude}
             />
-            {/* <Ground /> */}
 
             <Player
               charName={charName}
@@ -125,7 +129,7 @@ export default function SpaceScene({
                   if (!position) return null;
                   const chatMessage = chatBubbles[client]?.message;
                   return avatar && nickname ? (
-                    <Character
+                    <RemoteCharacter
                       key={client}
                       charPath={avatar}
                       rotationY={rotation}
@@ -135,7 +139,7 @@ export default function SpaceScene({
                       chatMessage={chatMessage}
                     />
                   ) : (
-                    <UserWrapper
+                    <RemoteUserWrapper
                       key={client}
                       position={position}
                       name={nickname || "Undefined"}

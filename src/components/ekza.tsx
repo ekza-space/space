@@ -9,7 +9,12 @@ import { useIsMobileUi } from "../utils/useIsMobileUi";
 import { useWorldChat } from "../features/chat/useWorldChat";
 import { useUserProfile } from "../features/profile/useUserProfile";
 import { useRealtimeSession } from "../features/realtime/useRealtimeSession";
-import type { RouteContext, SceneConfig, SceneId, SelectedSlot } from "../world/types";
+import { SCENE_CONFIG } from "../features/scenes/sceneConfig";
+import type {
+  RouteContext,
+  SceneId,
+  SelectedSlot,
+} from "../world/types";
 
 import CosmosScene from "./scenes/CosmosScene";
 import CubeSceneView from "./scenes/CubeSceneView";
@@ -17,18 +22,6 @@ import SpaceScene from "./scenes/SpaceScene";
 
 type EkzaProps = {
   routeContext?: RouteContext;
-};
-
-const SCENE_CONFIG: Record<SceneId, SceneConfig> = {
-  space: {
-    background: "#000000",
-  },
-  cosmos: {
-    background: "#000000",
-  },
-  cube: {
-    background: "#000000",
-  },
 };
 
 const sceneFromRoute = (routeContext?: RouteContext): SceneId | null => {
