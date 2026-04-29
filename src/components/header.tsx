@@ -2,10 +2,11 @@ import SceneSelector from "./SceneSelector";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { useEffect, useState } from "react";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
+import type { SceneId } from "../world/types";
 
 type HeaderProps = {
-  activeScene: string;
-  onSceneChange: (scene: string) => void;
+  activeScene: SceneId;
+  onSceneChange: (scene: SceneId) => void;
 };
 
 export default function Header({ activeScene, onSceneChange }: HeaderProps) {
@@ -120,7 +121,7 @@ export default function Header({ activeScene, onSceneChange }: HeaderProps) {
                   <span className="text-xs text-white/70">Scene</span>
                   <SceneSelector
                     activeScene={activeScene}
-                    onChange={(scene: string) => {
+                    onChange={(scene) => {
                       onSceneChange(scene);
                       setMobileMenuOpen(false);
                     }}

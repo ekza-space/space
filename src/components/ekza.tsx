@@ -30,10 +30,7 @@ const sceneFromRoute = (routeContext?: RouteContext): SceneId | null => {
 };
 
 export default function Ekza({ routeContext }: EkzaProps) {
-  const [activeScene, setActiveScene] = useSceneSelection("space") as [
-    SceneId,
-    (scene: SceneId) => void,
-  ];
+  const [activeScene, setActiveScene] = useSceneSelection("space");
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
   const [cubeInputValue, setCubeInputValue] = useState("");
   const [visibleLayerCount, setVisibleLayerCount] = useState(1);
