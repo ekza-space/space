@@ -172,9 +172,8 @@ export function Character({
   const virtualControls = useVirtualControlsStore();
   const [move, setMove] = useState(false);
   const [prevState, setPrevState] = useState("idle");
-
-  const [previousPosition, setPreviousPosition] = useState([0, 0, 0]);
-  const [time, setTime] = useState(Date.now());
+  const previousPositionRef = useRef(position);
+  const lastRemoteMovementCheck = useRef(Date.now());
   // const model = useGLTF(`models/${charPath}.glb`);
   const url = useMemo(() => resolveAvatarUrl(charPath), [charPath]);
   useEffect(() => {
@@ -218,9 +217,13 @@ export function Character({
       }
     } else {
       // online surrounding player
-      let delta = Date.now() - time;
+      let delta = Date.now() - lastRemoteMovementCheck.current;
       if (delta > 50) {
-        let characterMoving = position !== previousPosition;
+        const previousPosition = previousPositionRef.current;
+        let characterMoving =
+          Array.isArray(position) &&
+          Array.isArray(previousPosition) &&
+          position.some((value, index) => value !== previousPosition[index]);
         if (characterMoving && !move) {
           setPrevState("walk");
           setMove(true);
@@ -230,8 +233,8 @@ export function Character({
           setPrevState("idle");
           setMove(false);
         }
-        setPreviousPosition(position);
-        setTime(Date.now());
+        previousPositionRef.current = position;
+        lastRemoteMovementCheck.current = Date.now();
       }
     }
   });
