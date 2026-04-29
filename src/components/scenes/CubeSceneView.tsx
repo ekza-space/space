@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type ReactElement } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { FormEvent } from "react";
@@ -23,6 +23,12 @@ type CubeSceneViewProps = {
 };
 
 const CUBE_CAMERA_POSITION: [number, number, number] = [0, 0, 9];
+const TypedCubeScene = CubeScene as (props: {
+  activeGlobalId?: number;
+  visibleLayerCount: number;
+  layoutMode: "surface" | "plane";
+  onSelectSlot: (slot: SelectedSlot) => void;
+}) => ReactElement;
 
 export default function CubeSceneView({
   sceneConfig,
@@ -204,7 +210,7 @@ export default function CubeSceneView({
         <directionalLight position={[5, 5, 5]} intensity={1.2} />
         <Suspense fallback={null}>
           {/* <Sphere /> */}
-          <CubeScene
+          <TypedCubeScene
             activeGlobalId={selectedSlot?.globalId}
             visibleLayerCount={visibleLayerCount}
             layoutMode={layoutMode}
