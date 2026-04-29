@@ -1,8 +1,7 @@
-// @ts-nocheck
 import { Connection, PublicKey, ParsedAccountData } from "@solana/web3.js";
 import { Buffer } from "buffer";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
-import { NftMetadata } from "../types/nft";
+import type { NftMetadata } from "../types/nft";
 import { buildAssetUrlCandidates } from "../assets/avatarAssets";
 
 // Metaplex Token Metadata program id for on-chain metadata
