@@ -2,33 +2,73 @@ import { useGLTF, useAnimations, useKeyboardControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import { useEffect, useRef, useState, useMemo } from "react";
+import type { Group } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils";
 import { useVirtualControlsStore } from "./input/VirtualControlsContext";
 import { ipfsGatewayUrl } from "../utils/ipfsGateway";
 import { resolveAssetUrl } from "../assets/avatarAssets";
+import type { Vector3Tuple } from "../world/types";
 
 const DEFAULT_TEXT_FONT_URL = ipfsGatewayUrl(
   "QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
 );
 
-const resolveAvatarUrl = (path) => {
+type CharacterAnimationState = "idle" | "walk";
+
+type PlayerNameProps = {
+  playerName: string;
+  position?: Vector3Tuple | null;
+};
+
+type ChatBubbleProps = {
+  message?: string;
+  position?: Vector3Tuple | null;
+  offset?: number;
+};
+
+type UserWrapperProps = {
+  position?: Vector3Tuple | false;
+  name?: string;
+  radius?: number;
+  chatMessage?: string;
+};
+
+type CharacterProps = {
+  charPath: string;
+  rotationY?: number;
+  position?: Vector3Tuple | null;
+  isLocalPlayer?: boolean;
+  playerName?: string;
+  chatMessage?: string;
+  controlsEnabled?: boolean;
+};
+
+const EMPTY_KEYS = {
+  forward: false,
+  backward: false,
+  left: false,
+  right: false,
+  jump: false,
+};
+
+const resolveAvatarUrl = (path: string) => {
   if (!path || typeof path !== "string") return "";
   return resolveAssetUrl(path);
 };
 
-function PlayerName({ playerName, position }) {
-  const ref = useRef();
+function PlayerName({ playerName, position }: PlayerNameProps) {
+  const ref = useRef<Group>(null);
   let day = Boolean(localStorage.getItem("day") === "true");
 
   useFrame(({ camera }) => {
-    ref.current.quaternion.copy(camera.quaternion);
+    ref.current?.quaternion.copy(camera.quaternion);
   });
 
-  let textPos = [0, 8, 0];
+  let textPos: Vector3Tuple = [0, 8, 0];
   if (position) {
     textPos = [position[0], position[1] + 8, position[2]];
   }
-  
+
   day = false;
   return (
     <Text
@@ -45,8 +85,8 @@ function PlayerName({ playerName, position }) {
   );
 }
 
-function ChatBubble({ message, position, offset = 11 }) {
-  const ref = useRef();
+function ChatBubble({ message, position, offset = 11 }: ChatBubbleProps) {
+  const ref = useRef<Group>(null);
   let day = Boolean(localStorage.getItem("day") === "true");
 
   useFrame(({ camera }) => {
@@ -57,7 +97,7 @@ function ChatBubble({ message, position, offset = 11 }) {
 
   if (!message) return null;
 
-  const textPos = position
+  const textPos: Vector3Tuple = position
     ? [position[0], position[1] + offset, position[2]]
     : [0, offset, 0];
 
@@ -86,13 +126,13 @@ export function UserWrapper({
   name = "Undefined",
   radius = 2,
   chatMessage = "",
-}) {
-  const ref = useRef();
+}: UserWrapperProps) {
+  const ref = useRef<Group>(null);
   let day = Boolean(localStorage.getItem("day") === "true");
   const labelOffset = radius + 1;
 
   useFrame(({ camera }) => {
-    ref.current.quaternion.copy(camera.quaternion);
+    ref.current?.quaternion.copy(camera.quaternion);
   });
 
   day = false;
@@ -114,7 +154,7 @@ export function UserWrapper({
       </Text>
       <ChatBubble
         message={chatMessage}
-        position={position}
+        position={position || null}
         offset={labelOffset + 3}
       />
       <mesh position={position ? position : [0, radius, 0]}>
@@ -142,11 +182,12 @@ export function Character({
   playerName = "undefined",
   chatMessage = "",
   controlsEnabled = true,
-}) {
+}: CharacterProps) {
   const [, getKeys] = useKeyboardControls();
   const virtualControls = useVirtualControlsStore();
   const [move, setMove] = useState(false);
-  const [prevState, setPrevState] = useState("idle");
+  const [prevState, setPrevState] =
+    useState<CharacterAnimationState>("idle");
   const previousPositionRef = useRef(position);
   const lastRemoteMovementCheck = useRef(Date.now());
   // const model = useGLTF(`models/${charPath}.glb`);
@@ -155,11 +196,11 @@ export function Character({
     if (!url) return;
     console.log("[avatar] loading model", url);
   }, [url]);
-  const original = useGLTF(url);
+  const original = useGLTF(url) as any;
   const model = useMemo(() => clone(original.scene), [original.scene]);
   const { actions } = useAnimations(original.animations, model);
 
-  model.traverse((object) => {
+  model.traverse((object: any) => {
     if (object.isObject3D) {
       object.castShadow = true;
       object.frustumCulled = false;
@@ -171,16 +212,16 @@ export function Character({
       // player controlled character
       const keyboard = controlsEnabled
         ? getKeys()
-        : { forward: false, backward: false, left: false, right: false, jump: false };
+        : EMPTY_KEYS;
       const virtual = controlsEnabled
         ? virtualControls.get()
-        : { forward: false, backward: false, left: false, right: false, jump: false };
+        : EMPTY_KEYS;
       const forward = Boolean(keyboard.forward || virtual.forward);
       const backward = Boolean(keyboard.backward || virtual.backward);
       const left = Boolean(keyboard.left || virtual.left);
       const right = Boolean(keyboard.right || virtual.right);
       const jump = Boolean(keyboard.jump || virtual.jump);
-      let buttonPressed = forward || backward || left || right || jump;
+      const buttonPressed = forward || backward || left || right || jump;
       if (buttonPressed && prevState !== "walk") {
         setPrevState("walk");
         setMove(true);
@@ -192,10 +233,10 @@ export function Character({
       }
     } else {
       // online surrounding player
-      let delta = Date.now() - lastRemoteMovementCheck.current;
+      const delta = Date.now() - lastRemoteMovementCheck.current;
       if (delta > 50) {
         const previousPosition = previousPositionRef.current;
-        let characterMoving =
+        const characterMoving =
           Array.isArray(position) &&
           Array.isArray(previousPosition) &&
           position.some((value, index) => value !== previousPosition[index]);
@@ -227,13 +268,13 @@ export function Character({
 
   useEffect(() => {
     if (actions.idle && actions.walk) {
-      if (move && prevState == "walk") {
+      if (move && prevState === "walk") {
         actions.idle.fadeOut(0.2);
         actions.walk.play();
         actions.walk.reset().fadeIn(0.2);
       }
 
-      if (!move && prevState == "idle") {
+      if (!move && prevState === "idle") {
         actions.walk.fadeOut(0.2);
         actions.idle.reset().fadeIn(0.2);
       }
