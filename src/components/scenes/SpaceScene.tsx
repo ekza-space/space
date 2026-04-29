@@ -11,7 +11,12 @@ import {
   SPACE_GRASS_CONFIG,
   SPACE_KEYBOARD_MAP,
 } from "../../features/scenes/sceneConfig";
+import RoomObjects from "../../features/world-builder/RoomObjects";
 import type { RealtimeSocket } from "../../realtime/protocol";
+import type {
+  RoomAssetInstance,
+  RoomEnvironmentId,
+} from "../../features/world-builder/types";
 import type {
   ChatBubbleState,
   RemoteClients,
@@ -37,6 +42,11 @@ type SpaceSceneProps = {
   chatBubbles: Record<string, ChatBubbleState>;
   localClientId?: string;
   controlsEnabled?: boolean;
+  roomEnvironmentId: RoomEnvironmentId;
+  roomObjects: RoomAssetInstance[];
+  selectedRoomObjectId: string | null;
+  onSelectRoomObject: (id: string | null) => void;
+  onUpdateRoomObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
 };
 
 export default function SpaceScene({
@@ -48,6 +58,11 @@ export default function SpaceScene({
   chatBubbles,
   localClientId,
   controlsEnabled = true,
+  roomEnvironmentId,
+  roomObjects,
+  selectedRoomObjectId,
+  onSelectRoomObject,
+  onUpdateRoomObject,
 }: SpaceSceneProps) {
   const virtualControls = useVirtualControlsStore();
   const mobileUi = useIsMobileUi();
@@ -71,7 +86,7 @@ export default function SpaceScene({
         style={{ backgroundColor: sceneConfig.background }}
         frameloop="always"
       >
-        <CosmoDust />
+        {roomEnvironmentId !== "studio-grid" && <CosmoDust />}
         <ambientLight castShadow intensity={0.5} />
         <directionalLight
           castShadow
@@ -102,15 +117,38 @@ export default function SpaceScene({
                 ]}
               />
             </RigidBody>
-            <GrassField
-              instances={grassInstances}
-              patchWidth={SPACE_GRASS_CONFIG.patchWidth}
-              terrainAmplitude={SPACE_GRASS_CONFIG.terrainAmplitude}
-              terrainMinY={SPACE_GRASS_CONFIG.terrainMinY}
-              position={SPACE_GRASS_CONFIG.position}
-              windStrength={SPACE_GRASS_CONFIG.windStrength}
-              windFrequency={SPACE_GRASS_CONFIG.windFrequency}
-              gustAmplitude={SPACE_GRASS_CONFIG.gustAmplitude}
+            {roomEnvironmentId === "cosmic-grass" && (
+              <GrassField
+                instances={grassInstances}
+                patchWidth={SPACE_GRASS_CONFIG.patchWidth}
+                terrainAmplitude={SPACE_GRASS_CONFIG.terrainAmplitude}
+                terrainMinY={SPACE_GRASS_CONFIG.terrainMinY}
+                position={SPACE_GRASS_CONFIG.position}
+                windStrength={SPACE_GRASS_CONFIG.windStrength}
+                windFrequency={SPACE_GRASS_CONFIG.windFrequency}
+                gustAmplitude={SPACE_GRASS_CONFIG.gustAmplitude}
+              />
+            )}
+
+            {roomEnvironmentId === "studio-grid" && (
+              <>
+                <gridHelper args={[80, 80, "#38bdf8", "#1e293b"]} />
+                <mesh
+                  rotation={[-Math.PI / 2, 0, 0]}
+                  position={[0, -1.69, 0]}
+                  receiveShadow
+                >
+                  <planeGeometry args={[80, 80]} />
+                  <meshStandardMaterial color="#020617" />
+                </mesh>
+              </>
+            )}
+
+            <RoomObjects
+              objects={roomObjects}
+              selectedObjectId={selectedRoomObjectId}
+              onSelectObject={onSelectRoomObject}
+              onUpdateObject={onUpdateRoomObject}
             />
 
             <Player

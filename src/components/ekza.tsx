@@ -10,6 +10,8 @@ import { useWorldChat } from "../features/chat/useWorldChat";
 import { useUserProfile } from "../features/profile/useUserProfile";
 import { useRealtimeSession } from "../features/realtime/useRealtimeSession";
 import { SCENE_CONFIG } from "../features/scenes/sceneConfig";
+import RoomDesignerPanel from "../features/world-builder/RoomDesignerPanel";
+import { useRoomProgram } from "../features/world-builder/useRoomProgram";
 import type {
   RouteContext,
   SceneId,
@@ -45,6 +47,8 @@ export default function Ekza({ routeContext }: EkzaProps) {
     routeContext?.type === "space"
       ? routeContext.id ?? params.spaceId ?? "1"
       : undefined;
+  const roomProgram = useRoomProgram(spaceId);
+  const [roomDesignerOpen, setRoomDesignerOpen] = useState(false);
   const { clients, socketClient, localClientId } = useRealtimeSession({
     nickname: charName.trim() || "Unknown",
     avatar: charPath,
@@ -94,7 +98,8 @@ export default function Ekza({ routeContext }: EkzaProps) {
     handleSceneChange("space", fallbackId);
   };
 
-  const controlsEnabled = !chatTyping && !(mobileUi && chatOpen);
+  const controlsEnabled =
+    !chatTyping && !(mobileUi && chatOpen) && !roomDesignerOpen;
 
   return (
     <VirtualControlsProvider>
@@ -112,6 +117,11 @@ export default function Ekza({ routeContext }: EkzaProps) {
               chatBubbles={chatBubbles}
               localClientId={localClientId}
               controlsEnabled={controlsEnabled}
+              roomEnvironmentId={roomProgram.state.environmentId}
+              roomObjects={roomProgram.state.objects}
+              selectedRoomObjectId={roomProgram.selectedObjectId}
+              onSelectRoomObject={roomProgram.setSelectedObjectId}
+              onUpdateRoomObject={roomProgram.updateObject}
             />
           )}
 
@@ -161,6 +171,22 @@ export default function Ekza({ routeContext }: EkzaProps) {
           inputRef={chatInputRef}
           layout={mobileUi ? "mobile" : "default"}
         />
+
+        {activeScene === "space" && (
+          <RoomDesignerPanel
+            open={roomDesignerOpen}
+            objectCount={roomProgram.state.objects.length}
+            selectedObject={roomProgram.selectedObject}
+            environmentId={roomProgram.state.environmentId}
+            onAddObject={roomProgram.addObject}
+            onClose={() => setRoomDesignerOpen(false)}
+            onOpen={() => setRoomDesignerOpen(true)}
+            onRemoveObject={roomProgram.removeObject}
+            onResetRoom={roomProgram.resetRoom}
+            onSetEnvironment={roomProgram.setEnvironment}
+            onUpdateObject={roomProgram.updateObject}
+          />
+        )}
       </>
     </VirtualControlsProvider>
   );

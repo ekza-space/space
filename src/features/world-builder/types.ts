@@ -1,0 +1,29 @@
+import type { Vector3Tuple } from "../../world/types";
+
+export type RoomEnvironmentId = "cosmic-grass" | "empty-space" | "studio-grid";
+
+export type RoomAssetKind = "sphere" | "cube" | "torus" | "cone";
+
+export type RoomAssetDefinition = {
+  kind: RoomAssetKind;
+  label: string;
+  description: string;
+  color: string;
+};
+
+export type RoomAssetInstance = {
+  id: string;
+  kind: RoomAssetKind;
+  label: string;
+  position: Vector3Tuple;
+  rotation: Vector3Tuple;
+  scale: Vector3Tuple;
+  color: string;
+};
+
+export type RoomProgramState = {
+  version: 1;
+  environmentId: RoomEnvironmentId;
+  objects: RoomAssetInstance[];
+  updatedAt: number;
+};

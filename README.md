@@ -11,6 +11,7 @@ Ekza Core is the web client foundation for building social 3D worlds: React, Vit
 - `src/features/realtime/useRealtimeSession.ts` owns the Socket.IO connection, room membership, remote clients, and movement events.
 - `src/features/chat/useWorldChat.ts` normalizes chat payloads and manages chat logs plus in-world bubbles.
 - `src/features/scenes/sceneConfig.ts` centralizes scene constants, keyboard mapping, and performance budgets.
+- `src/features/world-builder/` is a demo micro-app for local room customization, primitive asset placement, and future smart-contract-backed world state.
 - `src/assets/avatarAssets.ts` centralizes IPFS, Arweave, HTTP, and NFT avatar model URL resolution.
 - `sdk/` contains the Anchor client wrapper for the Solana user profile program.
 
@@ -42,9 +43,13 @@ Environment variables:
 
 Socket event names and payload shapes live in `src/realtime/protocol.ts`. The client currently emits user data, chat messages, movement updates, and `join-space` / `leave-space` events. The server should treat `spaceId` as the room boundary so multiple worlds can scale independently.
 
+## Room Builder Demo
+
+The space scene includes a `Room Builder` panel backed by `localStorage` per room id. It can switch demo environments, add primitive 3D assets (`sphere`, `cube`, `torus`, `cone`), select objects in-world, move them with transform controls, and persist position, rotation, and scale. This is intentionally isolated as a micro-app so future world programs can replace `localStorage` with smart-contract or server persistence without coupling editor state to the core scene runtime.
+
 ## Engine Roadmap
 
-- Move more `.jsx` components to typed `.tsx` boundaries, especially avatar rendering and cube navigation.
+- Replace the room builder demo storage with smart-contract-backed world state and permissions.
 - Add an asset manager around `src/assets/avatarAssets.ts` for `useGLTF.preload`, shared model cache, LOD, and memory limits.
 - Split rendering, input, networking, and simulation into explicit engine services so scenes can be composed like worlds/modules.
 - Make the realtime server authoritative for game-like worlds that need anti-cheat, collision validation, or deterministic simulation.
