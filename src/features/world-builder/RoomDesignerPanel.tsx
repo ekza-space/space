@@ -1,4 +1,5 @@
 import { ROOM_ASSET_CATALOG, ROOM_ENVIRONMENTS } from "./catalog";
+import type { RoomLocationPreset } from "./locationPresets";
 import type {
   RoomAssetInstance,
   RoomAssetKind,
@@ -16,12 +17,19 @@ type RoomDesignerPanelProps = {
   onAddObject: (kind: RoomAssetKind) => void;
   onClose: () => void;
   onOpen: () => void;
+  onDuplicateObject: (id: string) => void;
   onRemoveObject: (id: string) => void;
   onResetRoom: () => void;
   onSaveLocation: () => void;
   onSetEnvironment: (environmentId: RoomEnvironmentId) => void;
+  canUndo: boolean;
+  onUndo: () => void;
+  undoSteps: number;
+  onUndoStepsChange: (value: number) => void;
   onTransformModeChange: (mode: RoomTransformMode) => void;
   onUpdateObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
+  locationPresets: RoomLocationPreset[];
+  onApplyPreset: (id: string) => void;
 };
 
 const updateVector = (
@@ -74,9 +82,9 @@ const TRANSFORM_MODES: Array<{
   mode: RoomTransformMode;
   label: string;
 }> = [
-  { mode: "translate", label: "Move" },
-  { mode: "rotate", label: "Rotate" },
-  { mode: "scale", label: "Scale" },
+  { mode: "translate", label: "Move (W)" },
+  { mode: "rotate", label: "Rotate (E)" },
+  { mode: "scale", label: "Scale (R)" },
 ];
 
 export default function RoomDesignerPanel({
@@ -88,12 +96,19 @@ export default function RoomDesignerPanel({
   onAddObject,
   onClose,
   onOpen,
+  onDuplicateObject,
   onRemoveObject,
   onResetRoom,
   onSaveLocation,
   onSetEnvironment,
+  canUndo,
+  onUndo,
+  undoSteps,
+  onUndoStepsChange,
   onTransformModeChange,
   onUpdateObject,
+  locationPresets,
+  onApplyPreset,
 }: RoomDesignerPanelProps) {
   if (!open) {
     return (
@@ -183,6 +198,27 @@ export default function RoomDesignerPanel({
 
         <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
+            Location Presets
+          </h2>
+          <div className="grid grid-cols-1 gap-2">
+            {locationPresets.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => onApplyPreset(preset.id)}
+                className="min-h-[72px] rounded-xl border border-white/10 bg-white/5 p-3 text-left transition-colors hover:bg-white/10"
+              >
+                <div className="text-sm font-semibold">{preset.label}</div>
+                <div className="mt-1 text-xs leading-5 text-white/60">
+                  {preset.description}
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
             Transform
           </h2>
           <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/5 p-1">
@@ -204,6 +240,33 @@ export default function RoomDesignerPanel({
           </div>
         </section>
 
+        <section className="space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
+            History
+          </h2>
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            className="min-h-[40px] w-full rounded-xl border border-white/15 text-sm font-semibold text-white/80 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Undo (Cmd/Ctrl + Z)
+          </button>
+          <label className="flex flex-col gap-2 text-[11px] text-white/70">
+            Undo steps: {undoSteps}
+            <input
+              type="range"
+              min={1}
+              max={80}
+              value={undoSteps}
+              onChange={(event) =>
+                onUndoStepsChange(Number(event.target.value))
+              }
+              className="h-8 accent-cyan-300"
+            />
+          </label>
+        </section>
+
         {selectedObject ? (
           <section className="space-y-4 rounded-xl border border-white/10 bg-white/5 p-3">
             <div className="flex items-start justify-between gap-3">
@@ -216,13 +279,22 @@ export default function RoomDesignerPanel({
                   auto-save to localStorage.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onRemoveObject(selectedObject.id)}
-                className="min-h-[36px] rounded-lg border border-red-400/40 px-3 text-xs font-semibold text-red-100 hover:bg-red-500/15"
-              >
-                Delete
-              </button>
+              <div className="mt-2 flex w-full flex-col gap-2 sm:mt-0">
+                <button
+                  type="button"
+                  onClick={() => onDuplicateObject(selectedObject.id)}
+                  className="min-h-[36px] rounded-lg border border-cyan-300/40 px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/15"
+                >
+                  Duplicate
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRemoveObject(selectedObject.id)}
+                  className="min-h-[36px] rounded-lg border border-red-400/40 px-3 text-xs font-semibold text-red-100 hover:bg-red-500/15"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
 
             <VectorEditor
@@ -246,6 +318,26 @@ export default function RoomDesignerPanel({
               step={0.1}
               onChange={(scale) => onUpdateObject(selectedObject.id, { scale })}
             />
+            <div className="space-y-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
+                Color
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={selectedObject.color}
+                  onChange={(event) =>
+                    onUpdateObject(selectedObject.id, {
+                      color: event.target.value,
+                    })
+                  }
+                  className="h-10 w-16 cursor-pointer rounded border border-white/30 bg-white/20"
+                />
+                <span className="text-xs text-white/70">
+                  {selectedObject.color}
+                </span>
+              </div>
+            </div>
           </section>
         ) : (
           <section className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-white/60">

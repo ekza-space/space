@@ -1,6 +1,17 @@
 import type { RoomProgramState } from "./types";
+import type { RoomLocationPreset } from "./locationPresets";
 
 const STORAGE_PREFIX = "ekza.roomProgram.v1";
+const PRESET_STORAGE_KEY = `${STORAGE_PREFIX}.presets`;
+const SETTINGS_STORAGE_KEY = `${STORAGE_PREFIX}.settings`;
+
+export type RoomBuilderSettings = {
+  undoSteps: number;
+};
+
+const DEFAULT_ROOM_BUILDER_SETTINGS: RoomBuilderSettings = {
+  undoSteps: 20,
+};
 
 export const createDefaultRoomProgramState = (): RoomProgramState => ({
   version: 1,
@@ -38,5 +49,63 @@ export function saveRoomProgramState(roomId: string, state: RoomProgramState) {
   window.localStorage.setItem(
     getStorageKey(roomId),
     JSON.stringify(state)
+  );
+}
+
+export function saveRoomLocationPresets(presets: RoomLocationPreset[]) {
+  if (typeof window === "undefined") return;
+
+  window.localStorage.setItem(
+    PRESET_STORAGE_KEY,
+    JSON.stringify(presets)
+  );
+}
+
+export function loadRoomLocationPresets(): RoomLocationPreset[] {
+  if (typeof window === "undefined") return [];
+
+  try {
+    const raw = window.localStorage.getItem(PRESET_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as RoomLocationPreset[];
+    if (!Array.isArray(parsed)) return [];
+    return parsed;
+  } catch {
+    return [];
+  }
+}
+
+const clampUndoSteps = (value: number) =>
+  Math.max(1, Math.min(200, Math.floor(value || 0)));
+
+export function loadRoomBuilderSettings(): RoomBuilderSettings {
+  if (typeof window === "undefined") return DEFAULT_ROOM_BUILDER_SETTINGS;
+
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_ROOM_BUILDER_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<RoomBuilderSettings>;
+    if (!parsed || typeof parsed.undoSteps !== "number") {
+      return DEFAULT_ROOM_BUILDER_SETTINGS;
+    }
+
+    return {
+      ...DEFAULT_ROOM_BUILDER_SETTINGS,
+      undoSteps: clampUndoSteps(parsed.undoSteps),
+    };
+  } catch {
+    return DEFAULT_ROOM_BUILDER_SETTINGS;
+  }
+}
+
+export function saveRoomBuilderSettings(settings: RoomBuilderSettings) {
+  if (typeof window === "undefined") return;
+
+  window.localStorage.setItem(
+    SETTINGS_STORAGE_KEY,
+    JSON.stringify({
+      ...DEFAULT_ROOM_BUILDER_SETTINGS,
+      undoSteps: clampUndoSteps(settings.undoSteps),
+    })
   );
 }

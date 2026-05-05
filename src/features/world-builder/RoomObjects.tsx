@@ -11,7 +11,17 @@ type RoomObjectsProps = {
   selectedObjectId: string | null;
   transformMode: RoomTransformMode;
   onSelectObject: (id: string | null) => void;
-  onUpdateObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
+  onUpdateObject: (
+    id: string,
+    patch: Partial<RoomAssetInstance>,
+    options?: { pushHistory?: boolean }
+  ) => void;
+  onTransformInteractionStart?: () => void;
+  onTransformInteractionEnd?: () => void;
+  onTransformCommit?: () => void;
+  onTransformStart?: () => void;
+  onTransformEnd?: () => void;
+  isTransforming?: boolean;
 };
 
 const toTuple = (vector: THREE.Vector3): Vector3Tuple => [
@@ -122,12 +132,28 @@ function RoomObject({
   transformMode,
   onSelectObject,
   onUpdateObject,
+  onTransformInteractionStart,
+  onTransformInteractionEnd,
+  onTransformCommit,
+  onTransformStart,
+  onTransformEnd,
+  isTransforming,
 }: {
   object: RoomAssetInstance;
   selected: boolean;
   transformMode: RoomTransformMode;
   onSelectObject: (id: string) => void;
-  onUpdateObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
+  onUpdateObject: (
+    id: string,
+    patch: Partial<RoomAssetInstance>,
+    options?: { pushHistory?: boolean }
+  ) => void;
+  onTransformInteractionStart?: () => void;
+  onTransformInteractionEnd?: () => void;
+  onTransformCommit?: () => void;
+  onTransformStart?: () => void;
+  onTransformEnd?: () => void;
+  isTransforming?: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null!);
   const transformControlsRef = useRef<TransformControlsImpl>(null);
@@ -152,17 +178,24 @@ function RoomObject({
       position: toTuple(group.position),
       rotation: toTuple(new THREE.Vector3(group.rotation.x, group.rotation.y, group.rotation.z)),
       scale: toTuple(group.scale),
-    });
+    }, { pushHistory: false });
   };
 
   const mesh = (
-    <group ref={groupRef} position={object.position} rotation={object.rotation} scale={object.scale}>
+    <group
+      ref={groupRef}
+      position={object.position}
+      rotation={object.rotation}
+      scale={object.scale}
+      userData={{ ekzaRoomObject: true }}
+    >
       <mesh
         castShadow
         receiveShadow
+        userData={{ ekzaRoomObject: true }}
         onClick={(event: ThreeEvent<MouseEvent>) => {
           event.stopPropagation();
-          onSelectObject(object.id);
+          if (!isTransforming) onSelectObject(object.id);
         }}
       >
         <PrimitiveGeometry kind={object.kind} />
@@ -192,8 +225,24 @@ function RoomObject({
         object={groupRef}
         mode={transformMode}
         space={transformMode === "translate" ? "world" : "local"}
+        onPointerDown={(event: ThreeEvent<PointerEvent>) => {
+          event.stopPropagation();
+          onTransformStart?.();
+          onTransformInteractionStart?.();
+        }}
+        onPointerUp={(event: ThreeEvent<PointerEvent>) => {
+          event.stopPropagation();
+          onTransformInteractionEnd?.();
+          persistTransform();
+          onTransformCommit?.();
+          onTransformEnd?.();
+        }}
+        onPointerCancel={(event: ThreeEvent<PointerEvent>) => {
+          event.stopPropagation();
+          onTransformInteractionEnd?.();
+          onTransformEnd?.();
+        }}
         onObjectChange={persistTransform}
-        onMouseUp={persistTransform}
       />
       <ScaleCenterHandle
         targetRef={groupRef}
@@ -209,10 +258,17 @@ export default function RoomObjects({
   transformMode,
   onSelectObject,
   onUpdateObject,
+  onTransformInteractionStart,
+  onTransformInteractionEnd,
+  onTransformCommit,
+  onTransformStart,
+  onTransformEnd,
+  isTransforming = false,
 }: RoomObjectsProps) {
   return (
     <group
       onPointerMissed={() => {
+        if (isTransforming) return;
         onSelectObject(null);
       }}
     >
@@ -224,6 +280,12 @@ export default function RoomObjects({
           transformMode={transformMode}
           onSelectObject={onSelectObject}
           onUpdateObject={onUpdateObject}
+          onTransformInteractionStart={onTransformInteractionStart}
+          onTransformInteractionEnd={onTransformInteractionEnd}
+          onTransformCommit={onTransformCommit}
+          onTransformStart={onTransformStart}
+          onTransformEnd={onTransformEnd}
+          isTransforming={isTransforming}
         />
       ))}
     </group>

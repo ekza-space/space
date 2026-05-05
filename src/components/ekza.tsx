@@ -12,7 +12,14 @@ import { useRealtimeSession } from "../features/realtime/useRealtimeSession";
 import { SCENE_CONFIG } from "../features/scenes/sceneConfig";
 import RoomDesignerPanel from "../features/world-builder/RoomDesignerPanel";
 import { useRoomProgram } from "../features/world-builder/useRoomProgram";
+import { ROOM_LOCATION_PRESETS } from "../features/world-builder/locationPresets";
 import { REALTIME_EVENTS } from "../realtime/protocol";
+import {
+  loadRoomBuilderSettings,
+  loadRoomLocationPresets,
+  saveRoomLocationPresets,
+  saveRoomBuilderSettings,
+} from "../features/world-builder/storage";
 import type { RoomTransformMode } from "../features/world-builder/types";
 import type { RoomProgramSyncPayload } from "../realtime/protocol";
 import type {
@@ -42,6 +49,9 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const [cubeLayoutMode, setCubeLayoutMode] = useState<"surface" | "plane">(
     "surface"
   );
+  const [undoLimit, setUndoLimit] = useState(
+    () => loadRoomBuilderSettings().undoSteps
+  );
   const mobileUi = useIsMobileUi();
   const navigate = useNavigate();
   const params = useParams();
@@ -50,7 +60,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
     routeContext?.type === "space"
       ? routeContext.id ?? params.spaceId ?? "1"
       : undefined;
-  const roomProgram = useRoomProgram(spaceId);
+  const roomProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
   const [roomDesignerOpen, setRoomDesignerOpen] = useState(false);
   const [roomTransformMode, setRoomTransformMode] =
     useState<RoomTransformMode>("translate");
@@ -78,6 +88,22 @@ export default function Ekza({ routeContext }: EkzaProps) {
   } = useWorldChat({ socketClient, charName, clients });
 
   const sceneConfig = SCENE_CONFIG[activeScene] || SCENE_CONFIG.space;
+  const [locationPresets] = useState(
+    () => {
+      const loaded = loadRoomLocationPresets();
+      return loaded.length > 0 ? loaded : ROOM_LOCATION_PRESETS;
+    }
+  );
+
+  useEffect(() => {
+    saveRoomLocationPresets(locationPresets);
+  }, [locationPresets]);
+
+  useEffect(() => {
+    saveRoomBuilderSettings({
+      undoSteps: undoLimit,
+    });
+  }, [undoLimit]);
 
   useEffect(() => {
     const nextScene = sceneFromRoute(routeContext);
@@ -112,6 +138,70 @@ export default function Ekza({ routeContext }: EkzaProps) {
     !chatTyping && !(mobileUi && chatOpen) && !roomDesignerOpen;
 
   latestRoomStateRef.current = roomProgram.state;
+
+  useEffect(() => {
+    if (!roomDesignerOpen) return;
+
+    const isEditableTarget = () => {
+      const active = document.activeElement;
+      if (!active) return false;
+      const tagName = active.tagName.toLowerCase();
+      return (
+        tagName === "input" ||
+        tagName === "textarea" ||
+        tagName === "select" ||
+        tagName === "button"
+      );
+    };
+
+    const handleRoomDesignerShortcuts = (event: KeyboardEvent) => {
+      if (!roomDesignerOpen || activeScene !== "space") return;
+      if (isEditableTarget()) return;
+
+      const key = event.key.toLowerCase();
+
+      if ((event.metaKey || event.ctrlKey) && key === "d") {
+        if (!roomProgram.selectedObject) return;
+        event.preventDefault();
+        roomProgram.duplicateObject(roomProgram.selectedObject.id);
+        return;
+      }
+
+      if ((event.metaKey || event.ctrlKey) && key === "z") {
+        if (!roomProgram.canUndo) return;
+        event.preventDefault();
+        roomProgram.undo();
+        return;
+      }
+
+      if (key === "w") {
+        event.preventDefault();
+        setRoomTransformMode("translate");
+        return;
+      }
+      if (key === "e") {
+        event.preventDefault();
+        setRoomTransformMode("rotate");
+        return;
+      }
+      if (key === "r") {
+        event.preventDefault();
+        setRoomTransformMode("scale");
+      }
+    };
+
+    window.addEventListener("keydown", handleRoomDesignerShortcuts);
+    return () => {
+      window.removeEventListener("keydown", handleRoomDesignerShortcuts);
+    };
+  }, [
+    activeScene,
+    roomDesignerOpen,
+    roomProgram.duplicateObject,
+    roomProgram.selectedObject?.id,
+    roomProgram.canUndo,
+    roomProgram.undo,
+  ]);
 
   useEffect(() => {
     if (!socketClient || !spaceId) return;
@@ -186,6 +276,8 @@ export default function Ekza({ routeContext }: EkzaProps) {
               roomTransformMode={roomTransformMode}
               onSelectRoomObject={roomProgram.setSelectedObjectId}
               onUpdateRoomObject={roomProgram.updateObject}
+              onTransformObjectCommitStart={roomProgram.beginObjectTransform}
+              onTransformObjectCommit={roomProgram.commitTransform}
             />
           )}
 
@@ -243,15 +335,28 @@ export default function Ekza({ routeContext }: EkzaProps) {
             selectedObject={roomProgram.selectedObject}
             environmentId={roomProgram.state.environmentId}
             transformMode={roomTransformMode}
+            locationPresets={ROOM_LOCATION_PRESETS}
             onAddObject={roomProgram.addObject}
+            onDuplicateObject={roomProgram.duplicateObject}
             onClose={() => setRoomDesignerOpen(false)}
             onOpen={() => setRoomDesignerOpen(true)}
             onRemoveObject={roomProgram.removeObject}
             onResetRoom={roomProgram.resetRoom}
             onSaveLocation={roomProgram.saveLocation}
             onSetEnvironment={roomProgram.setEnvironment}
+            canUndo={roomProgram.canUndo}
+            onUndo={roomProgram.undo}
+            undoSteps={undoLimit}
+            onUndoStepsChange={setUndoLimit}
             onTransformModeChange={setRoomTransformMode}
             onUpdateObject={roomProgram.updateObject}
+            onApplyPreset={(presetId) => {
+              const preset = ROOM_LOCATION_PRESETS.find(
+                (item) => item.id === presetId
+              );
+              if (!preset) return;
+              roomProgram.applyPreset(preset);
+            }}
           />
         )}
       </>

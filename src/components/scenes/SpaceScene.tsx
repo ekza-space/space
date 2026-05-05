@@ -1,7 +1,7 @@
 import { Canvas } from "@react-three/fiber";
 import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
 import { KeyboardControls, OrbitControls } from "@react-three/drei";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { useVirtualControlsStore } from "../input/VirtualControlsContext";
 import { useReleaseMovementInputOnHidden } from "../../utils/useReleaseMovementInputOnHidden";
@@ -49,6 +49,8 @@ type SpaceSceneProps = {
   roomTransformMode: RoomTransformMode;
   onSelectRoomObject: (id: string | null) => void;
   onUpdateRoomObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
+  onTransformObjectCommit?: () => void;
+  onTransformObjectCommitStart?: () => void;
 };
 
 export default function SpaceScene({
@@ -66,15 +68,25 @@ export default function SpaceScene({
   roomTransformMode,
   onSelectRoomObject,
   onUpdateRoomObject,
+  onTransformObjectCommitStart,
+  onTransformObjectCommit,
 }: SpaceSceneProps) {
+  const [isTransformingObject, setIsTransformingObject] = useState(false);
   const virtualControls = useVirtualControlsStore();
   const mobileUi = useIsMobileUi();
   useReleaseMovementInputOnHidden(virtualControls);
   const grassInstances = getGrassInstanceBudget(mobileUi);
 
+  useEffect(() => {
+    if (!selectedRoomObjectId) {
+      setIsTransformingObject(false);
+    }
+  }, [selectedRoomObjectId]);
+
   const localChatMessage = localClientId
     ? chatBubbles[localClientId]?.message
     : undefined;
+
   return (
     <KeyboardControls
       map={SPACE_KEYBOARD_MAP}
@@ -97,7 +109,7 @@ export default function SpaceScene({
           color="white"
           position={[0, 1, 0]}
         />
-        <OrbitControls makeDefault />
+        <OrbitControls makeDefault enabled={!isTransformingObject} />
         <Suspense fallback={null}>
           <Physics gravity={[0, -15, 0]}>
             {/* fallback floor matches grass patch size */}
@@ -153,6 +165,12 @@ export default function SpaceScene({
               transformMode={roomTransformMode}
               onSelectObject={onSelectRoomObject}
               onUpdateObject={onUpdateRoomObject}
+              onTransformInteractionStart={() => setIsTransformingObject(true)}
+              onTransformInteractionEnd={() => setIsTransformingObject(false)}
+              isTransforming={isTransformingObject}
+              onTransformStart={onTransformObjectCommitStart}
+              onTransformEnd={() => setIsTransformingObject(false)}
+              onTransformCommit={onTransformObjectCommit}
             />
 
             <Player
