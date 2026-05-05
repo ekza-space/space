@@ -367,6 +367,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
             transformMode={roomTransformMode}
             locationPresets={locationPresets}
             onAddObject={roomProgram.addObject}
+            onAddModelFile={roomProgram.addModelFile}
             onDuplicateObject={roomProgram.duplicateObject}
             onClose={() => setRoomDesignerOpen(false)}
             onOpen={() => setRoomDesignerOpen(true)}

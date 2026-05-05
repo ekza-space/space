@@ -22,6 +22,18 @@ body {
   position: relative;
 }
 
+.wallet-adapter-dropdown-list {
+  z-index: 10000;
+}
+
+.wallet-adapter-modal {
+  z-index: 10000;
+}
+
+.wallet-adapter-modal-wrapper {
+  z-index: 10010;
+}
+
 @font-face {
   font-family: "regular";
   src: url("/src/fonts/Audiowide/Audiowide-Regular.ttf") format("truetype");

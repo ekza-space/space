@@ -1,3 +1,4 @@
+import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { ROOM_ASSET_CATALOG, ROOM_ENVIRONMENTS } from "./catalog";
 import type { RoomLocationPreset } from "./locationPresets";
 import type {
@@ -15,6 +16,7 @@ type RoomDesignerPanelProps = {
   environmentId: RoomEnvironmentId;
   transformMode: RoomTransformMode;
   onAddObject: (kind: RoomAssetKind) => void;
+  onAddModelFile: (file: File) => Promise<void> | void;
   onClose: () => void;
   onOpen: () => void;
   onDuplicateObject: (id: string) => void;
@@ -44,21 +46,31 @@ const updateVector = (
   return next;
 };
 
+const radiansToDegrees = (value: number) => (value * 180) / Math.PI;
+const degreesToRadians = (value: number) => (value * Math.PI) / 180;
+
 function VectorEditor({
   label,
   value,
   onChange,
   step = 0.25,
+  suffix,
+  toDisplayValue = (nextValue) => nextValue,
+  fromDisplayValue = (nextValue) => nextValue,
 }: {
   label: string;
   value: Vector3Tuple;
   onChange: (next: Vector3Tuple) => void;
   step?: number;
+  suffix?: string;
+  toDisplayValue?: (value: number) => number;
+  fromDisplayValue?: (value: number) => number;
 }) {
   return (
     <div className="space-y-2">
       <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
         {label}
+        {suffix ? <span className="ml-1 normal-case text-white/45">{suffix}</span> : null}
       </div>
       <div className="grid grid-cols-3 gap-2">
         {(["X", "Y", "Z"] as const).map((axis, index) => (
@@ -67,9 +79,15 @@ function VectorEditor({
             <input
               type="number"
               step={step}
-              value={Number(value[index].toFixed(2))}
+              value={Number(toDisplayValue(value[index]).toFixed(2))}
               onChange={(event) =>
-                onChange(updateVector(value, index, Number(event.target.value)))
+                onChange(
+                  updateVector(
+                    value,
+                    index,
+                    fromDisplayValue(Number(event.target.value))
+                  )
+                )
               }
               className="min-h-[36px] rounded-lg border border-white/15 bg-black/50 px-2 text-sm text-white outline-none focus:border-white/50"
             />
@@ -96,6 +114,7 @@ export default function RoomDesignerPanel({
   environmentId,
   transformMode,
   onAddObject,
+  onAddModelFile,
   onClose,
   onOpen,
   onDuplicateObject,
@@ -114,6 +133,44 @@ export default function RoomDesignerPanel({
   locationPresets,
   onApplyPreset,
 }: RoomDesignerPanelProps) {
+  const modelInputRef = useRef<HTMLInputElement | null>(null);
+  const [modelImportError, setModelImportError] = useState<string | null>(null);
+  const [modelImporting, setModelImporting] = useState(false);
+  const [modelDragActive, setModelDragActive] = useState(false);
+
+  const importModelFile = async (file: File | null | undefined) => {
+    if (!file) return;
+    if (!/\.(glb|gltf)$/i.test(file.name)) {
+      setModelImportError("Choose a .glb or .gltf model file.");
+      return;
+    }
+
+    setModelImportError(null);
+    setModelImporting(true);
+    try {
+      await onAddModelFile(file);
+    } catch (error) {
+      setModelImportError(
+        error instanceof Error ? error.message : "Model import failed."
+      );
+    } finally {
+      setModelImporting(false);
+    }
+  };
+
+  const handleModelInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const [file] = Array.from(event.target.files ?? []);
+    void importModelFile(file);
+    event.target.value = "";
+  };
+
+  const handleModelDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setModelDragActive(false);
+    const [file] = Array.from(event.dataTransfer.files ?? []);
+    void importModelFile(file);
+  };
+
   if (!open) {
     return (
       <div className="fixed right-4 top-24 z-[2100]">
@@ -197,6 +254,45 @@ export default function RoomDesignerPanel({
                 </div>
               </button>
             ))}
+          </div>
+          <input
+            ref={modelInputRef}
+            type="file"
+            accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+            onChange={handleModelInputChange}
+            className="hidden"
+          />
+          <div
+            onDragOver={(event) => {
+              event.preventDefault();
+              setModelDragActive(true);
+            }}
+            onDragLeave={() => setModelDragActive(false)}
+            onDrop={handleModelDrop}
+            className={[
+              "rounded-xl border border-dashed p-3 transition-colors",
+              modelDragActive
+                ? "border-cyan-300 bg-cyan-300/15"
+                : "border-white/15 bg-white/5",
+            ].join(" ")}
+          >
+            <button
+              type="button"
+              disabled={modelImporting}
+              onClick={() => modelInputRef.current?.click()}
+              className="min-h-[44px] w-full rounded-lg border border-cyan-300/35 px-3 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
+            >
+              {modelImporting ? "Importing model..." : "Import .glb / .gltf"}
+            </button>
+            <p className="mt-2 text-xs leading-5 text-white/55">
+              Pick a file from this computer or drop it here. It is saved into
+              local demo storage with the room.
+            </p>
+            {modelImportError ? (
+              <p className="mt-2 text-xs leading-5 text-red-200">
+                {modelImportError}
+              </p>
+            ) : null}
           </div>
         </section>
 
@@ -284,7 +380,10 @@ export default function RoomDesignerPanel({
             <VectorEditor
               label="Rotation"
               value={selectedObject.rotation}
-              step={0.1}
+              step={1}
+              suffix="degrees"
+              toDisplayValue={radiansToDegrees}
+              fromDisplayValue={degreesToRadians}
               onChange={(rotation) =>
                 onUpdateObject(selectedObject.id, { rotation })
               }
@@ -326,6 +425,16 @@ export default function RoomDesignerPanel({
                 <p className="text-[11px] text-white/55">
                   New behavior: when a player enters the collider, the action
                   uses this setting.
+                </p>
+              </div>
+            ) : null}
+            {selectedObject.kind === "model" ? (
+              <div className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-3">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
+                  Imported Model
+                </div>
+                <p className="text-xs leading-5 text-white/70">
+                  {selectedObject.modelFileName ?? selectedObject.label}
                 </p>
               </div>
             ) : null}

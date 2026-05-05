@@ -38,7 +38,7 @@ export default function App() {
       <FirstPartyAnalyticsTracker />
       <Analytics />
       <ConnectionProvider endpoint={endpoint}>
-        <WalletProvider wallets={wallets} onError={handleWalletError}>
+        <WalletProvider wallets={wallets} autoConnect onError={handleWalletError}>
           <WalletModalProvider>
             <Routes>
               <Route path="/space/:spaceId" element={<EkzaWithSpace />} />

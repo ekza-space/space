@@ -38,6 +38,23 @@ const nextPosition = (index: number): Vector3Tuple => {
   return [(column - 2) * 2, 1, -4 - row * 2];
 };
 
+const readModelFileAsDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      if (typeof reader.result === "string") {
+        resolve(reader.result);
+        return;
+      }
+
+      reject(new Error("Model file could not be read as a data URL."));
+    });
+    reader.addEventListener("error", () => {
+      reject(reader.error ?? new Error("Model file read failed."));
+    });
+    reader.readAsDataURL(file);
+  });
+
 const touchRoomState = (state: RoomProgramState): RoomProgramState => ({
   ...state,
   updatedAt: Math.max(Date.now(), state.updatedAt + 1),
@@ -165,6 +182,29 @@ export function useRoomProgram(
           scale: [1, 1, 1],
           color: definition.color,
           openInNewTab: kind === "link" ? true : undefined,
+        };
+        setSelectedObjectId(object.id);
+        return touchRoomState({ ...prev, objects: [...prev.objects, object] });
+      }, true);
+    },
+    [applyWithHistory]
+  );
+
+  const addModelFile = useCallback(
+    async (file: File) => {
+      const dataUrl = await readModelFileAsDataUrl(file);
+
+      applyWithHistory((prev) => {
+        const object: RoomAssetInstance = {
+          id: createObjectId(),
+          kind: "model",
+          label: file.name.replace(/\.(glb|gltf)$/i, "") || "Custom Model",
+          position: nextPosition(prev.objects.length),
+          rotation: [0, 0, 0],
+          scale: [1, 1, 1],
+          color: "#e2e8f0",
+          modelDataUrl: dataUrl,
+          modelFileName: file.name,
         };
         setSelectedObjectId(object.id);
         return touchRoomState({ ...prev, objects: [...prev.objects, object] });
@@ -357,6 +397,7 @@ export function useRoomProgram(
 
   return {
     duplicateObject,
+    addModelFile,
     addObject,
     removeObject,
     resetRoom,

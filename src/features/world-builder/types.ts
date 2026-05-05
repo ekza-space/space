@@ -2,7 +2,7 @@ import type { Vector3Tuple } from "../../world/types";
 
 export type RoomEnvironmentId = "cosmic-grass" | "empty-space" | "studio-grid";
 
-export type RoomAssetKind = "sphere" | "cube" | "torus" | "cone" | "link";
+export type RoomAssetKind = "sphere" | "cube" | "torus" | "cone" | "link" | "model";
 
 export type RoomTransformMode = "translate" | "rotate" | "scale";
 
@@ -23,6 +23,8 @@ export type RoomAssetInstance = {
   color: string;
   linkUrl?: string;
   openInNewTab?: boolean;
+  modelDataUrl?: string;
+  modelFileName?: string;
 };
 
 export type RoomProgramState = {

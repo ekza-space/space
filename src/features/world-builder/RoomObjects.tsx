@@ -1,5 +1,5 @@
-import { useEffect, useRef, type MutableRefObject } from "react";
-import { TransformControls } from "@react-three/drei";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { TransformControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { TransformControls as TransformControlsImpl } from "three-stdlib";
@@ -68,6 +68,33 @@ function PrimitiveGeometry({ kind }: { kind: RoomAssetInstance["kind"] }) {
   if (kind === "cone") return <coneGeometry args={[0.55, 1.2, 32]} />;
   if (kind === "link") return <boxGeometry args={[1, 0.2, 1]} />;
   return <sphereGeometry args={[0.6, 32, 16]} />;
+}
+
+function ImportedModel({
+  dataUrl,
+  objectId,
+}: {
+  dataUrl: string;
+  objectId: string;
+}) {
+  const gltf = useGLTF(dataUrl);
+  const scene = useMemo(() => {
+    const clonedScene = gltf.scene.clone(true);
+    clonedScene.traverse((node) => {
+      node.userData = {
+        ...node.userData,
+        ekzaRoomObject: true,
+        ekzaRoomObjectId: objectId,
+      };
+      if (node instanceof THREE.Mesh) {
+        node.castShadow = true;
+        node.receiveShadow = true;
+      }
+    });
+    return clonedScene;
+  }, [gltf.scene, objectId]);
+
+  return <primitive object={scene} />;
 }
 
 const LINK_COLLIDER_COLOR = "#06b6d4";
@@ -185,6 +212,7 @@ function RoomObject({
     }, { pushHistory: false });
   };
 
+  const isModel = object.kind === "model" && object.modelDataUrl;
   const mesh = (
     <group
       ref={groupRef}
@@ -192,30 +220,34 @@ function RoomObject({
       rotation={object.rotation}
       scale={object.scale}
       userData={{ ekzaRoomObject: true, ekzaRoomObjectId: object.id }}
+      onClick={(event: ThreeEvent<MouseEvent>) => {
+        if (isTransforming) return;
+        event.stopPropagation();
+        onSelectObject(object.id);
+      }}
     >
-      <mesh
-        castShadow
-        receiveShadow
-        userData={{
-          ekzaRoomObject: true,
-          ekzaRoomObjectId: object.id,
-        }}
-        onClick={(event: ThreeEvent<MouseEvent>) => {
-          if (isTransforming) return;
-          event.stopPropagation();
-          onSelectObject(object.id);
-        }}
-      >
-        <PrimitiveGeometry kind={object.kind} />
-        <meshStandardMaterial
-          color={object.kind === "link" ? LINK_COLLIDER_COLOR : object.color}
-          emissive={selected ? object.color : "#000000"}
-          emissiveIntensity={selected ? 0.2 : 0}
-          roughness={0.45}
-          transparent={object.kind === "link"}
-          opacity={object.kind === "link" ? LINK_COLLIDER_OPACITY : 1}
-        />
-      </mesh>
+      {isModel ? (
+        <ImportedModel dataUrl={object.modelDataUrl!} objectId={object.id} />
+      ) : (
+        <mesh
+          castShadow
+          receiveShadow
+          userData={{
+            ekzaRoomObject: true,
+            ekzaRoomObjectId: object.id,
+          }}
+        >
+          <PrimitiveGeometry kind={object.kind} />
+          <meshStandardMaterial
+            color={object.kind === "link" ? LINK_COLLIDER_COLOR : object.color}
+            emissive={selected ? object.color : "#000000"}
+            emissiveIntensity={selected ? 0.2 : 0}
+            roughness={0.45}
+            transparent={object.kind === "link"}
+            opacity={object.kind === "link" ? LINK_COLLIDER_OPACITY : 1}
+          />
+        </mesh>
+      )}
       {selected && (
         <mesh raycast={() => null}>
           <sphereGeometry args={[0.8, 16, 8]} />

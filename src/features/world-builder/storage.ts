@@ -47,10 +47,14 @@ export function loadRoomProgramState(roomId: string): RoomProgramState {
 export function saveRoomProgramState(roomId: string, state: RoomProgramState) {
   if (typeof window === "undefined") return;
 
-  window.localStorage.setItem(
-    getStorageKey(roomId),
-    JSON.stringify(state)
-  );
+  try {
+    window.localStorage.setItem(
+      getStorageKey(roomId),
+      JSON.stringify(state)
+    );
+  } catch {
+    // Large locally imported models can exceed the browser storage quota.
+  }
 }
 
 export function saveRoomLocationPresets(presets: RoomLocationPreset[]) {
