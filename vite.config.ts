@@ -28,8 +28,24 @@ export default defineConfig({
         target: 'esnext',
         rollupOptions: {
             output: {
-                manualChunks: {
-                    vendor: ['react', 'react-dom', '@solana/web3.js', 'three'],
+                manualChunks(id) {
+                    if (id.includes('/node_modules/')) {
+                        if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/react-router')) {
+                            return 'react';
+                        }
+                        if (id.includes('/@solana/') || id.includes('/@coral-xyz/')) {
+                            return 'web3';
+                        }
+                        if (id.includes('/@react-three/') || id.includes('/three/') || id.includes('/simplex-noise/')) {
+                            return 'three';
+                        }
+                        if (id.includes('/@supabase/') || id.includes('/@vercel/')) {
+                            return 'analytics';
+                        }
+                    }
+                    if (id.includes('/src/components/scenes/')) {
+                        return 'scenes';
+                    }
                 },
             },
         },

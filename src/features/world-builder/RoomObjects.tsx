@@ -1,0 +1,231 @@
+import { useEffect, useRef, type MutableRefObject } from "react";
+import { TransformControls } from "@react-three/drei";
+import * as THREE from "three";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import type { TransformControls as TransformControlsImpl } from "three-stdlib";
+import type { RoomAssetInstance, RoomTransformMode } from "./types";
+import type { Vector3Tuple } from "../../world/types";
+
+type RoomObjectsProps = {
+  objects: RoomAssetInstance[];
+  selectedObjectId: string | null;
+  transformMode: RoomTransformMode;
+  onSelectObject: (id: string | null) => void;
+  onUpdateObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
+};
+
+const toTuple = (vector: THREE.Vector3): Vector3Tuple => [
+  Number(vector.x.toFixed(2)),
+  Number(vector.y.toFixed(2)),
+  Number(vector.z.toFixed(2)),
+];
+
+const SCALE_CENTER_HANDLE_SIZE = 0.24;
+
+type TransformControlsWithPrivateGizmo = {
+  gizmo?: { gizmo?: Record<string, THREE.Object3D> };
+  _gizmo?: { gizmo?: Record<string, THREE.Object3D> };
+};
+
+const fixRedTranslateArrowDirection = (
+  controls: TransformControlsImpl | null
+) => {
+  const controlsWithGizmo =
+    controls as unknown as TransformControlsWithPrivateGizmo | null;
+  const translateGizmo =
+    controlsWithGizmo?.gizmo?.gizmo?.translate ??
+    controlsWithGizmo?._gizmo?.gizmo?.translate;
+
+  if (!translateGizmo) return;
+
+  translateGizmo.traverse((node: THREE.Object3D) => {
+    if (node.name !== "X") return;
+    if (!(node instanceof THREE.Mesh)) return;
+    if (node.geometry?.type !== "ConeGeometry") return;
+
+    const baseRotationZ =
+      typeof node.userData.ekzaBaseRotationZ === "number"
+        ? node.userData.ekzaBaseRotationZ
+        : node.rotation.z;
+    node.userData.ekzaBaseRotationZ = baseRotationZ;
+    node.rotation.z = baseRotationZ + Math.PI;
+  });
+};
+
+function PrimitiveGeometry({ kind }: { kind: RoomAssetInstance["kind"] }) {
+  if (kind === "cube") return <boxGeometry args={[1, 1, 1]} />;
+  if (kind === "torus") return <torusGeometry args={[0.55, 0.18, 16, 48]} />;
+  if (kind === "cone") return <coneGeometry args={[0.55, 1.2, 32]} />;
+  return <sphereGeometry args={[0.6, 32, 16]} />;
+}
+
+function ScaleCenterHandle({
+  targetRef,
+  visible,
+}: {
+  targetRef: MutableRefObject<THREE.Group>;
+  visible: boolean;
+}) {
+  const handleRef = useRef<THREE.Group>(null);
+  const camera = useThree((state) => state.camera);
+
+  useFrame(() => {
+    const handle = handleRef.current;
+    const target = targetRef.current;
+    if (!handle || !target || !visible) return;
+
+    target.getWorldPosition(handle.position);
+    handle.quaternion.copy(camera.quaternion);
+  });
+
+  if (!visible) return null;
+
+  return (
+    <group ref={handleRef} renderOrder={30}>
+      <mesh raycast={() => null} renderOrder={30}>
+        <boxGeometry
+          args={[
+            SCALE_CENTER_HANDLE_SIZE * 1.35,
+            SCALE_CENTER_HANDLE_SIZE * 1.35,
+            0.025,
+          ]}
+        />
+        <meshBasicMaterial
+          color="#020617"
+          depthTest={false}
+          transparent
+          opacity={0.92}
+        />
+      </mesh>
+      <mesh raycast={() => null} renderOrder={31}>
+        <boxGeometry
+          args={[
+            SCALE_CENTER_HANDLE_SIZE,
+            SCALE_CENTER_HANDLE_SIZE,
+            0.035,
+          ]}
+        />
+        <meshBasicMaterial
+          color="#f8fafc"
+          depthTest={false}
+          transparent
+          opacity={0.95}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+function RoomObject({
+  object,
+  selected,
+  transformMode,
+  onSelectObject,
+  onUpdateObject,
+}: {
+  object: RoomAssetInstance;
+  selected: boolean;
+  transformMode: RoomTransformMode;
+  onSelectObject: (id: string) => void;
+  onUpdateObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
+}) {
+  const groupRef = useRef<THREE.Group>(null!);
+  const transformControlsRef = useRef<TransformControlsImpl>(null);
+
+  useFrame(() => {
+    if (!selected || transformMode !== "translate") return;
+    fixRedTranslateArrowDirection(transformControlsRef.current);
+  });
+
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+    group.position.set(...object.position);
+    group.rotation.set(...object.rotation);
+    group.scale.set(...object.scale);
+  }, [object.position, object.rotation, object.scale]);
+
+  const persistTransform = () => {
+    const group = groupRef.current;
+    if (!group) return;
+    onUpdateObject(object.id, {
+      position: toTuple(group.position),
+      rotation: toTuple(new THREE.Vector3(group.rotation.x, group.rotation.y, group.rotation.z)),
+      scale: toTuple(group.scale),
+    });
+  };
+
+  const mesh = (
+    <group ref={groupRef} position={object.position} rotation={object.rotation} scale={object.scale}>
+      <mesh
+        castShadow
+        receiveShadow
+        onClick={(event: ThreeEvent<MouseEvent>) => {
+          event.stopPropagation();
+          onSelectObject(object.id);
+        }}
+      >
+        <PrimitiveGeometry kind={object.kind} />
+        <meshStandardMaterial
+          color={object.color}
+          emissive={selected ? object.color : "#000000"}
+          emissiveIntensity={selected ? 0.2 : 0}
+          roughness={0.45}
+        />
+      </mesh>
+      {selected && (
+        <mesh raycast={() => null}>
+          <sphereGeometry args={[0.8, 16, 8]} />
+          <meshBasicMaterial color="#ffffff" wireframe transparent opacity={0.45} />
+        </mesh>
+      )}
+    </group>
+  );
+
+  if (!selected) return mesh;
+
+  return (
+    <>
+      {mesh}
+      <TransformControls
+        ref={transformControlsRef}
+        object={groupRef}
+        mode={transformMode}
+        space={transformMode === "translate" ? "world" : "local"}
+        onObjectChange={persistTransform}
+        onMouseUp={persistTransform}
+      />
+      <ScaleCenterHandle
+        targetRef={groupRef}
+        visible={transformMode === "scale"}
+      />
+    </>
+  );
+}
+
+export default function RoomObjects({
+  objects,
+  selectedObjectId,
+  transformMode,
+  onSelectObject,
+  onUpdateObject,
+}: RoomObjectsProps) {
+  return (
+    <group
+      onPointerMissed={() => {
+        onSelectObject(null);
+      }}
+    >
+      {objects.map((object) => (
+        <RoomObject
+          key={object.id}
+          object={object}
+          selected={object.id === selectedObjectId}
+          transformMode={transformMode}
+          onSelectObject={onSelectObject}
+          onUpdateObject={onUpdateObject}
+        />
+      ))}
+    </group>
+  );
+}

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import * as THREE from "three";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -13,7 +12,10 @@ import type { RigidBodyApi } from "@react-three/rapier";
 
 import { Character, UserWrapper } from "./character";
 import { useVirtualControlsStore } from "./input/VirtualControlsContext";
+import type { VirtualKeys } from "./input/virtualControlsStore";
 import { ipfsGatewayUrl } from "../utils/ipfsGateway";
+import { REALTIME_EVENTS, type RealtimeSocket } from "../realtime/protocol";
+import type { Vector3Tuple } from "../world/types";
 
 const PLAYER_NAME_FONT_URL = ipfsGatewayUrl(
   "QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
@@ -29,6 +31,14 @@ const FOOT_TO_CENTER = CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS;
 const FALLBACK_SPHERE_RADIUS = 2;
 const ROTATION_STEP = 0.1;
 const TWO_PI = Math.PI * 2;
+const MOVE_EMIT_INTERVAL_MS = 50;
+const EMPTY_KEYS: VirtualKeys = {
+  forward: false,
+  backward: false,
+  left: false,
+  right: false,
+  jump: false,
+};
 
 const roundRotation = (value: number) => Number(value.toFixed(1));
 const normalizeAngle = (angle: number) => {
@@ -48,8 +58,8 @@ export function PlayerName({
   let day = Boolean(localStorage.getItem("day") === "true");
 
   useFrame(({ camera }) => {
-    ref.current.quaternion.copy(camera.quaternion);
-    ref.current.position.set(
+    ref.current?.quaternion.copy(camera.quaternion);
+    ref.current?.position.set(
       textPosition.x,
       textPosition.y + 7.5,
       textPosition.z
@@ -71,7 +81,17 @@ export function PlayerName({
   );
 }
 
-// todo: refactor with TS
+type PlayerProps = {
+  charPath?: string;
+  charName?: string;
+  socket?: RealtimeSocket | null;
+  chatMessage?: string;
+  controlsEnabled?: boolean;
+  spawnPosition?: Vector3Tuple;
+  fallResetY?: number;
+  enableFallReset?: boolean;
+};
+
 export function Player({
   charPath = "",
   charName = "",
@@ -81,57 +101,33 @@ export function Player({
   spawnPosition = [0, 2, 0],
   fallResetY = -25,
   enableFallReset = true,
-}: {
-  charPath?: string;
-  charName?: string;
-  socket?: any;
-  chatMessage?: string;
-  controlsEnabled?: boolean;
-  spawnPosition?: [number, number, number];
-  fallResetY?: number;
-  enableFallReset?: boolean;
-}) {
+}: PlayerProps) {
   const ref = useRef<RigidBodyApi | null>(null);
   const hasAvatar = Boolean(charPath);
-  const [textPosition, setTextPosition] = useState<THREE.Vector3>(
-    () => new THREE.Vector3()
-  );
   const { world: rapierWorld, rapier: rapier3d } = useRapier();
   const [, getKeys] = useKeyboardControls();
   const virtualControls = useVirtualControlsStore();
   const [rotationY, setRotationY] = useState(0);
-
-  const [curLocation, setCurLocation] = useState([0, 0, 0]);
-  const [prevLocation, setPrevLocation] = useState([0, 0, 0]);
+  const rotationRef = useRef(0);
+  const prevLocationRef = useRef<Vector3Tuple>([0, 0, 0]);
+  const lastMoveEmitAt = useRef(0);
   /** Until Rapier settles, server still has default [0,0,0]; sync often so others see correct Y. */
   const moveBootstrapFrames = useRef(0);
 
   useFrame((state) => {
     const keyboard = controlsEnabled
       ? getKeys()
-      : {
-          forward: false,
-          backward: false,
-          left: false,
-          right: false,
-          jump: false,
-        };
+      : EMPTY_KEYS;
     const virtual = controlsEnabled
       ? virtualControls.get()
-      : {
-          forward: false,
-          backward: false,
-          left: false,
-          right: false,
-          jump: false,
-        };
+      : EMPTY_KEYS;
 
     const forward = Boolean(keyboard.forward || virtual.forward);
     const backward = Boolean(keyboard.backward || virtual.backward);
     const left = Boolean(keyboard.left || virtual.left);
     const right = Boolean(keyboard.right || virtual.right);
     const jump = Boolean(keyboard.jump || virtual.jump);
-    let movement = forward || backward || left || right;
+    const movement = forward || backward || left || right;
     if (!ref.current) return;
 
     const velocity = ref.current.linvel();
@@ -152,43 +148,54 @@ export function Player({
 
     // check if need to send to socket.io
     const curLoc = ref.current.translation();
-    const loc: [number, number, number] = [curLoc.x, curLoc.y, curLoc.z];
-    setCurLocation(loc);
-    let comparison = loc.map((i, n) => {
-      return Math.abs(prevLocation[n] - i);
+    const loc: Vector3Tuple = [curLoc.x, curLoc.y, curLoc.z];
+    const comparison = loc.map((i, n) => {
+      return Math.abs(prevLocationRef.current[n] - i);
     });
-    let updatePosition = Math.max(...comparison) > 0.05;
+    const updatePosition = Math.max(...comparison) > 0.05;
     const bootstrapping = moveBootstrapFrames.current < 36;
     if (bootstrapping) moveBootstrapFrames.current += 1;
-    if (socket && (updatePosition || bootstrapping)) {
-      setPrevLocation(loc);
-      let playerData = { id: socket.id, position: loc, rotation: rotationY };
-      socket.emit("move", playerData);
+    const now = performance.now();
+    const canEmitMovement =
+      bootstrapping || now - lastMoveEmitAt.current >= MOVE_EMIT_INTERVAL_MS;
+    if (socket?.id && canEmitMovement && (updatePosition || bootstrapping)) {
+      prevLocationRef.current = loc;
+      lastMoveEmitAt.current = now;
+      socket.emit(REALTIME_EVENTS.move, {
+        id: socket.id,
+        position: loc,
+        rotation: rotationRef.current,
+      });
     }
     //finish check if need to send to socket.io
 
     // movement
-    frontVector.set(0, 0, backward - forward);
-    sideVector.set(left - right, 0, 0);
+    frontVector.set(0, 0, Number(backward) - Number(forward));
+    sideVector.set(Number(left) - Number(right), 0, 0);
     direction
       .subVectors(frontVector, sideVector)
       .normalize()
       .multiplyScalar(SPEED)
       .applyEuler(state.camera.rotation);
 
-    const t = ref.current.translation();
-    setTextPosition(new THREE.Vector3(t.x, t.y, t.z));
     // model rotation
     const rotationTo = roundRotation(
       normalizeAngle(Math.atan2(-direction.z, direction.x) - 4.6)
     );
     if (movement) {
-      const delta = normalizeAngle(rotationTo - rotationY);
+      const delta = normalizeAngle(rotationTo - rotationRef.current);
+      let nextRotation = rotationRef.current;
       if (Math.abs(delta) <= ROTATION_STEP) {
-        setRotationY(rotationTo);
+        nextRotation = rotationTo;
       } else {
-        const nextRotation = rotationY + Math.sign(delta) * ROTATION_STEP;
-        setRotationY(roundRotation(normalizeAngle(nextRotation)));
+        nextRotation = roundRotation(
+          normalizeAngle(rotationRef.current + Math.sign(delta) * ROTATION_STEP)
+        );
+      }
+
+      if (nextRotation !== rotationRef.current) {
+        rotationRef.current = nextRotation;
+        setRotationY(nextRotation);
       }
     }
 
@@ -221,7 +228,6 @@ export function Player({
 
   return (
     <>
-      {/* <PlayerName name={charName} textPosition={textPosition} /> */}
       <RigidBody
         ref={ref}
         colliders={false}
@@ -237,7 +243,6 @@ export function Player({
             key={charPath}
             rotationY={rotationY}
             charPath={charPath}
-            charName={charName}
             playerName={charName}
             chatMessage={chatMessage}
             controlsEnabled={controlsEnabled}

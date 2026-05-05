@@ -15,6 +15,10 @@ window.addEventListener("resize", syncAppHeightVar);
 window.addEventListener("orientationchange", syncAppHeightVar);
 window.visualViewport?.addEventListener("resize", syncAppHeightVar);
 
+const appRoot = document.getElementById("app");
+if (!appRoot) {
+  throw new Error("Missing #app root element");
+}
 
-const root = createRoot(document.getElementById("app"));
+const root = createRoot(appRoot);
 root.render(<App />);

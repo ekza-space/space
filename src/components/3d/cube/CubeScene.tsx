@@ -1,18 +1,15 @@
 import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
-import { useThree, useFrame } from "@react-three/fiber";
+import { useThree, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { pointOnSphere, pointInSphere } from "./layout";
 import { fitModelToBox } from "./modelUtils";
-import { OrbitingSatellite } from "../OrbitCube";
 import { ipfsGatewayUrl } from "../../../utils/ipfsGateway";
-
-// @ts-nocheck
+import type { SelectedSlot, Vector3Tuple } from "../../../world/types";
 
 const SPECIAL_CUBE_MODEL_URL = ipfsGatewayUrl(
   "QmRjJ4CUVXNrqT17DaKcBotJCaw7hh4nodPrr7DMW2XvTm"
 );
-const orbRad = 3.3;
 
 const LAYERS = [
   { name: "inner", slots: 1024, radius: 2.5, wireColor: "#4FD1C5" },
@@ -32,8 +29,38 @@ const LAYER_COLORS = [
   "#ff0000", // Bright Red
   "#0000ff", // Bright Blue
 ];
+const DISABLE_RAYCAST = () => null;
 
-function spiralCoords(index) {
+type LayoutMode = "surface" | "volume" | "plane";
+type CubeLayer = (typeof LAYERS)[number];
+type CubeSlot = SelectedSlot & {
+  index: number;
+  id: number;
+  layerIndex: number;
+  layer: CubeLayer;
+  position: Vector3Tuple;
+};
+
+type CubeSceneProps = {
+  activeGlobalId?: number;
+  onSelectSlot?: (slot: CubeSlot) => void;
+  visibleLayerCount?: number;
+  layoutMode?: LayoutMode;
+};
+
+type FocusTarget = {
+  target: THREE.Vector3;
+  desiredPos: THREE.Vector3;
+};
+
+type OrbitControlsLike = {
+  target?: THREE.Vector3;
+  update?: () => void;
+  addEventListener?: (event: "start", listener: () => void) => void;
+  removeEventListener?: (event: "start", listener: () => void) => void;
+};
+
+function spiralCoords(index: number): [number, number] {
   // Clockwise square spiral: right -> down -> left -> up (repeat)
   if (index === 1) return [0, 0];
 
@@ -68,7 +95,11 @@ function spiralCoords(index) {
   return [x, z];
 }
 
-function pointOnPlane(order, totalSlots, maxRadius) {
+function pointOnPlane(
+  order: number,
+  totalSlots: number,
+  maxRadius: number
+): Vector3Tuple {
   // Single continuous square grid centered at origin, filled as a square spiral
   const side = Math.ceil(Math.sqrt(totalSlots)); // e.g., 3072 -> 56x56
   const spacing = Math.max(
@@ -85,21 +116,21 @@ function pointOnPlane(order, totalSlots, maxRadius) {
 }
 
 function getPositionById(
-  id,
-  layer,
-  layoutMode,
-  layerIndex,
-  planeOrder,
-  totalSlots,
-  maxRadius
-) {
+  id: number,
+  layer: CubeLayer,
+  layoutMode: LayoutMode,
+  layerIndex: number,
+  planeOrder: number,
+  totalSlots: number,
+  maxRadius: number
+): Vector3Tuple {
   if (layoutMode === "volume") {
-    return pointInSphere(id, layer.radius);
+    return pointInSphere(id, layer.radius) as Vector3Tuple;
   }
   if (layoutMode === "plane") {
     return pointOnPlane(planeOrder, totalSlots, maxRadius);
   }
-  return pointOnSphere(id, layer.slots, layer.radius);
+  return pointOnSphere(id, layer.slots, layer.radius) as Vector3Tuple;
 }
 
 export default function CubeScene({
@@ -107,25 +138,30 @@ export default function CubeScene({
   onSelectSlot,
   visibleLayerCount = LAYERS.length,
   layoutMode = "surface", // "surface" | "volume" | "plane"
-}) {
-  const [hoveredInstanceId, setHoveredInstanceId] = useState(null);
-  const { camera, controls } = useThree();
+}: CubeSceneProps) {
+  const [hoveredInstanceId, setHoveredInstanceId] = useState<number | null>(
+    null
+  );
+  const { camera, controls } = useThree() as any as {
+    camera: THREE.Camera & { position: THREE.Vector3 };
+    controls?: OrbitControlsLike;
+  };
 
-  const focusRef = useRef(null);
-  const selectionRef = useRef(null);
-  const meshRef = useRef(null); // colored wireframe instances
-  const prevHoverRef = useRef(null);
+  const focusRef = useRef<FocusTarget | null>(null);
+  const selectionRef = useRef<THREE.Mesh>(null);
+  const meshRef = useRef<THREE.InstancedMesh>(null); // colored wireframe instances
+  const prevHoverRef = useRef<number | null>(null);
   const tempMatrix = useRef(new THREE.Matrix4()).current;
-  const currentScaleRef = useRef(new Map());
-  const targetScaleRef = useRef(new Map());
-  const dirtyRef = useRef(new Set());
+  const currentScaleRef = useRef<Map<number, number>>(new Map());
+  const targetScaleRef = useRef<Map<number, number>>(new Map());
+  const dirtyRef = useRef<Set<number>>(new Set());
 
-  const positions = useMemo(() => {
+  const positions = useMemo<CubeSlot[]>(() => {
     const count =
       typeof visibleLayerCount === "number"
         ? Math.min(Math.max(visibleLayerCount, 1), LAYERS.length)
         : LAYERS.length;
-    const arr = [];
+    const arr: CubeSlot[] = [];
     let globalId = 1;
     let planeOrder = 1;
     const totalSlots = LAYERS.slice(0, count).reduce(
@@ -176,7 +212,7 @@ export default function CubeScene({
   );
 
   const applyTransform = useCallback(
-    (slot, scale = 1) => {
+    (slot: CubeSlot | undefined, scale = 1) => {
       if (!slot) return;
       const mesh = meshRef.current;
       if (slot.globalId === SPECIAL_MODEL_ID) {
@@ -211,11 +247,12 @@ export default function CubeScene({
   }, [positions, applyTransform]);
 
   useEffect(() => {
-    if (!meshRef.current) return;
+    const mesh = meshRef.current;
+    if (!mesh) return;
     // three@0.139: be explicit, otherwise instanceColor can remain null -> black
-    if (!meshRef.current.instanceColor) {
-      meshRef.current.instanceColor = new THREE.InstancedBufferAttribute(
-        new Float32Array(meshRef.current.count * 3),
+    if (!mesh.instanceColor) {
+      mesh.instanceColor = new THREE.InstancedBufferAttribute(
+        new Float32Array(mesh.count * 3),
         3
       );
     }
@@ -224,10 +261,10 @@ export default function CubeScene({
       const layerColor =
         LAYER_COLORS[slot.layerIndex % LAYER_COLORS.length] || "#4FD1C5";
       color.set(layerColor);
-      meshRef.current.setColorAt(slot.index, color);
+      mesh.setColorAt(slot.index, color);
     });
-    if (meshRef.current.instanceColor) {
-      meshRef.current.instanceColor.needsUpdate = true;
+    if (mesh.instanceColor) {
+      mesh.instanceColor.needsUpdate = true;
     }
   }, [positions]);
 
@@ -258,8 +295,8 @@ export default function CubeScene({
     const onStart = () => {
       focusRef.current = null;
     };
-    controls.addEventListener("start", onStart);
-    return () => controls.removeEventListener("start", onStart);
+    controls.addEventListener?.("start", onStart);
+    return () => controls.removeEventListener?.("start", onStart);
   }, [controls]);
 
   useFrame(() => {
@@ -269,9 +306,9 @@ export default function CubeScene({
     // Slower, smoother lerp
     camera.position.lerp(desiredPos, 0.04);
     
-    if (controls && controls.target) {
+    if (controls?.target) {
       controls.target.lerp(target, 0.04);
-      controls.update();
+      controls.update?.();
     }
 
     if (camera.position.distanceTo(desiredPos) < 0.1) {
@@ -337,7 +374,7 @@ export default function CubeScene({
           rotation={[-Math.PI / 2, 0, 0]}
           position={[0, -CELL_SIZE * 2, 0]}
           receiveShadow
-          raycast={null}
+          raycast={DISABLE_RAYCAST}
         >
           <planeGeometry args={[120, 120, 1, 1]} />
           <meshStandardMaterial
@@ -379,11 +416,12 @@ export default function CubeScene({
 
       <instancedMesh
         ref={meshRef}
-        args={[null, null, positions.length]}
+        args={[undefined, undefined, positions.length]}
         frustumCulled={false}
-        onPointerMove={(e) => {
+        onPointerMove={(e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation();
           const nextId = e.instanceId;
+          if (nextId == null) return;
           if (nextId === hoveredInstanceId) return;
 
           const nextSlot = positions[nextId];
@@ -400,7 +438,7 @@ export default function CubeScene({
           prevHoverRef.current = nextId;
           setHoveredInstanceId(nextId);
         }}
-        onPointerOut={(e) => {
+        onPointerOut={(e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation();
           if (prevHoverRef.current != null) {
             targetScaleRef.current.set(prevHoverRef.current, 1);
@@ -409,9 +447,10 @@ export default function CubeScene({
           prevHoverRef.current = null;
           setHoveredInstanceId(null);
         }}
-        onClick={(e) => {
+        onClick={(e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
           const index = e.instanceId;
+          if (index == null) return;
           const slot = positions[index];
           if (slot && onSelectSlot) {
             onSelectSlot(slot);
@@ -454,14 +493,17 @@ export default function CubeScene({
             </group>
           )}
 
-          <mesh visible={!!(isSpecialHovered || isSpecialActive)} raycast={null}>
+          <mesh
+            visible={!!(isSpecialHovered || isSpecialActive)}
+            raycast={DISABLE_RAYCAST}
+          >
             <sphereGeometry args={[(CELL_SIZE * 1.05) / 2, 8, 8]} />
             <meshBasicMaterial color="#22C55E" wireframe />
           </mesh>
         </group>
       )}
 
-      <mesh ref={selectionRef} visible={false} raycast={null}>
+      <mesh ref={selectionRef} visible={false} raycast={DISABLE_RAYCAST}>
         <sphereGeometry args={[CELL_SIZE / 2, 8, 8]} />
         <meshStandardMaterial color="#22C55E" />
       </mesh>

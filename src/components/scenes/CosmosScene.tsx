@@ -1,23 +1,26 @@
-// @ts-nocheck
 import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
+import type { SceneConfig } from "../../world/types";
 
 import CosmoDust from "../3d/CosmoDust";
 import PlaneGroup from "../3d/PlaneGroup";
 import Sphere from "../3d/Sphere";
 
-type SceneConfig = {
-  background: string;
-};
-
 type CosmosSceneProps = {
   sceneConfig: SceneConfig;
 };
 
+const COSMOS_CAMERA_POSITION: [number, number, number] = [0, 0, 9];
+
 export default function CosmosScene({ sceneConfig }: CosmosSceneProps) {
   return (
     <Canvas
-      camera={{ position: [0, 0, 9], fov: 50, near: 0.05, far: 2000 }}
+      camera={{
+        position: COSMOS_CAMERA_POSITION,
+        fov: 50,
+        near: 0.05,
+        far: 2000,
+      }}
       style={{ backgroundColor: sceneConfig.background }}
       className="absolute w-full h-full bg-black"
       frameloop="always"

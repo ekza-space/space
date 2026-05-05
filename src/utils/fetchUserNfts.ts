@@ -1,50 +1,13 @@
-// @ts-nocheck
 import { Connection, PublicKey, ParsedAccountData } from "@solana/web3.js";
 import { Buffer } from "buffer";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
-import { NftMetadata } from "../types/nft";
-import { getIpfsGateway } from "./ipfsGateway";
+import type { NftMetadata } from "../types/nft";
+import { buildAssetUrlCandidates } from "../assets/avatarAssets";
 
 // Metaplex Token Metadata program id for on-chain metadata
 const METADATA_PROGRAM_ID = new PublicKey(
     "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
 );
-
-const IPFS_GATEWAYS = [
-    getIpfsGateway(),
-    "https://cloudflare-ipfs.com/ipfs/",
-].filter((g, i, arr) => Boolean(g) && arr.indexOf(g) === i);
-
-const normalizeIpfsPath = (value: string) => {
-    let next = value.trim();
-    if (next.startsWith("ipfs://")) {
-        next = next.slice("ipfs://".length);
-    }
-    if (next.startsWith("/")) {
-        next = next.slice(1);
-    }
-    if (next.startsWith("ipfs/")) {
-        next = next.slice("ipfs/".length);
-    }
-    if (next.startsWith("/")) {
-        next = next.slice(1);
-    }
-    return next;
-};
-
-const buildMetadataUrls = (uri: string) => {
-    const trimmed = uri.trim();
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-        return [trimmed];
-    }
-    if (trimmed.startsWith("ar://")) {
-        return [`https://arweave.net/${trimmed.slice("ar://".length)}`];
-    }
-    const ipfsPath = normalizeIpfsPath(trimmed);
-    return IPFS_GATEWAYS.map((gateway) =>
-        gateway.endsWith("/") ? `${gateway}${ipfsPath}` : `${gateway}/${ipfsPath}`
-    );
-};
 
 // todo: move to SDK
 export async function fetchUserNFTs(
@@ -106,7 +69,7 @@ export async function fetchUserNFTs(
                 // Fetch metadata JSON (try multiple gateways if needed)
                 let metadata: NftMetadata | undefined = undefined;
                 let metadataSource: string | undefined = undefined;
-                const metadataUrls = buildMetadataUrls(uri);
+                const metadataUrls = buildAssetUrlCandidates(uri);
                 for (const metadataUrl of metadataUrls) {
                     try {
                         const res = await fetch(metadataUrl);

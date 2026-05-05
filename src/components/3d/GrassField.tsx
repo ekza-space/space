@@ -196,7 +196,7 @@ export default function GrassField({
       {/* physics should not be nested under transformed parents */}
       {enableCollider && (
         <RigidBody type="fixed" colliders={false} position={position}>
-          <MeshCollider type="trimesh" friction={1}>
+          <MeshCollider type="trimesh">
             <mesh geometry={groundGeometry} visible={false} />
           </MeshCollider>
         </RigidBody>

@@ -186,9 +186,7 @@ export default function ChatPanel({
     <div
       className={[
         "fixed z-[2050] w-80 max-w-[90vw]",
-        layout === "mobile"
-          ? "bottom-40 left-4"
-          : "bottom-4 left-4",
+        "bottom-4 left-4",
       ].join(" ")}
     >
       <div className="flex flex-col gap-2">
