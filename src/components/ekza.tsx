@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSceneSelection } from "./SceneSelector";
@@ -12,6 +12,9 @@ import { useRealtimeSession } from "../features/realtime/useRealtimeSession";
 import { SCENE_CONFIG } from "../features/scenes/sceneConfig";
 import RoomDesignerPanel from "../features/world-builder/RoomDesignerPanel";
 import { useRoomProgram } from "../features/world-builder/useRoomProgram";
+import { REALTIME_EVENTS } from "../realtime/protocol";
+import type { RoomTransformMode } from "../features/world-builder/types";
+import type { RoomProgramSyncPayload } from "../realtime/protocol";
 import type {
   RouteContext,
   SceneId,
@@ -49,6 +52,13 @@ export default function Ekza({ routeContext }: EkzaProps) {
       : undefined;
   const roomProgram = useRoomProgram(spaceId);
   const [roomDesignerOpen, setRoomDesignerOpen] = useState(false);
+  const [roomTransformMode, setRoomTransformMode] =
+    useState<RoomTransformMode>("translate");
+  const roomSyncReadyRef = useRef(false);
+  const lastAppliedRoomStateAtRef = useRef<number | null>(null);
+  const lastSentRoomStateAtRef = useRef<number | null>(null);
+  const requestedRoomIdRef = useRef<string | null>(null);
+  const latestRoomStateRef = useRef(roomProgram.state);
   const { clients, socketClient, localClientId } = useRealtimeSession({
     nickname: charName.trim() || "Unknown",
     avatar: charPath,
@@ -101,6 +111,59 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const controlsEnabled =
     !chatTyping && !(mobileUi && chatOpen) && !roomDesignerOpen;
 
+  latestRoomStateRef.current = roomProgram.state;
+
+  useEffect(() => {
+    if (!socketClient || !spaceId) return;
+
+    roomSyncReadyRef.current = false;
+    requestedRoomIdRef.current = spaceId;
+    lastAppliedRoomStateAtRef.current = null;
+    lastSentRoomStateAtRef.current = null;
+
+    const handleRoomProgramState = (payload: RoomProgramSyncPayload) => {
+      if (payload.roomId !== spaceId) return;
+
+      roomSyncReadyRef.current = true;
+      if (payload.sourceClientId === socketClient.id) return;
+
+      lastAppliedRoomStateAtRef.current = payload.state.updatedAt;
+      roomProgram.replaceState(payload.state);
+    };
+
+    socketClient.on(REALTIME_EVENTS.roomProgramState, handleRoomProgramState);
+    socketClient.emit(REALTIME_EVENTS.requestRoomProgram, {
+      roomId: spaceId,
+      fallbackState: latestRoomStateRef.current,
+    });
+
+    return () => {
+      socketClient.off(
+        REALTIME_EVENTS.roomProgramState,
+        handleRoomProgramState
+      );
+    };
+  }, [roomProgram.replaceState, socketClient, spaceId]);
+
+  useEffect(() => {
+    if (!socketClient || !spaceId) return;
+    if (!roomSyncReadyRef.current) return;
+    if (requestedRoomIdRef.current !== spaceId) return;
+
+    const updatedAt = roomProgram.state.updatedAt;
+    if (lastAppliedRoomStateAtRef.current === updatedAt) {
+      lastAppliedRoomStateAtRef.current = null;
+      return;
+    }
+    if (lastSentRoomStateAtRef.current === updatedAt) return;
+
+    socketClient.emit(REALTIME_EVENTS.roomProgramUpdate, {
+      roomId: spaceId,
+      state: roomProgram.state,
+    });
+    lastSentRoomStateAtRef.current = updatedAt;
+  }, [roomProgram.state, socketClient, spaceId]);
+
   return (
     <VirtualControlsProvider>
       <>
@@ -120,6 +183,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
               roomEnvironmentId={roomProgram.state.environmentId}
               roomObjects={roomProgram.state.objects}
               selectedRoomObjectId={roomProgram.selectedObjectId}
+              roomTransformMode={roomTransformMode}
               onSelectRoomObject={roomProgram.setSelectedObjectId}
               onUpdateRoomObject={roomProgram.updateObject}
             />
@@ -178,12 +242,15 @@ export default function Ekza({ routeContext }: EkzaProps) {
             objectCount={roomProgram.state.objects.length}
             selectedObject={roomProgram.selectedObject}
             environmentId={roomProgram.state.environmentId}
+            transformMode={roomTransformMode}
             onAddObject={roomProgram.addObject}
             onClose={() => setRoomDesignerOpen(false)}
             onOpen={() => setRoomDesignerOpen(true)}
             onRemoveObject={roomProgram.removeObject}
             onResetRoom={roomProgram.resetRoom}
+            onSaveLocation={roomProgram.saveLocation}
             onSetEnvironment={roomProgram.setEnvironment}
+            onTransformModeChange={setRoomTransformMode}
             onUpdateObject={roomProgram.updateObject}
           />
         )}

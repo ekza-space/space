@@ -37,6 +37,6 @@ export function saveRoomProgramState(roomId: string, state: RoomProgramState) {
 
   window.localStorage.setItem(
     getStorageKey(roomId),
-    JSON.stringify({ ...state, updatedAt: Date.now() })
+    JSON.stringify(state)
   );
 }

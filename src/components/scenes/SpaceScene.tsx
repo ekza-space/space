@@ -16,6 +16,7 @@ import type { RealtimeSocket } from "../../realtime/protocol";
 import type {
   RoomAssetInstance,
   RoomEnvironmentId,
+  RoomTransformMode,
 } from "../../features/world-builder/types";
 import type {
   ChatBubbleState,
@@ -45,6 +46,7 @@ type SpaceSceneProps = {
   roomEnvironmentId: RoomEnvironmentId;
   roomObjects: RoomAssetInstance[];
   selectedRoomObjectId: string | null;
+  roomTransformMode: RoomTransformMode;
   onSelectRoomObject: (id: string | null) => void;
   onUpdateRoomObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
 };
@@ -61,6 +63,7 @@ export default function SpaceScene({
   roomEnvironmentId,
   roomObjects,
   selectedRoomObjectId,
+  roomTransformMode,
   onSelectRoomObject,
   onUpdateRoomObject,
 }: SpaceSceneProps) {
@@ -94,7 +97,7 @@ export default function SpaceScene({
           color="white"
           position={[0, 1, 0]}
         />
-        <OrbitControls />
+        <OrbitControls makeDefault />
         <Suspense fallback={null}>
           <Physics gravity={[0, -15, 0]}>
             {/* fallback floor matches grass patch size */}
@@ -147,6 +150,7 @@ export default function SpaceScene({
             <RoomObjects
               objects={roomObjects}
               selectedObjectId={selectedRoomObjectId}
+              transformMode={roomTransformMode}
               onSelectObject={onSelectRoomObject}
               onUpdateObject={onUpdateRoomObject}
             />

@@ -3,6 +3,7 @@ import type {
   RoomAssetInstance,
   RoomAssetKind,
   RoomEnvironmentId,
+  RoomTransformMode,
 } from "./types";
 import type { Vector3Tuple } from "../../world/types";
 
@@ -11,12 +12,15 @@ type RoomDesignerPanelProps = {
   objectCount: number;
   selectedObject: RoomAssetInstance | null;
   environmentId: RoomEnvironmentId;
+  transformMode: RoomTransformMode;
   onAddObject: (kind: RoomAssetKind) => void;
   onClose: () => void;
   onOpen: () => void;
   onRemoveObject: (id: string) => void;
   onResetRoom: () => void;
+  onSaveLocation: () => void;
   onSetEnvironment: (environmentId: RoomEnvironmentId) => void;
+  onTransformModeChange: (mode: RoomTransformMode) => void;
   onUpdateObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
 };
 
@@ -66,17 +70,29 @@ function VectorEditor({
   );
 }
 
+const TRANSFORM_MODES: Array<{
+  mode: RoomTransformMode;
+  label: string;
+}> = [
+  { mode: "translate", label: "Move" },
+  { mode: "rotate", label: "Rotate" },
+  { mode: "scale", label: "Scale" },
+];
+
 export default function RoomDesignerPanel({
   open,
   objectCount,
   selectedObject,
   environmentId,
+  transformMode,
   onAddObject,
   onClose,
   onOpen,
   onRemoveObject,
   onResetRoom,
+  onSaveLocation,
   onSetEnvironment,
+  onTransformModeChange,
   onUpdateObject,
 }: RoomDesignerPanelProps) {
   if (!open) {
@@ -165,6 +181,29 @@ export default function RoomDesignerPanel({
           </div>
         </section>
 
+        <section className="space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
+            Transform
+          </h2>
+          <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/5 p-1">
+            {TRANSFORM_MODES.map((option) => (
+              <button
+                key={option.mode}
+                type="button"
+                onClick={() => onTransformModeChange(option.mode)}
+                className={[
+                  "min-h-[36px] rounded-lg px-2 text-xs font-semibold transition-colors",
+                  transformMode === option.mode
+                    ? "bg-cyan-300 text-slate-950"
+                    : "text-white/70 hover:bg-white/10 hover:text-white",
+                ].join(" ")}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
         {selectedObject ? (
           <section className="space-y-4 rounded-xl border border-white/10 bg-white/5 p-3">
             <div className="flex items-start justify-between gap-3">
@@ -215,7 +254,14 @@ export default function RoomDesignerPanel({
         )}
       </div>
 
-      <div className="border-t border-white/10 p-4">
+      <div className="space-y-2 border-t border-white/10 p-4">
+        <button
+          type="button"
+          onClick={onSaveLocation}
+          className="min-h-[44px] w-full rounded-xl bg-cyan-300 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-200"
+        >
+          Save Location
+        </button>
         <button
           type="button"
           onClick={onResetRoom}

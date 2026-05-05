@@ -26,6 +26,18 @@ const nextPosition = (index: number): Vector3Tuple => {
   return [(column - 2) * 2, 1, -4 - row * 2];
 };
 
+const touchRoomState = (state: RoomProgramState): RoomProgramState => ({
+  ...state,
+  updatedAt: Date.now(),
+});
+
+const normalizeRoomState = (state: RoomProgramState): RoomProgramState => ({
+  ...createDefaultRoomProgramState(),
+  ...state,
+  objects: Array.isArray(state.objects) ? state.objects : [],
+  updatedAt: Number.isFinite(state.updatedAt) ? state.updatedAt : Date.now(),
+});
+
 export function useRoomProgram(roomId?: string) {
   const storageRoomId = roomId || "default";
   const [state, setState] = useState<RoomProgramState>(() =>
@@ -48,7 +60,7 @@ export function useRoomProgram(roomId?: string) {
   );
 
   const setEnvironment = useCallback((environmentId: RoomEnvironmentId) => {
-    setState((prev) => ({ ...prev, environmentId }));
+    setState((prev) => touchRoomState({ ...prev, environmentId }));
   }, []);
 
   const addObject = useCallback((kind: RoomAssetKind) => {
@@ -66,14 +78,14 @@ export function useRoomProgram(roomId?: string) {
         color: definition.color,
       };
       setSelectedObjectId(object.id);
-      return { ...prev, objects: [...prev.objects, object] };
+      return touchRoomState({ ...prev, objects: [...prev.objects, object] });
     });
   }, []);
 
   const updateObject = useCallback(
     (id: string, patch: Partial<RoomAssetInstance>) => {
       setState((prev) => ({
-        ...prev,
+        ...touchRoomState(prev),
         objects: prev.objects.map((object) =>
           object.id === id ? { ...object, ...patch } : object
         ),
@@ -83,16 +95,32 @@ export function useRoomProgram(roomId?: string) {
   );
 
   const removeObject = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      objects: prev.objects.filter((object) => object.id !== id),
-    }));
+    setState((prev) =>
+      touchRoomState({
+        ...prev,
+        objects: prev.objects.filter((object) => object.id !== id),
+      })
+    );
     setSelectedObjectId((current) => (current === id ? null : current));
   }, []);
 
   const resetRoom = useCallback(() => {
-    setState(createDefaultRoomProgramState());
+    setState(touchRoomState(createDefaultRoomProgramState()));
     setSelectedObjectId(null);
+  }, []);
+
+  const saveLocation = useCallback(() => {
+    setState((prev) => touchRoomState(prev));
+  }, []);
+
+  const replaceState = useCallback((nextState: RoomProgramState) => {
+    const normalized = normalizeRoomState(nextState);
+    setState(normalized);
+    setSelectedObjectId((current) =>
+      current && normalized.objects.some((object) => object.id === current)
+        ? current
+        : null
+    );
   }, []);
 
   return {
@@ -100,11 +128,13 @@ export function useRoomProgram(roomId?: string) {
     removeObject,
     resetRoom,
     roomId: storageRoomId,
+    saveLocation,
     selectedObject,
     selectedObjectId,
     setEnvironment,
     setSelectedObjectId,
     state,
+    replaceState,
     updateObject,
   };
 }

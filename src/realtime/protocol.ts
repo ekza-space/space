@@ -1,4 +1,5 @@
 import type { Socket } from "socket.io-client";
+import type { RoomProgramState } from "../features/world-builder/types";
 import type { RemoteClients, Vector3Tuple } from "../world/types";
 
 export const REALTIME_EVENTS = {
@@ -10,6 +11,9 @@ export const REALTIME_EVENTS = {
   chatMessage: "chat message",
   joinSpace: "join-space",
   leaveSpace: "leave-space",
+  requestRoomProgram: "request room program",
+  roomProgramUpdate: "room program update",
+  roomProgramState: "room program state",
 } as const;
 
 export type RealtimeUserData = {
@@ -54,12 +58,26 @@ export type ChatMessagePayload = {
 
 export type ChatMessageInput = ChatMessagePayload | string;
 
+export type RoomProgramRequestPayload = {
+  roomId: string;
+  fallbackState?: RoomProgramState;
+};
+
+export type RoomProgramSyncPayload = {
+  roomId: string;
+  state: RoomProgramState;
+  sourceClientId?: string | null;
+};
+
 export type ServerToClientEvents = {
   [REALTIME_EVENTS.existingClients]: (clients: RemoteClients) => void;
   [REALTIME_EVENTS.newUser]: (payload: NewUserPayload) => void;
   [REALTIME_EVENTS.deleteClient]: (id: string) => void;
   [REALTIME_EVENTS.move]: (payload: MoveServerPayload) => void;
   [REALTIME_EVENTS.chatMessage]: (...args: unknown[]) => void;
+  [REALTIME_EVENTS.roomProgramState]: (
+    payload: RoomProgramSyncPayload
+  ) => void;
 };
 
 export type ClientToServerEvents = {
@@ -71,6 +89,12 @@ export type ClientToServerEvents = {
   }) => void;
   [REALTIME_EVENTS.joinSpace]: (spaceId: string) => void;
   [REALTIME_EVENTS.leaveSpace]: (spaceId: string) => void;
+  [REALTIME_EVENTS.requestRoomProgram]: (
+    payload: RoomProgramRequestPayload
+  ) => void;
+  [REALTIME_EVENTS.roomProgramUpdate]: (
+    payload: RoomProgramSyncPayload
+  ) => void;
 };
 
 export type RealtimeSocket = Socket<ServerToClientEvents, ClientToServerEvents>;

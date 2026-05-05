@@ -4,6 +4,8 @@ export type RoomEnvironmentId = "cosmic-grass" | "empty-space" | "studio-grid";
 
 export type RoomAssetKind = "sphere" | "cube" | "torus" | "cone";
 
+export type RoomTransformMode = "translate" | "rotate" | "scale";
+
 export type RoomAssetDefinition = {
   kind: RoomAssetKind;
   label: string;
