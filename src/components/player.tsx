@@ -90,6 +90,7 @@ type PlayerProps = {
   spawnPosition?: Vector3Tuple;
   fallResetY?: number;
   enableFallReset?: boolean;
+  onPosition?: (position: Vector3Tuple) => void;
 };
 
 export function Player({
@@ -101,6 +102,7 @@ export function Player({
   spawnPosition = [0, 2, 0],
   fallResetY = -25,
   enableFallReset = true,
+  onPosition,
 }: PlayerProps) {
   const ref = useRef<RigidBodyApi | null>(null);
   const hasAvatar = Boolean(charPath);
@@ -149,6 +151,7 @@ export function Player({
     // check if need to send to socket.io
     const curLoc = ref.current.translation();
     const loc: Vector3Tuple = [curLoc.x, curLoc.y, curLoc.z];
+    onPosition?.(loc);
     const comparison = loc.map((i, n) => {
       return Math.abs(prevLocationRef.current[n] - i);
     });

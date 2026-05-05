@@ -51,6 +51,12 @@ export const ROOM_ASSET_CATALOG: RoomAssetDefinition[] = [
     description: "Directional marker or placeholder prop.",
     color: "#22c55e",
   },
+  {
+    kind: "link",
+    label: "Link Portal",
+    description: "Invisible trigger zone that opens a URL when a player enters it.",
+    color: "#06b6d4",
+  },
 ];
 
 export function getAssetDefinition(kind: RoomAssetKind) {

@@ -24,6 +24,8 @@ type RoomDesignerPanelProps = {
   onSetEnvironment: (environmentId: RoomEnvironmentId) => void;
   canUndo: boolean;
   onUndo: () => void;
+  canRedo: boolean;
+  onRedo: () => void;
   undoSteps: number;
   onUndoStepsChange: (value: number) => void;
   onTransformModeChange: (mode: RoomTransformMode) => void;
@@ -103,6 +105,8 @@ export default function RoomDesignerPanel({
   onSetEnvironment,
   canUndo,
   onUndo,
+  canRedo,
+  onRedo,
   undoSteps,
   onUndoStepsChange,
   onTransformModeChange,
@@ -240,33 +244,6 @@ export default function RoomDesignerPanel({
           </div>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
-            History
-          </h2>
-          <button
-            type="button"
-            onClick={onUndo}
-            disabled={!canUndo}
-            className="min-h-[40px] w-full rounded-xl border border-white/15 text-sm font-semibold text-white/80 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Undo (Cmd/Ctrl + Z)
-          </button>
-          <label className="flex flex-col gap-2 text-[11px] text-white/70">
-            Undo steps: {undoSteps}
-            <input
-              type="range"
-              min={1}
-              max={80}
-              value={undoSteps}
-              onChange={(event) =>
-                onUndoStepsChange(Number(event.target.value))
-              }
-              className="h-8 accent-cyan-300"
-            />
-          </label>
-        </section>
-
         {selectedObject ? (
           <section className="space-y-4 rounded-xl border border-white/10 bg-white/5 p-3">
             <div className="flex items-start justify-between gap-3">
@@ -318,6 +295,40 @@ export default function RoomDesignerPanel({
               step={0.1}
               onChange={(scale) => onUpdateObject(selectedObject.id, { scale })}
             />
+            {selectedObject.kind === "link" ? (
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
+                  Link URL
+                </div>
+                <input
+                  type="url"
+                  value={selectedObject.linkUrl ?? ""}
+                  onChange={(event) =>
+                    onUpdateObject(selectedObject.id, {
+                      linkUrl: event.target.value,
+                    })
+                  }
+                  placeholder="https://example.com"
+                  className="min-h-[36px] rounded-lg border border-white/15 bg-black/50 px-2 text-sm text-white outline-none focus:border-white/50"
+                />
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-white/80">
+                  <input
+                    type="checkbox"
+                    checked={selectedObject.openInNewTab ?? true}
+                    onChange={(event) =>
+                      onUpdateObject(selectedObject.id, {
+                        openInNewTab: event.target.checked,
+                      })
+                    }
+                  />
+                  Open link in new tab
+                </label>
+                <p className="text-[11px] text-white/55">
+                  New behavior: when a player enters the collider, the action
+                  uses this setting.
+                </p>
+              </div>
+            ) : null}
             <div className="space-y-2">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
                 Color

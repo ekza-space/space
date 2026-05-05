@@ -40,7 +40,7 @@ const nextPosition = (index: number): Vector3Tuple => {
 
 const touchRoomState = (state: RoomProgramState): RoomProgramState => ({
   ...state,
-  updatedAt: Date.now(),
+  updatedAt: Math.max(Date.now(), state.updatedAt + 1),
 });
 
 const normalizeRoomState = (state: RoomProgramState): RoomProgramState => ({
@@ -60,15 +60,21 @@ const normalizeUndoLimit = (value: number | undefined): number => {
   return Math.max(1, Math.min(200, Math.floor(value as number)));
 };
 
-export function useRoomProgram(roomId?: string, options: UseRoomProgramOptions = {}) {
+export function useRoomProgram(
+  roomId?: string,
+  options: UseRoomProgramOptions = {}
+) {
   const storageRoomId = roomId || "default";
   const [state, setState] = useState<RoomProgramState>(() =>
     loadRoomProgramState(storageRoomId)
   );
   const [history, setHistory] = useState<RoomProgramState[]>([]);
+  const [redoStack, setRedoStack] = useState<RoomProgramState[]>([]);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [isTransforming, setIsTransforming] = useState(false);
   const lastStateRef = useRef(state);
+  const historyRef = useRef<RoomProgramState[]>([]);
+  const redoStackRef = useRef<RoomProgramState[]>([]);
   const [undoLimit, setUndoLimit] = useState(
     () =>
       normalizeUndoLimit(
@@ -81,13 +87,21 @@ export function useRoomProgram(roomId?: string, options: UseRoomProgramOptions =
   }, [options.undoSteps]);
 
   useEffect(() => {
-    setHistory((current) => current.slice(0, undoLimit));
+    const nextHistory = historyRef.current.slice(0, undoLimit);
+    const nextRedoStack = redoStackRef.current.slice(0, undoLimit);
+    historyRef.current = nextHistory;
+    redoStackRef.current = nextRedoStack;
+    setHistory(nextHistory);
+    setRedoStack(nextRedoStack);
   }, [undoLimit]);
 
   useEffect(() => {
     setState(loadRoomProgramState(storageRoomId));
     setSelectedObjectId(null);
     setHistory([]);
+    setRedoStack([]);
+    historyRef.current = [];
+    redoStackRef.current = [];
   }, [storageRoomId]);
 
   useEffect(() => {
@@ -106,9 +120,14 @@ export function useRoomProgram(roomId?: string, options: UseRoomProgramOptions =
       setState((prev) => {
         const next = updater(prev);
         if (shouldPushHistory && next !== prev) {
-          setHistory((current) =>
-            [cloneRoomState(prev), ...current].slice(0, undoLimit)
+          const nextHistory = [cloneRoomState(prev), ...historyRef.current].slice(
+            0,
+            undoLimit
           );
+          historyRef.current = nextHistory;
+          setHistory(nextHistory);
+          redoStackRef.current = [];
+          setRedoStack([]);
         }
         return next;
       });
@@ -145,6 +164,7 @@ export function useRoomProgram(roomId?: string, options: UseRoomProgramOptions =
           rotation: [0, 0, 0],
           scale: [1, 1, 1],
           color: definition.color,
+          openInNewTab: kind === "link" ? true : undefined,
         };
         setSelectedObjectId(object.id);
         return touchRoomState({ ...prev, objects: [...prev.objects, object] });
@@ -167,6 +187,7 @@ export function useRoomProgram(roomId?: string, options: UseRoomProgramOptions =
             source.position[1] + duplicatePositionOffset[1],
             source.position[2] + duplicatePositionOffset[2],
           ],
+          openInNewTab: source.openInNewTab,
         };
 
         setSelectedObjectId(duplicated.id);
@@ -180,7 +201,11 @@ export function useRoomProgram(roomId?: string, options: UseRoomProgramOptions =
   );
 
   const updateObject = useCallback(
-    (id: string, patch: Partial<RoomAssetInstance>, options: RoomObjectUpdateOptions = {}) => {
+    (
+      id: string,
+      patch: Partial<RoomAssetInstance>,
+      options: RoomObjectUpdateOptions = {}
+    ) => {
       const shouldPushHistory = options.pushHistory !== false;
       applyWithHistory(
         (prev) => ({
@@ -244,9 +269,14 @@ export function useRoomProgram(roomId?: string, options: UseRoomProgramOptions =
     if (isTransforming) return;
 
     setIsTransforming(true);
-    setHistory((current) =>
-      [cloneRoomState(lastStateRef.current), ...current].slice(0, undoLimit)
-    );
+    const nextHistory = [
+      cloneRoomState(lastStateRef.current),
+      ...historyRef.current,
+    ].slice(0, undoLimit);
+    historyRef.current = nextHistory;
+    setHistory(nextHistory);
+    redoStackRef.current = [];
+    setRedoStack([]);
   }, [isTransforming, undoLimit]);
 
   const endObjectTransform = useCallback(() => {
@@ -258,29 +288,66 @@ export function useRoomProgram(roomId?: string, options: UseRoomProgramOptions =
   }, [endObjectTransform]);
 
   const canUndo = history.length > 0;
+  const canRedo = redoStack.length > 0;
   const undo = useCallback(() => {
     if (isTransforming) return;
+    if (historyRef.current.length === 0) return;
 
-    setHistory((current) => {
-      if (current.length === 0) return current;
-      const [previousState, ...rest] = current;
+    const [previousState, ...restHistory] = historyRef.current;
+    historyRef.current = restHistory;
+    setHistory(restHistory);
 
-      setState(previousState);
-      setSelectedObjectId((currentSelected) =>
-        currentSelected &&
-        previousState.objects.some((object) => object.id === currentSelected)
-          ? currentSelected
-          : null
-      );
+    const nextRedoStack = [
+      cloneRoomState(lastStateRef.current),
+      ...redoStackRef.current,
+    ].slice(0, undoLimit);
+    redoStackRef.current = nextRedoStack;
+    setRedoStack(nextRedoStack);
 
-      return rest;
-    });
-  }, [isTransforming]);
+    setSelectedObjectId((currentSelected) =>
+      currentSelected &&
+      previousState.objects.some((object) => object.id === currentSelected)
+        ? currentSelected
+        : null
+    );
+    setState(previousState);
+  }, [isTransforming, undoLimit]);
+
+  const redo = useCallback(() => {
+    if (isTransforming) return;
+    if (redoStackRef.current.length === 0) return;
+
+    const [nextState, ...restRedoStack] = redoStackRef.current;
+    redoStackRef.current = restRedoStack;
+    setRedoStack(restRedoStack);
+
+    const nextHistory = [
+      cloneRoomState(lastStateRef.current),
+      ...historyRef.current,
+    ].slice(0, undoLimit);
+    historyRef.current = nextHistory;
+    setHistory(nextHistory);
+
+    setSelectedObjectId((currentSelected) =>
+      currentSelected &&
+      nextState.objects.some((object) => object.id === currentSelected)
+        ? currentSelected
+        : null
+    );
+    setState(nextState);
+  }, [isTransforming, undoLimit]);
 
   const replaceState = useCallback((nextState: RoomProgramState) => {
     const normalized = normalizeRoomState(nextState);
+    if (JSON.stringify(normalized) === JSON.stringify(lastStateRef.current)) {
+      return;
+    }
+
     setState(normalized);
     setHistory([]);
+    setRedoStack([]);
+    historyRef.current = [];
+    redoStackRef.current = [];
     setSelectedObjectId((current) =>
       current && normalized.objects.some((object) => object.id === current)
         ? current
@@ -301,9 +368,11 @@ export function useRoomProgram(roomId?: string, options: UseRoomProgramOptions =
     setSelectedObjectId,
     applyPreset,
     canUndo,
+    canRedo,
     state,
     replaceState,
     undo,
+    redo,
     undoLimit,
     updateObject,
     beginObjectTransform,

@@ -66,8 +66,12 @@ function PrimitiveGeometry({ kind }: { kind: RoomAssetInstance["kind"] }) {
   if (kind === "cube") return <boxGeometry args={[1, 1, 1]} />;
   if (kind === "torus") return <torusGeometry args={[0.55, 0.18, 16, 48]} />;
   if (kind === "cone") return <coneGeometry args={[0.55, 1.2, 32]} />;
+  if (kind === "link") return <boxGeometry args={[1, 0.2, 1]} />;
   return <sphereGeometry args={[0.6, 32, 16]} />;
 }
+
+const LINK_COLLIDER_COLOR = "#06b6d4";
+const LINK_COLLIDER_OPACITY = 0.18;
 
 function ScaleCenterHandle({
   targetRef,
@@ -187,23 +191,29 @@ function RoomObject({
       position={object.position}
       rotation={object.rotation}
       scale={object.scale}
-      userData={{ ekzaRoomObject: true }}
+      userData={{ ekzaRoomObject: true, ekzaRoomObjectId: object.id }}
     >
       <mesh
         castShadow
         receiveShadow
-        userData={{ ekzaRoomObject: true }}
+        userData={{
+          ekzaRoomObject: true,
+          ekzaRoomObjectId: object.id,
+        }}
         onClick={(event: ThreeEvent<MouseEvent>) => {
+          if (isTransforming) return;
           event.stopPropagation();
-          if (!isTransforming) onSelectObject(object.id);
+          onSelectObject(object.id);
         }}
       >
         <PrimitiveGeometry kind={object.kind} />
         <meshStandardMaterial
-          color={object.color}
+          color={object.kind === "link" ? LINK_COLLIDER_COLOR : object.color}
           emissive={selected ? object.color : "#000000"}
           emissiveIntensity={selected ? 0.2 : 0}
           roughness={0.45}
+          transparent={object.kind === "link"}
+          opacity={object.kind === "link" ? LINK_COLLIDER_OPACITY : 1}
         />
       </mesh>
       {selected && (
@@ -240,6 +250,8 @@ function RoomObject({
         onPointerCancel={(event: ThreeEvent<PointerEvent>) => {
           event.stopPropagation();
           onTransformInteractionEnd?.();
+          persistTransform();
+          onTransformCommit?.();
           onTransformEnd?.();
         }}
         onObjectChange={persistTransform}

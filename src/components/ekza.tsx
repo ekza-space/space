@@ -167,6 +167,20 @@ export default function Ekza({ routeContext }: EkzaProps) {
         return;
       }
 
+      if ((event.metaKey || event.ctrlKey) && key === "z" && event.shiftKey) {
+        if (!roomProgram.canRedo) return;
+        event.preventDefault();
+        roomProgram.redo();
+        return;
+      }
+
+      if ((event.metaKey || event.ctrlKey) && key === "y") {
+        if (!roomProgram.canRedo) return;
+        event.preventDefault();
+        roomProgram.redo();
+        return;
+      }
+
       if ((event.metaKey || event.ctrlKey) && key === "z") {
         if (!roomProgram.canUndo) return;
         event.preventDefault();
@@ -200,7 +214,9 @@ export default function Ekza({ routeContext }: EkzaProps) {
     roomProgram.duplicateObject,
     roomProgram.selectedObject?.id,
     roomProgram.canUndo,
+    roomProgram.canRedo,
     roomProgram.undo,
+    roomProgram.redo,
   ]);
 
   useEffect(() => {
@@ -217,6 +233,20 @@ export default function Ekza({ routeContext }: EkzaProps) {
       roomSyncReadyRef.current = true;
       if (payload.sourceClientId === socketClient.id) return;
 
+      const currentState = latestRoomStateRef.current;
+      const currentUpdatedAt = currentState?.updatedAt ?? 0;
+      const isSameState = JSON.stringify(payload.state) === JSON.stringify(currentState);
+      if (payload.state.updatedAt < currentUpdatedAt) return;
+      if (
+        payload.state.updatedAt === currentUpdatedAt &&
+        isSameState
+      ) {
+        return;
+      }
+
+      if (isSameState) {
+        return;
+      }
       lastAppliedRoomStateAtRef.current = payload.state.updatedAt;
       roomProgram.replaceState(payload.state);
     };
@@ -335,7 +365,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
             selectedObject={roomProgram.selectedObject}
             environmentId={roomProgram.state.environmentId}
             transformMode={roomTransformMode}
-            locationPresets={ROOM_LOCATION_PRESETS}
+            locationPresets={locationPresets}
             onAddObject={roomProgram.addObject}
             onDuplicateObject={roomProgram.duplicateObject}
             onClose={() => setRoomDesignerOpen(false)}
@@ -346,12 +376,14 @@ export default function Ekza({ routeContext }: EkzaProps) {
             onSetEnvironment={roomProgram.setEnvironment}
             canUndo={roomProgram.canUndo}
             onUndo={roomProgram.undo}
+            canRedo={roomProgram.canRedo}
+            onRedo={roomProgram.redo}
             undoSteps={undoLimit}
             onUndoStepsChange={setUndoLimit}
             onTransformModeChange={setRoomTransformMode}
             onUpdateObject={roomProgram.updateObject}
             onApplyPreset={(presetId) => {
-              const preset = ROOM_LOCATION_PRESETS.find(
+              const preset = locationPresets.find(
                 (item) => item.id === presetId
               );
               if (!preset) return;

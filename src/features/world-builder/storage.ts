@@ -1,5 +1,6 @@
 import type { RoomProgramState } from "./types";
 import type { RoomLocationPreset } from "./locationPresets";
+import { ROOM_LOCATION_PRESETS } from "./locationPresets";
 
 const STORAGE_PREFIX = "ekza.roomProgram.v1";
 const PRESET_STORAGE_KEY = `${STORAGE_PREFIX}.presets`;
@@ -66,12 +67,12 @@ export function loadRoomLocationPresets(): RoomLocationPreset[] {
 
   try {
     const raw = window.localStorage.getItem(PRESET_STORAGE_KEY);
-    if (!raw) return [];
+    if (!raw) return ROOM_LOCATION_PRESETS;
     const parsed = JSON.parse(raw) as RoomLocationPreset[];
-    if (!Array.isArray(parsed)) return [];
+    if (!Array.isArray(parsed) || parsed.length === 0) return ROOM_LOCATION_PRESETS;
     return parsed;
   } catch {
-    return [];
+    return ROOM_LOCATION_PRESETS;
   }
 }
 

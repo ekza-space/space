@@ -1,7 +1,7 @@
 import { Canvas } from "@react-three/fiber";
 import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
 import { KeyboardControls, OrbitControls } from "@react-three/drei";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import { useVirtualControlsStore } from "../input/VirtualControlsContext";
 import { useReleaseMovementInputOnHidden } from "../../utils/useReleaseMovementInputOnHidden";
@@ -22,6 +22,7 @@ import type {
   ChatBubbleState,
   RemoteClients,
   SceneConfig,
+  Vector3Tuple,
 } from "../../world/types";
 import CosmoDust from "../3d/CosmoDust";
 import GrassField from "../3d/GrassField";
@@ -31,6 +32,7 @@ import { Character, UserWrapper } from "../character";
 const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
 const FALLBACK_GROUND_SIZE = SPACE_GRASS_CONFIG.patchWidth / 2;
 const SPACE_CAMERA_POSITION: [number, number, number] = [5, 3, 14];
+const LINK_EXIT_STABILITY_FRAMES = 2;
 const RemoteCharacter = Character as any;
 const RemoteUserWrapper = UserWrapper as any;
 
@@ -51,6 +53,58 @@ type SpaceSceneProps = {
   onUpdateRoomObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
   onTransformObjectCommit?: () => void;
   onTransformObjectCommitStart?: () => void;
+};
+
+const isInLinkZone = (
+  playerPosition: Vector3Tuple,
+  object: RoomAssetInstance
+) => {
+  const halfX = Math.abs(object.scale[0]) / 2;
+  const halfY = Math.abs(object.scale[1]) / 2;
+  const halfZ = Math.abs(object.scale[2]) / 2;
+  const yTolerance = Math.max(2, halfY + 1.5);
+
+  return (
+    Math.abs(playerPosition[0] - object.position[0]) <= halfX &&
+    Math.abs(playerPosition[2] - object.position[2]) <= halfZ &&
+    Math.abs(playerPosition[1] - object.position[1]) <= yTolerance
+  );
+};
+
+const openLink = (url: string, openInNewTab: boolean) => {
+  if (!openInNewTab) {
+    window.location.assign(url);
+    return;
+  }
+
+  const opened = window.open(url, "_blank", "noopener,noreferrer");
+  if (opened) {
+    opened.focus();
+    return;
+  }
+
+  // Do not navigate current tab when user opted for new tab.
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.target = "_blank";
+  anchor.rel = "noopener noreferrer";
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+};
+
+const resolveLinkUrl = (value: string) => {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const hasScheme = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed);
+  const candidate = hasScheme ? trimmed : `https://${trimmed}`;
+
+  try {
+    return new URL(candidate).toString();
+  } catch {
+    return null;
+  }
 };
 
 export default function SpaceScene({
@@ -80,12 +134,110 @@ export default function SpaceScene({
   useEffect(() => {
     if (!selectedRoomObjectId) {
       setIsTransformingObject(false);
+      isTransformingObjectRef.current = false;
     }
   }, [selectedRoomObjectId]);
 
   const localChatMessage = localClientId
     ? chatBubbles[localClientId]?.message
     : undefined;
+  const enteredLinkIdsRef = useRef<Set<string>>(new Set());
+  const linkExitGraceFramesRef = useRef<Map<string, number>>(new Map());
+  const isTransformingObjectRef = useRef(false);
+  const setTransformingObject = useCallback((value: boolean) => {
+    isTransformingObjectRef.current = value;
+    setIsTransformingObject(value);
+  }, []);
+
+  const handleDeselectObject = useCallback(() => {
+    setTransformingObject(false);
+    onSelectRoomObject(null);
+  }, [onSelectRoomObject, setTransformingObject]);
+
+  const handleSelectObject = useCallback(
+    (id: string | null) => {
+      setTransformingObject(false);
+      onSelectRoomObject(id);
+    },
+    [onSelectRoomObject, setTransformingObject]
+  );
+
+  useEffect(() => {
+    const onPointerUp = () => {
+      if (!isTransformingObjectRef.current) return;
+      setTransformingObject(false);
+    };
+
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+
+    return () => {
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+  }, [setTransformingObject]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const target = event.target as HTMLElement | null;
+      const activeTag = target?.tagName?.toLowerCase();
+      if (
+        activeTag === "input" ||
+        activeTag === "textarea" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      handleDeselectObject();
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleDeselectObject]);
+
+  const handleLocalPlayerPosition = (position: Vector3Tuple) => {
+    const activeLinkIds = new Set<string>();
+
+    for (const object of roomObjects) {
+      if (object.kind !== "link" || !object.linkUrl) continue;
+      const wasInside = enteredLinkIdsRef.current.has(object.id);
+
+      if (!isInLinkZone(position, object)) continue;
+      activeLinkIds.add(object.id);
+      linkExitGraceFramesRef.current.delete(object.id);
+
+      if (wasInside) continue;
+
+      const url = resolveLinkUrl(object.linkUrl);
+      if (!url) {
+        enteredLinkIdsRef.current.add(object.id);
+        continue;
+      }
+
+      const shouldOpenInNewTab =
+        object.openInNewTab === undefined ? true : object.openInNewTab;
+      openLink(url, shouldOpenInNewTab);
+      enteredLinkIdsRef.current.add(object.id);
+    }
+
+    const previousIds = enteredLinkIdsRef.current;
+    for (const id of [...previousIds]) {
+      if (activeLinkIds.has(id)) {
+        linkExitGraceFramesRef.current.delete(id);
+        continue;
+      }
+
+      const exitFrames = linkExitGraceFramesRef.current.get(id) ?? 0;
+      if (exitFrames < LINK_EXIT_STABILITY_FRAMES - 1) {
+        linkExitGraceFramesRef.current.set(id, exitFrames + 1);
+        continue;
+      }
+
+      if (!activeLinkIds.has(id)) previousIds.delete(id);
+      linkExitGraceFramesRef.current.delete(id);
+    }
+  };
 
   return (
     <KeyboardControls
@@ -163,13 +315,13 @@ export default function SpaceScene({
               objects={roomObjects}
               selectedObjectId={selectedRoomObjectId}
               transformMode={roomTransformMode}
-              onSelectObject={onSelectRoomObject}
+              onSelectObject={handleSelectObject}
               onUpdateObject={onUpdateRoomObject}
-              onTransformInteractionStart={() => setIsTransformingObject(true)}
-              onTransformInteractionEnd={() => setIsTransformingObject(false)}
+              onTransformInteractionStart={() => setTransformingObject(true)}
+              onTransformInteractionEnd={() => setTransformingObject(false)}
               isTransforming={isTransformingObject}
               onTransformStart={onTransformObjectCommitStart}
-              onTransformEnd={() => setIsTransformingObject(false)}
+              onTransformEnd={() => setTransformingObject(false)}
               onTransformCommit={onTransformObjectCommit}
             />
 
@@ -179,6 +331,7 @@ export default function SpaceScene({
               socket={socketClient}
               chatMessage={localChatMessage}
               controlsEnabled={controlsEnabled}
+              onPosition={handleLocalPlayerPosition}
             />
 
             {clients &&
