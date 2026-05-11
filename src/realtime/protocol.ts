@@ -25,9 +25,16 @@ export type MovePayload = {
   id: string;
   position: Vector3Tuple;
   rotation: number;
+  seq?: number;
+  sentAt?: number;
 };
 
-export type MoveServerPayload = MovePayload & Partial<RealtimeUserData>;
+export type MoveServerPayload = MovePayload &
+  Partial<RealtimeUserData> & {
+    clientSeq?: number;
+    serverSeq?: number;
+    serverTime?: number;
+  };
 
 export type NewUserPayload = {
   id: string;
@@ -67,6 +74,8 @@ export type RoomProgramSyncPayload = {
   roomId: string;
   state: RoomProgramState;
   sourceClientId?: string | null;
+  serverRevision?: number;
+  serverTime?: number;
 };
 
 export type ServerToClientEvents = {

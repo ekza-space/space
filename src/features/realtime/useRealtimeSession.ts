@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { getSocketUrl } from "../../config/appConfig";
 import {
@@ -31,6 +31,7 @@ export function useRealtimeSession({
 }: RealtimeSessionOptions) {
   const [socketClient, setSocketClient] = useState<RealtimeSocket | null>(null);
   const [clients, setClients] = useState<RemoteClients>({});
+  const lastMoveServerSeqRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
     const socketConnection = (
@@ -68,6 +69,7 @@ export function useRealtimeSession({
     if (!socketClient) return;
 
     const handleExistingClients = (existingClients: RemoteClients) => {
+      lastMoveServerSeqRef.current = {};
       setClients(existingClients);
     };
 
@@ -96,10 +98,16 @@ export function useRealtimeSession({
       rotation,
       avatar,
       nickname,
+      serverSeq,
     }: MoveServerPayload) => {
       if (!id) return;
       const nextPosition = toVector3Tuple(position);
       if (!nextPosition) return;
+      if (typeof serverSeq === "number") {
+        const previousSeq = lastMoveServerSeqRef.current[id] ?? 0;
+        if (serverSeq <= previousSeq) return;
+        lastMoveServerSeqRef.current[id] = serverSeq;
+      }
 
       setClients((prev) => ({
         ...prev,

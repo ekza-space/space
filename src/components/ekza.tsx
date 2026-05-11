@@ -69,6 +69,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const roomSyncReadyRef = useRef(false);
   const lastAppliedRoomStateAtRef = useRef<number | null>(null);
   const lastSentRoomStateAtRef = useRef<number | null>(null);
+  const lastRoomProgramServerRevisionRef = useRef(0);
   const lastRoomProgramEmitAtRef = useRef(0);
   const pendingRoomProgramEmitRef = useRef<number | null>(null);
   const requestedRoomIdRef = useRef<string | null>(null);
@@ -230,6 +231,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
     requestedRoomIdRef.current = spaceId;
     lastAppliedRoomStateAtRef.current = null;
     lastSentRoomStateAtRef.current = null;
+    lastRoomProgramServerRevisionRef.current = 0;
     lastRoomProgramEmitAtRef.current = 0;
     if (pendingRoomProgramEmitRef.current) {
       window.clearTimeout(pendingRoomProgramEmitRef.current);
@@ -241,6 +243,15 @@ export default function Ekza({ routeContext }: EkzaProps) {
 
       roomSyncReadyRef.current = true;
       if (payload.sourceClientId === socketClient.id) return;
+      if (
+        typeof payload.serverRevision === "number" &&
+        payload.serverRevision <= lastRoomProgramServerRevisionRef.current
+      ) {
+        return;
+      }
+      if (typeof payload.serverRevision === "number") {
+        lastRoomProgramServerRevisionRef.current = payload.serverRevision;
+      }
 
       const currentState = latestRoomStateRef.current;
       const currentUpdatedAt = currentState?.updatedAt ?? 0;
@@ -296,6 +307,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
       socketClient.emit(REALTIME_EVENTS.roomProgramUpdate, {
         roomId: spaceId,
         state: latestState,
+        serverRevision: lastRoomProgramServerRevisionRef.current,
       });
       lastSentRoomStateAtRef.current = latestState.updatedAt;
       lastRoomProgramEmitAtRef.current = performance.now();

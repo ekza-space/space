@@ -113,6 +113,7 @@ export function Player({
   const rotationRef = useRef(0);
   const prevLocationRef = useRef<Vector3Tuple>([0, 0, 0]);
   const lastMoveEmitAt = useRef(0);
+  const moveSeqRef = useRef(0);
   /** Until Rapier settles, server still has default [0,0,0]; sync often so others see correct Y. */
   const moveBootstrapFrames = useRef(0);
 
@@ -168,6 +169,8 @@ export function Player({
         id: socket.id,
         position: loc,
         rotation: rotationRef.current,
+        seq: ++moveSeqRef.current,
+        sentAt: Date.now(),
       });
     }
     //finish check if need to send to socket.io
