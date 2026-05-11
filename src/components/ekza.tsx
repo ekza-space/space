@@ -291,7 +291,6 @@ export default function Ekza({ routeContext }: EkzaProps) {
 
   useEffect(() => {
     if (!socketClient || !spaceId) return;
-    if (!roomSyncReadyRef.current) return;
     if (requestedRoomIdRef.current !== spaceId) return;
 
     const updatedAt = roomProgram.state.updatedAt;
