@@ -2,7 +2,7 @@ import { useGLTF, useAnimations, useKeyboardControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import { useEffect, useRef, useState, useMemo } from "react";
-import type { Group } from "three";
+import { Vector3, type Group } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils";
 import { useVirtualControlsStore } from "./input/VirtualControlsContext";
 import { ipfsGatewayUrl } from "../utils/ipfsGateway";
@@ -50,6 +50,7 @@ const EMPTY_KEYS = {
   right: false,
   jump: false,
 };
+const REMOTE_POSITION_LERP_SPEED = 18;
 
 const resolveAvatarUrl = (path: string) => {
   if (!path || typeof path !== "string") return "";
@@ -128,14 +129,52 @@ export function UserWrapper({
   chatMessage = "",
 }: UserWrapperProps) {
   const ref = useRef<Group>(null);
+  const remoteGroupRef = useRef<Group>(null);
+  const remoteTargetPositionRef = useRef(new Vector3());
+  const hasRemotePosition = Array.isArray(position);
   let day = Boolean(localStorage.getItem("day") === "true");
   const labelOffset = radius + 1;
 
-  useFrame(({ camera }) => {
+  useEffect(() => {
+    if (!hasRemotePosition) return;
+    remoteTargetPositionRef.current.set(position[0], position[1], position[2]);
+    if (!remoteGroupRef.current) return;
+    if (!remoteGroupRef.current.userData.ekzaHasInitialRemotePosition) {
+      remoteGroupRef.current.position.copy(remoteTargetPositionRef.current);
+      remoteGroupRef.current.userData.ekzaHasInitialRemotePosition = true;
+    }
+  }, [hasRemotePosition, position]);
+
+  useFrame(({ camera }, delta) => {
     ref.current?.quaternion.copy(camera.quaternion);
+    if (hasRemotePosition && remoteGroupRef.current) {
+      const alpha = 1 - Math.exp(-REMOTE_POSITION_LERP_SPEED * delta);
+      remoteGroupRef.current.position.lerp(remoteTargetPositionRef.current, alpha);
+    }
   });
 
   day = false;
+
+  if (hasRemotePosition) {
+    return (
+      <group ref={remoteGroupRef}>
+        <Text
+          font={DEFAULT_TEXT_FONT_URL}
+          ref={ref}
+          position={[0, labelOffset, 0]}
+          scale={10}
+          color={day ? "black" : "white"}
+        >
+          {name}
+        </Text>
+        <ChatBubble message={chatMessage} offset={labelOffset + 3} />
+        <mesh position={[0, radius, 0]}>
+          <sphereGeometry args={[radius, 16, 16]} />
+          <meshStandardMaterial color={"orange"} />
+        </mesh>
+      </group>
+    );
+  }
 
   return (
     <>
@@ -190,6 +229,9 @@ export function Character({
     useState<CharacterAnimationState>("idle");
   const previousPositionRef = useRef(position);
   const lastRemoteMovementCheck = useRef(Date.now());
+  const remoteGroupRef = useRef<Group>(null);
+  const remoteTargetPositionRef = useRef(new Vector3());
+  const hasRemotePosition = Array.isArray(position);
   // const model = useGLTF(`models/${charPath}.glb`);
   const url = useMemo(() => resolveAvatarUrl(charPath), [charPath]);
   useEffect(() => {
@@ -207,7 +249,17 @@ export function Character({
     }
   });
 
-  useFrame(() => {
+  useEffect(() => {
+    if (!hasRemotePosition) return;
+    remoteTargetPositionRef.current.set(position[0], position[1], position[2]);
+    if (!remoteGroupRef.current) return;
+    if (!remoteGroupRef.current.userData.ekzaHasInitialRemotePosition) {
+      remoteGroupRef.current.position.copy(remoteTargetPositionRef.current);
+      remoteGroupRef.current.userData.ekzaHasInitialRemotePosition = true;
+    }
+  }, [hasRemotePosition, position]);
+
+  useFrame((_, frameDelta) => {
     if (isLocalPlayer) {
       // player controlled character
       const keyboard = controlsEnabled
@@ -232,9 +284,14 @@ export function Character({
         setMove(false);
       }
     } else {
+      if (hasRemotePosition && remoteGroupRef.current) {
+        const alpha = 1 - Math.exp(-REMOTE_POSITION_LERP_SPEED * frameDelta);
+        remoteGroupRef.current.position.lerp(remoteTargetPositionRef.current, alpha);
+      }
+
       // online surrounding player
-      const delta = Date.now() - lastRemoteMovementCheck.current;
-      if (delta > 50) {
+      const movementCheckDelta = Date.now() - lastRemoteMovementCheck.current;
+      if (movementCheckDelta > 50) {
         const previousPosition = previousPositionRef.current;
         const characterMoving =
           Array.isArray(position) &&
@@ -294,16 +351,18 @@ export function Character({
 
   return (
     <>
-      <PlayerName playerName={playerName} position={position} />
-      <ChatBubble message={chatMessage} position={position} />
       {!position ? (
-        <primitive rotation={[0, rotationY, 0]} object={model} />
+        <>
+          <PlayerName playerName={playerName} />
+          <ChatBubble message={chatMessage} />
+          <primitive rotation={[0, rotationY, 0]} object={model} />
+        </>
       ) : (
-        <primitive
-          rotation={[0, rotationY, 0]}
-          object={model}
-          position={position}
-        />
+        <group ref={remoteGroupRef}>
+          <PlayerName playerName={playerName} />
+          <ChatBubble message={chatMessage} />
+          <primitive rotation={[0, rotationY, 0]} object={model} />
+        </group>
       )}
     </>
   );

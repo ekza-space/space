@@ -28,6 +28,8 @@ import type {
   SelectedSlot,
 } from "../world/types";
 
+const ROOM_PROGRAM_EMIT_INTERVAL_MS = 80;
+
 type EkzaProps = {
   routeContext?: RouteContext;
 };
@@ -67,6 +69,8 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const roomSyncReadyRef = useRef(false);
   const lastAppliedRoomStateAtRef = useRef<number | null>(null);
   const lastSentRoomStateAtRef = useRef<number | null>(null);
+  const lastRoomProgramEmitAtRef = useRef(0);
+  const pendingRoomProgramEmitRef = useRef<number | null>(null);
   const requestedRoomIdRef = useRef<string | null>(null);
   const latestRoomStateRef = useRef(roomProgram.state);
   const { clients, socketClient, localClientId } = useRealtimeSession({
@@ -226,6 +230,11 @@ export default function Ekza({ routeContext }: EkzaProps) {
     requestedRoomIdRef.current = spaceId;
     lastAppliedRoomStateAtRef.current = null;
     lastSentRoomStateAtRef.current = null;
+    lastRoomProgramEmitAtRef.current = 0;
+    if (pendingRoomProgramEmitRef.current) {
+      window.clearTimeout(pendingRoomProgramEmitRef.current);
+      pendingRoomProgramEmitRef.current = null;
+    }
 
     const handleRoomProgramState = (payload: RoomProgramSyncPayload) => {
       if (payload.roomId !== spaceId) return;
@@ -258,6 +267,10 @@ export default function Ekza({ routeContext }: EkzaProps) {
     });
 
     return () => {
+      if (pendingRoomProgramEmitRef.current) {
+        window.clearTimeout(pendingRoomProgramEmitRef.current);
+        pendingRoomProgramEmitRef.current = null;
+      }
       socketClient.off(
         REALTIME_EVENTS.roomProgramState,
         handleRoomProgramState
@@ -277,11 +290,32 @@ export default function Ekza({ routeContext }: EkzaProps) {
     }
     if (lastSentRoomStateAtRef.current === updatedAt) return;
 
-    socketClient.emit(REALTIME_EVENTS.roomProgramUpdate, {
-      roomId: spaceId,
-      state: roomProgram.state,
-    });
-    lastSentRoomStateAtRef.current = updatedAt;
+    const emitRoomProgramUpdate = () => {
+      if (!socketClient.connected) return;
+      const latestState = latestRoomStateRef.current;
+      socketClient.emit(REALTIME_EVENTS.roomProgramUpdate, {
+        roomId: spaceId,
+        state: latestState,
+      });
+      lastSentRoomStateAtRef.current = latestState.updatedAt;
+      lastRoomProgramEmitAtRef.current = performance.now();
+    };
+
+    const elapsed = performance.now() - lastRoomProgramEmitAtRef.current;
+    if (elapsed >= ROOM_PROGRAM_EMIT_INTERVAL_MS) {
+      if (pendingRoomProgramEmitRef.current) {
+        window.clearTimeout(pendingRoomProgramEmitRef.current);
+        pendingRoomProgramEmitRef.current = null;
+      }
+      emitRoomProgramUpdate();
+      return;
+    }
+
+    if (pendingRoomProgramEmitRef.current) return;
+    pendingRoomProgramEmitRef.current = window.setTimeout(() => {
+      pendingRoomProgramEmitRef.current = null;
+      emitRoomProgramUpdate();
+    }, ROOM_PROGRAM_EMIT_INTERVAL_MS - elapsed);
   }, [roomProgram.state, socketClient, spaceId]);
 
   return (
