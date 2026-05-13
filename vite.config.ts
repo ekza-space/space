@@ -15,7 +15,8 @@ export default defineConfig({
         }),
     ],
     server: {
-        port: 3000,
+        port: Number(process.env.PORT || process.env.VITE_PORT || 7103),
+        strictPort: true,
         proxy: {
             '/socket.io': {
                 target: 'http://localhost:3001',
@@ -51,4 +52,3 @@ export default defineConfig({
         },
     },
 });
-
