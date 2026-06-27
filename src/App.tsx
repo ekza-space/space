@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { Suspense, lazy, useCallback, useMemo } from "react";
 import { BrowserRouter, Routes, Route, useParams, Navigate } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import { FirstPartyAnalyticsTracker } from "./analytics/first-party";
@@ -11,6 +11,8 @@ import { PhantomWalletAdapter } from "@solana/wallet-adapter-phantom";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import Ekza from "./components/ekza";
 import { getSolanaEndpoint } from "./config/appConfig";
+
+const DemoScene = lazy(() => import("./components/scenes/DemoScene"));
 
 function EkzaWithSpace() {
   const { spaceId } = useParams();
@@ -41,6 +43,14 @@ export default function App() {
         <WalletProvider wallets={wallets} autoConnect onError={handleWalletError}>
           <WalletModalProvider>
             <Routes>
+              <Route
+                path="/demo"
+                element={
+                  <Suspense fallback={null}>
+                    <DemoScene />
+                  </Suspense>
+                }
+              />
               <Route path="/space/:spaceId" element={<EkzaWithSpace />} />
               <Route path="/cosmos" element={<EkzaCosmos />} />
               <Route path="/cube" element={<EkzaCube />} />
