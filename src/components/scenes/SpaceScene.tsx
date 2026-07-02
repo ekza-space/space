@@ -28,6 +28,10 @@ import CosmoDust from "../3d/CosmoDust";
 import GrassField from "../3d/GrassField";
 import { Player } from "../player";
 import { Character, UserWrapper } from "../character";
+import LabelTunePanel, {
+  DEFAULT_LABEL_TUNE,
+  type LabelTune,
+} from "../dev/LabelTunePanel";
 
 const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
 const FALLBACK_GROUND_SIZE = SPACE_GRASS_CONFIG.patchWidth / 2;
@@ -126,6 +130,7 @@ export default function SpaceScene({
   onTransformObjectCommit,
 }: SpaceSceneProps) {
   const [isTransformingObject, setIsTransformingObject] = useState(false);
+  const [labelTune, setLabelTune] = useState<LabelTune>(DEFAULT_LABEL_TUNE);
   const virtualControls = useVirtualControlsStore();
   const mobileUi = useIsMobileUi();
   useReleaseMovementInputOnHidden(virtualControls);
@@ -240,6 +245,8 @@ export default function SpaceScene({
   };
 
   return (
+    <>
+    <LabelTunePanel tune={labelTune} setTune={setLabelTune} />
     <KeyboardControls
       map={SPACE_KEYBOARD_MAP}
     >
@@ -329,9 +336,14 @@ export default function SpaceScene({
               charName={charName}
               charPath={charPath}
               socket={socketClient}
-              chatMessage={localChatMessage}
+              chatMessage={labelTune.chatText || localChatMessage}
               controlsEnabled={controlsEnabled}
               onPosition={handleLocalPlayerPosition}
+              avatarScale={labelTune.avatarScale}
+              nameOffset={labelTune.nameOff}
+              nameScale={labelTune.nameScale}
+              chatOffset={labelTune.chatOff}
+              chatScale={labelTune.chatScale}
             />
 
             {clients &&
@@ -350,6 +362,7 @@ export default function SpaceScene({
                       playerName={nickname}
                       isLocalPlayer={false}
                       chatMessage={chatMessage}
+                      groundOffset={1.25}
                     />
                   ) : (
                     <RemoteUserWrapper
@@ -364,5 +377,6 @@ export default function SpaceScene({
         </Suspense>
       </Canvas>
     </KeyboardControls>
+    </>
   );
 }

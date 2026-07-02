@@ -2,7 +2,7 @@ import { useGLTF, useAnimations, useKeyboardControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import { useEffect, useRef, useState, useMemo } from "react";
-import { Vector3, type Group } from "three";
+import { Box3, Shape, Vector3, type Group, type Mesh } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils";
 import { useVirtualControlsStore } from "./input/VirtualControlsContext";
 import { ipfsGatewayUrl } from "../utils/ipfsGateway";
@@ -13,17 +13,32 @@ const DEFAULT_TEXT_FONT_URL = ipfsGatewayUrl(
   "QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
 );
 
+// Every avatar is normalized to this world height (measured from its bounding
+// box), so wildly different source models all stand the same height. avatarScale
+// then grows/shrinks from that shared baseline. Labels are placed off the box
+// and sized relative to body height, so names/speech scale with the avatar and
+// always clear the head regardless of the source model or TARGET value.
+const TARGET_AVATAR_HEIGHT = 1.0;
+const NAME_GAP_FRAC = 0.45; // name gap above head, as a fraction of body height
+const CHAT_GAP_FRAC = 1.1; // speech bubble gap above head
+const LABEL_SCALE_FRAC = 0.5; // name / bubble text height, as a fraction of body height
+
 type CharacterAnimationState = "idle" | "walk";
 
 type PlayerNameProps = {
   playerName: string;
   position?: Vector3Tuple | null;
+  font?: string;
+  offset?: number;
+  scale?: number;
 };
 
 type ChatBubbleProps = {
   message?: string;
   position?: Vector3Tuple | null;
   offset?: number;
+  scale?: number;
+  font?: string;
 };
 
 type UserWrapperProps = {
@@ -41,6 +56,13 @@ type CharacterProps = {
   playerName?: string;
   chatMessage?: string;
   controlsEnabled?: boolean;
+  chatScale?: number;
+  nameScale?: number;
+  chatOffset?: number;
+  nameOffset?: number;
+  avatarScale?: number;
+  chatFont?: string;
+  groundOffset?: number;
 };
 
 const EMPTY_KEYS = {
@@ -57,68 +79,139 @@ const resolveAvatarUrl = (path: string) => {
   return resolveAssetUrl(path);
 };
 
-function PlayerName({ playerName, position }: PlayerNameProps) {
-  const ref = useRef<Group>(null);
-  let day = Boolean(localStorage.getItem("day") === "true");
-
-  useFrame(({ camera }) => {
-    ref.current?.quaternion.copy(camera.quaternion);
-  });
-
-  let textPos: Vector3Tuple = [0, 8, 0];
-  if (position) {
-    textPos = [position[0], position[1] + 8, position[2]];
-  }
-
-  day = false;
-  return (
-    <Text
-      font={DEFAULT_TEXT_FONT_URL}
-      ref={ref}
-      characters="Loading!"
-      position={textPos}
-      // position={[position[0], position[1] + 2, position[2]]}
-      scale={10}
-      color={day ? "black" : "white"}
-    >
-      {playerName}
-    </Text>
-  );
+// Builds a centered rounded-rectangle shape for the label background.
+function roundedRectShape(w: number, h: number, r: number): Shape {
+  const radius = Math.min(r, w / 2, h / 2);
+  const x = -w / 2;
+  const y = -h / 2;
+  const s = new Shape();
+  s.moveTo(x + radius, y);
+  s.lineTo(x + w - radius, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + radius);
+  s.lineTo(x + w, y + h - radius);
+  s.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  s.lineTo(x + radius, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - radius);
+  s.lineTo(x, y + radius);
+  s.quadraticCurveTo(x, y, x + radius, y);
+  return s;
 }
 
-function ChatBubble({ message, position, offset = 11 }: ChatBubbleProps) {
-  const ref = useRef<Group>(null);
-  let day = Boolean(localStorage.getItem("day") === "true");
+// Billboarded text on a rounded dark panel that auto-fits the text. Shared by
+// both the nickname and the speech bubble so they look consistent.
+function PanelText({
+  text,
+  position,
+  offset,
+  scale = 8,
+  font = DEFAULT_TEXT_FONT_URL,
+  panel = true,
+}: {
+  text?: string;
+  position?: Vector3Tuple | null;
+  offset: number;
+  scale?: number;
+  font?: string;
+  panel?: boolean;
+}) {
+  const groupRef = useRef<Group>(null);
+  // Local-space text extent (before the group's scale), measured on sync.
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
 
+  // Billboard the whole label (panel + text) toward the camera.
   useFrame(({ camera }) => {
-    if (ref.current) {
-      ref.current.quaternion.copy(camera.quaternion);
-    }
+    groupRef.current?.quaternion.copy(camera.quaternion);
   });
 
-  if (!message) return null;
+  // Reset the measured size when the text changes so the panel re-fits.
+  useEffect(() => {
+    setBox(null);
+  }, [text]);
+
+  if (!text) return null;
 
   const textPos: Vector3Tuple = position
     ? [position[0], position[1] + offset, position[2]]
     : [0, offset, 0];
 
-  day = false;
+  const PAD_X = 1.1;
+  const PAD_Y = 0.75;
+  const panelShape =
+    panel && box && roundedRectShape(box.w + PAD_X * 2, box.h + PAD_Y * 2, 0.6);
 
   return (
-    <Text
-      font={DEFAULT_TEXT_FONT_URL}
-      ref={ref}
-      position={textPos}
-      scale={8}
-      maxWidth={24}
-      textAlign="center"
-      outlineWidth={0.08}
-      outlineOpacity={0.6}
-      outlineColor="#000000"
-      color={day ? "black" : "white"}
-    >
-      {message}
-    </Text>
+    <group ref={groupRef} position={textPos} scale={scale}>
+      {panelShape && (
+        <mesh position={[0, 0, -0.05]} renderOrder={1}>
+          <shapeGeometry args={[panelShape]} />
+          <meshBasicMaterial
+            color="#0a0f1a"
+            transparent
+            opacity={0.82}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
+      <Text
+        font={font}
+        fontSize={1}
+        maxWidth={9}
+        lineHeight={1.2}
+        textAlign="center"
+        anchorX="center"
+        anchorY="middle"
+        color="#ffffff"
+        outlineWidth={panel ? 0.015 : 0.08}
+        outlineColor="#0a0f1a"
+        renderOrder={2}
+        onSync={(t: Mesh) => {
+          t.geometry.computeBoundingBox();
+          const bb = t.geometry.boundingBox;
+          if (bb) {
+            setBox({ w: bb.max.x - bb.min.x, h: bb.max.y - bb.min.y });
+          }
+        }}
+      >
+        {text}
+      </Text>
+    </group>
+  );
+}
+
+function PlayerName({
+  playerName,
+  position,
+  font = DEFAULT_TEXT_FONT_URL,
+  offset = 8,
+  scale = 10,
+}: PlayerNameProps) {
+  return (
+    <PanelText
+      text={playerName}
+      position={position}
+      offset={offset}
+      scale={scale}
+      font={font}
+      panel={false}
+    />
+  );
+}
+
+function ChatBubble({
+  message,
+  position,
+  offset = 11,
+  scale = 8,
+  font = DEFAULT_TEXT_FONT_URL,
+}: ChatBubbleProps) {
+  return (
+    <PanelText
+      text={message}
+      position={position}
+      offset={offset}
+      scale={scale}
+      font={font}
+    />
   );
 }
 
@@ -221,6 +314,13 @@ export function Character({
   playerName = "undefined",
   chatMessage = "",
   controlsEnabled = true,
+  chatScale,
+  nameScale,
+  chatOffset,
+  nameOffset,
+  avatarScale = 1,
+  chatFont,
+  groundOffset = 0,
 }: CharacterProps) {
   const [, getKeys] = useKeyboardControls();
   const virtualControls = useVirtualControlsStore();
@@ -248,6 +348,32 @@ export function Character({
       object.frustumCulled = false;
     }
   });
+
+  // Bounding-box normalization: measure the raw model, then scale it so every
+  // avatar shares TARGET_AVATAR_HEIGHT before avatarScale grows/shrinks it.
+  // Labels are placed off the measured height, so names/speech clear the head
+  // regardless of how the source model was authored.
+  const { normScale, feetY } = useMemo(() => {
+    // Ensure world matrices are current before measuring, or the box can be
+    // computed from stale/identity transforms on a freshly cloned model.
+    model.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(model);
+    const h = box.max.y - box.min.y;
+    return {
+      normScale: h > 1e-4 ? TARGET_AVATAR_HEIGHT / h : 1,
+      feetY: box.min.y,
+    };
+  }, [model]);
+  const finalScale = normScale * avatarScale;
+  const bodyHeight = TARGET_AVATAR_HEIGHT * avatarScale;
+  // Seat the model so its feet rest at the collider's foot (groundOffset below
+  // the physics body origin), regardless of where the raw model's origin sits.
+  const modelY = -groundOffset - feetY * finalScale;
+  // Head position relative to the body origin (labels are placed in body space).
+  const headWorld = bodyHeight - groundOffset;
+  const labelScale = LABEL_SCALE_FRAC * bodyHeight;
+  const nameY = nameOffset ?? headWorld + NAME_GAP_FRAC * bodyHeight;
+  const chatY = chatOffset ?? headWorld + CHAT_GAP_FRAC * bodyHeight;
 
   useEffect(() => {
     if (!hasRemotePosition) return;
@@ -353,15 +479,45 @@ export function Character({
     <>
       {!position ? (
         <>
-          <PlayerName playerName={playerName} />
-          <ChatBubble message={chatMessage} />
-          <primitive rotation={[0, rotationY, 0]} object={model} />
+          <PlayerName
+            playerName={playerName}
+            font={chatFont}
+            offset={nameY}
+            scale={nameScale ?? labelScale}
+          />
+          <ChatBubble
+            message={chatMessage}
+            scale={chatScale ?? labelScale}
+            offset={chatY}
+            font={chatFont}
+          />
+          <primitive
+            rotation={[0, rotationY, 0]}
+            object={model}
+            scale={finalScale}
+            position={[0, modelY, 0]}
+          />
         </>
       ) : (
         <group ref={remoteGroupRef}>
-          <PlayerName playerName={playerName} />
-          <ChatBubble message={chatMessage} />
-          <primitive rotation={[0, rotationY, 0]} object={model} />
+          <PlayerName
+            playerName={playerName}
+            font={chatFont}
+            offset={nameY}
+            scale={nameScale ?? labelScale}
+          />
+          <ChatBubble
+            message={chatMessage}
+            scale={chatScale ?? labelScale}
+            offset={chatY}
+            font={chatFont}
+          />
+          <primitive
+            rotation={[0, rotationY, 0]}
+            object={model}
+            scale={finalScale}
+            position={[0, modelY, 0]}
+          />
         </group>
       )}
     </>

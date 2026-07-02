@@ -13,6 +13,7 @@ import Ekza from "./components/ekza";
 import { getSolanaEndpoint } from "./config/appConfig";
 
 const DemoScene = lazy(() => import("./components/scenes/DemoScene"));
+const DemoHeroScene = lazy(() => import("./components/scenes/DemoHeroScene"));
 
 function EkzaWithSpace() {
   const { spaceId } = useParams();
@@ -48,6 +49,14 @@ export default function App() {
                 element={
                   <Suspense fallback={null}>
                     <DemoScene />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/demo2"
+                element={
+                  <Suspense fallback={null}>
+                    <DemoHeroScene />
                   </Suspense>
                 }
               />

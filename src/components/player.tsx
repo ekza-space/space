@@ -29,7 +29,7 @@ const CAPSULE_HALF_HEIGHT = 0.75;
 const CAPSULE_RADIUS = 0.5;
 const FOOT_TO_CENTER = CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS;
 const FALLBACK_SPHERE_RADIUS = 2;
-const ROTATION_STEP = 0.1;
+const TURN_SPEED = 12; // rad/s smoothing factor for turning the model to face movement
 const TWO_PI = Math.PI * 2;
 const MOVE_EMIT_INTERVAL_MS = 50;
 const EMPTY_KEYS: VirtualKeys = {
@@ -40,7 +40,6 @@ const EMPTY_KEYS: VirtualKeys = {
   jump: false,
 };
 
-const roundRotation = (value: number) => Number(value.toFixed(1));
 const normalizeAngle = (angle: number) => {
   const wrapped = ((angle + Math.PI) % TWO_PI + TWO_PI) % TWO_PI - Math.PI;
   return wrapped;
@@ -74,7 +73,9 @@ export function PlayerName({
       ref={ref}
       characters="Loading!"
       scale={10}
-      color={day ? "black" : "white"}
+      color="#ffffff"
+      outlineWidth={0.06}
+      outlineColor="#0a0f1a"
     >
       {name}
     </Text>
@@ -91,6 +92,12 @@ type PlayerProps = {
   fallResetY?: number;
   enableFallReset?: boolean;
   onPosition?: (position: Vector3Tuple) => void;
+  chatScale?: number;
+  nameScale?: number;
+  chatOffset?: number;
+  nameOffset?: number;
+  avatarScale?: number;
+  chatFont?: string;
 };
 
 export function Player({
@@ -103,6 +110,12 @@ export function Player({
   fallResetY = -25,
   enableFallReset = true,
   onPosition,
+  chatScale,
+  nameScale,
+  chatOffset,
+  nameOffset,
+  avatarScale,
+  chatFont,
 }: PlayerProps) {
   const ref = useRef<RigidBodyApi | null>(null);
   const hasAvatar = Boolean(charPath);
@@ -117,7 +130,7 @@ export function Player({
   /** Until Rapier settles, server still has default [0,0,0]; sync often so others see correct Y. */
   const moveBootstrapFrames = useRef(0);
 
-  useFrame((state) => {
+  useFrame((state, frameDelta) => {
     const keyboard = controlsEnabled
       ? getKeys()
       : EMPTY_KEYS;
@@ -184,25 +197,20 @@ export function Player({
       .multiplyScalar(SPEED)
       .applyEuler(state.camera.rotation);
 
-    // model rotation
-    const rotationTo = roundRotation(
-      normalizeAngle(Math.atan2(-direction.z, direction.x) - 4.6)
-    );
+    // model rotation — smooth, framerate-independent easing toward the movement
+    // heading. The old code stepped by a fixed ROTATION_STEP and snapped to 0.1
+    // rad; when the target angle sat between steps it flipped back and forth
+    // every frame, which read as the character "trembling" while strafing.
     if (movement) {
-      const delta = normalizeAngle(rotationTo - rotationRef.current);
-      let nextRotation = rotationRef.current;
-      if (Math.abs(delta) <= ROTATION_STEP) {
-        nextRotation = rotationTo;
-      } else {
-        nextRotation = roundRotation(
-          normalizeAngle(rotationRef.current + Math.sign(delta) * ROTATION_STEP)
-        );
-      }
-
-      if (nextRotation !== rotationRef.current) {
-        rotationRef.current = nextRotation;
-        setRotationY(nextRotation);
-      }
+      const rotationTo = normalizeAngle(
+        Math.atan2(-direction.z, direction.x) - 4.6
+      );
+      const angleDelta = normalizeAngle(rotationTo - rotationRef.current);
+      // Exponential easing → constant convergence rate regardless of FPS.
+      const t = 1 - Math.exp(-TURN_SPEED * frameDelta);
+      const next = normalizeAngle(rotationRef.current + angleDelta * t);
+      rotationRef.current = next;
+      setRotationY(next);
     }
 
     // ground check
@@ -252,6 +260,13 @@ export function Player({
             playerName={charName}
             chatMessage={chatMessage}
             controlsEnabled={controlsEnabled}
+            chatScale={chatScale}
+            nameScale={nameScale}
+            chatOffset={chatOffset}
+            nameOffset={nameOffset}
+            avatarScale={avatarScale}
+            chatFont={chatFont}
+            groundOffset={FOOT_TO_CENTER}
           />
         ) : (
           <UserWrapper

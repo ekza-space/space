@@ -65,7 +65,17 @@ export function useUserProfile() {
 
     const loadProfile = async () => {
       if (!connected || !anchorWallet || !publicKey) {
-        setState((prev) => ({ ...prev, loading: false }));
+        // Dev/preview: view the world without a wallet by passing an avatar CID
+        // as ?avatar=<ipfs|url>. Opt-in only, so production is unaffected.
+        const devAvatar =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("avatar")
+            : null;
+        if (devAvatar && devAvatar.trim()) {
+          setState({ charName: "Guest", charPath: devAvatar.trim(), loading: false });
+        } else {
+          setState((prev) => ({ ...prev, loading: false }));
+        }
         return;
       }
 
