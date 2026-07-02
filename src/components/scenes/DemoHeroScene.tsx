@@ -23,8 +23,8 @@ import { Player } from "../player";
 
 const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
 const FALLBACK_GROUND_SIZE = SPACE_GRASS_CONFIG.patchWidth / 2;
-const DEMO_CAMERA_POSITION: [number, number, number] = [4.52, 6.86, 23.59];
-const CAMERA_TARGET: [number, number, number] = [1.0, -1.15, 1.3];
+const DEMO_CAMERA_POSITION: [number, number, number] = [2.14, 5.74, 12.92];
+const CAMERA_TARGET: [number, number, number] = [2.15, 4.29, 0.06];
 
 // Two avatars: Wang narrates (stationary NPC), you walk around as Toka.
 // Known dev models: toka QmYctsMK3iyHiAYEdPv4WuDv7FTiedmor5pj5pdV6vUvCN
