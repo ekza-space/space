@@ -20,6 +20,21 @@ import {
 } from "../../features/scenes/sceneConfig";
 import GrassField from "../3d/GrassField";
 import { Player } from "../player";
+import {
+  BURST_PALETTE,
+  BurstDebris,
+  BurstFx,
+  emitBurst,
+  makeBurstShards,
+  makePlant,
+  NftGarden,
+  pickBurstStyle,
+  playBurstSound,
+  playCollectSound,
+  playSproutSound,
+  type PlantSpec,
+  type ShardSpec,
+} from "./demoBurstFx";
 
 const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
 const FALLBACK_GROUND_SIZE = SPACE_GRASS_CONFIG.patchWidth / 2;
@@ -237,6 +252,7 @@ type Tune = {
   nameOff: number;
   chatScale: number;
   nameScale: number;
+  plantScale: number;
 };
 
 type CamInfo = { c: [number, number, number]; t: [number, number, number] };
@@ -360,6 +376,7 @@ function DevPanel({
       nameOff: tune.nameOff,
       chatScale: tune.chatScale,
       nameScale: tune.nameScale,
+      plantScale: tune.plantScale,
       camera: cam.c,
       target: cam.t,
     };
@@ -435,6 +452,7 @@ function DevPanel({
       <Slider label="Name height" value={tune.nameOff} min={-2} max={16} step={0.1} onChange={(v) => set("nameOff", v)} />
       <Slider label="Chat text size" value={tune.chatScale} min={0.1} max={10} step={0.1} onChange={(v) => set("chatScale", v)} />
       <Slider label="Name text size" value={tune.nameScale} min={0.1} max={10} step={0.1} onChange={(v) => set("nameScale", v)} />
+      <Slider label="Plant size" value={tune.plantScale} min={0.2} max={4} step={0.05} onChange={(v) => set("plantScale", v)} />
       <div style={{ marginTop: 10, opacity: 0.8, whiteSpace: "pre-line" }}>
         {`cam    [${cam.c.join(", ")}]\ntarget [${cam.t.join(", ")}]`}
       </div>
@@ -804,6 +822,65 @@ export default function DemoHeroScene() {
     setMenu(null);
   };
 
+  // Click-burst: explode low-poly debris (real physics bodies) at the point.
+  const [shards, setShards] = useState<ShardSpec[]>([]);
+  // NFT plants that grow out of burst craters.
+  const [plants, setPlants] = useState<PlantSpec[]>([]);
+  // Shards Toka has absorbed by walking into them.
+  const [collected, setCollected] = useState(0);
+  // NFT plants Toka has picked.
+  const [nftCollected, setNftCollected] = useState(0);
+  // Toka's live position, fed by the Player's onPosition callback.
+  const playerPos = useRef<[number, number, number] | null>(null);
+
+  const spawnBurst = (point: [number, number, number]) => {
+    const color =
+      BURST_PALETTE[Math.floor(Math.random() * BURST_PALETTE.length)];
+    const style = pickBurstStyle();
+    setShards((s) => [...s, ...makeBurstShards(point, color, style)].slice(-48));
+    emitBurst({ point, color, style });
+    playBurstSound(style);
+
+    // Once the debris settles, an NFT plant sprouts from the crater.
+    setTimeout(() => {
+      setPlants((p) => [...p, makePlant(point)].slice(-24));
+      playSproutSound();
+      emitBurst({ point, color, style: "puff" });
+    }, 750);
+  };
+
+  const collectShard = (
+    spec: ShardSpec,
+    at: [number, number, number]
+  ) => {
+    setShards((s) => s.filter((shard) => shard.id !== spec.id));
+    setCollected((n) => n + 1);
+    playCollectSound();
+    emitBurst({ point: at, color: spec.color, style: "puff" });
+  };
+
+  const collectPlant = (
+    spec: PlantSpec,
+    at: [number, number, number]
+  ) => {
+    setPlants((p) => p.filter((plant) => plant.id !== spec.id));
+    setNftCollected((n) => n + 1);
+    playCollectSound();
+    emitBurst({ point: at, color: spec.color, style: "puff" });
+  };
+
+  // Prune expired shards so rapier bodies get freed.
+  useEffect(() => {
+    const id = setInterval(() => {
+      setShards((s) => {
+        const now = Date.now();
+        const next = s.filter((shard) => now - shard.bornAt < shard.life);
+        return next.length === s.length ? s : next;
+      });
+    }, 700);
+    return () => clearInterval(id);
+  }, []);
+
   const [tune, setTune] = useState<Tune>({
     youScale: readNum("youScale", 1),
     wangScale: readNum("wangScale", 1),
@@ -811,6 +888,7 @@ export default function DemoHeroScene() {
     nameOff: 9,
     chatScale: 0.5,
     nameScale: 0.5,
+    plantScale: readNum("plantScale", 1),
   });
 
   useEffect(() => {
@@ -838,8 +916,7 @@ export default function DemoHeroScene() {
     onGround: (p) => {
       setSelected(null);
       setMenu(null);
-      const kind = PRIMS[Math.floor(Math.random() * PRIMS.length)].kind;
-      spawnAt(p, kind);
+      spawnBurst(p);
     },
     onWangMenu: (x, y) => {
       setSelected("wang");
@@ -862,6 +939,41 @@ export default function DemoHeroScene() {
       >
         <Preloader />
         <DevPanel tune={tune} setTune={setTune} cam={cam} />
+
+        {/* Collected-shards score. key remounts the pill so the pop animation
+            replays on every pickup. */}
+        <style>{`@keyframes demo-score-pop { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }`}</style>
+        <div
+          key={collected + nftCollected}
+          style={{
+            position: "absolute",
+            top: 12,
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 22,
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "8px 16px",
+            borderRadius: 999,
+            background: "rgba(12,17,28,0.82)",
+            color: "#fff",
+            fontSize: 13,
+            fontWeight: 700,
+            fontFamily: "ui-sans-serif, system-ui, sans-serif",
+            pointerEvents: "none",
+            animation:
+              collected + nftCollected > 0
+                ? "demo-score-pop 0.25s ease"
+                : undefined,
+          }}
+        >
+          <span aria-hidden="true">🧊</span>
+          {collected}
+          <span style={{ opacity: 0.4 }}>·</span>
+          <span aria-hidden="true">🌸</span>
+          {nftCollected}
+        </div>
         <ContextMenu
           menu={menu}
           onReadMeta={() => {
@@ -943,6 +1055,9 @@ export default function DemoHeroScene() {
 
             {/* Native pointer + manual raycast — reliable across browsers. */}
             <InteractionCatcher handlers={interactions} />
+
+            {/* Visual burst layer: sparks, shockwave, flash, FOV punch. */}
+            <BurstFx />
 
             <Suspense fallback={null}>
               <Physics gravity={[0, -15, 0]}>
@@ -1051,6 +1166,22 @@ export default function DemoHeroScene() {
                   </group>
                 )}
 
+                {/* Click-burst debris — real rapier bodies that collide with
+                    everything, then expire. Toka absorbs the ones she touches. */}
+                <BurstDebris
+                  shards={shards}
+                  playerPos={playerPos}
+                  onCollect={collectShard}
+                />
+
+                {/* NFT plants grown from burst craters — Toka picks them up. */}
+                <NftGarden
+                  plants={plants}
+                  scaleMul={tune.plantScale}
+                  playerPos={playerPos}
+                  onCollect={collectPlant}
+                />
+
                 {/* Placed primitives — dynamic bodies that drop in and land.
                     Click to select. */}
                 {objects.map((o) => {
@@ -1099,6 +1230,9 @@ export default function DemoHeroScene() {
                   charPath={youPath}
                   socket={null}
                   controlsEnabled
+                  onPosition={(p) => {
+                    playerPos.current = p;
+                  }}
                   spawnPosition={YOU_SPAWN}
                   avatarScale={tune.youScale}
                   chatOffset={tune.chatOff}
