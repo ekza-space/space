@@ -5,3 +5,7 @@ dist
 build
 
 tmp*.tsx
+
+.env
+.env.local
+.env.*.local
