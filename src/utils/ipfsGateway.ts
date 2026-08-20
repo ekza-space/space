@@ -1,5 +1,5 @@
 /** Public IPFS gateway base URL (path segment after host must end with `/ipfs/`). */
-export const DEFAULT_IPFS_GATEWAY = "https://ipfs.io/ipfs/";
+export const DEFAULT_IPFS_GATEWAY = "https://ekza.mypinata.cloud/ipfs/";
 
 /**
  * Active gateway: `VITE_IPFS_GATEWAY` or {@link DEFAULT_IPFS_GATEWAY}.

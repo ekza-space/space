@@ -1,7 +1,10 @@
 import { getIpfsGateway } from "../utils/ipfsGateway";
 import type { NftMetadata } from "../types/nft";
 
-const FALLBACK_IPFS_GATEWAYS = ["https://cloudflare-ipfs.com/ipfs/"];
+const FALLBACK_IPFS_GATEWAYS = [
+  "https://ekza.io/ipfs/",
+  "https://dweb.link/ipfs/",
+];
 
 export function normalizeIpfsPath(value: string) {
   let next = value.trim();

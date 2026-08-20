@@ -35,7 +35,7 @@ Environment variables:
 - `VITE_SOCKET_URL` - optional Socket.IO server URL. Defaults to the Vite proxy in development and `https://wss.ekza.io` in production.
 - `VITE_SOLANA_NETWORK` - `devnet`, `testnet`, or `mainnet-beta`. Defaults to `devnet`.
 - `VITE_SOLANA_RPC_URL` - optional custom Solana RPC endpoint. Overrides `VITE_SOLANA_NETWORK`.
-- `VITE_IPFS_GATEWAY` - base URL for IPFS assets. Defaults to `https://ipfs.io/ipfs/`.
+- `VITE_IPFS_GATEWAY` - base URL for IPFS assets. Defaults to `https://ekza.mypinata.cloud/ipfs/`.
 - `VITE_GRASS_INSTANCES` - desktop grass instance budget. Defaults to `50000`.
 - `VITE_LOW_END_GRASS_INSTANCES` - mobile/low-end grass instance budget. Defaults to `12000`.
 
