@@ -15,6 +15,7 @@ import { getSolanaEndpoint } from "./config/appConfig";
 const DemoScene = lazy(() => import("./components/scenes/DemoScene"));
 const DemoHeroScene = lazy(() => import("./components/scenes/DemoHeroScene"));
 const MintPage = lazy(() => import("./components/mint/MintPage"));
+const LegalPage = lazy(() => import("./components/legal/LegalPage"));
 
 const isValidSpaceId = (value: string | undefined) =>
   value !== undefined && /^[1-9]\d{0,6}$/.test(value);
@@ -71,6 +72,14 @@ export default function App() {
                 element={
                   <Suspense fallback={null}>
                     <MintPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/legal/:doc?"
+                element={
+                  <Suspense fallback={null}>
+                    <LegalPage />
                   </Suspense>
                 }
               />

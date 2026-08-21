@@ -284,6 +284,11 @@ export default function MintPage() {
           <div className="mt-6 border-t border-white/10 pt-3 text-[11px] leading-5 text-white/40">
             Program {short(programId.toBase58())}. Ownership is enforced
             on-chain; Ekza stores only the layout.
+            <div className="mt-2 flex gap-3">
+              <Link to="/legal/terms" className="underline underline-offset-4 hover:text-white/70">Terms</Link>
+              <Link to="/legal/privacy" className="underline underline-offset-4 hover:text-white/70">Privacy</Link>
+              <Link to="/legal/refunds" className="underline underline-offset-4 hover:text-white/70">Refunds</Link>
+            </div>
           </div>
         </aside>
       </div>

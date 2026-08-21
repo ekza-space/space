@@ -121,9 +121,19 @@ export function useUserProfile() {
           setState(nextState);
         }
       } catch (error) {
-        console.error("[avatar] failed to load user profile", error);
+        // No on-chain profile (e.g. user_profile program is absent on this
+        // cluster, or the wallet never created one). Fall back to a readable
+        // identity so the player is never a nameless blob.
+        console.warn("[avatar] no on-chain profile, using wallet fallback", error);
         if (!cancelled) {
-          setState((prev) => ({ ...prev, loading: false }));
+          const base58 = publicKey.toBase58();
+          const nextState = {
+            charName: `${base58.slice(0, 4)}…${base58.slice(-4)}`,
+            charPath: "",
+            loading: false,
+          };
+          saveCachedProfile(nextState);
+          setState(nextState);
         }
       }
     };
