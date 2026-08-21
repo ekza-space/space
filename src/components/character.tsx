@@ -7,6 +7,7 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils";
 import { useVirtualControlsStore } from "./input/VirtualControlsContext";
 import { ipfsGatewayUrl } from "../utils/ipfsGateway";
 import { resolveAssetUrl } from "../assets/avatarAssets";
+import { isDefaultAvatarUrl } from "../features/avatar/defaultAvatars";
 import type { Vector3Tuple } from "../world/types";
 
 const DEFAULT_TEXT_FONT_URL = ipfsGatewayUrl(
@@ -340,6 +341,10 @@ export function Character({
   }, [url]);
   const original = useGLTF(url) as any;
   const model = useMemo(() => clone(original.scene), [original.scene]);
+  // VRM 0.x (our bundled default avatars) faces +Z; the rest of this app's
+  // models face -Z. Correct only those, so NFT/dev-override avatars are
+  // untouched.
+  const facingCorrection = useMemo(() => (isDefaultAvatarUrl(url) ? Math.PI : 0), [url]);
   const { actions } = useAnimations(original.animations, model);
 
   model.traverse((object: any) => {
@@ -492,7 +497,7 @@ export function Character({
             font={chatFont}
           />
           <primitive
-            rotation={[0, rotationY, 0]}
+            rotation={[0, rotationY + facingCorrection, 0]}
             object={model}
             scale={finalScale}
             position={[0, modelY, 0]}
@@ -513,7 +518,7 @@ export function Character({
             font={chatFont}
           />
           <primitive
-            rotation={[0, rotationY, 0]}
+            rotation={[0, rotationY + facingCorrection, 0]}
             object={model}
             scale={finalScale}
             position={[0, modelY, 0]}

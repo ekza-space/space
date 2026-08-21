@@ -5,6 +5,7 @@ import sdk, { type UserProfile } from "../../../sdk/src";
 import { findAvatarModelUri } from "../../assets/avatarAssets";
 import { decodeByteArray } from "../../utils/bytes";
 import { fetchUserNFTs } from "../../utils/fetchUserNfts";
+import { getDefaultAvatarUrl } from "../avatar/defaultAvatars";
 
 type ProfileState = {
   charName: string;
@@ -143,5 +144,11 @@ export function useUserProfile() {
     };
   }, [connected, anchorWallet, publicKey, connection]);
 
-  return state;
+  // No NFT avatar (and no ?avatar= dev override, which already sets a
+  // non-empty charPath above) — fall back to a bundled default so the world
+  // is never a nameless orange sphere. Read live (not cached into state) so
+  // picking a different default in the picker applies immediately.
+  const charPath = state.charPath || getDefaultAvatarUrl();
+
+  return { ...state, charPath };
 }

@@ -42,6 +42,14 @@ export function buildAssetUrlCandidates(uri: string) {
     return [`https://arweave.net/${trimmed.slice("ar://".length)}`];
   }
 
+  // Bundled/local static assets (e.g. default avatars served from /public),
+  // referenced as a site-root path. These are never IPFS content, so don't
+  // route them through a gateway — unlike "/ipfs/<cid>" which normalizeIpfsPath
+  // still handles below.
+  if (trimmed.startsWith("/") && !trimmed.startsWith("/ipfs/")) {
+    return [trimmed];
+  }
+
   const ipfsPath = normalizeIpfsPath(trimmed);
   return getIpfsGateways().map((gateway) =>
     gateway.endsWith("/") ? `${gateway}${ipfsPath}` : `${gateway}/${ipfsPath}`
