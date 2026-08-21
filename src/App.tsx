@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useMemo } from "react";
+import { Suspense, lazy, useCallback, useMemo, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, useParams, Navigate } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import { FirstPartyAnalyticsTracker } from "./analytics/first-party";
@@ -10,7 +10,7 @@ import {
 import { PhantomWalletAdapter } from "@solana/wallet-adapter-phantom";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import Ekza from "./components/ekza";
-import { getSolanaEndpoint } from "./config/appConfig";
+import { NetworkProvider, useNetwork } from "./config/network";
 
 const DemoScene = lazy(() => import("./components/scenes/DemoScene"));
 const DemoHeroScene = lazy(() => import("./components/scenes/DemoHeroScene"));
@@ -35,21 +35,31 @@ function EkzaCube() {
   return <Ekza routeContext={{ type: "cube" }} />;
 }
 
-export default function App() {
-  const endpoint = useMemo(() => getSolanaEndpoint(), []);
+// Solana providers keyed on the runtime cluster so a network switch fully
+// resets the connection and wallet state.
+function ChainProviders({ children }: { children: ReactNode }) {
+  const { endpoint, network } = useNetwork();
   const wallets = useMemo(() => [new PhantomWalletAdapter()], []);
   const handleWalletError = useCallback((error: Error) => {
-    // Keep wallet errors visible but concise; this helps debug extension-side failures.
     console.error(`[wallet] ${error.message}`, error);
   }, []);
 
   return (
+    <ConnectionProvider key={network} endpoint={endpoint}>
+      <WalletProvider wallets={wallets} autoConnect onError={handleWalletError}>
+        <WalletModalProvider>{children}</WalletModalProvider>
+      </WalletProvider>
+    </ConnectionProvider>
+  );
+}
+
+export default function App() {
+  return (
     <BrowserRouter>
       <FirstPartyAnalyticsTracker />
       <Analytics />
-      <ConnectionProvider endpoint={endpoint}>
-        <WalletProvider wallets={wallets} autoConnect onError={handleWalletError}>
-          <WalletModalProvider>
+      <NetworkProvider>
+        <ChainProviders>
             <Routes>
               <Route
                 path="/demo"
@@ -88,9 +98,8 @@ export default function App() {
               <Route path="/cube" element={<EkzaCube />} />
               <Route path="*" element={<Navigate to="/space/1" replace />} />
             </Routes>
-          </WalletModalProvider>
-        </WalletProvider>
-      </ConnectionProvider>
+        </ChainProviders>
+      </NetworkProvider>
     </BrowserRouter>
   );
 }

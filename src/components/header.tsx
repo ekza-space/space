@@ -4,6 +4,7 @@ import { useIsMobileUi } from "../utils/useIsMobileUi";
 import type { SceneId } from "../world/types";
 import SolanaConnectButton from "./SolanaConnectButton";
 import { Link } from "react-router-dom";
+import NetworkSwitcher from "./NetworkSwitcher";
 
 type HeaderProps = {
   activeScene: SceneId;
@@ -145,6 +146,10 @@ export default function Header({ activeScene, onSceneChange }: HeaderProps) {
                   setup avatar
                 </a>
 
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-white/70">Network</span>
+                  <NetworkSwitcher />
+                </div>
                 <div className="pt-1">
                   <SolanaConnectButton className="rounded-lg border border-gray-800 bg-black/50 px-5 py-3 font-semibold text-white transition-colors duration-200 hover:bg-black/70 focus:outline-none focus:ring-2 focus:ring-white/40 disabled:cursor-not-allowed disabled:opacity-60" />
                 </div>
@@ -183,6 +188,7 @@ export default function Header({ activeScene, onSceneChange }: HeaderProps) {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <NetworkSwitcher className="hidden sm:inline-flex" />
           <button
             type="button"
             onClick={() => setCollapsed(true)}

@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { AnchorProvider, Program } from "@coral-xyz/anchor";
-import { useAnchorWallet, useWallet } from "@solana/wallet-adapter-react";
-import { Connection } from "@solana/web3.js";
+import { useAnchorWallet, useConnection, useWallet } from "@solana/wallet-adapter-react";
 import sdk, { type UserProfile } from "../../../sdk/src";
 import { findAvatarModelUri } from "../../assets/avatarAssets";
-import { getSolanaEndpoint } from "../../config/appConfig";
 import { decodeByteArray } from "../../utils/bytes";
 import { fetchUserNFTs } from "../../utils/fetchUserNfts";
 
@@ -58,6 +56,7 @@ const saveCachedProfile = (profile: ProfileState) => {
 export function useUserProfile() {
   const { publicKey, connected } = useWallet();
   const anchorWallet = useAnchorWallet();
+  const { connection } = useConnection();
   const [state, setState] = useState<ProfileState>(() => loadCachedProfile());
 
   useEffect(() => {
@@ -82,7 +81,6 @@ export function useUserProfile() {
       setState((prev) => ({ ...prev, loading: true }));
 
       try {
-        const connection = new Connection(getSolanaEndpoint());
         const provider = new AnchorProvider(
           connection,
           anchorWallet,
@@ -143,7 +141,7 @@ export function useUserProfile() {
     return () => {
       cancelled = true;
     };
-  }, [connected, anchorWallet, publicKey]);
+  }, [connected, anchorWallet, publicKey, connection]);
 
   return state;
 }

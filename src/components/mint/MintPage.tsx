@@ -3,8 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import SolanaConnectButton from "../SolanaConnectButton";
-import { appConfig } from "../../config/appConfig";
-import { explorerClusterSuffix } from "../../chain/space/config";
+import NetworkSwitcher from "../NetworkSwitcher";
+import { useNetwork } from "../../config/network";
 import {
   useSpaceProgram,
   type SpaceConfigView,
@@ -33,6 +33,7 @@ export default function MintPage() {
   const [searchParams] = useSearchParams();
   const { connected, publicKey } = useWallet();
   const { fetchConfig, fetchAllSpaces, mintSpace, programId } = useSpaceProgram();
+  const { network, explorerSuffix, isMainnet } = useNetwork();
 
   const [config, setConfig] = useState<SpaceConfigView | null | undefined>(undefined);
   const [spaces, setSpaces] = useState<SpaceView[]>([]);
@@ -90,7 +91,7 @@ export default function MintPage() {
     }
   };
 
-  const explorer = explorerClusterSuffix(appConfig.solana.network);
+  const explorer = explorerSuffix;
 
   return (
     <main className="min-h-screen bg-[#05060a] text-white">
@@ -101,10 +102,13 @@ export default function MintPage() {
               ekza space
             </Link>
             <span className="text-xs text-white/50">
-              {appConfig.solana.network === "mainnet-beta" ? "mainnet" : appConfig.solana.network}
+              {isMainnet ? "mainnet" : network}
             </span>
           </div>
-          <SolanaConnectButton className="rounded-lg border border-gray-800 bg-black/50 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black/70 focus:outline-none focus:ring-2 focus:ring-white/40 disabled:opacity-60" />
+          <div className="flex items-center gap-2">
+            <NetworkSwitcher />
+            <SolanaConnectButton className="rounded-lg border border-gray-800 bg-black/50 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black/70 focus:outline-none focus:ring-2 focus:ring-white/40 disabled:opacity-60" />
+          </div>
         </div>
       </header>
 
