@@ -178,8 +178,8 @@ export function Player({
     if (socket?.id && canEmitMovement && (updatePosition || bootstrapping)) {
       prevLocationRef.current = loc;
       lastMoveEmitAt.current = now;
+      // The server derives the sender from the socket; a client-supplied id is ignored.
       socket.emit(REALTIME_EVENTS.move, {
-        id: socket.id,
         position: loc,
         rotation: rotationRef.current,
         seq: ++moveSeqRef.current,

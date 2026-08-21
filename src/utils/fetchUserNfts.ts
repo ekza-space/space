@@ -9,82 +9,111 @@ const METADATA_PROGRAM_ID = new PublicKey(
     "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
 );
 
+/** getMultipleAccounts accepts at most 100 keys per call. */
+const RPC_BATCH = 100;
+/** Cap concurrent metadata JSON fetches so public gateways do not 429 us. */
+const JSON_CONCURRENCY = 6;
+
+export type UserNft = {
+    mint: string;
+    uri: string;
+    metadata?: NftMetadata;
+    metadataSource?: string;
+};
+
+/** Read the `uri` string out of a raw Metaplex metadata account. */
+const readMetadataUri = (accountData: Uint8Array): string | null => {
+    try {
+        const dataView = new DataView(accountData.buffer, accountData.byteOffset, accountData.length);
+        const decoder = new TextDecoder();
+        // key (1) | updateAuthority (32) | mint (32) | name | symbol | uri — strings are u32-len prefixed.
+        let offset = 1 + 32 + 32;
+        const readBorshString = (): string => {
+            const strLen = dataView.getUint32(offset, true);
+            offset += 4;
+            const strBytes = accountData.slice(offset, offset + strLen);
+            offset += strLen;
+            return decoder.decode(strBytes).replace(/\0/g, "").trim();
+        };
+        readBorshString(); // name
+        readBorshString(); // symbol
+        return readBorshString();
+    } catch {
+        return null;
+    }
+};
+
+async function mapWithConcurrency<T, R>(
+    items: T[],
+    limit: number,
+    fn: (item: T) => Promise<R>
+): Promise<R[]> {
+    const results: R[] = new Array(items.length);
+    let next = 0;
+    const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+        while (next < items.length) {
+            const index = next++;
+            results[index] = await fn(items[index]);
+        }
+    });
+    await Promise.all(workers);
+    return results;
+}
+
 // todo: move to SDK
 export async function fetchUserNFTs(
     connection: Connection,
     ownerPk: PublicKey
-): Promise<Array<{ mint: string; uri: string; metadata?: NftMetadata; metadataSource?: string }>> {
+): Promise<UserNft[]> {
     const resp = await connection.getParsedTokenAccountsByOwner(ownerPk, {
         programId: TOKEN_PROGRAM_ID,
     });
-    const decoder = new TextDecoder();
-    const results: Array<{
-        mint: string;
-        uri: string;
-        metadata?: NftMetadata;
-        metadataSource?: string;
-    }> = [];
 
+    // Only NFTs: amount == "1" && decimals == 0
+    const mints: PublicKey[] = [];
     for (const { account } of resp.value) {
-        const data = account.data as ParsedAccountData;
-        const info = data.parsed.info;
-        // Only NFTs: amount == "1" && decimals == 0
+        const info = (account.data as ParsedAccountData).parsed.info;
         if (info.tokenAmount.amount === "1" && info.tokenAmount.decimals === 0) {
-            const mintPubkey = new PublicKey(info.mint);
-
-            // Derive the metadata PDA
-            const [metadataPda] = PublicKey.findProgramAddressSync(
-                [
-                    Buffer.from("metadata"),
-                    METADATA_PROGRAM_ID.toBuffer(),
-                    mintPubkey.toBuffer(),
-                ],
-                METADATA_PROGRAM_ID
-            );
-
-            // Fetch on-chain metadata account
-            const metaAcc = await connection.getAccountInfo(metadataPda);
-            if (metaAcc?.data) {
-                const accountData = metaAcc.data;
-                // ---------------- Decode metadata URI (Borsh layout) ----------------
-                // Metaplex Metadata uses variable‑length strings prefixed with a
-                // little‑endian u32 length. The layout is:
-                // key (1) | updateAuthority (32) | mint (32) | name (str) | symbol (str) | uri (str) | ...
-                const dataView = new DataView(accountData.buffer, accountData.byteOffset, accountData.length);
-                let offset = 1 + 32 + 32; // Skip key, updateAuthority, mint
-
-                const readBorshString = (): string => {
-                    const strLen = dataView.getUint32(offset, true); // little‑endian u32
-                    offset += 4;
-                    const strBytes = accountData.slice(offset, offset + strLen);
-                    offset += strLen;
-                    return decoder.decode(strBytes).replace(/\0/g, "").trim();
-                };
-
-                // Skip name and symbol; we only need the URI
-                readBorshString(); // name
-                readBorshString(); // symbol
-                const uri = readBorshString();
-
-                // Fetch metadata JSON (try multiple gateways if needed)
-                let metadata: NftMetadata | undefined = undefined;
-                let metadataSource: string | undefined = undefined;
-                const metadataUrls = buildAssetUrlCandidates(uri);
-                for (const metadataUrl of metadataUrls) {
-                    try {
-                        const res = await fetch(metadataUrl);
-                        if (res.ok) {
-                            metadata = await res.json() as NftMetadata;
-                            metadataSource = metadataUrl;
-                            break;
-                        }
-                    } catch (e) {
-                        // swallow and try next gateway
-                    }
-                }
-                results.push({ mint: mintPubkey.toString(), uri, metadata, metadataSource });
-            }
+            mints.push(new PublicKey(info.mint));
         }
     }
-    return results;
+    if (mints.length === 0) return [];
+
+    const metadataPdas = mints.map(
+        (mint) =>
+            PublicKey.findProgramAddressSync(
+                [Buffer.from("metadata"), METADATA_PROGRAM_ID.toBuffer(), mint.toBuffer()],
+                METADATA_PROGRAM_ID
+            )[0]
+    );
+
+    // One RPC round-trip per 100 NFTs instead of one per NFT.
+    const withUri: Array<{ mint: string; uri: string }> = [];
+    for (let start = 0; start < metadataPdas.length; start += RPC_BATCH) {
+        const slice = metadataPdas.slice(start, start + RPC_BATCH);
+        const accounts = await connection.getMultipleAccountsInfo(slice);
+        accounts.forEach((metaAcc, index) => {
+            if (!metaAcc?.data) return;
+            const uri = readMetadataUri(metaAcc.data);
+            if (uri) withUri.push({ mint: mints[start + index].toString(), uri });
+        });
+    }
+
+    return mapWithConcurrency(withUri, JSON_CONCURRENCY, async ({ mint, uri }) => {
+        let metadata: NftMetadata | undefined;
+        let metadataSource: string | undefined;
+        for (const metadataUrl of buildAssetUrlCandidates(uri)) {
+            try {
+                const res = await fetch(metadataUrl);
+                if (res.ok) {
+                    metadata = (await res.json()) as NftMetadata;
+                    metadataSource = metadataUrl;
+                    break;
+                }
+            } catch {
+                // try next gateway
+            }
+        }
+        return { mint, uri, metadata, metadataSource };
+    });
 }

@@ -1,4 +1,8 @@
-import { Suspense, type ReactElement } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import { Link } from "react-router-dom";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useSpaceProgram, type SpaceConfigView, type SpaceView } from "../../chain/space/useSpaceProgram";
+import type { CubeSlotStatus } from "../3d/cube/CubeScene";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { FormEvent } from "react";
@@ -28,6 +32,7 @@ const TypedCubeScene = CubeScene as (props: {
   visibleLayerCount: number;
   layoutMode: "surface" | "plane";
   onSelectSlot: (slot: SelectedSlot) => void;
+  slotStatus?: (globalId: number) => CubeSlotStatus;
 }) => ReactElement;
 
 export default function CubeSceneView({
@@ -43,6 +48,43 @@ export default function CubeSceneView({
   onOpenWorld,
   fallbackSpaceId,
 }: CubeSceneViewProps) {
+  const { publicKey } = useWallet();
+  const { fetchConfig, fetchAllSpaces } = useSpaceProgram();
+  const [chainConfig, setChainConfig] = useState<SpaceConfigView | null>(null);
+  const [chainSpaces, setChainSpaces] = useState<SpaceView[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([fetchConfig(), fetchAllSpaces()])
+      .then(([config, spaces]) => {
+        if (cancelled) return;
+        setChainConfig(config);
+        setChainSpaces(spaces);
+      })
+      .catch((error) => console.warn("[cube] chain status unavailable", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchAllSpaces, fetchConfig]);
+
+  const ownerById = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const space of chainSpaces) map.set(space.spaceId, space.owner.toBase58());
+    return map;
+  }, [chainSpaces]);
+  const me = publicKey?.toBase58();
+
+  const slotStatus = useCallback(
+    (globalId: number): CubeSlotStatus => {
+      if (!chainConfig || globalId > chainConfig.totalSpaces) return "unavailable";
+      const owner = ownerById.get(globalId);
+      if (!owner) return "available";
+      return owner === me ? "mine" : "taken";
+    },
+    [chainConfig, me, ownerById]
+  );
+  const selectedStatus = selectedSlot ? slotStatus(selectedSlot.globalId) : null;
+
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const value = Number(cubeInputValue);
@@ -182,6 +224,28 @@ export default function CubeSceneView({
             >
               Open World
             </button>
+            {chainConfig && selectedSlot && (
+              <div className="mt-2 text-xs text-white/70">
+                {selectedStatus === "available" && (
+                  <Link to={`/mint?space=${selectedSlot.globalId}`} className="text-cyan-200 underline underline-offset-4">
+                    #{selectedSlot.globalId} is available — mint it
+                  </Link>
+                )}
+                {selectedStatus === "taken" && <span>#{selectedSlot.globalId} is owned</span>}
+                {selectedStatus === "mine" && <span className="text-emerald-300">#{selectedSlot.globalId} is yours</span>}
+                {selectedStatus === "unavailable" && (
+                  <span className="text-white/50">#{selectedSlot.globalId} is outside the current collection ({chainConfig.totalSpaces} spaces)</span>
+                )}
+              </div>
+            )}
+            {chainConfig && (
+              <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-white/60">
+                <span><i className="mr-1 inline-block h-2 w-2 rounded-sm align-middle" style={{ background: "#22d3ee" }} />available</span>
+                <span><i className="mr-1 inline-block h-2 w-2 rounded-sm align-middle" style={{ background: "#475569" }} />owned</span>
+                <span><i className="mr-1 inline-block h-2 w-2 rounded-sm align-middle" style={{ background: "#34d399" }} />yours</span>
+                <span>{chainConfig.mintedSpaces}/{chainConfig.totalSpaces} minted</span>
+              </div>
+            )}
           </div>
 
           {selectedSlot?.globalId && (
@@ -211,6 +275,7 @@ export default function CubeSceneView({
         <Suspense fallback={null}>
           {/* <Sphere /> */}
           <TypedCubeScene
+            slotStatus={chainConfig ? slotStatus : undefined}
             activeGlobalId={selectedSlot?.globalId}
             visibleLayerCount={visibleLayerCount}
             layoutMode={layoutMode}

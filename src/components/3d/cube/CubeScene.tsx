@@ -41,11 +41,22 @@ type CubeSlot = SelectedSlot & {
   position: Vector3Tuple;
 };
 
+export type CubeSlotStatus = "available" | "taken" | "mine" | "unavailable";
+
 type CubeSceneProps = {
   activeGlobalId?: number;
   onSelectSlot?: (slot: CubeSlot) => void;
   visibleLayerCount?: number;
   layoutMode?: LayoutMode;
+  /** On-chain status per space id; undefined = plain layer colours. */
+  slotStatus?: (globalId: number) => CubeSlotStatus;
+};
+
+const STATUS_COLORS: Record<CubeSlotStatus, string> = {
+  available: "#22d3ee",
+  taken: "#475569",
+  mine: "#34d399",
+  unavailable: "#1e293b",
 };
 
 type FocusTarget = {
@@ -138,6 +149,7 @@ export default function CubeScene({
   onSelectSlot,
   visibleLayerCount = LAYERS.length,
   layoutMode = "surface", // "surface" | "volume" | "plane"
+  slotStatus,
 }: CubeSceneProps) {
   const [hoveredInstanceId, setHoveredInstanceId] = useState<number | null>(
     null
@@ -260,13 +272,13 @@ export default function CubeScene({
     positions.forEach((slot) => {
       const layerColor =
         LAYER_COLORS[slot.layerIndex % LAYER_COLORS.length] || "#4FD1C5";
-      color.set(layerColor);
+      color.set(slotStatus ? STATUS_COLORS[slotStatus(slot.globalId)] : layerColor);
       mesh.setColorAt(slot.index, color);
     });
     if (mesh.instanceColor) {
       mesh.instanceColor.needsUpdate = true;
     }
-  }, [positions]);
+  }, [positions, slotStatus]);
 
   useEffect(() => {
     if (!activeGlobalId) {

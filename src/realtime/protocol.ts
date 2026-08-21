@@ -14,6 +14,11 @@ export const REALTIME_EVENTS = {
   requestRoomProgram: "request room program",
   roomProgramUpdate: "room program update",
   roomProgramState: "room program state",
+  authNonce: "auth nonce",
+  auth: "auth",
+  authResult: "auth result",
+  roomAccess: "room access",
+  roomError: "room error",
 } as const;
 
 export type RealtimeUserData = {
@@ -22,7 +27,6 @@ export type RealtimeUserData = {
 };
 
 export type MovePayload = {
-  id: string;
   position: Vector3Tuple;
   rotation: number;
   seq?: number;
@@ -31,6 +35,7 @@ export type MovePayload = {
 
 export type MoveServerPayload = MovePayload &
   Partial<RealtimeUserData> & {
+    id: string;
     clientSeq?: number;
     serverSeq?: number;
     serverTime?: number;
@@ -38,44 +43,77 @@ export type MoveServerPayload = MovePayload &
 
 export type NewUserPayload = {
   id: string;
-  userData?: Partial<RealtimeUserData>;
+  userData?: Partial<RealtimeUserData> & { wallet?: string };
 };
 
+/** Server always sends `{ id, nickname, message, wallet? }`. */
 export type ChatMessagePayload = {
-  id?: string;
-  socketId?: string;
-  socket_id?: string;
-  from?: string;
-  userId?: string;
-  user_id?: string;
-  senderId?: string;
-  clientId?: string;
-  sid?: string;
-  nickname?: string;
-  username?: string;
-  name?: string;
-  message?: string;
-  text?: string;
-  body?: string;
-  msg?: string;
-  user?: { id?: string; name?: string };
-  author?: { id?: string };
-  sender?: { id?: string };
+  id: string;
+  nickname: string;
+  message: string;
+  wallet?: string;
 };
 
-export type ChatMessageInput = ChatMessagePayload | string;
+export type AuthNoncePayload = {
+  nonce: string;
+  /** Exact bytes to sign with `signMessage`. */
+  message: string;
+};
+
+export type AuthPayload = {
+  pubkey: string;
+  signature: string;
+};
+
+export type AuthResultPayload = {
+  ok: boolean;
+  wallet?: string;
+  error?: "rate_limited" | "bad_payload" | "invalid_signature";
+};
+
+export type RoomAccessPayload = {
+  roomId: string;
+  canEdit: boolean;
+  holder?: string;
+  isOpen: boolean;
+  minted: boolean;
+};
+
+export type RoomErrorCode =
+  | "invalid_room"
+  | "chain_unavailable"
+  | "auth_required"
+  | "forbidden"
+  | "stale_revision"
+  | "invalid_state"
+  | "rate_limited"
+  | "storage_failed";
+
+export type RoomErrorPayload = {
+  roomId: string;
+  code: RoomErrorCode;
+  detail?: string;
+};
 
 export type RoomProgramRequestPayload = {
   roomId: string;
-  fallbackState?: RoomProgramState;
+};
+
+export type RoomProgramUpdatePayload = {
+  roomId: string;
+  state: RoomProgramState;
+  /** Revision this update is based on (optimistic concurrency). */
+  serverRevision: number;
 };
 
 export type RoomProgramSyncPayload = {
   roomId: string;
   state: RoomProgramState;
-  sourceClientId?: string | null;
-  serverRevision?: number;
+  serverRevision: number;
   serverTime?: number;
+  sourceClientId?: string | null;
+  /** Present when the server refused an update and is sending the current state. */
+  rejected?: RoomErrorCode;
 };
 
 export type ServerToClientEvents = {
@@ -83,27 +121,23 @@ export type ServerToClientEvents = {
   [REALTIME_EVENTS.newUser]: (payload: NewUserPayload) => void;
   [REALTIME_EVENTS.deleteClient]: (id: string) => void;
   [REALTIME_EVENTS.move]: (payload: MoveServerPayload) => void;
-  [REALTIME_EVENTS.chatMessage]: (...args: unknown[]) => void;
-  [REALTIME_EVENTS.roomProgramState]: (
-    payload: RoomProgramSyncPayload
-  ) => void;
+  [REALTIME_EVENTS.chatMessage]: (payload: ChatMessagePayload) => void;
+  [REALTIME_EVENTS.roomProgramState]: (payload: RoomProgramSyncPayload) => void;
+  [REALTIME_EVENTS.authNonce]: (payload: AuthNoncePayload) => void;
+  [REALTIME_EVENTS.authResult]: (payload: AuthResultPayload) => void;
+  [REALTIME_EVENTS.roomAccess]: (payload: RoomAccessPayload) => void;
+  [REALTIME_EVENTS.roomError]: (payload: RoomErrorPayload) => void;
 };
 
 export type ClientToServerEvents = {
   [REALTIME_EVENTS.setUserData]: (payload: RealtimeUserData) => void;
   [REALTIME_EVENTS.move]: (payload: MovePayload) => void;
-  [REALTIME_EVENTS.chatMessage]: (payload: {
-    message: string;
-    nickname: string;
-  }) => void;
+  [REALTIME_EVENTS.chatMessage]: (payload: { message: string; nickname: string }) => void;
   [REALTIME_EVENTS.joinSpace]: (spaceId: string) => void;
   [REALTIME_EVENTS.leaveSpace]: (spaceId: string) => void;
-  [REALTIME_EVENTS.requestRoomProgram]: (
-    payload: RoomProgramRequestPayload
-  ) => void;
-  [REALTIME_EVENTS.roomProgramUpdate]: (
-    payload: RoomProgramSyncPayload
-  ) => void;
+  [REALTIME_EVENTS.requestRoomProgram]: (payload: RoomProgramRequestPayload) => void;
+  [REALTIME_EVENTS.roomProgramUpdate]: (payload: RoomProgramUpdatePayload) => void;
+  [REALTIME_EVENTS.auth]: (payload: AuthPayload) => void;
 };
 
 export type RealtimeSocket = Socket<ServerToClientEvents, ClientToServerEvents>;

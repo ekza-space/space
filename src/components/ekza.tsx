@@ -4,6 +4,7 @@ import Header from "./header";
 import { useSceneSelection } from "./SceneSelector";
 import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
+import SpaceStatusBar from "./SpaceStatusBar";
 import { VirtualControlsProvider } from "./input/VirtualControlsContext";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
 import { useWorldChat } from "../features/chat/useWorldChat";
@@ -20,6 +21,7 @@ import {
   saveRoomLocationPresets,
   saveRoomBuilderSettings,
 } from "../features/world-builder/storage";
+import { useSpace } from "../chain/space/useSpaceProgram";
 import type { RoomTransformMode } from "../features/world-builder/types";
 import type { RoomProgramSyncPayload } from "../realtime/protocol";
 import type {
@@ -28,7 +30,7 @@ import type {
   SelectedSlot,
 } from "../world/types";
 
-const ROOM_PROGRAM_EMIT_INTERVAL_MS = 80;
+const ROOM_PROGRAM_EMIT_INTERVAL_MS = 120;
 
 type EkzaProps = {
   routeContext?: RouteContext;
@@ -62,19 +64,37 @@ export default function Ekza({ routeContext }: EkzaProps) {
     routeContext?.type === "space"
       ? routeContext.id ?? params.spaceId ?? "1"
       : undefined;
+  const spaceIdNumber = spaceId ? Number(spaceId) : null;
+  const onChainSpace = useSpace(
+    spaceIdNumber && Number.isInteger(spaceIdNumber) && spaceIdNumber > 0
+      ? spaceIdNumber
+      : null
+  );
   const roomProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
   const [roomDesignerOpen, setRoomDesignerOpen] = useState(false);
   const [roomTransformMode, setRoomTransformMode] =
     useState<RoomTransformMode>("translate");
+  // Revision of the last state the server confirmed for this room. Every
+  // update we send is stamped with it; the server rejects anything stale.
+  const serverRevisionRef = useRef(0);
   const roomSyncReadyRef = useRef(false);
   const lastAppliedRoomStateAtRef = useRef<number | null>(null);
   const lastSentRoomStateAtRef = useRef<number | null>(null);
-  const lastRoomProgramServerRevisionRef = useRef(0);
   const lastRoomProgramEmitAtRef = useRef(0);
   const pendingRoomProgramEmitRef = useRef<number | null>(null);
   const requestedRoomIdRef = useRef<string | null>(null);
   const latestRoomStateRef = useRef(roomProgram.state);
-  const { clients, socketClient, localClientId } = useRealtimeSession({
+  const {
+    clients,
+    socketClient,
+    localClientId,
+    authState,
+    authenticate,
+    roomAccess,
+    canEdit,
+    lastRoomError,
+    clearRoomError,
+  } = useRealtimeSession({
     nickname: charName.trim() || "Unknown",
     avatar: charPath,
     spaceId,
@@ -114,6 +134,11 @@ export default function Ekza({ routeContext }: EkzaProps) {
     const nextScene = sceneFromRoute(routeContext);
     if (nextScene) setActiveScene(nextScene);
   }, [routeContext, setActiveScene]);
+
+  // Lost edit rights (wallet disconnected, NFT sold) → close the editor.
+  useEffect(() => {
+    if (!canEdit && roomDesignerOpen) setRoomDesignerOpen(false);
+  }, [canEdit, roomDesignerOpen]);
 
   const handleSceneChange = (scene: SceneId, targetId?: string | number) => {
     setActiveScene(scene);
@@ -224,14 +249,17 @@ export default function Ekza({ routeContext }: EkzaProps) {
     roomProgram.redo,
   ]);
 
+  // Inbound room state. The server is the source of truth: we adopt whatever
+  // it sends (including rejections, which carry the current state) and track
+  // its revision so our next write is based on it.
   useEffect(() => {
     if (!socketClient || !spaceId) return;
 
     roomSyncReadyRef.current = false;
     requestedRoomIdRef.current = spaceId;
+    serverRevisionRef.current = 0;
     lastAppliedRoomStateAtRef.current = null;
     lastSentRoomStateAtRef.current = null;
-    lastRoomProgramServerRevisionRef.current = 0;
     lastRoomProgramEmitAtRef.current = 0;
     if (pendingRoomProgramEmitRef.current) {
       window.clearTimeout(pendingRoomProgramEmitRef.current);
@@ -242,56 +270,41 @@ export default function Ekza({ routeContext }: EkzaProps) {
       if (payload.roomId !== spaceId) return;
 
       roomSyncReadyRef.current = true;
-      if (payload.sourceClientId === socketClient.id) return;
-      if (
-        typeof payload.serverRevision === "number" &&
-        payload.serverRevision <= lastRoomProgramServerRevisionRef.current
-      ) {
+      if (payload.rejected) {
+        console.warn("[room] update rejected by server:", payload.rejected);
+      }
+      if (payload.serverRevision < serverRevisionRef.current && !payload.rejected) {
         return;
       }
-      if (typeof payload.serverRevision === "number") {
-        lastRoomProgramServerRevisionRef.current = payload.serverRevision;
-      }
+      serverRevisionRef.current = payload.serverRevision;
+
+      // Our own write echoed back: nothing to apply, revision is already bumped.
+      if (payload.sourceClientId === socketClient.id && !payload.rejected) return;
 
       const currentState = latestRoomStateRef.current;
-      const currentUpdatedAt = currentState?.updatedAt ?? 0;
-      const isSameState = JSON.stringify(payload.state) === JSON.stringify(currentState);
-      if (payload.state.updatedAt < currentUpdatedAt) return;
-      if (
-        payload.state.updatedAt === currentUpdatedAt &&
-        isSameState
-      ) {
-        return;
-      }
+      if (JSON.stringify(payload.state) === JSON.stringify(currentState)) return;
 
-      if (isSameState) {
-        return;
-      }
       lastAppliedRoomStateAtRef.current = payload.state.updatedAt;
       roomProgram.replaceState(payload.state);
     };
 
     socketClient.on(REALTIME_EVENTS.roomProgramState, handleRoomProgramState);
-    socketClient.emit(REALTIME_EVENTS.requestRoomProgram, {
-      roomId: spaceId,
-      fallbackState: latestRoomStateRef.current,
-    });
 
     return () => {
       if (pendingRoomProgramEmitRef.current) {
         window.clearTimeout(pendingRoomProgramEmitRef.current);
         pendingRoomProgramEmitRef.current = null;
       }
-      socketClient.off(
-        REALTIME_EVENTS.roomProgramState,
-        handleRoomProgramState
-      );
+      socketClient.off(REALTIME_EVENTS.roomProgramState, handleRoomProgramState);
     };
   }, [roomProgram.replaceState, socketClient, spaceId]);
 
+  // Outbound room state: only after the server told us the current revision,
+  // and only when it told us we may edit. Throttled.
   useEffect(() => {
     if (!socketClient || !spaceId) return;
     if (requestedRoomIdRef.current !== spaceId) return;
+    if (!roomSyncReadyRef.current || !canEdit) return;
 
     const updatedAt = roomProgram.state.updatedAt;
     if (lastAppliedRoomStateAtRef.current === updatedAt) {
@@ -306,7 +319,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
       socketClient.emit(REALTIME_EVENTS.roomProgramUpdate, {
         roomId: spaceId,
         state: latestState,
-        serverRevision: lastRoomProgramServerRevisionRef.current,
+        serverRevision: serverRevisionRef.current,
       });
       lastSentRoomStateAtRef.current = latestState.updatedAt;
       lastRoomProgramEmitAtRef.current = performance.now();
@@ -327,7 +340,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
       pendingRoomProgramEmitRef.current = null;
       emitRoomProgramUpdate();
     }, ROOM_PROGRAM_EMIT_INTERVAL_MS - elapsed);
-  }, [roomProgram.state, socketClient, spaceId]);
+  }, [canEdit, roomProgram.state, socketClient, spaceId]);
 
   return (
     <VirtualControlsProvider>
@@ -347,10 +360,10 @@ export default function Ekza({ routeContext }: EkzaProps) {
               controlsEnabled={controlsEnabled}
               roomEnvironmentId={roomProgram.state.environmentId}
               roomObjects={roomProgram.state.objects}
-              selectedRoomObjectId={roomProgram.selectedObjectId}
+              selectedRoomObjectId={canEdit ? roomProgram.selectedObjectId : null}
               roomTransformMode={roomTransformMode}
-              onSelectRoomObject={roomProgram.setSelectedObjectId}
-              onUpdateRoomObject={roomProgram.updateObject}
+              onSelectRoomObject={canEdit ? roomProgram.setSelectedObjectId : () => {}}
+              onUpdateRoomObject={canEdit ? roomProgram.updateObject : () => {}}
               onTransformObjectCommitStart={roomProgram.beginObjectTransform}
               onTransformObjectCommit={roomProgram.commitTransform}
             />
@@ -374,6 +387,23 @@ export default function Ekza({ routeContext }: EkzaProps) {
             />
           )}
         </Suspense>
+
+        {activeScene === "space" && spaceId && (
+          <SpaceStatusBar
+            spaceId={spaceId}
+            space={onChainSpace.space}
+            minted={onChainSpace.minted}
+            authState={authState}
+            roomAccess={roomAccess}
+            canEdit={canEdit}
+            editorOpen={roomDesignerOpen}
+            lastRoomError={lastRoomError}
+            onDismissError={clearRoomError}
+            onSignIn={authenticate}
+            onOpenEditor={() => setRoomDesignerOpen(true)}
+            onMint={() => navigate(`/mint?space=${spaceId}`)}
+          />
+        )}
 
         {mobileUi && !chatOpen && (
           <MobileControls
@@ -403,7 +433,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
           layout={mobileUi ? "mobile" : "default"}
         />
 
-        {activeScene === "space" && (
+        {activeScene === "space" && canEdit && (
           <RoomDesignerPanel
             open={roomDesignerOpen}
             objectCount={roomProgram.state.objects.length}
@@ -412,7 +442,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
             transformMode={roomTransformMode}
             locationPresets={locationPresets}
             onAddObject={roomProgram.addObject}
-            onAddModelFile={roomProgram.addModelFile}
+            onAddModelUrl={roomProgram.addModelUrl}
             onDuplicateObject={roomProgram.duplicateObject}
             onClose={() => setRoomDesignerOpen(false)}
             onOpen={() => setRoomDesignerOpen(true)}

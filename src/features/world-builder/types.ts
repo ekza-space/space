@@ -23,6 +23,7 @@ export type RoomAssetInstance = {
   color: string;
   linkUrl?: string;
   openInNewTab?: boolean;
+  /** Remote model URL (`https://` or `ipfs://`). Inline `data:` is not accepted by the server. */
   modelDataUrl?: string;
   modelFileName?: string;
 };

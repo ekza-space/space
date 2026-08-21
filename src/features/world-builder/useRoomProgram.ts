@@ -38,22 +38,26 @@ const nextPosition = (index: number): Vector3Tuple => {
   return [(column - 2) * 2, 1, -4 - row * 2];
 };
 
-const readModelFileAsDataUrl = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener("load", () => {
-      if (typeof reader.result === "string") {
-        resolve(reader.result);
-        return;
-      }
+/**
+ * Models are referenced by URL (`https://` or `ipfs://`), never embedded. The
+ * server refuses inline `data:` payloads and they would blow the room budget.
+ */
+export const normalizeModelUrl = (value: string): string | null => {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 512) return null;
+  if (trimmed.startsWith("ipfs://")) return trimmed;
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+};
 
-      reject(new Error("Model file could not be read as a data URL."));
-    });
-    reader.addEventListener("error", () => {
-      reject(reader.error ?? new Error("Model file read failed."));
-    });
-    reader.readAsDataURL(file);
-  });
+const modelLabelFromUrl = (url: string) => {
+  const last = url.split("/").filter(Boolean).pop() ?? "";
+  return last.replace(/\.(glb|gltf)$/i, "").slice(0, 64) || "Model";
+};
 
 const touchRoomState = (state: RoomProgramState): RoomProgramState => ({
   ...state,
@@ -190,21 +194,24 @@ export function useRoomProgram(
     [applyWithHistory]
   );
 
-  const addModelFile = useCallback(
-    async (file: File) => {
-      const dataUrl = await readModelFileAsDataUrl(file);
+  const addModelUrl = useCallback(
+    (rawUrl: string) => {
+      const modelUrl = normalizeModelUrl(rawUrl);
+      if (!modelUrl) {
+        throw new Error("Enter an https:// or ipfs:// link to a .glb/.gltf file.");
+      }
 
       applyWithHistory((prev) => {
         const object: RoomAssetInstance = {
           id: createObjectId(),
           kind: "model",
-          label: file.name.replace(/\.(glb|gltf)$/i, "") || "Custom Model",
+          label: modelLabelFromUrl(modelUrl),
           position: nextPosition(prev.objects.length),
           rotation: [0, 0, 0],
           scale: [1, 1, 1],
           color: "#e2e8f0",
-          modelDataUrl: dataUrl,
-          modelFileName: file.name,
+          modelDataUrl: modelUrl,
+          modelFileName: modelLabelFromUrl(modelUrl),
         };
         setSelectedObjectId(object.id);
         return touchRoomState({ ...prev, objects: [...prev.objects, object] });
@@ -397,7 +404,7 @@ export function useRoomProgram(
 
   return {
     duplicateObject,
-    addModelFile,
+    addModelUrl,
     addObject,
     removeObject,
     resetRoom,

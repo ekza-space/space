@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { TransformControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { ipfsGatewayUrl } from "../../utils/ipfsGateway";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { TransformControls as TransformControlsImpl } from "three-stdlib";
 import type { RoomAssetInstance, RoomTransformMode } from "./types";
@@ -77,7 +78,10 @@ function ImportedModel({
   dataUrl: string;
   objectId: string;
 }) {
-  const gltf = useGLTF(dataUrl);
+  const resolvedUrl = dataUrl.startsWith("ipfs://")
+    ? ipfsGatewayUrl(dataUrl.slice("ipfs://".length))
+    : dataUrl;
+  const gltf = useGLTF(resolvedUrl);
   const scene = useMemo(() => {
     const clonedScene = gltf.scene.clone(true);
     clonedScene.traverse((node) => {

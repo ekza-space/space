@@ -34,18 +34,29 @@ Environment variables:
 
 - `VITE_SOCKET_URL` - optional Socket.IO server URL. Defaults to the Vite proxy in development and `https://wss.ekza.io` in production.
 - `VITE_SOLANA_NETWORK` - `devnet`, `testnet`, or `mainnet-beta`. Defaults to `devnet`.
-- `VITE_SOLANA_RPC_URL` - optional custom Solana RPC endpoint. Overrides `VITE_SOLANA_NETWORK`.
+- `VITE_SOLANA_RPC_URL` - optional custom Solana RPC endpoint. Overrides `VITE_SOLANA_NETWORK`. Required on mainnet (public RPC throttles `getProgramAccounts`).
+- `VITE_SPACE_PROGRAM_ID` - `solana_ekza_space` program id. Defaults to `2WtuXG6AX3erRp6eK5WiSTEEBec5zprQ7qLyLENfMQEH`.
+- `SPACES_SITE_URL`, `SPACES_ROYALTY_BPS` - server-side, used by `api/meta`.
 - `VITE_IPFS_GATEWAY` - base URL for IPFS assets. Defaults to `https://ekza.mypinata.cloud/ipfs/`.
 - `VITE_GRASS_INSTANCES` - desktop grass instance budget. Defaults to `50000`.
 - `VITE_LOW_END_GRASS_INSTANCES` - mobile/low-end grass instance budget. Defaults to `12000`.
+
+## Spaces (sale + ownership)
+
+- `/mint` — catalogue and checkout. Reads `Config` (price, supply, royalty, per-wallet cap) and every `Space` PDA from the `solana_ekza_space` program (`src/chain/space/`), mints a free id with the connected wallet.
+- `/space/:id` — ids are positive integers within `Config.total_spaces`; anything else redirects to `/mint`. The status card shows the on-chain owner and the one relevant action: mint / sign in / edit.
+- Editing is gated twice: the realtime server only accepts `room program update` from a wallet that signed the connection nonce **and** currently holds the space NFT (or is an on-chain editor); the client only shows the Room Builder after the server's `room access { canEdit: true }`.
+- Room layouts live on the realtime server (`ekza-rust-server`, persisted per space). `localStorage` is a cache, never the source of truth. Models are referenced by `https://`/`ipfs://` URL, never embedded.
+- NFT metadata is served by `api/meta/[id].ts` (`/api/meta/<n>.json`, `.svg`, `collection.json`) — pure function of the id, matches `Config.base_uri`.
+- Link portals only open `http(s)` URLs (`resolveLinkUrl` in `SpaceScene.tsx`).
 
 ## Realtime Protocol
 
 Socket event names and payload shapes live in `src/realtime/protocol.ts`. The client currently emits user data, chat messages, movement updates, and `join-space` / `leave-space` events. The server should treat `spaceId` as the room boundary so multiple worlds can scale independently.
 
-## Room Builder Demo
+## Room Builder
 
-The space scene includes a `Room Builder` panel backed by `localStorage` per room id. It can switch demo environments, add primitive 3D assets (`sphere`, `cube`, `torus`, `cone`), select objects in-world, move them with transform controls, and persist position, rotation, and scale. This is intentionally isolated as a micro-app so future world programs can replace `localStorage` with smart-contract or server persistence without coupling editor state to the core scene runtime.
+The space scene includes a `Room Builder` panel for the space holder (and editors). It can switch environments, add primitive 3D assets (`sphere`, `cube`, `torus`, `cone`), link portals and remote `.glb/.gltf` models, select objects in-world, move them with transform controls, and sync position, rotation, and scale to the realtime server, which persists them per space.
 
 ## Engine Roadmap
 

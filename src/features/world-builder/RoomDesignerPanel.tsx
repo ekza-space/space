@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useState } from "react";
 import { ROOM_ASSET_CATALOG, ROOM_ENVIRONMENTS } from "./catalog";
 import type { RoomLocationPreset } from "./locationPresets";
 import type {
@@ -16,7 +16,7 @@ type RoomDesignerPanelProps = {
   environmentId: RoomEnvironmentId;
   transformMode: RoomTransformMode;
   onAddObject: (kind: RoomAssetKind) => void;
-  onAddModelFile: (file: File) => Promise<void> | void;
+  onAddModelUrl: (url: string) => void;
   onClose: () => void;
   onOpen: () => void;
   onDuplicateObject: (id: string) => void;
@@ -114,7 +114,7 @@ export default function RoomDesignerPanel({
   environmentId,
   transformMode,
   onAddObject,
-  onAddModelFile,
+  onAddModelUrl,
   onClose,
   onOpen,
   onDuplicateObject,
@@ -133,42 +133,19 @@ export default function RoomDesignerPanel({
   locationPresets,
   onApplyPreset,
 }: RoomDesignerPanelProps) {
-  const modelInputRef = useRef<HTMLInputElement | null>(null);
+  const [modelUrl, setModelUrl] = useState("");
   const [modelImportError, setModelImportError] = useState<string | null>(null);
-  const [modelImporting, setModelImporting] = useState(false);
-  const [modelDragActive, setModelDragActive] = useState(false);
 
-  const importModelFile = async (file: File | null | undefined) => {
-    if (!file) return;
-    if (!/\.(glb|gltf)$/i.test(file.name)) {
-      setModelImportError("Choose a .glb or .gltf model file.");
-      return;
-    }
-
+  const addModelFromUrl = () => {
     setModelImportError(null);
-    setModelImporting(true);
     try {
-      await onAddModelFile(file);
+      onAddModelUrl(modelUrl);
+      setModelUrl("");
     } catch (error) {
       setModelImportError(
-        error instanceof Error ? error.message : "Model import failed."
+        error instanceof Error ? error.message : "Could not add model."
       );
-    } finally {
-      setModelImporting(false);
     }
-  };
-
-  const handleModelInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const [file] = Array.from(event.target.files ?? []);
-    void importModelFile(file);
-    event.target.value = "";
-  };
-
-  const handleModelDrop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setModelDragActive(false);
-    const [file] = Array.from(event.dataTransfer.files ?? []);
-    void importModelFile(file);
   };
 
   if (!open) {
@@ -191,7 +168,7 @@ export default function RoomDesignerPanel({
         <div>
           <div className="text-sm font-semibold">Room Builder</div>
           <div className="text-xs text-white/55">
-            Local demo storage, {objectCount} objects
+            Saved on the Ekza server · {objectCount} objects
           </div>
         </div>
         <button
@@ -255,38 +232,37 @@ export default function RoomDesignerPanel({
               </button>
             ))}
           </div>
-          <input
-            ref={modelInputRef}
-            type="file"
-            accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
-            onChange={handleModelInputChange}
-            className="hidden"
-          />
-          <div
-            onDragOver={(event) => {
-              event.preventDefault();
-              setModelDragActive(true);
-            }}
-            onDragLeave={() => setModelDragActive(false)}
-            onDrop={handleModelDrop}
-            className={[
-              "rounded-xl border border-dashed p-3 transition-colors",
-              modelDragActive
-                ? "border-cyan-300 bg-cyan-300/15"
-                : "border-white/15 bg-white/5",
-            ].join(" ")}
-          >
-            <button
-              type="button"
-              disabled={modelImporting}
-              onClick={() => modelInputRef.current?.click()}
-              className="min-h-[44px] w-full rounded-lg border border-cyan-300/35 px-3 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
-            >
-              {modelImporting ? "Importing model..." : "Import .glb / .gltf"}
-            </button>
+          <div className="rounded-xl border border-dashed border-white/15 bg-white/5 p-3">
+            <label className="text-xs font-semibold text-white/70" htmlFor="room-model-url">
+              Add a 3D model by link
+            </label>
+            <div className="mt-2 flex gap-2">
+              <input
+                id="room-model-url"
+                type="url"
+                value={modelUrl}
+                onChange={(event) => setModelUrl(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    addModelFromUrl();
+                  }
+                }}
+                placeholder="https://… or ipfs://… (.glb / .gltf)"
+                className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-cyan-300/50"
+              />
+              <button
+                type="button"
+                onClick={addModelFromUrl}
+                disabled={!modelUrl.trim()}
+                className="min-h-[40px] rounded-lg border border-cyan-300/35 px-3 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
+              >
+                Add
+              </button>
+            </div>
             <p className="mt-2 text-xs leading-5 text-white/55">
-              Pick a file from this computer or drop it here. It is saved into
-              local demo storage with the room.
+              Host the file on IPFS or any https server. Links are saved with
+              the space; files are never uploaded here.
             </p>
             {modelImportError ? (
               <p className="mt-2 text-xs leading-5 text-red-200">
@@ -431,7 +407,7 @@ export default function RoomDesignerPanel({
             {selectedObject.kind === "model" ? (
               <div className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-3">
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
-                  Imported Model
+                  Linked Model
                 </div>
                 <p className="text-xs leading-5 text-white/70">
                   {selectedObject.modelFileName ?? selectedObject.label}

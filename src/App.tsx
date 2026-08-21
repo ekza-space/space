@@ -14,9 +14,15 @@ import { getSolanaEndpoint } from "./config/appConfig";
 
 const DemoScene = lazy(() => import("./components/scenes/DemoScene"));
 const DemoHeroScene = lazy(() => import("./components/scenes/DemoHeroScene"));
+const MintPage = lazy(() => import("./components/mint/MintPage"));
+
+const isValidSpaceId = (value: string | undefined) =>
+  value !== undefined && /^[1-9]\d{0,6}$/.test(value);
 
 function EkzaWithSpace() {
   const { spaceId } = useParams();
+  // Space ids are positive integers; anything else goes to the catalogue.
+  if (!isValidSpaceId(spaceId)) return <Navigate to="/mint" replace />;
   return <Ekza routeContext={{ type: "space", id: spaceId }} />;
 }
 
@@ -57,6 +63,14 @@ export default function App() {
                 element={
                   <Suspense fallback={null}>
                     <DemoHeroScene />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/mint"
+                element={
+                  <Suspense fallback={null}>
+                    <MintPage />
                   </Suspense>
                 }
               />

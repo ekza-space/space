@@ -1,0 +1,1853 @@
+{
+  "address": "2WtuXG6AX3erRp6eK5WiSTEEBec5zprQ7qLyLENfMQEH",
+  "metadata": {
+    "name": "solana_ekza_space",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "accept_authority",
+      "docs": [
+        "Accept a proposed authority transfer (step 2 of 2)."
+      ],
+      "discriminator": [
+        107,
+        86,
+        198,
+        91,
+        33,
+        12,
+        107,
+        160
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "new_authority",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_collection",
+      "docs": [
+        "Create the verified collection NFT. Must run once before any mint."
+      ],
+      "discriminator": [
+        156,
+        251,
+        92,
+        54,
+        233,
+        2,
+        16,
+        82
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "collection_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  108,
+                  108,
+                  101,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110,
+                  95,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collection_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "authority"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "collection_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "collection_metadata",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_metadata_program"
+              },
+              {
+                "kind": "account",
+                "path": "collection_mint"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "token_metadata_program"
+            }
+          }
+        },
+        {
+          "name": "collection_master_edition",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_metadata_program"
+              },
+              {
+                "kind": "account",
+                "path": "collection_mint"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "token_metadata_program"
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "token_metadata_program",
+          "address": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "init_config",
+      "docs": [
+        "Initialize global config PDA. Upgrade authority only."
+      ],
+      "discriminator": [
+        23,
+        235,
+        115,
+        232,
+        168,
+        96,
+        1,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "program",
+          "docs": [
+            "This program's own account, used to locate ProgramData."
+          ],
+          "address": "2WtuXG6AX3erRp6eK5WiSTEEBec5zprQ7qLyLENfMQEH"
+        },
+        {
+          "name": "program_data",
+          "docs": [
+            "ProgramData of this program. Required when the program is upgradeable."
+          ],
+          "optional": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "InitConfigArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "mint_space",
+      "docs": [
+        "Mint space `space_id` as a verified 1/1 NFT in the collection."
+      ],
+      "discriminator": [
+        196,
+        160,
+        103,
+        106,
+        139,
+        158,
+        77,
+        209
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "space_pda",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  112,
+                  97,
+                  99,
+                  101,
+                  95,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              },
+              {
+                "kind": "arg",
+                "path": "space_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "minter_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  105,
+                  110,
+                  116,
+                  101,
+                  114,
+                  95,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              },
+              {
+                "kind": "account",
+                "path": "payer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "docs": [
+            "Mint and freeze authority start as the config PDA; the master edition",
+            "CPI takes both over, so nobody can ever mint a second token."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "payer_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "payer"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "treasury",
+          "docs": [
+            "Treasury must match the one configured in `Config`."
+          ],
+          "writable": true
+        },
+        {
+          "name": "metadata_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_metadata_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "token_metadata_program"
+            }
+          }
+        },
+        {
+          "name": "master_edition",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_metadata_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "token_metadata_program"
+            }
+          }
+        },
+        {
+          "name": "collection_mint"
+        },
+        {
+          "name": "collection_metadata",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_metadata_program"
+              },
+              {
+                "kind": "account",
+                "path": "collection_mint"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "token_metadata_program"
+            }
+          }
+        },
+        {
+          "name": "collection_master_edition",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_metadata_program"
+              },
+              {
+                "kind": "account",
+                "path": "collection_mint"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  100,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "token_metadata_program"
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "token_metadata_program",
+          "address": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "space_id",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "propose_authority",
+      "docs": [
+        "Propose a new config authority (step 1 of 2). `Pubkey::default()` cancels."
+      ],
+      "discriminator": [
+        20,
+        148,
+        236,
+        198,
+        76,
+        119,
+        99,
+        142
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "new_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "refresh_space_metadata",
+      "docs": [
+        "Authority-only: rewrite a space's Metaplex metadata from current config."
+      ],
+      "discriminator": [
+        64,
+        130,
+        208,
+        80,
+        5,
+        241,
+        138,
+        133
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "space",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  112,
+                  97,
+                  99,
+                  101,
+                  95,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              },
+              {
+                "kind": "account",
+                "path": "space.space_id",
+                "account": "Space"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "space"
+          ]
+        },
+        {
+          "name": "metadata_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_metadata_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "token_metadata_program"
+            }
+          }
+        },
+        {
+          "name": "token_metadata_program",
+          "address": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "update_config",
+      "docs": [
+        "Update mutable parts of config."
+      ],
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "UpdateConfigArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update_space_settings",
+      "docs": [
+        "Update editable settings for a space."
+      ],
+      "discriminator": [
+        195,
+        21,
+        21,
+        11,
+        198,
+        77,
+        183,
+        192
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "space",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  112,
+                  97,
+                  99,
+                  101,
+                  95,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              },
+              {
+                "kind": "account",
+                "path": "space.space_id",
+                "account": "Space"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "nft_token_account",
+          "docs": [
+            "Token account that must hold the NFT representing this space."
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "UpdateSpaceSettingsArgs"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "MinterRecord",
+      "discriminator": [
+        98,
+        29,
+        232,
+        111,
+        68,
+        231,
+        62,
+        11
+      ]
+    },
+    {
+      "name": "Space",
+      "discriminator": [
+        120,
+        45,
+        163,
+        4,
+        216,
+        104,
+        38,
+        215
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "AuthorityTransferProposed",
+      "discriminator": [
+        103,
+        244,
+        27,
+        116,
+        177,
+        4,
+        100,
+        119
+      ]
+    },
+    {
+      "name": "AuthorityTransferred",
+      "discriminator": [
+        245,
+        109,
+        179,
+        54,
+        135,
+        92,
+        22,
+        64
+      ]
+    },
+    {
+      "name": "CollectionCreated",
+      "discriminator": [
+        69,
+        167,
+        76,
+        142,
+        182,
+        183,
+        233,
+        139
+      ]
+    },
+    {
+      "name": "ConfigUpdated",
+      "discriminator": [
+        40,
+        241,
+        230,
+        122,
+        11,
+        19,
+        198,
+        194
+      ]
+    },
+    {
+      "name": "SpaceMetadataRefreshed",
+      "discriminator": [
+        44,
+        244,
+        66,
+        94,
+        247,
+        234,
+        200,
+        120
+      ]
+    },
+    {
+      "name": "SpaceMinted",
+      "discriminator": [
+        208,
+        39,
+        50,
+        62,
+        72,
+        142,
+        46,
+        224
+      ]
+    },
+    {
+      "name": "SpaceSettingsUpdated",
+      "discriminator": [
+        32,
+        192,
+        46,
+        30,
+        186,
+        97,
+        46,
+        235
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "AllSpacesMinted",
+      "msg": "All spaces are already minted"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidSpaceId",
+      "msg": "Invalid space id"
+    },
+    {
+      "code": 6002,
+      "name": "TreasuryMismatch",
+      "msg": "Treasury account does not match config"
+    },
+    {
+      "code": 6003,
+      "name": "StringTooLong",
+      "msg": "String value is too long"
+    },
+    {
+      "code": 6004,
+      "name": "Unauthorized",
+      "msg": "Unauthorized"
+    },
+    {
+      "code": 6005,
+      "name": "NftOwnershipRequired",
+      "msg": "NFT ownership is required"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidTotalSpaces",
+      "msg": "Total spaces must be greater than zero"
+    },
+    {
+      "code": 6007,
+      "name": "OwnerOnlyField",
+      "msg": "Only the NFT owner can update this field"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidNftTokenAccount",
+      "msg": "Provided NFT token account does not match this space"
+    },
+    {
+      "code": 6009,
+      "name": "TooManyEditors",
+      "msg": "Editor list is full"
+    },
+    {
+      "code": 6010,
+      "name": "EditorAlreadyExists",
+      "msg": "Editor is already allowed"
+    },
+    {
+      "code": 6011,
+      "name": "EditorNotFound",
+      "msg": "Editor is not allowed"
+    },
+    {
+      "code": 6012,
+      "name": "MintingPaused",
+      "msg": "Minting is paused"
+    },
+    {
+      "code": 6013,
+      "name": "MintLimitReached",
+      "msg": "Per-wallet mint limit reached"
+    },
+    {
+      "code": 6014,
+      "name": "InvalidRoyaltyBps",
+      "msg": "Royalty exceeds the allowed maximum"
+    },
+    {
+      "code": 6015,
+      "name": "InvalidBaseUri",
+      "msg": "Base URI must start with https:// or ipfs://"
+    },
+    {
+      "code": 6016,
+      "name": "CollectionAlreadyCreated",
+      "msg": "Collection has already been created"
+    },
+    {
+      "code": 6017,
+      "name": "CollectionNotCreated",
+      "msg": "Collection has not been created yet"
+    },
+    {
+      "code": 6018,
+      "name": "CollectionMismatch",
+      "msg": "Collection accounts do not match config"
+    },
+    {
+      "code": 6019,
+      "name": "NotUpgradeAuthority",
+      "msg": "Signer is not the program upgrade authority"
+    },
+    {
+      "code": 6020,
+      "name": "InvalidProgramData",
+      "msg": "Program data account is missing or invalid"
+    },
+    {
+      "code": 6021,
+      "name": "NoPendingAuthority",
+      "msg": "No pending authority transfer"
+    },
+    {
+      "code": 6022,
+      "name": "NotPendingAuthority",
+      "msg": "Signer is not the pending authority"
+    }
+  ],
+  "types": [
+    {
+      "name": "AuthorityTransferProposed",
+      "docs": [
+        "Emitted when an authority transfer is proposed."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "current",
+            "type": "pubkey"
+          },
+          {
+            "name": "pending",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityTransferred",
+      "docs": [
+        "Emitted when an authority transfer is accepted."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "previous",
+            "type": "pubkey"
+          },
+          {
+            "name": "current",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CollectionCreated",
+      "docs": [
+        "Emitted when the collection NFT is created."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "collection_mint",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "docs": [
+        "Global configuration PDA."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "docs": [
+              "Authority allowed to update config and manage the collection."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_authority",
+            "docs": [
+              "Proposed new authority (two-step transfer). `Pubkey::default()` when none."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "docs": [
+              "Treasury that receives SOL from mints and secondary royalties."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "collection_mint",
+            "docs": [
+              "Verified collection mint. `Pubkey::default()` until `create_collection`."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "total_spaces",
+            "docs": [
+              "Total number of available spaces."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "minted_spaces",
+            "docs": [
+              "Number of already minted spaces."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "price_lamports",
+            "docs": [
+              "Price per space in lamports."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "royalty_bps",
+            "docs": [
+              "Secondary-sale royalty in basis points."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "max_per_wallet",
+            "docs": [
+              "Max mints per wallet. 0 = unlimited."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "paused",
+            "docs": [
+              "Emergency stop for minting."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "base_uri",
+            "docs": [
+              "Metadata base URI. Space #N resolves to `{base_uri}{N}.json`."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "bump",
+            "docs": [
+              "Bump for config PDA."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "docs": [
+              "Reserved for future extensions."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigUpdated",
+      "docs": [
+        "Emitted when config is updated."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "max_per_wallet",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitConfigArgs",
+      "docs": [
+        "Arguments for `init_config`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "total_spaces",
+            "type": "u32"
+          },
+          {
+            "name": "price_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "royalty_bps",
+            "type": "u16"
+          },
+          {
+            "name": "max_per_wallet",
+            "type": "u16"
+          },
+          {
+            "name": "base_uri",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MinterRecord",
+      "docs": [
+        "Per-wallet mint counter, used to enforce `Config::max_per_wallet`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "minted",
+            "type": "u16"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Space",
+      "docs": [
+        "Per-space PDA with settings and metadata."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "space_id",
+            "docs": [
+              "Unique space id (1..=total_spaces)."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "mint",
+            "docs": [
+              "NFT mint that represents this space."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "docs": [
+              "Last known holder of the NFT. Synced on every owner action."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "docs": [
+              "Human-readable name of the space."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "space_config_uri",
+            "docs": [
+              "Off-chain config URI for this space (e.g. IPFS)."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "is_open",
+            "docs": [
+              "Whether other users can enter this space."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "editors",
+            "docs": [
+              "Explicit editor allowlist for shared room state updates.",
+              "Cleared automatically when the NFT changes hands."
+            ],
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "bump",
+            "docs": [
+              "Bump for space PDA."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "docs": [
+              "Reserved for future extensions."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SpaceMetadataRefreshed",
+      "docs": [
+        "Emitted when a space's on-chain metadata URI is refreshed by the authority."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "space_id",
+            "type": "u32"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SpaceMinted",
+      "docs": [
+        "Emitted when new space is minted."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "space_id",
+            "type": "u32"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "price_lamports",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SpaceSettingsUpdated",
+      "docs": [
+        "Emitted when space settings are updated."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "space_id",
+            "type": "u32"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "by",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdateConfigArgs",
+      "docs": [
+        "Arguments for `update_config`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "new_price_lamports",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "new_treasury",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "paused",
+            "type": {
+              "option": "bool"
+            }
+          },
+          {
+            "name": "max_per_wallet",
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "base_uri",
+            "docs": [
+              "Applies to future mints and `refresh_space_metadata` only."
+            ],
+            "type": {
+              "option": "string"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdateSpaceSettingsArgs",
+      "docs": [
+        "Arguments for `update_space_settings`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "name",
+            "type": {
+              "option": "string"
+            }
+          },
+          {
+            "name": "space_config_uri",
+            "type": {
+              "option": "string"
+            }
+          },
+          {
+            "name": "is_open",
+            "type": {
+              "option": "bool"
+            }
+          },
+          {
+            "name": "add_editor",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "remove_editor",
+            "type": {
+              "option": "pubkey"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "constants": [
+    {
+      "name": "COLLECTION_SEED",
+      "docs": [
+        "Seed for the collection mint PDA (one per config)."
+      ],
+      "type": "bytes",
+      "value": "[99, 111, 108, 108, 101, 99, 116, 105, 111, 110, 95, 118, 49]"
+    },
+    {
+      "name": "CONFIG_SEED",
+      "docs": [
+        "Seed for global config PDA."
+      ],
+      "type": "bytes",
+      "value": "[99, 111, 110, 102, 105, 103]"
+    },
+    {
+      "name": "MINTER_SEED",
+      "docs": [
+        "Seed for per-wallet mint counters."
+      ],
+      "type": "bytes",
+      "value": "[109, 105, 110, 116, 101, 114, 95, 118, 49]"
+    },
+    {
+      "name": "SPACE_SEED_ROOT",
+      "docs": [
+        "Seed root for all space PDAs.",
+        "Versioned so we can change layout in the future if needed."
+      ],
+      "type": "bytes",
+      "value": "[115, 112, 97, 99, 101, 95, 118, 49]"
+    }
+  ]
+}

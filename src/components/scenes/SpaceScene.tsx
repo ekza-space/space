@@ -98,14 +98,20 @@ const openLink = (url: string, openInNewTab: boolean) => {
   anchor.remove();
 };
 
-const resolveLinkUrl = (value: string) => {
+/**
+ * Link portals come from other users via room sync, so only web URLs are
+ * honoured. `javascript:`, `data:`, `file:` and friends resolve to null.
+ */
+export const resolveLinkUrl = (value: string) => {
   const trimmed = value.trim();
   if (!trimmed) return null;
   const hasScheme = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed);
   const candidate = hasScheme ? trimmed : `https://${trimmed}`;
 
   try {
-    return new URL(candidate).toString();
+    const url = new URL(candidate);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    return url.toString();
   } catch {
     return null;
   }
