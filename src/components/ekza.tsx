@@ -5,6 +5,7 @@ import { useSceneSelection } from "./SceneSelector";
 import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
 import SpaceStatusBar from "./SpaceStatusBar";
+import SceneErrorBoundary from "./SceneErrorBoundary";
 import { VirtualControlsProvider } from "./input/VirtualControlsContext";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
 import { useWorldChat } from "../features/chat/useWorldChat";
@@ -347,6 +348,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
       <>
         <Header activeScene={activeScene} onSceneChange={handleSceneChange} />
 
+        <SceneErrorBoundary>
         <Suspense fallback={null}>
           {activeScene === "space" && (
             <SpaceScene
@@ -387,6 +389,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
             />
           )}
         </Suspense>
+        </SceneErrorBoundary>
 
         {activeScene === "space" && spaceId && (
           <SpaceStatusBar
