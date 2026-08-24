@@ -4,11 +4,18 @@
 // public/avatars/defaults (see ATTRIBUTION.md — CC0, Polygonal-Mind
 // "100 Avatars", https://github.com/ToxSam/open-source-avatars).
 //
-// Source format is VRM (a valid glTF 2.0 container), loaded through the
-// existing plain GLTFLoader/useGLTF pipeline in components/character.tsx —
-// no VRM library needed. VRM 0.x models face +Z instead of the -Z the app's
-// camera expects, so `isDefaultAvatarUrl` below is used by Character to add a
-// 180° yaw correction for these specific assets only.
+// Source format is VRM (a valid glTF 2.0 container). components/character.tsx
+// loads every avatar (these bundled defaults, NFT avatars, custom user VRMs
+// below) through one glTF pipeline and detects VRM 0.x/1.x content-wise (see
+// features/avatar/useVrmModel.ts `detectVrmKind`) rather than by url, so the
+// +Z-vs--Z front-facing correction is applied automatically wherever it's
+// actually needed — not just for these bundled files.
+//
+// This module also holds the "bring your own VRM" selection: a persisted
+// custom URL (https:// or ipfs://, works across reloads/devices) and a
+// session-only override for a locally-picked .vrm file (a blob: URL, which
+// cannot survive a reload or be shared to another device — see
+// setSessionAvatarOverride).
 
 export type DefaultAvatarEntry = {
   id: string;
@@ -59,6 +66,7 @@ export function setSelectedDefaultAvatarId(id: string) {
   } catch {
     // ignore
   }
+  notifyAvatarChanged();
 }
 
 export function getSelectedDefaultAvatar(): DefaultAvatarEntry {
@@ -66,17 +74,112 @@ export function getSelectedDefaultAvatar(): DefaultAvatarEntry {
   return DEFAULT_AVATARS.find((avatar) => avatar.id === id) ?? FALLBACK_DEFAULT_AVATAR;
 }
 
-/** The model url the world falls back to when there is no NFT/dev avatar. */
-export function getDefaultAvatarUrl(): string {
-  return getSelectedDefaultAvatar().url;
+/** True for one of the bundled gallery entries above (by url). */
+export function isDefaultAvatarUrl(url: string): boolean {
+  return typeof url === "string" && url.includes(`${DEFAULTS_BASE}/`);
+}
+
+// --- Bring-your-own VRM ----------------------------------------------------
+
+const CUSTOM_AVATAR_URL_KEY = "ekza.avatar.customUrl";
+const AVATAR_CHANGE_EVENT = "ekza:avatar-changed";
+
+/**
+ * A locally-picked .vrm file, held as a `blob:` object URL. This only makes
+ * sense for the current tab/session — a blob URL is meaningless after a
+ * reload or on another device — so it's kept in memory only, never
+ * localStorage, and cleared whenever a new one (or none) is set.
+ */
+let sessionAvatarOverrideUrl: string | null = null;
+
+function notifyAvatarChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(AVATAR_CHANGE_EVENT));
 }
 
 /**
- * VRM 0.x front-facing convention is +Z, opposite of the -Z this app's
- * characters otherwise face. Only our bundled default avatars need the
- * correction — NFT/dev-override models are ordinary glTF and already face
- * the way the rest of the app expects.
+ * Subscribes to every kind of avatar-selection change (bundled default pick,
+ * persisted custom URL, session file override, or the same choice made in
+ * another tab). Meant for React's useSyncExternalStore so consumers like
+ * useUserProfile re-render live, without a page reload — required for the
+ * session file override, which a reload would invalidate anyway.
  */
-export function isDefaultAvatarUrl(url: string): boolean {
-  return typeof url === "string" && url.includes(`${DEFAULTS_BASE}/`);
+export function subscribeAvatarChange(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(AVATAR_CHANGE_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(AVATAR_CHANGE_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+/**
+ * Accepts an `https://` or `ipfs://` link to a .vrm/.glb/.gltf file, same
+ * validation as the room designer's "add a 3D model by link" field
+ * (features/world-builder/useRoomProgram.ts `normalizeModelUrl`) — no
+ * inline `data:` payloads, no bare/unrecognized protocols.
+ */
+export function normalizeAvatarUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 512) return null;
+  if (trimmed.startsWith("ipfs://")) return trimmed;
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getCustomAvatarUrl(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = window.localStorage.getItem(CUSTOM_AVATAR_URL_KEY);
+    return stored && stored.trim() ? stored.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Persists (or, with `null`, clears) a custom avatar URL across reloads. */
+export function setCustomAvatarUrl(url: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (url && url.trim()) {
+      window.localStorage.setItem(CUSTOM_AVATAR_URL_KEY, url.trim());
+    } else {
+      window.localStorage.removeItem(CUSTOM_AVATAR_URL_KEY);
+    }
+  } catch {
+    // localStorage can fail in private browsing or under quota pressure.
+  }
+  notifyAvatarChanged();
+}
+
+/**
+ * Sets (or, with `null`, clears) the current-session-only local file
+ * override. Takes priority over the persisted custom URL and the bundled
+ * gallery — but only for this tab; it is intentionally never written to
+ * localStorage (a blob: URL saved there would just 404 next session).
+ */
+export function setSessionAvatarOverride(url: string | null) {
+  sessionAvatarOverrideUrl = url;
+  notifyAvatarChanged();
+}
+
+export function getSessionAvatarOverride(): string | null {
+  return sessionAvatarOverrideUrl;
+}
+
+/**
+ * The model url the world falls back to when there is no NFT/dev avatar:
+ * this session's locally-picked file, else the persisted custom URL, else
+ * the selected bundled default.
+ */
+export function getDefaultAvatarUrl(): string {
+  if (sessionAvatarOverrideUrl) return sessionAvatarOverrideUrl;
+  const custom = getCustomAvatarUrl();
+  if (custom) return custom;
+  return getSelectedDefaultAvatar().url;
 }

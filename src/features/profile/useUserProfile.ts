@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnchorProvider, Program } from "@coral-xyz/anchor";
 import { useAnchorWallet, useConnection, useWallet } from "@solana/wallet-adapter-react";
 import sdk, { type UserProfile } from "../../../sdk/src";
 import { findAvatarModelUri } from "../../assets/avatarAssets";
 import { decodeByteArray } from "../../utils/bytes";
 import { fetchUserNFTs } from "../../utils/fetchUserNfts";
-import { getDefaultAvatarUrl } from "../avatar/defaultAvatars";
+import { getDefaultAvatarUrl, subscribeAvatarChange } from "../avatar/defaultAvatars";
 
 type ProfileState = {
   charName: string;
@@ -145,10 +145,17 @@ export function useUserProfile() {
   }, [connected, anchorWallet, publicKey, connection]);
 
   // No NFT avatar (and no ?avatar= dev override, which already sets a
-  // non-empty charPath above) — fall back to a bundled default so the world
-  // is never a nameless orange sphere. Read live (not cached into state) so
-  // picking a different default in the picker applies immediately.
-  const charPath = state.charPath || getDefaultAvatarUrl();
+  // non-empty charPath above) — fall back to a bundled default, a persisted
+  // custom VRM URL, or this session's locally-picked VRM file, so the world
+  // is never a nameless orange sphere. Subscribed (not just read live) so a
+  // pick made in the picker applies immediately, including a local-file
+  // override which can't survive the picker's usual reload-to-apply flow.
+  const fallbackAvatarUrl = useSyncExternalStore(
+    subscribeAvatarChange,
+    getDefaultAvatarUrl,
+    getDefaultAvatarUrl
+  );
+  const charPath = state.charPath || fallbackAvatarUrl;
 
   return { ...state, charPath };
 }
