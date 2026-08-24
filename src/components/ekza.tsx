@@ -1,10 +1,10 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSceneSelection } from "./SceneSelector";
 import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
-import SpaceStatusBar from "./SpaceStatusBar";
+import SpaceStatusBar, { type PublishState } from "./SpaceStatusBar";
 import SceneErrorBoundary from "./SceneErrorBoundary";
 import { VirtualControlsProvider } from "./input/VirtualControlsContext";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
@@ -22,7 +22,7 @@ import {
   saveRoomLocationPresets,
   saveRoomBuilderSettings,
 } from "../features/world-builder/storage";
-import { useSpace } from "../chain/space/useSpaceProgram";
+import { useSpace, useSpaceProgram } from "../chain/space/useSpaceProgram";
 import type { RoomTransformMode } from "../features/world-builder/types";
 import type { RoomProgramSyncPayload } from "../realtime/protocol";
 import type {
@@ -72,6 +72,47 @@ export default function Ekza({ routeContext }: EkzaProps) {
       : null
   );
   const roomProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
+  const { updateSpaceSettings } = useSpaceProgram();
+  const [publishState, setPublishState] = useState<PublishState>({ status: "idle" });
+
+  // Publish the current layout: pin it to IPFS (server holds the Pinata key and
+  // unpins the previous CID) then anchor the returned ipfs:// uri in the space's
+  // on-chain space_config_uri. The realtime server stays the live layer; this is
+  // the durable, portable, on-chain snapshot.
+  const handlePublish = useCallback(async () => {
+    if (!spaceIdNumber) return;
+    setPublishState({ status: "publishing" });
+    try {
+      // In dev the API lives on the deployed origin; in prod it is same-origin.
+      const apiBase =
+        (import.meta.env.VITE_API_BASE as string | undefined)?.trim() ||
+        (import.meta.env.PROD ? "" : "https://space.ekza.io");
+      const prevUri = onChainSpace.space?.spaceConfigUri || undefined;
+      const res = await fetch(`${apiBase}/api/publish`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          spaceId: spaceIdNumber,
+          state: latestRoomStateRef.current,
+          prevUri,
+        }),
+      });
+      if (!res.ok) {
+        const detail = await res.json().catch(() => ({}));
+        throw new Error(detail.error || `publish endpoint ${res.status}`);
+      }
+      const { uri } = await res.json();
+      await updateSpaceSettings(spaceIdNumber, { spaceConfigUri: uri });
+      onChainSpace.reload();
+      setPublishState({ status: "done", uri });
+    } catch (error) {
+      setPublishState({
+        status: "error",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spaceIdNumber, updateSpaceSettings, onChainSpace.space?.spaceConfigUri]);
   const [roomDesignerOpen, setRoomDesignerOpen] = useState(false);
   const [roomTransformMode, setRoomTransformMode] =
     useState<RoomTransformMode>("translate");
@@ -405,6 +446,8 @@ export default function Ekza({ routeContext }: EkzaProps) {
             onSignIn={authenticate}
             onOpenEditor={() => setRoomDesignerOpen(true)}
             onMint={() => navigate(`/mint?space=${spaceId}`)}
+            onPublish={handlePublish}
+            publishState={publishState}
           />
         )}
 

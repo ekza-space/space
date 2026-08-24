@@ -1,8 +1,14 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { SpaceView } from "../chain/space/useSpaceProgram";
 import type { RealtimeAuthState } from "../features/realtime/useRealtimeSession";
 import type { RoomAccessPayload, RoomErrorPayload } from "../realtime/protocol";
+
+export type PublishState =
+  | { status: "idle" }
+  | { status: "publishing" }
+  | { status: "done"; uri: string }
+  | { status: "error"; message: string };
 
 type SpaceStatusBarProps = {
   spaceId: string;
@@ -17,6 +23,8 @@ type SpaceStatusBarProps = {
   onSignIn: () => void;
   onOpenEditor: () => void;
   onMint: () => void;
+  onPublish: () => void;
+  publishState: PublishState;
 };
 
 const short = (value: string) => `${value.slice(0, 4)}…${value.slice(-4)}`;
@@ -49,8 +57,24 @@ export default function SpaceStatusBar({
   onSignIn,
   onOpenEditor,
   onMint,
+  onPublish,
+  publishState,
 }: SpaceStatusBarProps) {
   const { connected, publicKey } = useWallet();
+  const [copied, setCopied] = useState(false);
+
+  const shareUrl =
+    typeof window !== "undefined" ? `${window.location.origin}/s/${spaceId}` : "";
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // clipboard blocked (insecure context) — select-and-copy fallback
+      window.prompt("Copy this space's link:", shareUrl);
+    }
+  };
 
   const holder = roomAccess?.holder ?? space?.owner.toBase58() ?? null;
   const isHolder = Boolean(publicKey && holder && publicKey.toBase58() === holder);
@@ -122,6 +146,37 @@ export default function SpaceStatusBar({
           </button>
         )}
       </div>
+
+      {minted === true && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleShare}
+            className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-white/85 transition-colors hover:bg-white/10"
+          >
+            {copied ? "Link copied ✓" : "Share space"}
+          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={onPublish}
+              disabled={publishState.status === "publishing"}
+              title="Snapshot this space to IPFS and anchor it on-chain"
+              className="rounded-lg border border-violet-300/30 bg-violet-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-violet-100 transition-colors hover:bg-violet-400/20 disabled:opacity-50"
+            >
+              {publishState.status === "publishing" ? "Publishing…" : "Publish to chain"}
+            </button>
+          )}
+          {publishState.status === "done" && (
+            <span className="text-[11px] text-emerald-300/80">Published ✓</span>
+          )}
+          {publishState.status === "error" && (
+            <span className="text-[11px] text-amber-200/80" title={publishState.message}>
+              Publish failed
+            </span>
+          )}
+        </div>
+      )}
 
       {lastRoomError && (
         <div className="mt-2 flex items-start justify-between gap-2 rounded-lg border border-amber-300/30 bg-amber-300/10 px-2 py-1.5 text-[11px] leading-4 text-amber-100">
