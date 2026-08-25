@@ -1,0 +1,209 @@
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useKeyboardControls } from "@react-three/drei";
+import {
+  BallCollider,
+  CapsuleCollider,
+  RigidBody,
+  useRapier,
+} from "@react-three/rapier";
+import type { RigidBodyApi } from "@react-three/rapier";
+import { Vector3 } from "three";
+
+import {
+  mergeInputFrames,
+  useEngineInputStore,
+} from "../input";
+import type {
+  EngineInputFrame,
+  PlayerAnimationState,
+  PlayerPose,
+  Vector3Tuple,
+} from "../types";
+import {
+  animationStateForInput,
+  hasDirectionalInput,
+  normalizeAngle,
+} from "./movement";
+
+const DEFAULT_SPEED = 10;
+const DEFAULT_JUMP_VELOCITY = 7.5;
+const DEFAULT_TURN_SPEED = 12;
+
+export type PlayerBodyShape =
+  | { kind: "capsule"; halfHeight: number; radius: number }
+  | { kind: "ball"; radius: number };
+
+export const DEFAULT_AVATAR_BODY: PlayerBodyShape = {
+  kind: "capsule",
+  halfHeight: 0.75,
+  radius: 0.5,
+};
+
+export const DEFAULT_FALLBACK_BODY: PlayerBodyShape = {
+  kind: "ball",
+  radius: 2,
+};
+
+export function playerBodyGroundDistance(shape: PlayerBodyShape): number {
+  return shape.kind === "capsule" ? shape.halfHeight + shape.radius : shape.radius;
+}
+
+export type PlayerControllerRenderState = {
+  rotationY: number;
+  animationState: PlayerAnimationState;
+};
+
+export type PlayerControllerProps = {
+  bodyShape?: PlayerBodyShape;
+  controlsEnabled?: boolean;
+  spawnPosition?: Vector3Tuple;
+  fallResetY?: number;
+  enableFallReset?: boolean;
+  speed?: number;
+  jumpVelocity?: number;
+  turnSpeed?: number;
+  onPose?: (pose: PlayerPose) => void;
+  children: (state: PlayerControllerRenderState) => ReactNode;
+};
+
+/**
+ * Transport-agnostic player simulation.
+ *
+ * This component owns the Rapier body and translates an input frame into a
+ * pose. Networking, identity, labels and avatar presentation stay in host
+ * adapters so the same controller can drive an offline demo or a networked
+ * Space without importing Socket.IO or Solana.
+ */
+export function PlayerController({
+  bodyShape = DEFAULT_AVATAR_BODY,
+  controlsEnabled = true,
+  spawnPosition = [0, 2, 0],
+  fallResetY = -25,
+  enableFallReset = true,
+  speed = DEFAULT_SPEED,
+  jumpVelocity = DEFAULT_JUMP_VELOCITY,
+  turnSpeed = DEFAULT_TURN_SPEED,
+  onPose,
+  children,
+}: PlayerControllerProps) {
+  const rigidBodyRef = useRef<RigidBodyApi | null>(null);
+  const { world: rapierWorld, rapier: rapier3d } = useRapier();
+  const [, getKeyboard] = useKeyboardControls();
+  const virtualControls = useEngineInputStore();
+  const [rotationY, setRotationY] = useState(0);
+  const rotationRef = useRef(0);
+  const [animationState, setAnimationState] =
+    useState<PlayerAnimationState>("idle");
+  const animationStateRef = useRef<PlayerAnimationState>("idle");
+  const vectors = useMemo(
+    () => ({
+      direction: new Vector3(),
+      front: new Vector3(),
+      side: new Vector3(),
+    }),
+    []
+  );
+
+  useFrame((frame, frameDelta) => {
+    const input = mergeInputFrames(
+      getKeyboard() as Partial<EngineInputFrame>,
+      virtualControls.get(),
+      controlsEnabled
+    );
+    const movement = hasDirectionalInput(input);
+    const nextAnimationState = animationStateForInput(input);
+    if (nextAnimationState !== animationStateRef.current) {
+      animationStateRef.current = nextAnimationState;
+      setAnimationState(nextAnimationState);
+    }
+
+    const rigidBody = rigidBodyRef.current;
+    if (!rigidBody) return;
+
+    const velocity = rigidBody.linvel();
+
+    if (enableFallReset) {
+      const translation = rigidBody.translation();
+      if (translation.y < fallResetY) {
+        rigidBody.setLinvel({ x: 0, y: 0, z: 0 });
+        rigidBody.setAngvel({ x: 0, y: 0, z: 0 });
+        rigidBody.setTranslation(
+          { x: spawnPosition[0], y: spawnPosition[1], z: spawnPosition[2] },
+          true
+        );
+        return;
+      }
+    }
+
+    const translation = rigidBody.translation();
+    onPose?.({
+      position: [translation.x, translation.y, translation.z],
+      rotationY: rotationRef.current,
+    });
+
+    vectors.front.set(0, 0, Number(input.backward) - Number(input.forward));
+    vectors.side.set(Number(input.left) - Number(input.right), 0, 0);
+    vectors.direction
+      .subVectors(vectors.front, vectors.side)
+      .normalize()
+      .multiplyScalar(speed)
+      .applyEuler(frame.camera.rotation);
+
+    if (movement) {
+      const targetRotation = normalizeAngle(
+        Math.atan2(-vectors.direction.z, vectors.direction.x) - 4.6
+      );
+      const angleDelta = normalizeAngle(targetRotation - rotationRef.current);
+      const smoothing = 1 - Math.exp(-turnSpeed * frameDelta);
+      const nextRotation = normalizeAngle(
+        rotationRef.current + angleDelta * smoothing
+      );
+      rotationRef.current = nextRotation;
+      setRotationY(nextRotation);
+    }
+
+    const world = rapierWorld.raw();
+    const groundDistance = playerBodyGroundDistance(bodyShape);
+    const hit = world.castRay(
+      new rapier3d.Ray(rigidBody.translation(), { x: 0, y: -1, z: 0 }),
+      groundDistance + 0.15,
+      true
+    );
+    const grounded =
+      hit && hit.collider && hit.toi <= groundDistance + 0.1;
+
+    if (controlsEnabled && movement) {
+      rigidBody.setLinvel(
+        { x: vectors.direction.x, y: velocity.y, z: vectors.direction.z },
+        true
+      );
+    } else if (grounded) {
+      rigidBody.setLinvel({ x: 0, y: velocity.y, z: 0 }, true);
+    }
+
+    if (input.jump && grounded) {
+      rigidBody.setLinvel({ x: 0, y: jumpVelocity, z: 0 });
+    }
+  });
+
+  return (
+    <RigidBody
+      ref={rigidBodyRef}
+      colliders={false}
+      mass={1}
+      type="dynamic"
+      ccd
+      position={spawnPosition}
+      enabledRotations={[false, false, false]}
+      angularDamping={8}
+    >
+      {children({ rotationY, animationState })}
+      {bodyShape.kind === "capsule" ? (
+        <CapsuleCollider args={[bodyShape.halfHeight, bodyShape.radius]} />
+      ) : (
+        <BallCollider args={[bodyShape.radius]} />
+      )}
+    </RigidBody>
+  );
+}

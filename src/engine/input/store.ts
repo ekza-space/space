@@ -1,30 +1,19 @@
-export type VirtualKeys = {
-  forward: boolean;
-  backward: boolean;
-  left: boolean;
-  right: boolean;
-  jump: boolean;
-};
+import {
+  EMPTY_INPUT_FRAME,
+  type EngineInputFrame,
+} from "../types";
 
-export const EMPTY_VIRTUAL_KEYS: VirtualKeys = {
-  forward: false,
-  backward: false,
-  left: false,
-  right: false,
-  jump: false,
-};
-
-export type VirtualControlsStore = {
-  get: () => VirtualKeys;
-  set: (next: VirtualKeys) => void;
-  patch: (partial: Partial<VirtualKeys>) => void;
+export type EngineInputStore = {
+  get: () => EngineInputFrame;
+  set: (next: EngineInputFrame) => void;
+  patch: (partial: Partial<EngineInputFrame>) => void;
   reset: () => void;
   subscribe: (listener: () => void) => () => void;
 };
 
-export function createVirtualControlsStore(
-  initial: VirtualKeys = EMPTY_VIRTUAL_KEYS
-): VirtualControlsStore {
+export function createEngineInputStore(
+  initial: EngineInputFrame = EMPTY_INPUT_FRAME
+): EngineInputStore {
   let state = initial;
   const listeners = new Set<() => void>();
 
@@ -43,7 +32,7 @@ export function createVirtualControlsStore(
       emit();
     },
     reset: () => {
-      state = EMPTY_VIRTUAL_KEYS;
+      state = EMPTY_INPUT_FRAME;
       emit();
     },
     subscribe: (listener) => {
@@ -52,4 +41,3 @@ export function createVirtualControlsStore(
     },
   };
 }
-

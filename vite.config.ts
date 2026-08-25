@@ -19,7 +19,9 @@ export default defineConfig({
         strictPort: true,
         proxy: {
             '/socket.io': {
-                target: 'http://localhost:3001',
+                // Pin loopback to IPv4: on macOS `localhost` may resolve to
+                // ::1 while the local Rust server is listening on IPv4.
+                target: 'http://127.0.0.1:3001',
                 ws: true,
                 changeOrigin: true,
             },

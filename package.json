@@ -10,13 +10,14 @@
     "dev:lan": "vite --host 0.0.0.0 --port 7103",
     "build": "vite build",
     "build:warn": "vite build --logLevel warn",
+    "test": "tsc -p tsconfig.engine-tests.json && node --test .engine-test-dist/tests/engine/*.test.js",
     "ts:check": "tsc --project tsconfig.json",
     "preview": "vite preview",
     "clear": "rm -rf dist"
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.31.1",
-    "@ekza/avatar-renderer": "git+https://github.com/ekza-space/ekza-avatar-renderer.git#d035869b9b19b19d6b7f31599c95023adf68aebe",
+    "@ekza/avatar-renderer": "git+https://github.com/ekza-space/ekza-avatar-renderer.git#0f6b5338df27b531af5917f618e96beb0ef888e0",
     "@ekza/stellar-sdk": "git+https://github.com/ekza-space/ekza-stellar-sdk.git#4b83b2b3f5a7f16a0dd9531b54158889d0414ae9",
     "@pixiv/three-vrm": "0.6.11",
     "@react-three/drei": "9.34.4",

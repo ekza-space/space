@@ -46,7 +46,15 @@ export default function SolanaConnectButton({
       return;
     }
 
-    if (!wallet || !walletReady) {
+    if (!wallet) {
+      setWalletModalVisible(true);
+      return;
+    }
+
+    if (!walletReady) {
+      setErrorMessage(
+        `${wallet.adapter.name} is not detected. Enable or unlock the extension, then try again.`
+      );
       setWalletModalVisible(true);
       return;
     }
@@ -54,9 +62,9 @@ export default function SolanaConnectButton({
     try {
       await connect();
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : "Wallet connect failed"
-      );
+      const reason =
+        error instanceof Error ? error.message : "Wallet connect failed";
+      setErrorMessage(reason);
       setWalletModalVisible(true);
     }
   }, [

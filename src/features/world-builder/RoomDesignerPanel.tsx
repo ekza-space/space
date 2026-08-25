@@ -11,6 +11,7 @@ import type { Vector3Tuple } from "../../world/types";
 
 type RoomDesignerPanelProps = {
   open: boolean;
+  persistenceMode: "server" | "local";
   objectCount: number;
   selectedObject: RoomAssetInstance | null;
   environmentId: RoomEnvironmentId;
@@ -109,6 +110,7 @@ const TRANSFORM_MODES: Array<{
 
 export default function RoomDesignerPanel({
   open,
+  persistenceMode,
   objectCount,
   selectedObject,
   environmentId,
@@ -167,8 +169,16 @@ export default function RoomDesignerPanel({
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
         <div>
           <div className="text-sm font-semibold">Room Builder</div>
-          <div className="text-xs text-white/55">
-            Saved on the Ekza server · {objectCount} objects
+          <div
+            className={
+              persistenceMode === "local"
+                ? "text-xs text-amber-200/80"
+                : "text-xs text-white/55"
+            }
+          >
+            {persistenceMode === "local"
+              ? `Local draft · ${objectCount} objects · not synced`
+              : `Saved on the Ekza server · ${objectCount} objects`}
           </div>
         </div>
         <button

@@ -18,6 +18,7 @@ import type { RemoteClients, Vector3Tuple } from "../../world/types";
 type RealtimeSessionOptions = {
   nickname: string;
   avatar: string;
+  avatarHeightScale?: number;
   spaceId?: string;
 };
 
@@ -48,6 +49,7 @@ const toVector3Tuple = (position: unknown): Vector3Tuple | undefined => {
 export function useRealtimeSession({
   nickname,
   avatar,
+  avatarHeightScale,
   spaceId,
 }: RealtimeSessionOptions) {
   const { publicKey, signMessage, connected } = useWallet();
@@ -61,7 +63,14 @@ export function useRealtimeSession({
   const signingRef = useRef(false);
 
   useEffect(() => {
-    const socketConnection = (serverURL ? io(serverURL) : io()) as RealtimeSocket;
+    // The server emits its one-shot auth nonce immediately after connect. Keep
+    // auto-connect off until the nonce listener below is installed, otherwise
+    // a fast local connection can race React's next effect and lose the nonce.
+    const socketConnection = (
+      serverURL
+        ? io(serverURL, { autoConnect: false })
+        : io({ autoConnect: false })
+    ) as RealtimeSocket;
     setSocketClient(socketConnection);
 
     return () => {
@@ -73,7 +82,11 @@ export function useRealtimeSession({
   const authenticate = useCallback(async () => {
     const socket = socketClient;
     const nonce = pendingNonceRef.current;
-    if (!socket || !nonce) return;
+    if (!socket?.connected || !nonce) {
+      setAuthState({ status: "unavailable" });
+      socket?.connect();
+      return;
+    }
     if (!connected || !publicKey || !signMessage) {
       setAuthState({ status: "unavailable" });
       return;
@@ -117,16 +130,32 @@ export function useRealtimeSession({
       setLastRoomError(payload);
       console.warn("[realtime] room error", payload);
     };
+    const handleConnectError = (error: Error) => {
+      pendingNonceRef.current = null;
+      setRoomAccess(null);
+      setAuthState({ status: "unavailable" });
+      console.warn("[realtime] connection unavailable", error.message);
+    };
+    const handleDisconnect = () => {
+      pendingNonceRef.current = null;
+      setRoomAccess(null);
+      setAuthState({ status: "unavailable" });
+    };
 
     socketClient.on(REALTIME_EVENTS.authNonce, handleNonce);
     socketClient.on(REALTIME_EVENTS.authResult, handleAuthResult);
     socketClient.on(REALTIME_EVENTS.roomAccess, handleRoomAccess);
     socketClient.on(REALTIME_EVENTS.roomError, handleRoomError);
+    socketClient.on("connect_error", handleConnectError);
+    socketClient.on("disconnect", handleDisconnect);
+    socketClient.connect();
     return () => {
       socketClient.off(REALTIME_EVENTS.authNonce, handleNonce);
       socketClient.off(REALTIME_EVENTS.authResult, handleAuthResult);
       socketClient.off(REALTIME_EVENTS.roomAccess, handleRoomAccess);
       socketClient.off(REALTIME_EVENTS.roomError, handleRoomError);
+      socketClient.off("connect_error", handleConnectError);
+      socketClient.off("disconnect", handleDisconnect);
     };
   }, [socketClient]);
 
@@ -148,8 +177,9 @@ export function useRealtimeSession({
     socketClient.emit(REALTIME_EVENTS.setUserData, {
       nickname: nickname || "Unknown",
       avatar,
+      avatarHeightScale,
     });
-  }, [avatar, nickname, socketClient]);
+  }, [avatar, avatarHeightScale, nickname, socketClient]);
 
   useEffect(() => {
     if (!socketClient || !spaceId) return;
@@ -196,6 +226,7 @@ export function useRealtimeSession({
       position,
       rotation,
       avatar,
+      avatarHeightScale,
       nickname,
       serverSeq,
     }: MoveServerPayload) => {
@@ -215,6 +246,7 @@ export function useRealtimeSession({
           position: nextPosition,
           rotation,
           avatar,
+          avatarHeightScale,
           nickname,
         },
       }));

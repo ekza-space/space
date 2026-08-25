@@ -1,0 +1,94 @@
+{
+  "avatars": [
+    {
+      "slug": "witch",
+      "display_name": "Witch",
+      "collection": "100 Avatars R1",
+      "license": "CC0",
+      "source_url": "https://github.com/ToxSam/open-source-avatars",
+      "author": "Polygonal-Mind",
+      "thumbnail": "thumbs/witch.webp"
+    },
+    {
+      "slug": "astronaut",
+      "display_name": "Astronaut",
+      "collection": "100 Avatars R1",
+      "license": "CC0",
+      "source_url": "https://github.com/ToxSam/open-source-avatars",
+      "author": "Polygonal-Mind",
+      "thumbnail": "thumbs/astronaut.webp"
+    },
+    {
+      "slug": "chad",
+      "display_name": "Chad",
+      "collection": "100 Avatars R1",
+      "license": "CC0",
+      "source_url": "https://github.com/ToxSam/open-source-avatars",
+      "author": "Polygonal-Mind",
+      "thumbnail": "thumbs/chad.webp"
+    },
+    {
+      "slug": "jennifer",
+      "display_name": "Jennifer",
+      "collection": "100 Avatars R1",
+      "license": "CC0",
+      "source_url": "https://github.com/ToxSam/open-source-avatars",
+      "author": "Polygonal-Mind",
+      "thumbnail": "thumbs/jennifer.webp"
+    },
+    {
+      "slug": "david",
+      "display_name": "David",
+      "collection": "100 Avatars R1",
+      "license": "CC0",
+      "source_url": "https://github.com/ToxSam/open-source-avatars",
+      "author": "Polygonal-Mind",
+      "thumbnail": "thumbs/david.webp"
+    },
+    {
+      "slug": "dracula",
+      "display_name": "Dracula",
+      "collection": "100 Avatars R1",
+      "license": "CC0",
+      "source_url": "https://github.com/ToxSam/open-source-avatars",
+      "author": "Polygonal-Mind",
+      "thumbnail": "thumbs/dracula.webp"
+    },
+    {
+      "slug": "zombie",
+      "display_name": "Zombie",
+      "collection": "100 Avatars R1",
+      "license": "CC0",
+      "source_url": "https://github.com/ToxSam/open-source-avatars",
+      "author": "Polygonal-Mind",
+      "thumbnail": "thumbs/zombie.webp"
+    },
+    {
+      "slug": "kate",
+      "display_name": "Kate",
+      "collection": "100 Avatars R1",
+      "license": "CC0",
+      "source_url": "https://github.com/ToxSam/open-source-avatars",
+      "author": "Polygonal-Mind",
+      "thumbnail": "thumbs/kate.webp"
+    },
+    {
+      "slug": "old-moustache",
+      "display_name": "Old Moustache",
+      "collection": "100 Avatars R1",
+      "license": "CC0",
+      "source_url": "https://github.com/ToxSam/open-source-avatars",
+      "author": "Polygonal-Mind",
+      "thumbnail": "thumbs/old-moustache.webp"
+    },
+    {
+      "slug": "robert",
+      "display_name": "Robert",
+      "collection": "100 Avatars R1",
+      "license": "CC0",
+      "source_url": "https://github.com/ToxSam/open-source-avatars",
+      "author": "Polygonal-Mind",
+      "thumbnail": "thumbs/robert.webp"
+    }
+  ]
+}

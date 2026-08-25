@@ -1,4 +1,6 @@
-export type Vector3Tuple = [number, number, number];
+import type { Vector3Tuple } from "../engine/types";
+
+export type { Vector3Tuple } from "../engine/types";
 
 export type SceneId = "space" | "cosmos" | "cube";
 
@@ -26,6 +28,7 @@ export type RemoteClient = {
   position?: Vector3Tuple;
   rotation?: number;
   avatar?: string;
+  avatarHeightScale?: number;
   nickname?: string;
 };
 

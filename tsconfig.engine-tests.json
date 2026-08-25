@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": false,
+    "isolatedModules": false,
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "noEmit": false,
+    "outDir": ".engine-test-dist",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": [
+    "src/engine/types.ts",
+    "src/engine/avatar/height.ts",
+    "src/engine/input/mergeInputFrames.ts",
+    "src/engine/input/store.ts",
+    "src/engine/player/movement.ts",
+    "src/features/realtime/movementPublisher.ts",
+    "tests/engine/**/*.ts"
+  ]
+}

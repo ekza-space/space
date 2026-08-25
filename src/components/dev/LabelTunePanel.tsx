@@ -13,7 +13,7 @@ export type LabelTune = {
 };
 
 export const DEFAULT_LABEL_TUNE: LabelTune = {
-  avatarScale: 1,
+  avatarScale: 4,
   nameOff: 10,
   nameScale: 0.5,
   chatOff: 11.5,

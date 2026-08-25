@@ -22,6 +22,8 @@ export type DefaultAvatarEntry = {
   name: string;
   url: string;
   thumbnail?: string;
+  /** Stable multiplier after world-height normalization. */
+  heightScale?: number;
 };
 
 const DEFAULTS_BASE = "/avatars/defaults";
@@ -42,6 +44,31 @@ export const DEFAULT_AVATARS: DefaultAvatarEntry[] = [
 export const FALLBACK_DEFAULT_AVATAR = DEFAULT_AVATARS[0];
 
 const SELECTED_DEFAULT_AVATAR_KEY = "ekza.avatar.default";
+const AVATAR_SOURCE_KEY = "ekza.avatar.source";
+
+export type AvatarSourcePreference = "profile" | "local";
+
+/** Profile means the avatarMint stored by the on-chain user profile wins. */
+export function getAvatarSourcePreference(): AvatarSourcePreference {
+  if (typeof window === "undefined") return "profile";
+  try {
+    return window.localStorage.getItem(AVATAR_SOURCE_KEY) === "local"
+      ? "local"
+      : "profile";
+  } catch {
+    return "profile";
+  }
+}
+
+export function setAvatarSourcePreference(source: AvatarSourcePreference) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(AVATAR_SOURCE_KEY, source);
+  } catch {
+    // ignore
+  }
+  notifyAvatarChanged();
+}
 
 export function getSelectedDefaultAvatarId(): string {
   if (typeof window === "undefined") return FALLBACK_DEFAULT_AVATAR.id;
@@ -66,7 +93,7 @@ export function setSelectedDefaultAvatarId(id: string) {
   } catch {
     // ignore
   }
-  notifyAvatarChanged();
+  setAvatarSourcePreference("local");
 }
 
 export function getSelectedDefaultAvatar(): DefaultAvatarEntry {
@@ -77,6 +104,12 @@ export function getSelectedDefaultAvatar(): DefaultAvatarEntry {
 /** True for one of the bundled gallery entries above (by url). */
 export function isDefaultAvatarUrl(url: string): boolean {
   return typeof url === "string" && url.includes(`${DEFAULTS_BASE}/`);
+}
+
+/** Model-owned height override for a bundled avatar; neutral when unspecified. */
+export function getDefaultAvatarHeightScale(url: string): number | undefined {
+  if (typeof url !== "string") return undefined;
+  return DEFAULT_AVATARS.find((avatar) => url.includes(avatar.url))?.heightScale;
 }
 
 // --- Bring-your-own VRM ----------------------------------------------------
@@ -154,7 +187,8 @@ export function setCustomAvatarUrl(url: string | null) {
   } catch {
     // localStorage can fail in private browsing or under quota pressure.
   }
-  notifyAvatarChanged();
+  if (url && url.trim()) setAvatarSourcePreference("local");
+  else notifyAvatarChanged();
 }
 
 /**
@@ -165,7 +199,8 @@ export function setCustomAvatarUrl(url: string | null) {
  */
 export function setSessionAvatarOverride(url: string | null) {
   sessionAvatarOverrideUrl = url;
-  notifyAvatarChanged();
+  if (url) setAvatarSourcePreference("local");
+  else notifyAvatarChanged();
 }
 
 export function getSessionAvatarOverride(): string | null {

@@ -6,7 +6,7 @@ import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
 import SpaceStatusBar, { type PublishState } from "./SpaceStatusBar";
 import SceneErrorBoundary from "./SceneErrorBoundary";
-import { VirtualControlsProvider } from "./input/VirtualControlsContext";
+import { EngineInputProvider } from "../engine/input";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
 import { useWorldChat } from "../features/chat/useWorldChat";
 import { useUserProfile } from "../features/profile/useUserProfile";
@@ -60,7 +60,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const mobileUi = useIsMobileUi();
   const navigate = useNavigate();
   const params = useParams();
-  const { charName, charPath } = useUserProfile();
+  const { charName, charPath, avatarHeightScale } = useUserProfile();
   const spaceId =
     routeContext?.type === "space"
       ? routeContext.id ?? params.spaceId ?? "1"
@@ -139,8 +139,13 @@ export default function Ekza({ routeContext }: EkzaProps) {
   } = useRealtimeSession({
     nickname: charName.trim() || "Unknown",
     avatar: charPath,
+    avatarHeightScale,
     spaceId,
   });
+  // Keep the room builder usable as a local draft while developing without
+  // the realtime server. Server sync and publishing still require canEdit,
+  // and import.meta.env.DEV is compiled to false in production builds.
+  const canUseRoomDesigner = canEdit || import.meta.env.DEV;
   const {
     chatBubbles,
     chatInput,
@@ -178,9 +183,10 @@ export default function Ekza({ routeContext }: EkzaProps) {
   }, [routeContext, setActiveScene]);
 
   // Lost edit rights (wallet disconnected, NFT sold) → close the editor.
+  // Local development deliberately keeps a non-synced draft editor available.
   useEffect(() => {
-    if (!canEdit && roomDesignerOpen) setRoomDesignerOpen(false);
-  }, [canEdit, roomDesignerOpen]);
+    if (!canUseRoomDesigner && roomDesignerOpen) setRoomDesignerOpen(false);
+  }, [canUseRoomDesigner, roomDesignerOpen]);
 
   const handleSceneChange = (scene: SceneId, targetId?: string | number) => {
     setActiveScene(scene);
@@ -385,7 +391,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
   }, [canEdit, roomProgram.state, socketClient, spaceId]);
 
   return (
-    <VirtualControlsProvider>
+    <EngineInputProvider>
       <>
         <Header activeScene={activeScene} onSceneChange={handleSceneChange} />
 
@@ -396,6 +402,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
               sceneConfig={sceneConfig}
               charName={charName}
               charPath={charPath}
+              avatarHeightScale={avatarHeightScale}
               socketClient={socketClient}
               clients={clients}
               chatBubbles={chatBubbles}
@@ -403,10 +410,10 @@ export default function Ekza({ routeContext }: EkzaProps) {
               controlsEnabled={controlsEnabled}
               roomEnvironmentId={roomProgram.state.environmentId}
               roomObjects={roomProgram.state.objects}
-              selectedRoomObjectId={canEdit ? roomProgram.selectedObjectId : null}
+              selectedRoomObjectId={canUseRoomDesigner ? roomProgram.selectedObjectId : null}
               roomTransformMode={roomTransformMode}
-              onSelectRoomObject={canEdit ? roomProgram.setSelectedObjectId : () => {}}
-              onUpdateRoomObject={canEdit ? roomProgram.updateObject : () => {}}
+              onSelectRoomObject={canUseRoomDesigner ? roomProgram.setSelectedObjectId : () => {}}
+              onUpdateRoomObject={canUseRoomDesigner ? roomProgram.updateObject : () => {}}
               onTransformObjectCommitStart={roomProgram.beginObjectTransform}
               onTransformObjectCommit={roomProgram.commitTransform}
             />
@@ -440,6 +447,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
             authState={authState}
             roomAccess={roomAccess}
             canEdit={canEdit}
+            canOpenEditor={canUseRoomDesigner}
             editorOpen={roomDesignerOpen}
             lastRoomError={lastRoomError}
             onDismissError={clearRoomError}
@@ -479,9 +487,10 @@ export default function Ekza({ routeContext }: EkzaProps) {
           layout={mobileUi ? "mobile" : "default"}
         />
 
-        {activeScene === "space" && canEdit && (
+        {activeScene === "space" && canUseRoomDesigner && (
           <RoomDesignerPanel
             open={roomDesignerOpen}
+            persistenceMode={canEdit ? "server" : "local"}
             objectCount={roomProgram.state.objects.length}
             selectedObject={roomProgram.selectedObject}
             environmentId={roomProgram.state.environmentId}
@@ -514,6 +523,6 @@ export default function Ekza({ routeContext }: EkzaProps) {
           />
         )}
       </>
-    </VirtualControlsProvider>
+    </EngineInputProvider>
   );
 }

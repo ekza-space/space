@@ -1,9 +1,7 @@
-import { Canvas } from "@react-three/fiber";
-import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
-import { KeyboardControls, OrbitControls, Sky } from "@react-three/drei";
-import { Suspense } from "react";
+import { CuboidCollider, RigidBody } from "@react-three/rapier";
+import { OrbitControls, Sky } from "@react-three/drei";
 
-import { VirtualControlsProvider } from "../input/VirtualControlsContext";
+import { EngineInputProvider } from "../../engine/input";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
 import {
   getGrassInstanceBudget,
@@ -12,6 +10,7 @@ import {
 } from "../../features/scenes/sceneConfig";
 import GrassField from "../3d/GrassField";
 import { Player } from "../player";
+import { PhysicsWorldViewport } from "../../engine/runtime";
 
 const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
 const FALLBACK_GROUND_SIZE = SPACE_GRASS_CONFIG.patchWidth / 2;
@@ -37,89 +36,89 @@ export default function DemoScene() {
   const charPath = resolveDemoAvatar();
 
   return (
-    <VirtualControlsProvider>
+    <EngineInputProvider>
       <div style={{ position: "fixed", inset: 0, background: "#bfe1f3" }}>
-        <KeyboardControls map={SPACE_KEYBOARD_MAP}>
-          <Canvas
-            shadows
-            camera={{
+        <PhysicsWorldViewport
+          keyboardMap={SPACE_KEYBOARD_MAP}
+          canvasProps={{
+            shadows: true,
+            camera: {
               position: DEMO_CAMERA_POSITION,
               near: 0.1,
               far: 1000,
               fov: 70,
-            }}
-            frameloop="always"
+            },
+            frameloop: "always",
+          }}
+          physicsProps={{ gravity: [0, -15, 0] }}
+          canvasChildren={
+            <>
+              <Sky
+                sunPosition={[12, 8, 6]}
+                turbidity={6}
+                rayleigh={1.2}
+                mieCoefficient={0.005}
+                mieDirectionalG={0.8}
+              />
+              <fog attach="fog" args={["#cfe6f5", 40, 140]} />
+              <hemisphereLight args={["#eaf6ff", "#3a5d3a", 1.1]} />
+              <ambientLight intensity={0.4} />
+              <directionalLight
+                castShadow
+                intensity={2.6}
+                color="#fff6e0"
+                position={[12, 14, 6]}
+              />
+
+              <OrbitControls
+                makeDefault
+                enablePan={false}
+                minDistance={6}
+                maxDistance={22}
+                maxPolarAngle={Math.PI / 2.05}
+              />
+            </>
+          }
+        >
+          {/* invisible floor matching the grass patch */}
+          <RigidBody
+            type="fixed"
+            colliders={false}
+            position={[
+              SPACE_GRASS_CONFIG.position[0],
+              SPACE_GRASS_CONFIG.position[1] -
+                FALLBACK_GROUND_HALF_HEIGHT -
+                0.05,
+              SPACE_GRASS_CONFIG.position[2],
+            ]}
           >
-            <Sky
-              sunPosition={[12, 8, 6]}
-              turbidity={6}
-              rayleigh={1.2}
-              mieCoefficient={0.005}
-              mieDirectionalG={0.8}
+            <CuboidCollider
+              args={[
+                FALLBACK_GROUND_SIZE,
+                FALLBACK_GROUND_HALF_HEIGHT,
+                FALLBACK_GROUND_SIZE,
+              ]}
             />
-            <fog attach="fog" args={["#cfe6f5", 40, 140]} />
-            <hemisphereLight args={["#eaf6ff", "#3a5d3a", 1.1]} />
-            <ambientLight intensity={0.4} />
-            <directionalLight
-              castShadow
-              intensity={2.6}
-              color="#fff6e0"
-              position={[12, 14, 6]}
-            />
+          </RigidBody>
 
-            <OrbitControls
-              makeDefault
-              enablePan={false}
-              minDistance={6}
-              maxDistance={22}
-              maxPolarAngle={Math.PI / 2.05}
-            />
+          <GrassField
+            instances={grassInstances}
+            patchWidth={SPACE_GRASS_CONFIG.patchWidth}
+            terrainAmplitude={SPACE_GRASS_CONFIG.terrainAmplitude}
+            terrainMinY={SPACE_GRASS_CONFIG.terrainMinY}
+            position={SPACE_GRASS_CONFIG.position}
+            windStrength={SPACE_GRASS_CONFIG.windStrength}
+            windFrequency={SPACE_GRASS_CONFIG.windFrequency}
+            gustAmplitude={SPACE_GRASS_CONFIG.gustAmplitude}
+          />
 
-            <Suspense fallback={null}>
-              <Physics gravity={[0, -15, 0]}>
-                {/* invisible floor matching the grass patch */}
-                <RigidBody
-                  type="fixed"
-                  colliders={false}
-                  position={[
-                    SPACE_GRASS_CONFIG.position[0],
-                    SPACE_GRASS_CONFIG.position[1] -
-                      FALLBACK_GROUND_HALF_HEIGHT -
-                      0.05,
-                    SPACE_GRASS_CONFIG.position[2],
-                  ]}
-                >
-                  <CuboidCollider
-                    args={[
-                      FALLBACK_GROUND_SIZE,
-                      FALLBACK_GROUND_HALF_HEIGHT,
-                      FALLBACK_GROUND_SIZE,
-                    ]}
-                  />
-                </RigidBody>
-
-                <GrassField
-                  instances={grassInstances}
-                  patchWidth={SPACE_GRASS_CONFIG.patchWidth}
-                  terrainAmplitude={SPACE_GRASS_CONFIG.terrainAmplitude}
-                  terrainMinY={SPACE_GRASS_CONFIG.terrainMinY}
-                  position={SPACE_GRASS_CONFIG.position}
-                  windStrength={SPACE_GRASS_CONFIG.windStrength}
-                  windFrequency={SPACE_GRASS_CONFIG.windFrequency}
-                  gustAmplitude={SPACE_GRASS_CONFIG.gustAmplitude}
-                />
-
-                <Player
-                  charName="Ekza"
-                  charPath={charPath}
-                  socket={null}
-                  controlsEnabled
-                />
-              </Physics>
-            </Suspense>
-          </Canvas>
-        </KeyboardControls>
+          <Player
+            charName="Ekza"
+            charPath={charPath}
+            controlsEnabled
+          />
+        </PhysicsWorldViewport>
       </div>
-    </VirtualControlsProvider>
+    </EngineInputProvider>
   );
 }

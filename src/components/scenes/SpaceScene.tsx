@@ -1,9 +1,8 @@
-import { Canvas } from "@react-three/fiber";
-import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
-import { KeyboardControls, OrbitControls } from "@react-three/drei";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { CuboidCollider, RigidBody } from "@react-three/rapier";
+import { OrbitControls } from "@react-three/drei";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useVirtualControlsStore } from "../input/VirtualControlsContext";
+import { useEngineInputStore } from "../../engine/input";
 import { useReleaseMovementInputOnHidden } from "../../utils/useReleaseMovementInputOnHidden";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
 import {
@@ -11,6 +10,7 @@ import {
   SPACE_GRASS_CONFIG,
   SPACE_KEYBOARD_MAP,
 } from "../../features/scenes/sceneConfig";
+import { useRealtimeMovementPublisher } from "../../features/realtime/useRealtimeMovementPublisher";
 import RoomObjects from "../../features/world-builder/RoomObjects";
 import type { RealtimeSocket } from "../../realtime/protocol";
 import type {
@@ -32,18 +32,18 @@ import LabelTunePanel, {
   DEFAULT_LABEL_TUNE,
   type LabelTune,
 } from "../dev/LabelTunePanel";
+import { PhysicsWorldViewport } from "../../engine/runtime";
 
 const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
 const FALLBACK_GROUND_SIZE = SPACE_GRASS_CONFIG.patchWidth / 2;
 const SPACE_CAMERA_POSITION: [number, number, number] = [5, 3, 14];
 const LINK_EXIT_STABILITY_FRAMES = 2;
-const RemoteCharacter = Character as any;
-const RemoteUserWrapper = UserWrapper as any;
 
 type SpaceSceneProps = {
   sceneConfig: SceneConfig;
   charName: string;
   charPath: string;
+  avatarHeightScale?: number;
   socketClient: RealtimeSocket | null;
   clients: RemoteClients;
   chatBubbles: Record<string, ChatBubbleState>;
@@ -121,6 +121,7 @@ export default function SpaceScene({
   sceneConfig,
   charName,
   charPath,
+  avatarHeightScale,
   socketClient,
   clients,
   chatBubbles,
@@ -137,10 +138,11 @@ export default function SpaceScene({
 }: SpaceSceneProps) {
   const [isTransformingObject, setIsTransformingObject] = useState(false);
   const [labelTune, setLabelTune] = useState<LabelTune>(DEFAULT_LABEL_TUNE);
-  const virtualControls = useVirtualControlsStore();
+  const virtualControls = useEngineInputStore();
   const mobileUi = useIsMobileUi();
   useReleaseMovementInputOnHidden(virtualControls);
   const grassInstances = getGrassInstanceBudget(mobileUi);
+  const publishMovement = useRealtimeMovementPublisher(socketClient);
 
   useEffect(() => {
     if (!selectedRoomObjectId) {
@@ -252,137 +254,146 @@ export default function SpaceScene({
 
   return (
     <>
-    <LabelTunePanel tune={labelTune} setTune={setLabelTune} />
-    <KeyboardControls
-      map={SPACE_KEYBOARD_MAP}
-    >
-      <Canvas
-        camera={{
-          position: SPACE_CAMERA_POSITION,
-          near: 0.1,
-          far: 1000,
-          fov: 75,
+      <LabelTunePanel tune={labelTune} setTune={setLabelTune} />
+      <PhysicsWorldViewport
+        keyboardMap={SPACE_KEYBOARD_MAP}
+        canvasProps={{
+          camera: {
+            position: SPACE_CAMERA_POSITION,
+            near: 0.1,
+            far: 1000,
+            fov: 75,
+          },
+          style: { backgroundColor: sceneConfig.background },
+          frameloop: "always",
         }}
-        style={{ backgroundColor: sceneConfig.background }}
-        frameloop="always"
+        physicsProps={{ gravity: [0, -15, 0] }}
+        canvasChildren={
+          <>
+            {roomEnvironmentId !== "studio-grid" && <CosmoDust />}
+            <ambientLight castShadow intensity={0.5} />
+            <directionalLight
+              castShadow
+              intensity={3}
+              color="white"
+              position={[0, 1, 0]}
+            />
+            <OrbitControls makeDefault enabled={!isTransformingObject} />
+          </>
+        }
       >
-        {roomEnvironmentId !== "studio-grid" && <CosmoDust />}
-        <ambientLight castShadow intensity={0.5} />
-        <directionalLight
-          castShadow
-          intensity={3}
-          color="white"
-          position={[0, 1, 0]}
-        />
-        <OrbitControls makeDefault enabled={!isTransformingObject} />
-        <Suspense fallback={null}>
-          <Physics gravity={[0, -15, 0]}>
-            {/* fallback floor matches grass patch size */}
-            <RigidBody
-              type="fixed"
-              colliders={false}
-              position={[
-                SPACE_GRASS_CONFIG.position[0],
-                SPACE_GRASS_CONFIG.position[1] -
-                  FALLBACK_GROUND_HALF_HEIGHT -
-                  0.05,
-                SPACE_GRASS_CONFIG.position[2],
-              ]}
+        {/* fallback floor matches grass patch size */}
+        <RigidBody
+          type="fixed"
+          colliders={false}
+          position={[
+            SPACE_GRASS_CONFIG.position[0],
+            SPACE_GRASS_CONFIG.position[1] -
+              FALLBACK_GROUND_HALF_HEIGHT -
+              0.05,
+            SPACE_GRASS_CONFIG.position[2],
+          ]}
+        >
+          <CuboidCollider
+            args={[
+              FALLBACK_GROUND_SIZE,
+              FALLBACK_GROUND_HALF_HEIGHT,
+              FALLBACK_GROUND_SIZE,
+            ]}
+          />
+        </RigidBody>
+        {roomEnvironmentId === "cosmic-grass" && (
+          <GrassField
+            instances={grassInstances}
+            patchWidth={SPACE_GRASS_CONFIG.patchWidth}
+            terrainAmplitude={SPACE_GRASS_CONFIG.terrainAmplitude}
+            terrainMinY={SPACE_GRASS_CONFIG.terrainMinY}
+            position={SPACE_GRASS_CONFIG.position}
+            windStrength={SPACE_GRASS_CONFIG.windStrength}
+            windFrequency={SPACE_GRASS_CONFIG.windFrequency}
+            gustAmplitude={SPACE_GRASS_CONFIG.gustAmplitude}
+          />
+        )}
+
+        {roomEnvironmentId === "studio-grid" && (
+          <>
+            <gridHelper args={[80, 80, "#38bdf8", "#1e293b"]} />
+            <mesh
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[0, -1.69, 0]}
+              receiveShadow
             >
-              <CuboidCollider
-                args={[
-                  FALLBACK_GROUND_SIZE,
-                  FALLBACK_GROUND_HALF_HEIGHT,
-                  FALLBACK_GROUND_SIZE,
-                ]}
-              />
-            </RigidBody>
-            {roomEnvironmentId === "cosmic-grass" && (
-              <GrassField
-                instances={grassInstances}
-                patchWidth={SPACE_GRASS_CONFIG.patchWidth}
-                terrainAmplitude={SPACE_GRASS_CONFIG.terrainAmplitude}
-                terrainMinY={SPACE_GRASS_CONFIG.terrainMinY}
-                position={SPACE_GRASS_CONFIG.position}
-                windStrength={SPACE_GRASS_CONFIG.windStrength}
-                windFrequency={SPACE_GRASS_CONFIG.windFrequency}
-                gustAmplitude={SPACE_GRASS_CONFIG.gustAmplitude}
-              />
-            )}
+              <planeGeometry args={[80, 80]} />
+              <meshStandardMaterial color="#020617" />
+            </mesh>
+          </>
+        )}
 
-            {roomEnvironmentId === "studio-grid" && (
-              <>
-                <gridHelper args={[80, 80, "#38bdf8", "#1e293b"]} />
-                <mesh
-                  rotation={[-Math.PI / 2, 0, 0]}
-                  position={[0, -1.69, 0]}
-                  receiveShadow
-                >
-                  <planeGeometry args={[80, 80]} />
-                  <meshStandardMaterial color="#020617" />
-                </mesh>
-              </>
-            )}
+        <RoomObjects
+          objects={roomObjects}
+          selectedObjectId={selectedRoomObjectId}
+          transformMode={roomTransformMode}
+          onSelectObject={handleSelectObject}
+          onUpdateObject={onUpdateRoomObject}
+          onTransformInteractionStart={() => setTransformingObject(true)}
+          onTransformInteractionEnd={() => setTransformingObject(false)}
+          isTransforming={isTransformingObject}
+          onTransformStart={onTransformObjectCommitStart}
+          onTransformEnd={() => setTransformingObject(false)}
+          onTransformCommit={onTransformObjectCommit}
+        />
 
-            <RoomObjects
-              objects={roomObjects}
-              selectedObjectId={selectedRoomObjectId}
-              transformMode={roomTransformMode}
-              onSelectObject={handleSelectObject}
-              onUpdateObject={onUpdateRoomObject}
-              onTransformInteractionStart={() => setTransformingObject(true)}
-              onTransformInteractionEnd={() => setTransformingObject(false)}
-              isTransforming={isTransformingObject}
-              onTransformStart={onTransformObjectCommitStart}
-              onTransformEnd={() => setTransformingObject(false)}
-              onTransformCommit={onTransformObjectCommit}
-            />
+        <Player
+          charName={charName}
+          charPath={charPath}
+          avatarHeightScale={avatarHeightScale}
+          chatMessage={labelTune.chatText || localChatMessage}
+          controlsEnabled={controlsEnabled}
+          onPosition={handleLocalPlayerPosition}
+          onMovement={publishMovement}
+          avatarScale={labelTune.avatarScale}
+          nameOffset={labelTune.nameOff}
+          nameScale={labelTune.nameScale}
+          chatOffset={labelTune.chatOff}
+          chatScale={labelTune.chatScale}
+        />
 
-            <Player
-              charName={charName}
-              charPath={charPath}
-              socket={socketClient}
-              chatMessage={labelTune.chatText || localChatMessage}
-              controlsEnabled={controlsEnabled}
-              onPosition={handleLocalPlayerPosition}
-              avatarScale={labelTune.avatarScale}
-              nameOffset={labelTune.nameOff}
-              nameScale={labelTune.nameScale}
-              chatOffset={labelTune.chatOff}
-              chatScale={labelTune.chatScale}
-            />
-
-            {clients &&
-              Object.keys(clients)
-                .filter((clientKey) => clientKey !== socketClient?.id)
-                .map((client) => {
-                  const { position, avatar, nickname, rotation } = clients[client];
-                  if (!position) return null;
-                  const chatMessage = chatBubbles[client]?.message;
-                  return avatar && nickname ? (
-                    <RemoteCharacter
-                      key={client}
-                      charPath={avatar}
-                      rotationY={rotation}
-                      position={position}
-                      playerName={nickname}
-                      isLocalPlayer={false}
-                      chatMessage={chatMessage}
-                      groundOffset={1.25}
-                    />
-                  ) : (
-                    <RemoteUserWrapper
-                      key={client}
-                      position={position}
-                      name={nickname || "Undefined"}
-                      chatMessage={chatMessage}
-                    />
-                  );
-                })}
-          </Physics>
-        </Suspense>
-      </Canvas>
-    </KeyboardControls>
+        {clients &&
+          Object.keys(clients)
+            .filter((clientKey) => clientKey !== socketClient?.id)
+            .map((client) => {
+              const {
+                position,
+                avatar,
+                avatarHeightScale: remoteAvatarHeightScale,
+                nickname,
+                rotation,
+              } = clients[client];
+              if (!position) return null;
+              const chatMessage = chatBubbles[client]?.message;
+              return avatar && nickname ? (
+                <Character
+                  key={client}
+                  charPath={avatar}
+                  avatarHeightScale={remoteAvatarHeightScale}
+                  avatarScale={labelTune.avatarScale}
+                  rotationY={rotation}
+                  position={position}
+                  playerName={nickname}
+                  isLocalPlayer={false}
+                  chatMessage={chatMessage}
+                  groundOffset={1.25}
+                />
+              ) : (
+                <UserWrapper
+                  key={client}
+                  position={position}
+                  name={nickname || "Undefined"}
+                  chatMessage={chatMessage}
+                />
+              );
+            })}
+      </PhysicsWorldViewport>
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import type { VirtualControlsStore } from "../components/input/virtualControlsStore";
+import type { EngineInputStore } from "../engine/input";
 
 /**
  * KeyboardControls (@react-three/drei) tracks keys via keydown/keyup. When the tab
@@ -34,7 +34,7 @@ function releaseKeyboardMovementKeys() {
 }
 
 export function useReleaseMovementInputOnHidden(
-  virtualControls: VirtualControlsStore
+  virtualControls: EngineInputStore
 ) {
   useEffect(() => {
     const flush = () => {

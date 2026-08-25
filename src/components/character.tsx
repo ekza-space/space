@@ -1,33 +1,41 @@
-import { useKeyboardControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import {
   AvatarModel,
   type AvatarModelProps,
 } from "@ekza/avatar-renderer/model";
 import { Text } from "@react-three/drei";
-import { Component, useEffect, useRef, useState, useMemo, type ReactNode } from "react";
+import {
+  Component,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Shape, Vector3, type Group, type Mesh } from "three";
-import { useVirtualControlsStore } from "./input/VirtualControlsContext";
 import { ipfsGatewayUrl } from "../utils/ipfsGateway";
 import { resolveAssetUrl } from "../assets/avatarAssets";
 import { getDefaultAvatarUrl } from "../features/avatar/defaultAvatars";
-import type { Vector3Tuple } from "../world/types";
+import type {
+  PlayerAnimationState,
+  Vector3Tuple,
+} from "../engine/types";
+import {
+  DEFAULT_WORLD_AVATAR_HEIGHT,
+  normalizeAvatarHeightScale,
+  normalizeAvatarInstanceScale,
+  resolveAvatarWorldHeight,
+} from "../engine/avatar";
 
 const DEFAULT_TEXT_FONT_URL = ipfsGatewayUrl(
   "QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
 );
 
-// Every avatar is normalized to this world height (measured from its bounding
-// box), so wildly different source models all stand the same height. avatarScale
-// then grows/shrinks from that shared baseline. Labels are placed off the box
-// and sized relative to body height, so names/speech scale with the avatar and
-// always clear the head regardless of the source model or TARGET value.
-const TARGET_AVATAR_HEIGHT = 1.0;
+// The shared renderer equalizes raw model bounds. Core supplies the world
+// baseline and composes stable model height with temporary instance scale.
 const NAME_GAP_FRAC = 0.45; // name gap above head, as a fraction of body height
 const CHAT_GAP_FRAC = 1.1; // speech bubble gap above head
 const LABEL_SCALE_FRAC = 0.5; // name / bubble text height, as a fraction of body height
-
-type CharacterAnimationState = "idle" | "walk";
 
 type PlayerNameProps = {
   playerName: string;
@@ -57,25 +65,19 @@ type CharacterProps = {
   rotationY?: number;
   position?: Vector3Tuple | null;
   isLocalPlayer?: boolean;
+  animationState?: PlayerAnimationState;
   playerName?: string;
   chatMessage?: string;
-  controlsEnabled?: boolean;
   chatScale?: number;
   nameScale?: number;
   chatOffset?: number;
   nameOffset?: number;
+  avatarHeightScale?: number;
   avatarScale?: number;
   chatFont?: string;
   groundOffset?: number;
 };
 
-const EMPTY_KEYS = {
-  forward: false,
-  backward: false,
-  left: false,
-  right: false,
-  jump: false,
-};
 const REMOTE_POSITION_LERP_SPEED = 18;
 
 const resolveAvatarUrl = (path: string) => {
@@ -229,7 +231,6 @@ export function UserWrapper({
   const remoteGroupRef = useRef<Group>(null);
   const remoteTargetPositionRef = useRef(new Vector3());
   const hasRemotePosition = Array.isArray(position);
-  let day = Boolean(localStorage.getItem("day") === "true");
   const labelOffset = radius + 1;
 
   useEffect(() => {
@@ -250,8 +251,6 @@ export function UserWrapper({
     }
   });
 
-  day = false;
-
   if (hasRemotePosition) {
     return (
       <group ref={remoteGroupRef}>
@@ -260,7 +259,7 @@ export function UserWrapper({
           ref={ref}
           position={[0, labelOffset, 0]}
           scale={10}
-          color={day ? "black" : "white"}
+          color="white"
         >
           {name}
         </Text>
@@ -284,7 +283,7 @@ export function UserWrapper({
             : [0, radius + labelOffset, 0]
         }
         scale={10}
-        color={day ? "black" : "white"}
+        color="white"
       >
         {name}
       </Text>
@@ -359,22 +358,20 @@ export function Character({
   rotationY = 0,
   position = null,
   isLocalPlayer = true,
+  animationState = "idle",
   playerName = "undefined",
   chatMessage = "",
-  controlsEnabled = true,
   chatScale,
   nameScale,
   chatOffset,
   nameOffset,
+  avatarHeightScale,
   avatarScale = 1,
   chatFont,
   groundOffset = 0,
 }: CharacterProps) {
-  const [, getKeys] = useKeyboardControls();
-  const virtualControls = useVirtualControlsStore();
-  const [move, setMove] = useState(false);
-  const [prevState, setPrevState] =
-    useState<CharacterAnimationState>("idle");
+  const [remoteAnimationState, setRemoteAnimationState] =
+    useState<PlayerAnimationState>("idle");
   const previousPositionRef = useRef(position);
   const lastRemoteMovementCheck = useRef(Date.now());
   const remoteGroupRef = useRef<Group>(null);
@@ -386,11 +383,18 @@ export function Character({
     console.log("[avatar] loading model", url);
   }, [url]);
 
-  // Labels are placed in body space, off a fixed target height, so
-  // names/speech clear the head regardless of how the source model measures
-  // (the actual model's bounding-box normalization happens per-instance in
-  // AvatarModel, since it depends on the loaded mesh).
-  const bodyHeight = TARGET_AVATAR_HEIGHT * avatarScale;
+  // Labels track host-known height overrides and temporary instance scale.
+  // A GLB-only embedded hint is resolved inside the renderer, where the raw
+  // model metadata is available without making Core parse the asset twice.
+  const normalizedHeightScale =
+    avatarHeightScale === undefined
+      ? undefined
+      : normalizeAvatarHeightScale(avatarHeightScale);
+  const normalizedInstanceScale = normalizeAvatarInstanceScale(avatarScale);
+  const bodyHeight = resolveAvatarWorldHeight({
+    avatarHeightScale: normalizedHeightScale ?? 1,
+    instanceScale: normalizedInstanceScale,
+  });
   // Head position relative to the body origin (labels are placed in body space).
   const headWorld = bodyHeight - groundOffset;
   const labelScale = LABEL_SCALE_FRAC * bodyHeight;
@@ -408,57 +412,34 @@ export function Character({
   }, [hasRemotePosition, position]);
 
   useFrame((_, frameDelta) => {
-    if (isLocalPlayer) {
-      // player controlled character
-      const keyboard = controlsEnabled
-        ? getKeys()
-        : EMPTY_KEYS;
-      const virtual = controlsEnabled
-        ? virtualControls.get()
-        : EMPTY_KEYS;
-      const forward = Boolean(keyboard.forward || virtual.forward);
-      const backward = Boolean(keyboard.backward || virtual.backward);
-      const left = Boolean(keyboard.left || virtual.left);
-      const right = Boolean(keyboard.right || virtual.right);
-      const jump = Boolean(keyboard.jump || virtual.jump);
-      const buttonPressed = forward || backward || left || right || jump;
-      if (buttonPressed && prevState !== "walk") {
-        setPrevState("walk");
-        setMove(true);
-      }
+    if (isLocalPlayer) return;
 
-      if (!buttonPressed && prevState !== "idle") {
-        setPrevState("idle");
-        setMove(false);
-      }
-    } else {
-      if (hasRemotePosition && remoteGroupRef.current) {
-        const alpha = 1 - Math.exp(-REMOTE_POSITION_LERP_SPEED * frameDelta);
-        remoteGroupRef.current.position.lerp(remoteTargetPositionRef.current, alpha);
-      }
+    if (hasRemotePosition && remoteGroupRef.current) {
+      const alpha = 1 - Math.exp(-REMOTE_POSITION_LERP_SPEED * frameDelta);
+      remoteGroupRef.current.position.lerp(remoteTargetPositionRef.current, alpha);
+    }
 
-      // online surrounding player
-      const movementCheckDelta = Date.now() - lastRemoteMovementCheck.current;
-      if (movementCheckDelta > 50) {
-        const previousPosition = previousPositionRef.current;
-        const characterMoving =
-          Array.isArray(position) &&
-          Array.isArray(previousPosition) &&
-          position.some((value, index) => value !== previousPosition[index]);
-        if (characterMoving && !move) {
-          setPrevState("walk");
-          setMove(true);
-        }
-
-        if (!characterMoving && move) {
-          setPrevState("idle");
-          setMove(false);
-        }
-        previousPositionRef.current = position;
-        lastRemoteMovementCheck.current = Date.now();
+    // Remote presentation derives animation from network position snapshots;
+    // local presentation receives it directly from PlayerController.
+    const movementCheckDelta = Date.now() - lastRemoteMovementCheck.current;
+    if (movementCheckDelta > 50) {
+      const previousPosition = previousPositionRef.current;
+      const characterMoving =
+        Array.isArray(position) &&
+        Array.isArray(previousPosition) &&
+        position.some((value, index) => value !== previousPosition[index]);
+      const nextState: PlayerAnimationState = characterMoving ? "walk" : "idle";
+      if (nextState !== remoteAnimationState) {
+        setRemoteAnimationState(nextState);
       }
+      previousPositionRef.current = position;
+      lastRemoteMovementCheck.current = Date.now();
     }
   });
+
+  const resolvedAnimationState = isLocalPlayer
+    ? animationState
+    : remoteAnimationState;
 
   return (
     <>
@@ -479,10 +460,11 @@ export function Character({
           <AvatarLoadBoundary
             url={url}
             rotationY={rotationY}
-            avatarScale={avatarScale}
+            avatarScale={normalizedInstanceScale}
+            avatarHeightScale={normalizedHeightScale}
             groundOffset={groundOffset}
-            animState={prevState}
-            targetHeight={TARGET_AVATAR_HEIGHT}
+            animState={resolvedAnimationState}
+            targetHeight={DEFAULT_WORLD_AVATAR_HEIGHT}
           />
         </>
       ) : (
@@ -502,10 +484,11 @@ export function Character({
           <AvatarLoadBoundary
             url={url}
             rotationY={rotationY}
-            avatarScale={avatarScale}
+            avatarScale={normalizedInstanceScale}
+            avatarHeightScale={normalizedHeightScale}
             groundOffset={groundOffset}
-            animState={prevState}
-            targetHeight={TARGET_AVATAR_HEIGHT}
+            animState={resolvedAnimationState}
+            targetHeight={DEFAULT_WORLD_AVATAR_HEIGHT}
           />
         </group>
       )}

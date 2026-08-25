@@ -5,11 +5,19 @@ import { useAnchorWallet, useConnection, useWallet } from "@solana/wallet-adapte
 import sdk, { type UserProfile } from "../../../sdk/src";
 import { decodeByteArray } from "../../utils/bytes";
 import { getIpfsGateway } from "../../utils/ipfsGateway";
-import { getDefaultAvatarUrl, subscribeAvatarChange } from "../avatar/defaultAvatars";
+import { avatarHeightScaleFromTraits } from "../../engine/avatar";
+import { useNetwork } from "../../config/network";
+import {
+  getDefaultAvatarHeightScale,
+  getDefaultAvatarUrl,
+  getAvatarSourcePreference,
+  subscribeAvatarChange,
+} from "../avatar/defaultAvatars";
 
 type ProfileState = {
   charName: string;
   charPath: string;
+  avatarHeightScale?: number;
   loading: boolean;
 };
 
@@ -21,32 +29,52 @@ const initialState: ProfileState = {
   loading: false,
 };
 
-const loadCachedProfile = (): ProfileState => {
-  if (typeof window === "undefined") return initialState;
+type CachedProfile = Partial<ProfileState> & {
+  wallet?: string;
+  network?: string;
+};
+
+const loadCachedProfile = (
+  wallet: string,
+  network: string
+): ProfileState | null => {
+  if (typeof window === "undefined") return null;
 
   try {
     const raw = window.localStorage.getItem(PROFILE_CACHE_KEY);
-    if (!raw) return initialState;
-    const parsed = JSON.parse(raw) as Partial<ProfileState>;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedProfile;
+    if (parsed.wallet !== wallet || parsed.network !== network) return null;
     return {
       charName: typeof parsed.charName === "string" ? parsed.charName : "",
       charPath: typeof parsed.charPath === "string" ? parsed.charPath : "",
+      avatarHeightScale:
+        typeof parsed.avatarHeightScale === "number"
+          ? parsed.avatarHeightScale
+          : undefined,
       loading: false,
     };
   } catch {
-    return initialState;
+    return null;
   }
 };
 
-const saveCachedProfile = (profile: ProfileState) => {
+const saveCachedProfile = (
+  profile: ProfileState,
+  wallet: string,
+  network: string
+) => {
   if (typeof window === "undefined") return;
 
   try {
     window.localStorage.setItem(
       PROFILE_CACHE_KEY,
       JSON.stringify({
+        wallet,
+        network,
         charName: profile.charName,
         charPath: profile.charPath,
+        avatarHeightScale: profile.avatarHeightScale,
       })
     );
   } catch {
@@ -58,7 +86,8 @@ export function useUserProfile() {
   const { publicKey, connected } = useWallet();
   const anchorWallet = useAnchorWallet();
   const { connection } = useConnection();
-  const [state, setState] = useState<ProfileState>(() => loadCachedProfile());
+  const { network } = useNetwork();
+  const [state, setState] = useState<ProfileState>(initialState);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,14 +101,26 @@ export function useUserProfile() {
             ? new URLSearchParams(window.location.search).get("avatar")
             : null;
         if (devAvatar && devAvatar.trim()) {
-          setState({ charName: "Guest", charPath: devAvatar.trim(), loading: false });
+          setState({
+            charName: "Guest",
+            charPath: devAvatar.trim(),
+            loading: false,
+          });
         } else {
-          setState((prev) => ({ ...prev, loading: false }));
+          // Never leak a cached avatar from a previously connected wallet into
+          // a guest session or a newly selected account.
+          setState(initialState);
         }
         return;
       }
 
-      setState((prev) => ({ ...prev, loading: true }));
+      const walletAddress = publicKey.toBase58();
+      const cachedProfile = loadCachedProfile(walletAddress, network);
+      setState(
+        cachedProfile
+          ? { ...cachedProfile, loading: true }
+          : { ...initialState, loading: true }
+      );
 
       try {
         const provider = new AnchorProvider(
@@ -96,6 +137,7 @@ export function useUserProfile() {
         const account = await program.account.userProfile.fetch(profilePda);
         const charName = decodeByteArray(account.username);
         let charPath = "";
+        let avatarHeightScale: number | undefined;
 
         try {
           const avatars = await loadOwnedAvatars(connection, publicKey, {
@@ -105,6 +147,7 @@ export function useUserProfile() {
             (candidate) => candidate.mint === account.avatarMint.toString()
           );
           charPath = avatar?.modelUrl ?? "";
+          avatarHeightScale = avatarHeightScaleFromTraits(avatar?.traits);
 
           if (!charPath) {
             console.warn("[avatar] no compatible 3d model found", {
@@ -116,8 +159,13 @@ export function useUserProfile() {
         }
 
         if (!cancelled) {
-          const nextState = { charName, charPath, loading: false };
-          saveCachedProfile(nextState);
+          const nextState = {
+            charName,
+            charPath,
+            avatarHeightScale,
+            loading: false,
+          };
+          saveCachedProfile(nextState, walletAddress, network);
           setState(nextState);
         }
       } catch (error) {
@@ -126,13 +174,13 @@ export function useUserProfile() {
         // identity so the player is never a nameless blob.
         console.warn("[avatar] no on-chain profile, using wallet fallback", error);
         if (!cancelled) {
-          const base58 = publicKey.toBase58();
-          const nextState = {
-            charName: `${base58.slice(0, 4)}…${base58.slice(-4)}`,
-            charPath: "",
-            loading: false,
-          };
-          saveCachedProfile(nextState);
+          const nextState = cachedProfile
+            ? { ...cachedProfile, loading: false }
+            : {
+                charName: `${walletAddress.slice(0, 4)}…${walletAddress.slice(-4)}`,
+                charPath: "",
+                loading: false,
+              };
           setState(nextState);
         }
       }
@@ -143,7 +191,7 @@ export function useUserProfile() {
     return () => {
       cancelled = true;
     };
-  }, [connected, anchorWallet, publicKey, connection]);
+  }, [connected, anchorWallet, publicKey, connection, network]);
 
   // No NFT avatar (and no ?avatar= dev override, which already sets a
   // non-empty charPath above) — fall back to a bundled default, a persisted
@@ -156,7 +204,16 @@ export function useUserProfile() {
     getDefaultAvatarUrl,
     getDefaultAvatarUrl
   );
-  const charPath = state.charPath || fallbackAvatarUrl;
+  const avatarSource = useSyncExternalStore(
+    subscribeAvatarChange,
+    getAvatarSourcePreference,
+    getAvatarSourcePreference
+  );
+  const useProfileAvatar = avatarSource === "profile" && Boolean(state.charPath);
+  const charPath = useProfileAvatar ? state.charPath : fallbackAvatarUrl;
+  const avatarHeightScale = useProfileAvatar
+    ? state.avatarHeightScale
+    : getDefaultAvatarHeightScale(fallbackAvatarUrl);
 
-  return { ...state, charPath };
+  return { ...state, charPath, avatarHeightScale, avatarSource };
 }

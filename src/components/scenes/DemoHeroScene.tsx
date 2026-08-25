@@ -11,7 +11,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Vector3Tuple } from "../../world/types";
 
-import { VirtualControlsProvider } from "../input/VirtualControlsContext";
+import { EngineInputProvider } from "../../engine/input";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
 import {
   getGrassInstanceBudget,
@@ -932,7 +932,7 @@ export default function DemoHeroScene() {
   };
 
   return (
-    <VirtualControlsProvider>
+    <EngineInputProvider>
       <div
         style={{ position: "fixed", inset: 0, background: "#bfe1f3" }}
         onContextMenu={(e) => e.preventDefault()}
@@ -1101,7 +1101,6 @@ export default function DemoHeroScene() {
                   charName={wangName}
                   charPath={wangPath}
                   chatMessage={lines[lineIdx]}
-                  socket={null}
                   controlsEnabled={false}
                   spawnPosition={WANG_SPAWN}
                   avatarScale={tune.wangScale}
@@ -1228,7 +1227,6 @@ export default function DemoHeroScene() {
                 <Player
                   charName="You"
                   charPath={youPath}
-                  socket={null}
                   controlsEnabled
                   onPosition={(p) => {
                     playerPos.current = p;
@@ -1246,6 +1244,6 @@ export default function DemoHeroScene() {
           </Canvas>
         </KeyboardControls>
       </div>
-    </VirtualControlsProvider>
+    </EngineInputProvider>
   );
 }

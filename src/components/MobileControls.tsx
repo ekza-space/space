@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
-import { useVirtualControlsStore } from "./input/VirtualControlsContext";
-import { EMPTY_VIRTUAL_KEYS } from "./input/virtualControlsStore";
+import { EMPTY_INPUT_FRAME, useEngineInputStore } from "../engine/input";
 
 type MobileControlsProps = {
   controlsEnabled: boolean;
@@ -16,7 +15,7 @@ export default function MobileControls({
   onOpenChat,
   onFocusChatInput,
 }: MobileControlsProps) {
-  const store = useVirtualControlsStore();
+  const store = useEngineInputStore();
 
   const [knob, setKnob] = useState({ x: 0, y: 0, active: false });
   const padCenterRef = useRef({ x: 0, y: 0 });
@@ -97,7 +96,7 @@ export default function MobileControls({
       }
     }
     setKnob({ x: 0, y: 0, active: false });
-    store.patch({ ...EMPTY_VIRTUAL_KEYS, jump: store.get().jump });
+    store.patch({ ...EMPTY_INPUT_FRAME, jump: store.get().jump });
   };
 
   const handleJump = () => {
@@ -171,4 +170,3 @@ export default function MobileControls({
     </div>
   );
 }
-

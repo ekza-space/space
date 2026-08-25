@@ -17,6 +17,8 @@ type SpaceStatusBarProps = {
   authState: RealtimeAuthState;
   roomAccess: RoomAccessPayload | null;
   canEdit: boolean;
+  /** Opens the local builder UI; does not grant server/on-chain write rights. */
+  canOpenEditor: boolean;
   editorOpen: boolean;
   lastRoomError: RoomErrorPayload | null;
   onDismissError: () => void;
@@ -51,6 +53,7 @@ export default function SpaceStatusBar({
   authState,
   roomAccess,
   canEdit,
+  canOpenEditor,
   editorOpen,
   lastRoomError,
   onDismissError,
@@ -81,20 +84,39 @@ export default function SpaceStatusBar({
   const title = space?.name?.trim() || `Space #${spaceId}`;
 
   const action = useMemo(() => {
+    if (canOpenEditor && !editorOpen) {
+      return {
+        label: "Room Builder",
+        onClick: onOpenEditor,
+        tone: "primary" as const,
+      };
+    }
     if (minted === false) {
       return { label: "Mint this space", onClick: onMint, tone: "primary" as const };
     }
-    if (canEdit) {
-      if (editorOpen) return null;
-      return { label: "Edit space", onClick: onOpenEditor, tone: "primary" as const };
-    }
     if (!connected) return null;
     if (authState.status === "authenticated") return null;
+    if (authState.status === "unavailable") {
+      return {
+        label: "Realtime offline",
+        onClick: () => {},
+        tone: "muted" as const,
+      };
+    }
     if (authState.status === "signing") {
       return { label: "Confirm in wallet…", onClick: () => {}, tone: "muted" as const };
     }
     return { label: "Sign in to edit", onClick: onSignIn, tone: "secondary" as const };
-  }, [authState.status, canEdit, connected, editorOpen, minted, onMint, onOpenEditor, onSignIn]);
+  }, [
+    authState.status,
+    canOpenEditor,
+    connected,
+    editorOpen,
+    minted,
+    onMint,
+    onOpenEditor,
+    onSignIn,
+  ]);
 
   if (editorOpen && !lastRoomError) return null;
 

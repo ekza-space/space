@@ -207,9 +207,9 @@
   resolved "https://registry.yarnpkg.com/@dimforge/rapier3d-compat/-/rapier3d-compat-0.9.0.tgz#c1a3c41fa39ae7d8dde22ef628baedf2b8f24dad"
   integrity sha512-zjgpXS/fFx1lZqjW1DfVUEaRHFpekzWjF6eSGb/xeEUf74YO0NDlQ93Hj0oI2k+i6QIoQk9KcIaEGwQZkullrw==
 
-"@ekza/avatar-renderer@git+https://github.com/ekza-space/ekza-avatar-renderer.git#d035869b9b19b19d6b7f31599c95023adf68aebe":
+"@ekza/avatar-renderer@git+https://github.com/ekza-space/ekza-avatar-renderer.git#0f6b5338df27b531af5917f618e96beb0ef888e0":
   version "0.1.0"
-  resolved "git+https://github.com/ekza-space/ekza-avatar-renderer.git#d035869b9b19b19d6b7f31599c95023adf68aebe"
+  resolved "git+https://github.com/ekza-space/ekza-avatar-renderer.git#0f6b5338df27b531af5917f618e96beb0ef888e0"
 
 "@ekza/stellar-sdk@git+https://github.com/ekza-space/ekza-stellar-sdk.git#4b83b2b3f5a7f16a0dd9531b54158889d0414ae9":
   version "0.2.0"

@@ -24,6 +24,7 @@ export const REALTIME_EVENTS = {
 export type RealtimeUserData = {
   nickname: string;
   avatar: string;
+  avatarHeightScale?: number;
 };
 
 export type MovePayload = {
