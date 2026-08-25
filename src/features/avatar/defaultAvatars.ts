@@ -7,7 +7,7 @@
 // Source format is VRM (a valid glTF 2.0 container). components/character.tsx
 // loads every avatar (these bundled defaults, NFT avatars, custom user VRMs
 // below) through one glTF pipeline and detects VRM 0.x/1.x content-wise (see
-// features/avatar/useVrmModel.ts `detectVrmKind`) rather than by url, so the
+// @ekza/avatar-renderer `detectVrmKind`) rather than by url, so the
 // +Z-vs--Z front-facing correction is applied automatically wherever it's
 // actually needed — not just for these bundled files.
 //

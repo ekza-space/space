@@ -1,14 +1,16 @@
-import { useGLTF, useAnimations, useKeyboardControls } from "@react-three/drei";
+import { useKeyboardControls } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
+import {
+  AvatarModel,
+  type AvatarModelProps,
+} from "@ekza/avatar-renderer/model";
 import { Text } from "@react-three/drei";
 import { Component, useEffect, useRef, useState, useMemo, type ReactNode } from "react";
-import { Box3, Shape, Vector3, type Group, type Mesh } from "three";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils";
+import { Shape, Vector3, type Group, type Mesh } from "three";
 import { useVirtualControlsStore } from "./input/VirtualControlsContext";
 import { ipfsGatewayUrl } from "../utils/ipfsGateway";
 import { resolveAssetUrl } from "../assets/avatarAssets";
 import { getDefaultAvatarUrl } from "../features/avatar/defaultAvatars";
-import { detectVrmKind, useVrmEnhancement } from "../features/avatar/useVrmModel";
 import type { Vector3Tuple } from "../world/types";
 
 const DEFAULT_TEXT_FONT_URL = ipfsGatewayUrl(
@@ -308,136 +310,6 @@ export function ClearCharacter() {
   );
 }
 
-type AvatarModelProps = {
-  url: string;
-  rotationY: number;
-  avatarScale: number;
-  groundOffset: number;
-  animState: CharacterAnimationState;
-};
-
-/**
- * Loads and renders one avatar instance. Handles both plain glTF/glb models
- * (NFT avatars, dev `?avatar=` overrides, ordinary assets) and VRM avatars:
- * every asset is first loaded through the existing useGLTF/SkeletonUtils
- * path (unchanged — this is what NFT/plain-glb avatars keep using for good),
- * then, if the parsed glTF turns out to carry the VRM 0.x extension, it is
- * progressively upgraded in the background to a full VRM instance (MToon
- * materials, humanoid, expressions, spring-bones) via useVrmEnhancement.
- * VRM 1.x assets are detected but rendered as plain glTF (this three.js
- * version's VRM library predates VRM 1.0 support).
- *
- * A fresh instance of this component is mounted per Character, so cloning
- * (SkeletonUtils.clone for plain models, an independent re-parse for VRM —
- * see useVrmModel.ts) always yields a scene graph/skeleton unique to this
- * instance, even when several players share the same avatar URL.
- */
-function AvatarModel({
-  url,
-  rotationY,
-  avatarScale,
-  groundOffset,
-  animState,
-}: AvatarModelProps) {
-  const original = useGLTF(url) as any;
-  const vrmKind = useMemo(
-    () => detectVrmKind(original?.parser?.json),
-    [original]
-  );
-  const clonedScene = useMemo(() => clone(original.scene), [original.scene]);
-  const vrm = useVrmEnhancement(url, vrmKind);
-  const model = vrm?.scene ?? clonedScene;
-
-  // VRM 0.x's front-facing convention is +Z; the rest of this app's models
-  // (and VRM 1.x, which follows three.js convention) face -Z. This applies
-  // uniformly to the plain clone shown while the VRM upgrade is pending and
-  // to the upgraded vrm.scene once ready — both come from the same asset.
-  const facingCorrection = vrmKind === "vrm0" ? Math.PI : 0;
-
-  const { actions } = useAnimations(original.animations, model);
-
-  useEffect(() => {
-    model.traverse((object: any) => {
-      if (object.isObject3D) {
-        object.castShadow = true;
-        object.frustumCulled = false;
-      }
-    });
-  }, [model]);
-
-  // Bounding-box normalization: measure the raw model, then scale it so
-  // every avatar shares TARGET_AVATAR_HEIGHT before avatarScale grows/
-  // shrinks it.
-  const { normScale, feetY } = useMemo(() => {
-    // Ensure world matrices are current before measuring, or the box can be
-    // computed from stale/identity transforms on a freshly cloned model.
-    model.updateMatrixWorld(true);
-    const box = new Box3().setFromObject(model);
-    const h = box.max.y - box.min.y;
-    return {
-      normScale: h > 1e-4 ? TARGET_AVATAR_HEIGHT / h : 1,
-      feetY: box.min.y,
-    };
-  }, [model]);
-  const finalScale = normScale * avatarScale;
-  // Seat the model so its feet rest at the collider's foot (groundOffset
-  // below the physics body origin), regardless of where the raw model's
-  // origin sits.
-  const modelY = -groundOffset - feetY * finalScale;
-
-  useEffect(() => {
-    if (!url) return;
-    console.log("[avatar] model loaded", {
-      url,
-      vrmKind,
-      animations: Array.isArray(original.animations)
-        ? original.animations.length
-        : 0,
-    });
-  }, [url, vrmKind, original]);
-
-  useEffect(() => {
-    if (vrmKind !== "vrm1") return;
-    console.warn(
-      "[avatar] VRM 1.0 detected — rendering as plain glTF (no MToon/expressions/spring-bones at this three.js version)",
-      url
-    );
-  }, [vrmKind, url]);
-
-  useEffect(() => {
-    if (actions.idle) {
-      actions.idle.play();
-    }
-  }, [actions.idle]);
-
-  useEffect(() => {
-    if (actions.idle && actions.walk) {
-      if (animState === "walk") {
-        actions.idle.fadeOut(0.2);
-        actions.walk.play();
-        actions.walk.reset().fadeIn(0.2);
-      } else {
-        actions.walk.fadeOut(0.2);
-        actions.idle.reset().fadeIn(0.2);
-      }
-    }
-  }, [animState, actions.idle, actions.walk]);
-
-  // Spring-bones/expressions/lookAt only exist on an upgraded VRM instance.
-  useFrame((_, delta) => {
-    vrm?.update(delta);
-  });
-
-  return (
-    <primitive
-      rotation={[0, rotationY + facingCorrection, 0]}
-      object={model}
-      scale={finalScale}
-      position={[0, modelY, 0]}
-    />
-  );
-}
-
 type AvatarLoadBoundaryState = { erroredOnce: boolean };
 
 /**
@@ -610,6 +482,7 @@ export function Character({
             avatarScale={avatarScale}
             groundOffset={groundOffset}
             animState={prevState}
+            targetHeight={TARGET_AVATAR_HEIGHT}
           />
         </>
       ) : (
@@ -632,6 +505,7 @@ export function Character({
             avatarScale={avatarScale}
             groundOffset={groundOffset}
             animState={prevState}
+            targetHeight={TARGET_AVATAR_HEIGHT}
           />
         </group>
       )}

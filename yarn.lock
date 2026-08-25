@@ -207,6 +207,14 @@
   resolved "https://registry.yarnpkg.com/@dimforge/rapier3d-compat/-/rapier3d-compat-0.9.0.tgz#c1a3c41fa39ae7d8dde22ef628baedf2b8f24dad"
   integrity sha512-zjgpXS/fFx1lZqjW1DfVUEaRHFpekzWjF6eSGb/xeEUf74YO0NDlQ93Hj0oI2k+i6QIoQk9KcIaEGwQZkullrw==
 
+"@ekza/avatar-renderer@git+https://github.com/ekza-space/ekza-avatar-renderer.git#d035869b9b19b19d6b7f31599c95023adf68aebe":
+  version "0.1.0"
+  resolved "git+https://github.com/ekza-space/ekza-avatar-renderer.git#d035869b9b19b19d6b7f31599c95023adf68aebe"
+
+"@ekza/stellar-sdk@git+https://github.com/ekza-space/ekza-stellar-sdk.git#4b83b2b3f5a7f16a0dd9531b54158889d0414ae9":
+  version "0.2.0"
+  resolved "git+https://github.com/ekza-space/ekza-stellar-sdk.git#4b83b2b3f5a7f16a0dd9531b54158889d0414ae9"
+
 "@esbuild-plugins/node-globals-polyfill@^0.2.1":
   version "0.2.3"
   resolved "https://registry.yarnpkg.com/@esbuild-plugins/node-globals-polyfill/-/node-globals-polyfill-0.2.3.tgz#0e4497a2b53c9e9485e149bc92ddb228438d6bcf"
@@ -580,6 +588,11 @@
   version "4.62.5"
   resolved "https://registry.yarnpkg.com/@rollup/rollup-darwin-arm64/-/rollup-darwin-arm64-4.62.5.tgz#ed49492a7714ae0195eccb552a361da827095ca0"
   integrity sha512-bW7B8xMEq8n99Q3ieEcPRGuphurdZAaFzQc9Efyyw3FL6DZO6pMy9xhdN+kBoD7Sy05xNXSr4OyPPnpkYriS/A==
+
+"@rollup/rollup-darwin-arm64@^4.63.0":
+  version "4.63.0"
+  resolved "https://registry.yarnpkg.com/@rollup/rollup-darwin-arm64/-/rollup-darwin-arm64-4.63.0.tgz#7da6d7ff7a21d38dca15c28507a0120e508a42d0"
+  integrity sha512-oI+ECtUcli0y0fi4xpW82GdPIXdTkI8G8DSjG2LRuw09fPAGykaWYH/hXxiKuTxiAjiPSTIIuYUqof5Z2hShWw==
 
 "@rollup/rollup-darwin-x64@4.62.5":
   version "4.62.5"

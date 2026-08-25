@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.31.1",
+    "@ekza/avatar-renderer": "git+https://github.com/ekza-space/ekza-avatar-renderer.git#d035869b9b19b19d6b7f31599c95023adf68aebe",
+    "@ekza/stellar-sdk": "git+https://github.com/ekza-space/ekza-stellar-sdk.git#4b83b2b3f5a7f16a0dd9531b54158889d0414ae9",
     "@pixiv/three-vrm": "0.6.11",
     "@react-three/drei": "9.34.4",
     "@react-three/fiber": "8.8.10",

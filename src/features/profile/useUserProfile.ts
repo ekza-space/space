@@ -1,10 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnchorProvider, Program } from "@coral-xyz/anchor";
+import { loadOwnedAvatars } from "@ekza/stellar-sdk/avatars";
 import { useAnchorWallet, useConnection, useWallet } from "@solana/wallet-adapter-react";
 import sdk, { type UserProfile } from "../../../sdk/src";
-import { findAvatarModelUri } from "../../assets/avatarAssets";
 import { decodeByteArray } from "../../utils/bytes";
-import { fetchUserNFTs } from "../../utils/fetchUserNfts";
+import { getIpfsGateway } from "../../utils/ipfsGateway";
 import { getDefaultAvatarUrl, subscribeAvatarChange } from "../avatar/defaultAvatars";
 
 type ProfileState = {
@@ -98,16 +98,17 @@ export function useUserProfile() {
         let charPath = "";
 
         try {
-          const nftList = await fetchUserNFTs(connection, publicKey);
-          const avatarNft = nftList.find(
-            (nft) => nft.mint === account.avatarMint.toString()
+          const avatars = await loadOwnedAvatars(connection, publicKey, {
+            ipfsGateway: getIpfsGateway(),
+          });
+          const avatar = avatars.find(
+            (candidate) => candidate.mint === account.avatarMint.toString()
           );
-          charPath = findAvatarModelUri(avatarNft?.metadata);
+          charPath = avatar?.modelUrl ?? "";
 
           if (!charPath) {
             console.warn("[avatar] no compatible 3d model found", {
               avatarMint: account.avatarMint?.toString?.(),
-              metadata: avatarNft?.metadata,
             });
           }
         } catch (metadataError) {

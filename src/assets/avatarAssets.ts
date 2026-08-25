@@ -1,5 +1,4 @@
 import { getIpfsGateway } from "../utils/ipfsGateway";
-import type { NftMetadata } from "../types/nft";
 
 const FALLBACK_IPFS_GATEWAYS = [
   "https://ekza.io/ipfs/",
@@ -58,18 +57,4 @@ export function buildAssetUrlCandidates(uri: string) {
 
 export function resolveAssetUrl(uri: string) {
   return buildAssetUrlCandidates(uri)[0] || "";
-}
-
-export function findAvatarModelUri(metadata?: NftMetadata) {
-  if (!metadata) return "";
-
-  const files = metadata.properties?.files;
-  if (Array.isArray(files)) {
-    const modelFile = files.find(
-      (file) => file.type === "model/gltf-binary" || file.type === "model/vrm"
-    );
-    if (modelFile?.uri) return modelFile.uri;
-  }
-
-  return metadata.animation_url || "";
 }
