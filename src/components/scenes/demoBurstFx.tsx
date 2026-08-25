@@ -558,8 +558,8 @@ function makeGlowTexture() {
     context.fillRect(0, 0, size, size);
   }
   const texture = new THREE.CanvasTexture(canvas);
-  // three 0.139: encoding, not colorSpace
-  texture.encoding = THREE.sRGBEncoding;
+  // Keep generated UI textures in the renderer's sRGB output space.
+  texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
 

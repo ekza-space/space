@@ -17,12 +17,11 @@
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.31.1",
-    "@ekza/avatar-renderer": "git+https://github.com/ekza-space/ekza-avatar-renderer.git#0f6b5338df27b531af5917f618e96beb0ef888e0",
+    "@ekza/avatar-renderer": "git+https://github.com/ekza-space/ekza-avatar-renderer.git#3fd84931219547115cdf4172f7f5ecfb23fa598d",
     "@ekza/stellar-sdk": "git+https://github.com/ekza-space/ekza-stellar-sdk.git#4b83b2b3f5a7f16a0dd9531b54158889d0414ae9",
-    "@pixiv/three-vrm": "0.6.11",
-    "@react-three/drei": "9.34.4",
-    "@react-three/fiber": "8.8.10",
-    "@react-three/rapier": "0.8.2",
+    "@react-three/drei": "9.122.0",
+    "@react-three/fiber": "8.18.0",
+    "@react-three/rapier": "1.5.0",
     "@solana/spl-token": "^0.4.13",
     "@solana/wallet-adapter-base": "^0.9.23",
     "@solana/wallet-adapter-phantom": "^0.9.24",
@@ -31,7 +30,7 @@
     "@solana/web3.js": "^1.95.3",
     "@supabase/supabase-js": "^2.100.0",
     "@tweenjs/tween.js": "^25.0.0",
-    "@types/three": "0.144.0",
+    "@types/three": "0.185.4",
     "@vercel/analytics": "^2.0.1",
     "dotenv": "^16.0.1",
     "react": "^18.2.0",
@@ -41,7 +40,7 @@
     "react-router-dom": "^6.16.0",
     "simplex-noise": "^4.0.1",
     "socket.io-client": "^4.8.1",
-    "three": "^0.139.2"
+    "three": "0.185.1"
   },
   "devDependencies": {
     "@babel/core": "^7.12.0",

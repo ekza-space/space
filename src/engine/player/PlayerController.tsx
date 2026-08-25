@@ -7,7 +7,7 @@ import {
   RigidBody,
   useRapier,
 } from "@react-three/rapier";
-import type { RigidBodyApi } from "@react-three/rapier";
+import type { RapierRigidBody } from "@react-three/rapier";
 import { Vector3 } from "three";
 
 import {
@@ -87,7 +87,7 @@ export function PlayerController({
   onPose,
   children,
 }: PlayerControllerProps) {
-  const rigidBodyRef = useRef<RigidBodyApi | null>(null);
+  const rigidBodyRef = useRef<RapierRigidBody | null>(null);
   const { world: rapierWorld, rapier: rapier3d } = useRapier();
   const [, getKeyboard] = useKeyboardControls();
   const virtualControls = useEngineInputStore();
@@ -126,8 +126,8 @@ export function PlayerController({
     if (enableFallReset) {
       const translation = rigidBody.translation();
       if (translation.y < fallResetY) {
-        rigidBody.setLinvel({ x: 0, y: 0, z: 0 });
-        rigidBody.setAngvel({ x: 0, y: 0, z: 0 });
+        rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        rigidBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
         rigidBody.setTranslation(
           { x: spawnPosition[0], y: spawnPosition[1], z: spawnPosition[2] },
           true
@@ -163,15 +163,14 @@ export function PlayerController({
       setRotationY(nextRotation);
     }
 
-    const world = rapierWorld.raw();
     const groundDistance = playerBodyGroundDistance(bodyShape);
-    const hit = world.castRay(
+    const hit = rapierWorld.castRay(
       new rapier3d.Ray(rigidBody.translation(), { x: 0, y: -1, z: 0 }),
       groundDistance + 0.15,
       true
     );
     const grounded =
-      hit && hit.collider && hit.toi <= groundDistance + 0.1;
+      hit && hit.collider && hit.timeOfImpact <= groundDistance + 0.1;
 
     if (controlsEnabled && movement) {
       rigidBody.setLinvel(
@@ -183,7 +182,7 @@ export function PlayerController({
     }
 
     if (input.jump && grounded) {
-      rigidBody.setLinvel({ x: 0, y: jumpVelocity, z: 0 });
+      rigidBody.setLinvel({ x: 0, y: jumpVelocity, z: 0 }, true);
     }
   });
 
