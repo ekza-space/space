@@ -6,6 +6,8 @@ import {
 import { Text } from "@react-three/drei";
 import {
   Component,
+  Suspense,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -15,7 +17,7 @@ import {
 import { Shape, Vector3, type Group, type Mesh } from "three";
 import { ipfsGatewayUrl } from "../utils/ipfsGateway";
 import { resolveAssetUrl } from "../assets/avatarAssets";
-import { getDefaultAvatarUrl } from "../features/avatar/defaultAvatars";
+import { FALLBACK_DEFAULT_AVATAR } from "../features/avatar/defaultAvatars";
 import type {
   PlayerAnimationState,
   Vector3Tuple,
@@ -344,7 +346,7 @@ class AvatarLoadBoundary extends Component<
   }
 
   render(): ReactNode {
-    const fallbackUrl = getDefaultAvatarUrl();
+    const fallbackUrl = resolveAvatarUrl(FALLBACK_DEFAULT_AVATAR.url);
     if (this.state.erroredOnce) {
       if (!fallbackUrl || this.props.url === fallbackUrl) return null;
       return <AvatarModel {...this.props} url={fallbackUrl} />;
@@ -377,7 +379,25 @@ export function Character({
   const remoteGroupRef = useRef<Group>(null);
   const remoteTargetPositionRef = useRef(new Vector3());
   const hasRemotePosition = Array.isArray(position);
-  const url = useMemo(() => resolveAvatarUrl(charPath), [charPath]);
+  const requestedAvatarPresentation = useMemo(
+    () => ({
+      url: resolveAvatarUrl(charPath),
+      heightScale:
+        avatarHeightScale === undefined
+          ? undefined
+          : normalizeAvatarHeightScale(avatarHeightScale),
+      instanceScale: normalizeAvatarInstanceScale(avatarScale),
+    }),
+    [avatarHeightScale, avatarScale, charPath]
+  );
+  // Loading a new GLB suspends. Keep the already-mounted avatar presentation
+  // committed while React prepares the next one, then swap them atomically.
+  const avatarPresentation = useDeferredValue(requestedAvatarPresentation);
+  const {
+    url,
+    heightScale: normalizedHeightScale,
+    instanceScale: normalizedInstanceScale,
+  } = avatarPresentation;
   useEffect(() => {
     if (!url) return;
     console.log("[avatar] loading model", url);
@@ -386,11 +406,6 @@ export function Character({
   // Labels track host-known height overrides and temporary instance scale.
   // A GLB-only embedded hint is resolved inside the renderer, where the raw
   // model metadata is available without making Core parse the asset twice.
-  const normalizedHeightScale =
-    avatarHeightScale === undefined
-      ? undefined
-      : normalizeAvatarHeightScale(avatarHeightScale);
-  const normalizedInstanceScale = normalizeAvatarInstanceScale(avatarScale);
   const bodyHeight = resolveAvatarWorldHeight({
     avatarHeightScale: normalizedHeightScale ?? 1,
     instanceScale: normalizedInstanceScale,
@@ -457,15 +472,17 @@ export function Character({
             offset={chatY}
             font={chatFont}
           />
-          <AvatarLoadBoundary
-            url={url}
-            rotationY={rotationY}
-            avatarScale={normalizedInstanceScale}
-            avatarHeightScale={normalizedHeightScale}
-            groundOffset={groundOffset}
-            animState={resolvedAnimationState}
-            targetHeight={DEFAULT_WORLD_AVATAR_HEIGHT}
-          />
+          <Suspense fallback={null}>
+            <AvatarLoadBoundary
+              url={url}
+              rotationY={rotationY}
+              avatarScale={normalizedInstanceScale}
+              avatarHeightScale={normalizedHeightScale}
+              groundOffset={groundOffset}
+              animState={resolvedAnimationState}
+              targetHeight={DEFAULT_WORLD_AVATAR_HEIGHT}
+            />
+          </Suspense>
         </>
       ) : (
         <group ref={remoteGroupRef}>
@@ -481,15 +498,17 @@ export function Character({
             offset={chatY}
             font={chatFont}
           />
-          <AvatarLoadBoundary
-            url={url}
-            rotationY={rotationY}
-            avatarScale={normalizedInstanceScale}
-            avatarHeightScale={normalizedHeightScale}
-            groundOffset={groundOffset}
-            animState={resolvedAnimationState}
-            targetHeight={DEFAULT_WORLD_AVATAR_HEIGHT}
-          />
+          <Suspense fallback={null}>
+            <AvatarLoadBoundary
+              url={url}
+              rotationY={rotationY}
+              avatarScale={normalizedInstanceScale}
+              avatarHeightScale={normalizedHeightScale}
+              groundOffset={groundOffset}
+              animState={resolvedAnimationState}
+              targetHeight={DEFAULT_WORLD_AVATAR_HEIGHT}
+            />
+          </Suspense>
         </group>
       )}
     </>

@@ -12,9 +12,11 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { Vector3Tuple } from "../../world/types";
 
 import { EngineInputProvider } from "../../engine/input";
+import { resolveAvatarWorldHeight } from "../../engine/avatar";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
 import {
   getGrassInstanceBudget,
+  SPACE_AVATAR_INSTANCE_SCALE,
   SPACE_GRASS_CONFIG,
   SPACE_KEYBOARD_MAP,
 } from "../../features/scenes/sceneConfig";
@@ -50,8 +52,6 @@ const TOKA_AVATAR = "QmYctsMK3iyHiAYEdPv4WuDv7FTiedmor5pj5pdV6vUvCN";
 
 const WANG_SPAWN: Vector3Tuple = [0, 2, 0];
 const YOU_SPAWN: Vector3Tuple = [2.2, 2, 2.6];
-const WANG_SCALE = 1.7;
-const YOU_SCALE = 1;
 
 // The default 3D bubble font is Latin-only. For non-Latin scripts we load a
 // Unicode font by language, so Wang can speak the visitor's language. Passed
@@ -446,8 +446,8 @@ function DevPanel({
           ✕
         </button>
       </div>
-      <Slider label="You size" value={tune.youScale} min={0.05} max={3} step={0.01} onChange={(v) => set("youScale", v)} />
-      <Slider label="Wang size" value={tune.wangScale} min={0.05} max={3} step={0.01} onChange={(v) => set("wangScale", v)} />
+      <Slider label="You size" value={tune.youScale} min={0.05} max={4} step={0.01} onChange={(v) => set("youScale", v)} />
+      <Slider label="Wang size" value={tune.wangScale} min={0.05} max={4} step={0.01} onChange={(v) => set("wangScale", v)} />
       <Slider label="Chat height" value={tune.chatOff} min={-2} max={16} step={0.1} onChange={(v) => set("chatOff", v)} />
       <Slider label="Name height" value={tune.nameOff} min={-2} max={16} step={0.1} onChange={(v) => set("nameOff", v)} />
       <Slider label="Chat text size" value={tune.chatScale} min={0.1} max={10} step={0.1} onChange={(v) => set("chatScale", v)} />
@@ -712,8 +712,10 @@ type Interactions = {
 
 function InteractionCatcher({
   handlers,
+  wangScale,
 }: {
   handlers: React.MutableRefObject<Interactions>;
+  wangScale: number;
 }) {
   const { camera, gl } = useThree();
   // Attach listeners ONCE (deps are stable). Handlers are read from the ref so
@@ -723,11 +725,12 @@ function InteractionCatcher({
     const el = gl.domElement;
     const ray = new Raycaster();
     const floorY = SPACE_GRASS_CONFIG.position[1];
+    const wangHeight = resolveAvatarWorldHeight({ instanceScale: wangScale });
     // Generous sphere covering Wang's whole body plus a forgiving margin, so a
     // click anywhere on (or near) him opens the profile — not just his feet.
     const wangSphere = new Sphere(
-      new Vector3(WANG_SPAWN[0], floorY + 1.3, WANG_SPAWN[2]),
-      2.8
+      new Vector3(WANG_SPAWN[0], floorY + wangHeight / 2, WANG_SPAWN[2]),
+      Math.max(2.8, wangHeight * 0.6)
     );
     const floorPlane = new Plane(new Vector3(0, 1, 0), -floorY);
     const v = new Vector2();
@@ -778,7 +781,7 @@ function InteractionCatcher({
       window.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointermove", onMove);
     };
-  }, [camera, gl, handlers]);
+  }, [camera, gl, handlers, wangScale]);
   return null;
 }
 
@@ -882,13 +885,16 @@ export default function DemoHeroScene() {
   }, []);
 
   const [tune, setTune] = useState<Tune>({
-    youScale: readNum("youScale", 1),
-    wangScale: readNum("wangScale", 1),
+    youScale: readNum("youScale", SPACE_AVATAR_INSTANCE_SCALE),
+    wangScale: readNum("wangScale", SPACE_AVATAR_INSTANCE_SCALE),
     chatOff: 11.5,
     nameOff: 9,
     chatScale: 0.5,
     nameScale: 0.5,
     plantScale: readNum("plantScale", 1),
+  });
+  const wangHeight = resolveAvatarWorldHeight({
+    instanceScale: tune.wangScale,
   });
 
   useEffect(() => {
@@ -1054,7 +1060,10 @@ export default function DemoHeroScene() {
             <CameraReadout controlsRef={controlsRef} onUpdate={setCam} />
 
             {/* Native pointer + manual raycast — reliable across browsers. */}
-            <InteractionCatcher handlers={interactions} />
+            <InteractionCatcher
+              handlers={interactions}
+              wangScale={tune.wangScale}
+            />
 
             {/* Visual burst layer: sparks, shockwave, flash, FOV punch. */}
             <BurstFx />
@@ -1140,7 +1149,7 @@ export default function DemoHeroScene() {
                       raycast={() => null}
                       position={[
                         WANG_SPAWN[0],
-                        SPACE_GRASS_CONFIG.position[1] + 0.9 * tune.wangScale,
+                        SPACE_GRASS_CONFIG.position[1] + wangHeight / 2,
                         WANG_SPAWN[2],
                       ]}
                     >
@@ -1148,7 +1157,7 @@ export default function DemoHeroScene() {
                         args={[
                           0.75 * tune.wangScale,
                           0.75 * tune.wangScale,
-                          1.9 * tune.wangScale,
+                          wangHeight,
                           20,
                           1,
                           true,

@@ -21,6 +21,10 @@ export const SPACE_KEYBOARD_MAP = [
   { name: "jump", keys: ["Space"] },
 ];
 
+// Space's environment and camera were authored around this post-normalization
+// presentation scale. The raw GLB/VRM dimensions are still equalized first.
+export const SPACE_AVATAR_INSTANCE_SCALE = 4;
+
 export const SPACE_GRASS_CONFIG = {
   terrainAmplitude: 0,
   terrainMinY: 0,

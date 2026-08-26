@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SPACE_AVATAR_INSTANCE_SCALE } from "../../features/scenes/sceneConfig";
 
 // Live tuning for a player's name/chat labels + avatar scale. Toggle with Cmd+/
 // (Cmd+?). Values are pushed up via onChange and can be copied as JSON so the
@@ -13,7 +14,7 @@ export type LabelTune = {
 };
 
 export const DEFAULT_LABEL_TUNE: LabelTune = {
-  avatarScale: 4,
+  avatarScale: SPACE_AVATAR_INSTANCE_SCALE,
   nameOff: 10,
   nameScale: 0.5,
   chatOff: 11.5,

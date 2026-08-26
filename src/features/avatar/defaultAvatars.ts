@@ -131,6 +131,29 @@ function notifyAvatarChanged() {
 }
 
 /**
+ * Activates one bundled avatar as a single store transaction. Clearing the
+ * session/custom overrides and selecting the gallery entry must be observed
+ * as one change; exposing each intermediate state can start several model
+ * loads for a single click.
+ */
+export function selectDefaultAvatar(id: string) {
+  if (typeof window === "undefined") return;
+  const selected =
+    DEFAULT_AVATARS.find((avatar) => avatar.id === id) ??
+    FALLBACK_DEFAULT_AVATAR;
+
+  sessionAvatarOverrideUrl = null;
+  try {
+    window.localStorage.removeItem(CUSTOM_AVATAR_URL_KEY);
+    window.localStorage.setItem(SELECTED_DEFAULT_AVATAR_KEY, selected.id);
+    window.localStorage.setItem(AVATAR_SOURCE_KEY, "local");
+  } catch {
+    // localStorage can fail in private browsing or under quota pressure.
+  }
+  notifyAvatarChanged();
+}
+
+/**
  * Subscribes to every kind of avatar-selection change (bundled default pick,
  * persisted custom URL, session file override, or the same choice made in
  * another tab). Meant for React's useSyncExternalStore so consumers like

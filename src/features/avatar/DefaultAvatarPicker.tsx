@@ -8,9 +8,9 @@ import {
   getSelectedDefaultAvatarId,
   getSessionAvatarOverride,
   normalizeAvatarUrl,
+  selectDefaultAvatar,
   setCustomAvatarUrl,
   setAvatarSourcePreference,
-  setSelectedDefaultAvatarId,
   setSessionAvatarOverride,
 } from "./defaultAvatars";
 
@@ -74,12 +74,10 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
     // Clear those first; otherwise the card says "selected" while the world
     // keeps rendering the previous custom model.
     if (activeSessionFile) URL.revokeObjectURL(activeSessionFile);
-    setSessionAvatarOverride(null);
     setActiveSessionFile(null);
-    setCustomAvatarUrl(null);
     setActiveCustomUrl(null);
     setSelectedId(id);
-    setSelectedDefaultAvatarId(id);
+    selectDefaultAvatar(id);
     setAvatarSource("local");
     if (fileInputRef.current) fileInputRef.current.value = "";
     onClose();
@@ -115,11 +113,9 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
     if (activeSessionFile) {
       URL.revokeObjectURL(activeSessionFile);
     }
-    setSessionAvatarOverride(null);
     setActiveSessionFile(null);
-    setCustomAvatarUrl(null);
     setActiveCustomUrl(null);
-    setAvatarSourcePreference("local");
+    selectDefaultAvatar(selectedId);
     setAvatarSource("local");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };

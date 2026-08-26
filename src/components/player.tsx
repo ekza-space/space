@@ -65,7 +65,6 @@ export function Player({
         <>
           {hasAvatar ? (
             <Character
-              key={charPath}
               rotationY={rotationY}
               charPath={charPath}
               playerName={charName}
