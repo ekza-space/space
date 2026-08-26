@@ -20,6 +20,7 @@ import type {
   PlayerPose,
   Vector3Tuple,
 } from "../types";
+import { castPlayerGroundRay } from "./grounding";
 import {
   animationStateForInput,
   hasDirectionalInput,
@@ -164,10 +165,11 @@ export function PlayerController({
     }
 
     const groundDistance = playerBodyGroundDistance(bodyShape);
-    const hit = rapierWorld.castRay(
+    const hit = castPlayerGroundRay(
+      rapierWorld,
       new rapier3d.Ray(rigidBody.translation(), { x: 0, y: -1, z: 0 }),
       groundDistance + 0.15,
-      true
+      rigidBody
     );
     const grounded =
       hit && hit.collider && hit.timeOfImpact <= groundDistance + 0.1;

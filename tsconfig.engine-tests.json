@@ -15,6 +15,7 @@
     "src/engine/avatar/height.ts",
     "src/engine/input/mergeInputFrames.ts",
     "src/engine/input/store.ts",
+    "src/engine/player/grounding.ts",
     "src/engine/player/movement.ts",
     "src/features/realtime/movementPublisher.ts",
     "tests/engine/**/*.ts"

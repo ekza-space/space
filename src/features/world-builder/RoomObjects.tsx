@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type MutableRefObject,
+} from "react";
 import { TransformControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { ipfsGatewayUrl } from "../../utils/ipfsGateway";
@@ -36,6 +42,11 @@ const SCALE_CENTER_HANDLE_SIZE = 0.24;
 type TransformControlsWithPrivateGizmo = {
   gizmo?: { gizmo?: Record<string, THREE.Object3D> };
   _gizmo?: { gizmo?: Record<string, THREE.Object3D> };
+};
+
+type TransformControlsWithInteractionState = {
+  axis?: string | null;
+  dragging?: boolean;
 };
 
 const fixRedTranslateArrowDirection = (
@@ -192,6 +203,7 @@ function RoomObject({
 }) {
   const groupRef = useRef<THREE.Group>(null!);
   const transformControlsRef = useRef<TransformControlsImpl>(null);
+  const transformInteractionActiveRef = useRef(false);
 
   useFrame(() => {
     if (!selected || transformMode !== "translate") return;
@@ -206,15 +218,73 @@ function RoomObject({
     group.scale.set(...object.scale);
   }, [object.position, object.rotation, object.scale]);
 
-  const persistTransform = () => {
+  const persistTransform = useCallback(() => {
     const group = groupRef.current;
     if (!group) return;
-    onUpdateObject(object.id, {
-      position: toTuple(group.position),
-      rotation: toTuple(new THREE.Vector3(group.rotation.x, group.rotation.y, group.rotation.z)),
-      scale: toTuple(group.scale),
-    }, { pushHistory: false });
-  };
+    onUpdateObject(
+      object.id,
+      {
+        position: toTuple(group.position),
+        rotation: toTuple(
+          new THREE.Vector3(
+            group.rotation.x,
+            group.rotation.y,
+            group.rotation.z
+          )
+        ),
+        scale: toTuple(group.scale),
+      },
+      { pushHistory: false }
+    );
+  }, [object.id, onUpdateObject]);
+
+  const beginTransform = useCallback(() => {
+    if (transformInteractionActiveRef.current) return;
+    transformInteractionActiveRef.current = true;
+    onTransformStart?.();
+    onTransformInteractionStart?.();
+  }, [onTransformInteractionStart, onTransformStart]);
+
+  const finishTransform = useCallback(() => {
+    if (!transformInteractionActiveRef.current) return;
+    transformInteractionActiveRef.current = false;
+    onTransformInteractionEnd?.();
+    persistTransform();
+    onTransformCommit?.();
+    onTransformEnd?.();
+  }, [
+    onTransformCommit,
+    onTransformEnd,
+    onTransformInteractionEnd,
+    persistTransform,
+  ]);
+
+  const cancelTransform = useCallback(() => {
+    const controls = transformControlsRef.current as unknown as
+      | TransformControlsWithInteractionState
+      | null;
+    // three-stdlib does not handle native pointercancel. Clear its runtime
+    // interaction state as well as Core's state so the next drag can start.
+    if (controls) {
+      controls.dragging = false;
+      controls.axis = null;
+    }
+    finishTransform();
+  }, [finishTransform]);
+
+  useEffect(() => {
+    if (!selected) {
+      cancelTransform();
+      return;
+    }
+
+    window.addEventListener("pointercancel", cancelTransform);
+    window.addEventListener("blur", cancelTransform);
+    return () => {
+      window.removeEventListener("pointercancel", cancelTransform);
+      window.removeEventListener("blur", cancelTransform);
+    };
+  }, [cancelTransform, selected]);
 
   const isModel = object.kind === "model" && object.modelDataUrl;
   const mesh = (
@@ -271,25 +341,8 @@ function RoomObject({
         object={groupRef}
         mode={transformMode}
         space={transformMode === "translate" ? "world" : "local"}
-        onPointerDown={(event: ThreeEvent<PointerEvent>) => {
-          event.stopPropagation();
-          onTransformStart?.();
-          onTransformInteractionStart?.();
-        }}
-        onPointerUp={(event: ThreeEvent<PointerEvent>) => {
-          event.stopPropagation();
-          onTransformInteractionEnd?.();
-          persistTransform();
-          onTransformCommit?.();
-          onTransformEnd?.();
-        }}
-        onPointerCancel={(event: ThreeEvent<PointerEvent>) => {
-          event.stopPropagation();
-          onTransformInteractionEnd?.();
-          persistTransform();
-          onTransformCommit?.();
-          onTransformEnd?.();
-        }}
+        onMouseDown={beginTransform}
+        onMouseUp={finishTransform}
         onObjectChange={persistTransform}
       />
       <ScaleCenterHandle
