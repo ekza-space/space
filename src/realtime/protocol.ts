@@ -6,6 +6,8 @@ export const REALTIME_EVENTS = {
   existingClients: "existing clients",
   newUser: "new user",
   deleteClient: "delete",
+  presenceSuperseded: "presence superseded",
+  presenceReady: "presence ready",
   move: "move",
   setUserData: "set user data",
   chatMessage: "chat message",
@@ -21,11 +23,24 @@ export const REALTIME_EVENTS = {
   roomError: "room error",
 } as const;
 
-export type RealtimeUserData = {
+export type PublicRealtimeUserData = {
   nickname: string;
   avatar: string;
   avatarHeightScale?: number;
 };
+
+export type SetUserDataPayload = PublicRealtimeUserData & {
+  /** Private random browser token used by the server to collapse duplicate tabs. */
+  presenceToken?: string;
+};
+
+export type JoinSpacePayload =
+  | string
+  | { roomId: string; presenceToken?: string; claimId?: number };
+
+export type LeaveSpacePayload =
+  | string
+  | { roomId: string; claimId?: number };
 
 export type MovePayload = {
   position: Vector3Tuple;
@@ -35,7 +50,7 @@ export type MovePayload = {
 };
 
 export type MoveServerPayload = MovePayload &
-  Partial<RealtimeUserData> & {
+  Partial<PublicRealtimeUserData> & {
     id: string;
     clientSeq?: number;
     serverSeq?: number;
@@ -44,7 +59,16 @@ export type MoveServerPayload = MovePayload &
 
 export type NewUserPayload = {
   id: string;
-  userData?: Partial<RealtimeUserData> & { wallet?: string };
+  userData?: Partial<PublicRealtimeUserData> & { wallet?: string };
+};
+
+export type PresenceSupersededPayload = {
+  roomId: string;
+};
+
+export type PresenceReadyPayload = {
+  roomId: string;
+  claimId?: number;
 };
 
 /** Server always sends `{ id, nickname, message, wallet? }`. */
@@ -94,6 +118,8 @@ export type RoomErrorPayload = {
   roomId: string;
   code: RoomErrorCode;
   detail?: string;
+  /** Present only for a failed `join-space` claim. */
+  claimId?: number;
 };
 
 export type RoomProgramRequestPayload = {
@@ -121,6 +147,8 @@ export type ServerToClientEvents = {
   [REALTIME_EVENTS.existingClients]: (clients: RemoteClients) => void;
   [REALTIME_EVENTS.newUser]: (payload: NewUserPayload) => void;
   [REALTIME_EVENTS.deleteClient]: (id: string) => void;
+  [REALTIME_EVENTS.presenceSuperseded]: (payload: PresenceSupersededPayload) => void;
+  [REALTIME_EVENTS.presenceReady]: (payload: PresenceReadyPayload) => void;
   [REALTIME_EVENTS.move]: (payload: MoveServerPayload) => void;
   [REALTIME_EVENTS.chatMessage]: (payload: ChatMessagePayload) => void;
   [REALTIME_EVENTS.roomProgramState]: (payload: RoomProgramSyncPayload) => void;
@@ -131,11 +159,11 @@ export type ServerToClientEvents = {
 };
 
 export type ClientToServerEvents = {
-  [REALTIME_EVENTS.setUserData]: (payload: RealtimeUserData) => void;
+  [REALTIME_EVENTS.setUserData]: (payload: SetUserDataPayload) => void;
   [REALTIME_EVENTS.move]: (payload: MovePayload) => void;
   [REALTIME_EVENTS.chatMessage]: (payload: { message: string; nickname: string }) => void;
-  [REALTIME_EVENTS.joinSpace]: (spaceId: string) => void;
-  [REALTIME_EVENTS.leaveSpace]: (spaceId: string) => void;
+  [REALTIME_EVENTS.joinSpace]: (payload: JoinSpacePayload) => void;
+  [REALTIME_EVENTS.leaveSpace]: (payload: LeaveSpacePayload) => void;
   [REALTIME_EVENTS.requestRoomProgram]: (payload: RoomProgramRequestPayload) => void;
   [REALTIME_EVENTS.roomProgramUpdate]: (payload: RoomProgramUpdatePayload) => void;
   [REALTIME_EVENTS.auth]: (payload: AuthPayload) => void;

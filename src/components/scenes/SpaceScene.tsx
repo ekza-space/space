@@ -48,6 +48,8 @@ type SpaceSceneProps = {
   clients: RemoteClients;
   chatBubbles: Record<string, ChatBubbleState>;
   localClientId?: string;
+  presenceActive?: boolean;
+  presenceEpoch?: number;
   controlsEnabled?: boolean;
   roomEnvironmentId: RoomEnvironmentId;
   roomObjects: RoomAssetInstance[];
@@ -126,6 +128,8 @@ export default function SpaceScene({
   clients,
   chatBubbles,
   localClientId,
+  presenceActive = false,
+  presenceEpoch = 0,
   controlsEnabled = true,
   roomEnvironmentId,
   roomObjects,
@@ -142,7 +146,10 @@ export default function SpaceScene({
   const mobileUi = useIsMobileUi();
   useReleaseMovementInputOnHidden(virtualControls);
   const grassInstances = getGrassInstanceBudget(mobileUi);
-  const publishMovement = useRealtimeMovementPublisher(socketClient);
+  const publishMovement = useRealtimeMovementPublisher(
+    presenceActive ? socketClient : null,
+    presenceEpoch
+  );
 
   useEffect(() => {
     if (!selectedRoomObjectId) {
@@ -360,7 +367,7 @@ export default function SpaceScene({
 
         {clients &&
           Object.keys(clients)
-            .filter((clientKey) => clientKey !== socketClient?.id)
+            .filter((clientKey) => clientKey !== localClientId)
             .map((client) => {
               const {
                 position,
@@ -382,6 +389,10 @@ export default function SpaceScene({
                   playerName={nickname}
                   isLocalPlayer={false}
                   chatMessage={chatMessage}
+                  nameOffset={labelTune.nameOff}
+                  nameScale={labelTune.nameScale}
+                  chatOffset={labelTune.chatOff}
+                  chatScale={labelTune.chatScale}
                   groundOffset={1.25}
                 />
               ) : (

@@ -15,12 +15,13 @@ export type PlayerPoseCallback = (pose: PlayerPose) => void;
 /**
  * Adapt engine pose callbacks to the realtime movement protocol.
  *
- * Publisher state intentionally survives socket replacement, matching the
- * refs previously owned by Player. A disconnected socket still consumes the
- * 36 bootstrap callbacks; this preserves the old frame-by-frame behaviour.
+ * Publisher state is reset when Socket.IO assigns a new id so reconnects
+ * immediately publish the current pose instead of leaving a remote ghost at
+ * the room origin until the player moves.
  */
 export function useRealtimeMovementPublisher(
-  socket: RealtimeSocket | null | undefined
+  socket: RealtimeSocket | null | undefined,
+  presenceEpoch = 0
 ): PlayerPoseCallback {
   const publisherState = useRef(createMovementPublisherState());
 
@@ -29,6 +30,7 @@ export function useRealtimeMovementPublisher(
       const transition = advanceMovementPublisher(publisherState.current, {
         pose,
         socketId: socket?.id,
+        sessionId: socket?.id ? `${socket.id}:${presenceEpoch}` : undefined,
         now: performance.now(),
         sentAt: Date.now(),
       });
@@ -38,6 +40,6 @@ export function useRealtimeMovementPublisher(
         socket?.emit(REALTIME_EVENTS.move, transition.payload);
       }
     },
-    [socket]
+    [presenceEpoch, socket]
   );
 }

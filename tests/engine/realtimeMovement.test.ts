@@ -47,7 +47,7 @@ describe("movement publisher transition", () => {
 
   it("uses a strict movement threshold and a 50ms throttle", () => {
     const state = {
-      ...createMovementPublisherState(),
+      ...createMovementPublisherState("socket-1"),
       previousPosition: [0, 2, 3] as PlayerPose["position"],
       lastEmitAt: 100,
       bootstrapFrames: MOVEMENT_BOOTSTRAP_FRAMES,
@@ -86,7 +86,7 @@ describe("movement publisher transition", () => {
     });
   });
 
-  it("requires socket identity while still consuming bootstrap callbacks", () => {
+  it("waits for socket identity and bootstraps after connecting", () => {
     let state = createMovementPublisherState();
 
     for (let frame = 0; frame < MOVEMENT_BOOTSTRAP_FRAMES; frame += 1) {
@@ -113,9 +113,53 @@ describe("movement publisher transition", () => {
     });
   });
 
+  it("restarts bootstrap and sequence after Socket.IO reconnects", () => {
+    const settled = {
+      ...createMovementPublisherState("socket-1"),
+      previousPosition: [10, 20, 30] as PlayerPose["position"],
+      sequence: 42,
+      bootstrapFrames: MOVEMENT_BOOTSTRAP_FRAMES,
+    };
+
+    const reconnected = advanceMovementPublisher(settled, {
+      pose: pose([10, 20, 30], 1.25),
+      socketId: "socket-2",
+      now: 101,
+      sentAt: 9_001,
+    });
+
+    assert.deepEqual(reconnected.payload, {
+      position: [10, 20, 30],
+      rotation: 1.25,
+      seq: 1,
+      sentAt: 9_001,
+    });
+    assert.equal(reconnected.state.socketId, "socket-2");
+  });
+
+  it("restarts bootstrap when the same socket reclaims tab presence", () => {
+    const settled = {
+      ...createMovementPublisherState("socket-1", "socket-1:1"),
+      previousPosition: [5, 0, 5] as PlayerPose["position"],
+      sequence: 8,
+      bootstrapFrames: MOVEMENT_BOOTSTRAP_FRAMES,
+    };
+
+    const reclaimed = advanceMovementPublisher(settled, {
+      pose: pose([5, 0, 5], 0.75),
+      socketId: "socket-1",
+      sessionId: "socket-1:2",
+      now: 102,
+      sentAt: 9_002,
+    });
+
+    assert.equal(reclaimed.payload?.seq, 1);
+    assert.equal(reclaimed.state.sessionId, "socket-1:2");
+  });
+
   it("compares against the last emitted position and increments sequence", () => {
     const state = {
-      ...createMovementPublisherState(),
+      ...createMovementPublisherState("socket-1"),
       bootstrapFrames: MOVEMENT_BOOTSTRAP_FRAMES,
     };
     const first = advanceMovementPublisher(state, {

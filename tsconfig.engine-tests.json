@@ -19,6 +19,7 @@
     "src/engine/player/movement.ts",
     "src/features/avatar/defaultAvatars.ts",
     "src/features/realtime/movementPublisher.ts",
+    "src/features/realtime/presence.ts",
     "tests/engine/**/*.ts"
   ]
 }

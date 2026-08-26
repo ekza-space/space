@@ -130,6 +130,8 @@ export default function Ekza({ routeContext }: EkzaProps) {
     clients,
     socketClient,
     localClientId,
+    presenceActive,
+    presenceEpoch,
     authState,
     authenticate,
     roomAccess,
@@ -157,7 +159,12 @@ export default function Ekza({ routeContext }: EkzaProps) {
     setChatInput,
     setChatOpen,
     setChatTyping,
-  } = useWorldChat({ socketClient, charName, clients });
+  } = useWorldChat({
+    socketClient,
+    charName,
+    clients,
+    enabled: presenceActive,
+  });
 
   const sceneConfig = SCENE_CONFIG[activeScene] || SCENE_CONFIG.space;
   const [locationPresets] = useState(
@@ -407,6 +414,8 @@ export default function Ekza({ routeContext }: EkzaProps) {
               clients={clients}
               chatBubbles={chatBubbles}
               localClientId={localClientId}
+              presenceActive={presenceActive}
+              presenceEpoch={presenceEpoch}
               controlsEnabled={controlsEnabled}
               roomEnvironmentId={roomProgram.state.environmentId}
               roomObjects={roomProgram.state.objects}
@@ -481,7 +490,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
           input={chatInput}
           onInputChange={setChatInput}
           onSend={handleSendChat}
-          hasConnection={Boolean(socketClient?.connected)}
+          hasConnection={Boolean(socketClient?.connected && presenceActive)}
           onInputFocusChange={setChatTyping}
           inputRef={chatInputRef}
           layout={mobileUi ? "mobile" : "default"}

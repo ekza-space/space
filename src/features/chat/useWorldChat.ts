@@ -12,12 +12,14 @@ type UseWorldChatOptions = {
   socketClient: RealtimeSocket | null;
   charName: string;
   clients: RemoteClients;
+  enabled?: boolean;
 };
 
 export function useWorldChat({
   socketClient,
   charName,
   clients,
+  enabled = true,
 }: UseWorldChatOptions) {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
@@ -35,7 +37,7 @@ export function useWorldChat({
   }, [clients]);
 
   const handleSendChat = () => {
-    if (!socketClient) return;
+    if (!socketClient || !enabled) return;
     const message = chatInput.trim();
     if (!message) return;
 
