@@ -10,6 +10,8 @@ import {
   type SpaceConfigView,
   type SpaceView,
 } from "../../chain/space/useSpaceProgram";
+import { spaceCollectionLoadErrorMessage } from "../../chain/space/loadError";
+import { loadSpaceCollection } from "../../chain/space/loadCollection";
 
 const short = (value: string) => `${value.slice(0, 4)}…${value.slice(-4)}`;
 const formatSol = (lamports: bigint) =>
@@ -45,14 +47,16 @@ export default function MintPage() {
   });
 
   const reload = useCallback(async () => {
+    setConfig(undefined);
+    setLoadError(null);
     try {
-      const [nextConfig, nextSpaces] = await Promise.all([fetchConfig(), fetchAllSpaces()]);
-      setConfig(nextConfig);
-      setSpaces(nextSpaces);
-      setLoadError(null);
+      const next = await loadSpaceCollection(fetchConfig, fetchAllSpaces);
+      setConfig(next.config);
+      setSpaces(next.spaces);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : String(error));
-      setConfig(null);
+      console.warn("[spaces] unable to load collection from Solana", error);
+      setLoadError(spaceCollectionLoadErrorMessage(error));
+      setConfig(undefined);
     }
   }, [fetchAllSpaces, fetchConfig]);
 
@@ -125,10 +129,24 @@ export default function MintPage() {
           {config === undefined && !loadError && (
             <p className="mt-8 text-sm text-white/60">Loading collection…</p>
           )}
-          {config === null && (
+          {loadError && (
+            <div
+              className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300/30 bg-amber-300/10 p-4 text-sm text-amber-100"
+              role="alert"
+            >
+              <span>{loadError}</span>
+              <button
+                type="button"
+                onClick={() => void reload()}
+                className="rounded-lg border border-amber-100/25 bg-amber-100/10 px-3 py-2 text-xs font-semibold transition-colors hover:bg-amber-100/20"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {config === null && !loadError && (
             <div className="mt-8 rounded-xl border border-amber-300/30 bg-amber-300/10 p-4 text-sm text-amber-100">
-              The collection is not initialised on this network
-              {loadError ? ` (${loadError})` : ""}.
+              The Ekza Space collection is not initialised on Devnet yet.
             </div>
           )}
 

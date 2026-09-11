@@ -19,6 +19,7 @@ type ChatPanelProps = {
   onInputFocusChange?: (focused: boolean) => void;
   inputRef?: RefObject<HTMLInputElement | null>;
   layout?: "default" | "mobile";
+  embedded?: boolean;
 };
 
 const TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
@@ -37,6 +38,7 @@ export default function ChatPanel({
   onInputFocusChange,
   inputRef,
   layout = "default",
+  embedded = false,
 }: ChatPanelProps) {
   const hasMessage = input.trim().length > 0;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -185,8 +187,7 @@ export default function ChatPanel({
   return (
     <div
       className={[
-        "fixed z-[2050] w-80 max-w-[90vw]",
-        "bottom-4 left-4",
+        embedded ? "w-full" : "fixed bottom-4 left-4 z-[2050] w-80 max-w-[90vw]",
       ].join(" ")}
     >
       <div className="flex flex-col gap-2">

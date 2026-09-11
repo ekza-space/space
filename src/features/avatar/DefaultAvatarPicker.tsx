@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWallet } from "@solana/wallet-adapter-react";
 import {
+  DEFAULT_AVATAR_ATTRIBUTION,
   DEFAULT_AVATARS,
   getAvatarSourcePreference,
   getCustomAvatarUrl,
@@ -194,6 +195,19 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
               </button>
             </div>
 
+            <div className="mb-3 text-[11px] leading-5 text-white/60">
+              Default models: {DEFAULT_AVATAR_ATTRIBUTION.collection} by{" "}
+              {DEFAULT_AVATAR_ATTRIBUTION.author} ({DEFAULT_AVATAR_ATTRIBUTION.license}) ·{" "}
+              <a
+                href={DEFAULT_AVATAR_ATTRIBUTION.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-cyan-200 underline underline-offset-2 hover:text-cyan-100"
+              >
+                source
+              </a>
+            </div>
+
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {DEFAULT_AVATARS.map((avatar, index) => {
                 const isSelected = avatar.id === selectedId;
@@ -245,6 +259,19 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
                   </button>
                 );
               })}
+            </div>
+
+            <div className="mt-3 text-[11px] leading-5 text-white/60">
+              Animations: Quaternius{" "}
+              <a
+                href="https://quaternius.com/packs/universalanimationlibrary.html"
+                target="_blank"
+                rel="noreferrer"
+                className="text-cyan-200 underline underline-offset-2 hover:text-cyan-100"
+              >
+                Universal Animation Library
+              </a>{" "}
+              (CC0).
             </div>
 
             <div className="mt-5 rounded-xl border border-dashed border-white/15 bg-white/5 p-3">

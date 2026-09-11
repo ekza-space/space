@@ -6,13 +6,15 @@ import SolanaConnectButton from "./SolanaConnectButton";
 import { Link } from "react-router-dom";
 import NetworkSwitcher from "./NetworkSwitcher";
 import AvatarPickerButton from "../features/avatar/AvatarPickerButton";
+import { closeStudioPreviewUrl, resolveStudioReturnUrl } from "../features/profile/studioAvatarPresentation";
 
 type HeaderProps = {
   activeScene: SceneId;
   onSceneChange: (scene: SceneId) => void;
+  studioPreview?: boolean;
 };
 
-export default function Header({ activeScene, onSceneChange }: HeaderProps) {
+export default function Header({ activeScene, onSceneChange, studioPreview = false }: HeaderProps) {
   const STORAGE_KEY = "ekza.ui.headerCollapsed";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -51,6 +53,28 @@ export default function Header({ activeScene, onSceneChange }: HeaderProps) {
           Show header
         </button>
       </div>
+    );
+  }
+
+  // One responsive Studio header for both mobile and desktop: none of the
+  // wallet, network, mint or default-avatar controls belong to this preview.
+  if (studioPreview) {
+    const returnUrl = resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL);
+    return (
+      <header className="fixed left-0 right-0 top-0 z-[9000] border-b border-gray-800 bg-black/70 pt-[env(safe-area-inset-top)] text-white backdrop-blur">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 sm:px-6 sm:py-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-audiowide text-sm sm:text-lg">ekza space</span>
+            <span className="rounded-full border border-cyan-300/30 px-2 py-1 text-xs text-cyan-100">Published avatar preview</span>
+            <SceneSelector activeScene={activeScene} onChange={onSceneChange} />
+          </div>
+          <div className="flex items-center gap-3 text-sm">
+            {returnUrl ? <a href={returnUrl} className="text-cyan-100 underline underline-offset-4">Return to Studio</a> :
+              <button type="button" onClick={() => window.location.assign(closeStudioPreviewUrl(window.location.href))} className="underline underline-offset-4">Close preview</button>}
+            <button type="button" onClick={() => setCollapsed(true)} className="rounded-lg border border-white/20 px-3 py-2 text-xs" aria-label="Hide header">Hide</button>
+          </div>
+        </div>
+      </header>
     );
   }
 

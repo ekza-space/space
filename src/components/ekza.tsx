@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSceneSelection } from "./SceneSelector";
 import ChatPanel from "./ChatPanel";
@@ -10,6 +10,9 @@ import { EngineInputProvider } from "../engine/input";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
 import { useWorldChat } from "../features/chat/useWorldChat";
 import { useUserProfile } from "../features/profile/useUserProfile";
+import { StudioAvatarStatus } from "../features/profile/StudioAvatarStatus";
+import { PurchasedAvatarPanel } from "../features/avatar/PurchasedAvatarPanel";
+import { resolveStudioReturnUrl } from "../features/profile/studioAvatarPresentation";
 import { useRealtimeSession } from "../features/realtime/useRealtimeSession";
 import { SCENE_CONFIG } from "../features/scenes/sceneConfig";
 import RoomDesignerPanel from "../features/world-builder/RoomDesignerPanel";
@@ -60,14 +63,15 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const mobileUi = useIsMobileUi();
   const navigate = useNavigate();
   const params = useParams();
-  const { charName, charPath, avatarHeightScale } = useUserProfile();
+  const { charName, charPath, networkAvatarUrl, avatarHeightScale, studio, passport } = useUserProfile();
+  const { search } = useLocation();
   const spaceId =
     routeContext?.type === "space"
       ? routeContext.id ?? params.spaceId ?? "1"
       : undefined;
   const spaceIdNumber = spaceId ? Number(spaceId) : null;
   const onChainSpace = useSpace(
-    spaceIdNumber && Number.isInteger(spaceIdNumber) && spaceIdNumber > 0
+    !studio.active && spaceIdNumber && Number.isInteger(spaceIdNumber) && spaceIdNumber > 0
       ? spaceIdNumber
       : null
   );
@@ -80,7 +84,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
   // on-chain space_config_uri. The realtime server stays the live layer; this is
   // the durable, portable, on-chain snapshot.
   const handlePublish = useCallback(async () => {
-    if (!spaceIdNumber) return;
+    if (!spaceIdNumber || studio.active) return;
     setPublishState({ status: "publishing" });
     try {
       // In dev the API lives on the deployed origin; in prod it is same-origin.
@@ -112,8 +116,9 @@ export default function Ekza({ routeContext }: EkzaProps) {
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spaceIdNumber, updateSpaceSettings, onChainSpace.space?.spaceConfigUri]);
+  }, [spaceIdNumber, updateSpaceSettings, onChainSpace.space?.spaceConfigUri, studio.active]);
   const [roomDesignerOpen, setRoomDesignerOpen] = useState(false);
+  const [avatarLoading, setAvatarLoading] = useState(false);
   const [roomTransformMode, setRoomTransformMode] =
     useState<RoomTransformMode>("translate");
   // Revision of the last state the server confirmed for this room. Every
@@ -140,14 +145,14 @@ export default function Ekza({ routeContext }: EkzaProps) {
     clearRoomError,
   } = useRealtimeSession({
     nickname: charName.trim() || "Unknown",
-    avatar: charPath,
+    avatar: networkAvatarUrl,
     avatarHeightScale,
     spaceId,
   });
   // Keep the room builder usable as a local draft while developing without
   // the realtime server. Server sync and publishing still require canEdit,
   // and import.meta.env.DEV is compiled to false in production builds.
-  const canUseRoomDesigner = canEdit || import.meta.env.DEV;
+  const canUseRoomDesigner = !studio.active && (canEdit || import.meta.env.DEV);
   const {
     chatBubbles,
     chatInput,
@@ -167,6 +172,13 @@ export default function Ekza({ routeContext }: EkzaProps) {
   });
 
   const sceneConfig = SCENE_CONFIG[activeScene] || SCENE_CONFIG.space;
+
+  const openRoomDesigner = useCallback(() => {
+    chatInputRef.current?.blur();
+    setChatTyping(false);
+    setChatOpen(false);
+    setRoomDesignerOpen(true);
+  }, [chatInputRef, setChatOpen, setChatTyping]);
   const [locationPresets] = useState(
     () => {
       const loaded = loadRoomLocationPresets();
@@ -197,13 +209,14 @@ export default function Ekza({ routeContext }: EkzaProps) {
 
   const handleSceneChange = (scene: SceneId, targetId?: string | number) => {
     setActiveScene(scene);
+    const previewSearch = studio.active ? search : "";
     if (scene === "space") {
       const id = targetId ?? selectedSlot?.globalId ?? params.spaceId ?? 1;
-      navigate(`/space/${id}`, { replace: true });
+      navigate(`/space/${id}${previewSearch}`, { replace: true });
     } else if (scene === "cosmos") {
-      navigate("/cosmos", { replace: true });
+      navigate(`/cosmos${previewSearch}`, { replace: true });
     } else if (scene === "cube") {
-      navigate("/cube", { replace: true });
+      navigate(`/cube${previewSearch}`, { replace: true });
     }
   };
 
@@ -397,12 +410,52 @@ export default function Ekza({ routeContext }: EkzaProps) {
     }, ROOM_PROGRAM_EMIT_INTERVAL_MS - elapsed);
   }, [canEdit, roomProgram.state, socketClient, spaceId]);
 
+  const spaceStatusBar =
+    !studio.active && activeScene === "space" && spaceId ? (
+      <SpaceStatusBar
+        spaceId={spaceId}
+        space={onChainSpace.space}
+        minted={onChainSpace.minted}
+        authState={authState}
+        roomAccess={roomAccess}
+        canEdit={canEdit}
+        canOpenEditor={canUseRoomDesigner}
+        editorOpen={roomDesignerOpen}
+        lastRoomError={lastRoomError}
+        onDismissError={clearRoomError}
+        onSignIn={authenticate}
+        onOpenEditor={openRoomDesigner}
+        onMint={() => navigate(`/mint?space=${spaceId}`)}
+        onPublish={handlePublish}
+        publishState={publishState}
+        placement={mobileUi ? "mobile" : "stack"}
+      />
+    ) : null;
+
+  const chatPanel = (
+    <ChatPanel
+      open={chatOpen}
+      onToggle={() => setChatOpen((prev) => !prev)}
+      log={chatLog}
+      input={chatInput}
+      onInputChange={setChatInput}
+      onSend={handleSendChat}
+      hasConnection={Boolean(socketClient?.connected && presenceActive)}
+      onInputFocusChange={setChatTyping}
+      inputRef={chatInputRef}
+      layout={mobileUi ? "mobile" : "default"}
+      embedded={!mobileUi}
+    />
+  );
+
   return (
     <EngineInputProvider>
       <>
-        <Header activeScene={activeScene} onSceneChange={handleSceneChange} />
+        <Header activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />
+        <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
+        {!studio.active && <PurchasedAvatarPanel passport={passport} />}
 
-        <SceneErrorBoundary>
+        <SceneErrorBoundary studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>
         <Suspense fallback={null}>
           {activeScene === "space" && (
             <SpaceScene
@@ -425,6 +478,10 @@ export default function Ekza({ routeContext }: EkzaProps) {
               onUpdateRoomObject={canUseRoomDesigner ? roomProgram.updateObject : () => {}}
               onTransformObjectCommitStart={roomProgram.beginObjectTransform}
               onTransformObjectCommit={roomProgram.commitTransform}
+              onAvatarLoadingChange={setAvatarLoading}
+              strictAvatar={studio.active || Boolean(passport.selected)}
+              onAvatarReady={studio.active ? studio.onRenderReady : passport.selected ? passport.onRenderReady : undefined}
+              onAvatarRenderError={studio.active ? studio.onRenderError : passport.selected ? passport.onRenderError : undefined}
             />
           )}
 
@@ -448,27 +505,34 @@ export default function Ekza({ routeContext }: EkzaProps) {
         </Suspense>
         </SceneErrorBoundary>
 
-        {activeScene === "space" && spaceId && (
-          <SpaceStatusBar
-            spaceId={spaceId}
-            space={onChainSpace.space}
-            minted={onChainSpace.minted}
-            authState={authState}
-            roomAccess={roomAccess}
-            canEdit={canEdit}
-            canOpenEditor={canUseRoomDesigner}
-            editorOpen={roomDesignerOpen}
-            lastRoomError={lastRoomError}
-            onDismissError={clearRoomError}
-            onSignIn={authenticate}
-            onOpenEditor={() => setRoomDesignerOpen(true)}
-            onMint={() => navigate(`/mint?space=${spaceId}`)}
-            onPublish={handlePublish}
-            publishState={publishState}
-          />
+        {mobileUi && spaceStatusBar}
+
+        {avatarLoading && !studio.active && (
+          <div
+            className={[
+              "pointer-events-none fixed left-1/2 z-[9600] -translate-x-1/2",
+              mobileUi && roomDesignerOpen &&
+                "top-[calc(env(safe-area-inset-top)+0.75rem)]",
+              mobileUi && !roomDesignerOpen &&
+                "bottom-[calc(env(safe-area-inset-bottom)+9rem)]",
+              !mobileUi && "top-[calc(env(safe-area-inset-top)+4.75rem)]",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            role="status"
+            aria-live="polite"
+          >
+            <div className="flex items-center gap-2 whitespace-nowrap rounded-full border border-cyan-200/25 bg-black/90 px-3 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur">
+              <span
+                className="h-3 w-3 animate-spin rounded-full border-2 border-white/25 border-t-cyan-300"
+                aria-hidden="true"
+              />
+              Loading avatar…
+            </div>
+          </div>
         )}
 
-        {mobileUi && !chatOpen && (
+        {mobileUi && !chatOpen && !roomDesignerOpen && (
           <MobileControls
             controlsEnabled={controlsEnabled}
             chatOpen={chatOpen}
@@ -483,54 +547,55 @@ export default function Ekza({ routeContext }: EkzaProps) {
           />
         )}
 
-        <ChatPanel
-          open={chatOpen}
-          onToggle={() => setChatOpen((prev) => !prev)}
-          log={chatLog}
-          input={chatInput}
-          onInputChange={setChatInput}
-          onSend={handleSendChat}
-          hasConnection={Boolean(socketClient?.connected && presenceActive)}
-          onInputFocusChange={setChatTyping}
-          inputRef={chatInputRef}
-          layout={mobileUi ? "mobile" : "default"}
-        />
-
-        {activeScene === "space" && canUseRoomDesigner && (
-          <RoomDesignerPanel
-            open={roomDesignerOpen}
-            persistenceMode={canEdit ? "server" : "local"}
-            objectCount={roomProgram.state.objects.length}
-            selectedObject={roomProgram.selectedObject}
-            environmentId={roomProgram.state.environmentId}
-            transformMode={roomTransformMode}
-            locationPresets={locationPresets}
-            onAddObject={roomProgram.addObject}
-            onAddModelUrl={roomProgram.addModelUrl}
-            onDuplicateObject={roomProgram.duplicateObject}
-            onClose={() => setRoomDesignerOpen(false)}
-            onOpen={() => setRoomDesignerOpen(true)}
-            onRemoveObject={roomProgram.removeObject}
-            onResetRoom={roomProgram.resetRoom}
-            onSaveLocation={roomProgram.saveLocation}
-            onSetEnvironment={roomProgram.setEnvironment}
-            canUndo={roomProgram.canUndo}
-            onUndo={roomProgram.undo}
-            canRedo={roomProgram.canRedo}
-            onRedo={roomProgram.redo}
-            undoSteps={undoLimit}
-            onUndoStepsChange={setUndoLimit}
-            onTransformModeChange={setRoomTransformMode}
-            onUpdateObject={roomProgram.updateObject}
-            onApplyPreset={(presetId) => {
-              const preset = locationPresets.find(
-                (item) => item.id === presetId
-              );
-              if (!preset) return;
-              roomProgram.applyPreset(preset);
-            }}
-          />
+        {mobileUi ? (
+          chatPanel
+        ) : (
+          <div
+            data-ekza-hud-stack
+            className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] z-[2050] flex w-[min(92vw,22rem)] flex-col gap-2"
+          >
+            {chatPanel}
+            {spaceStatusBar}
+          </div>
         )}
+
+        {activeScene === "space" &&
+          canUseRoomDesigner &&
+          (!mobileUi || roomDesignerOpen) && (
+            <RoomDesignerPanel
+              open={roomDesignerOpen}
+              persistenceMode={canEdit ? "server" : "local"}
+              objectCount={roomProgram.state.objects.length}
+              selectedObject={roomProgram.selectedObject}
+              environmentId={roomProgram.state.environmentId}
+              transformMode={roomTransformMode}
+              locationPresets={locationPresets}
+              onAddObject={roomProgram.addObject}
+              onAddModelUrl={roomProgram.addModelUrl}
+              onDuplicateObject={roomProgram.duplicateObject}
+              onClose={() => setRoomDesignerOpen(false)}
+              onOpen={openRoomDesigner}
+              onRemoveObject={roomProgram.removeObject}
+              onResetRoom={roomProgram.resetRoom}
+              onSaveLocation={roomProgram.saveLocation}
+              onSetEnvironment={roomProgram.setEnvironment}
+              canUndo={roomProgram.canUndo}
+              onUndo={roomProgram.undo}
+              canRedo={roomProgram.canRedo}
+              onRedo={roomProgram.redo}
+              undoSteps={undoLimit}
+              onUndoStepsChange={setUndoLimit}
+              onTransformModeChange={setRoomTransformMode}
+              onUpdateObject={roomProgram.updateObject}
+              onApplyPreset={(presetId) => {
+                const preset = locationPresets.find(
+                  (item) => item.id === presetId
+                );
+                if (!preset) return;
+                roomProgram.applyPreset(preset);
+              }}
+            />
+          )}
       </>
     </EngineInputProvider>
   );

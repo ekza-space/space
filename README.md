@@ -36,8 +36,8 @@ npm run preview
 Environment variables:
 
 - `VITE_SOCKET_URL` - optional Socket.IO server URL. Defaults to the Vite proxy in development and `https://wss.ekza.io` in production.
-- `VITE_SOLANA_NETWORK` - `devnet`, `testnet`, or `mainnet-beta`. Defaults to `devnet`.
-- `VITE_SOLANA_RPC_URL` - optional custom Solana RPC endpoint. Overrides `VITE_SOLANA_NETWORK`. Required on mainnet (public RPC throttles `getProgramAccounts`).
+- Space currently runs on Solana `devnet` only. Stale `mainnet-beta`/`testnet` preferences and unsupported `VITE_SOLANA_NETWORK` values are reset to devnet before providers mount.
+- `VITE_SOLANA_RPC_URL_DEVNET` - optional custom Devnet RPC endpoint. The legacy generic `VITE_SOLANA_RPC_URL` is intentionally ignored, so an old Mainnet endpoint cannot sit behind a Devnet label.
 - `VITE_SPACE_PROGRAM_ID` - `solana_ekza_space` program id. Defaults to `2WtuXG6AX3erRp6eK5WiSTEEBec5zprQ7qLyLENfMQEH`.
 - `SPACES_SITE_URL`, `SPACES_ROYALTY_BPS` - server-side, used by `api/meta`.
 - `VITE_IPFS_GATEWAY` - base URL for IPFS assets. Defaults to `https://ekza.mypinata.cloud/ipfs/`.
@@ -62,6 +62,12 @@ Socket event names and payload shapes live in `src/realtime/protocol.ts`. The cl
 The space scene includes a `Room Builder` panel for the space holder (and editors), plus local-draft mode in development. It can switch environments, add primitive 3D assets (`sphere`, `cube`, `torus`, `cone`), link portals and remote `.glb/.gltf` models, select objects in-world, and move/rotate/scale them with transform controls. Authorized production edits sync to the realtime server; local drafts never masquerade as published state.
 
 ## Avatars
+
+- **Purchased avatars** opens the verified Solana wallet library. Connect the wallet locally or use **Connect through Avatar Store** to approve a public code in another browser. No private key or bearer is included in launch URLs.
+- `VITE_PASSPORT_ORIGIN` selects the trusted storefront (default `https://avatar.ekza.io`). Local development may explicitly use `http://127.0.0.1:5190`; the API must allow Space's exact browser origin. Set this before building.
+- The new library uses `@ekza/stellar-sdk/passport` from the exact Git commit pinned in `package.json` and `package-lock.json`. A regular `npm ci` prepares the SDK distribution; a sibling SDK checkout is not required. Vite deduplicates the host rendering runtimes.
+- Selecting a purchase verifies current ownership and the exact Space support profile, consumes a scoped ticket, bounds and hashes the model download, then waits for the renderer before showing **Equipped**. The accepted profiles are `universal/vrm-humanoid-v0` and `universal/vrm-humanoid-v1` with matching VRM formats. A renderer failure is visible and never reports success through a bundled fallback.
+- Sessions stay in memory. Disconnect, expiry, transferred ownership, revoked support and a new selection clear the previous paid model. The existing guest/custom-avatar tools remain separate from verified purchase claims. Realtime presentation URLs are public model references, not DRM or proof of entitlement for remote clients.
 
 - Every GLB/VRM goes through `@ekza/avatar-renderer`: pristine model bounds are normalized to Core's `2.5` world-unit player height and feet are anchored to the physics capsule.
 - An optional explicit `Avatar Height Scale`/`Height Scale` NFT trait, bundled manifest value, or `extras.ekza.avatar.heightScale` inside the glTF supplies a model-owned real-height multiplier. Temporary instance scale is kept separate.

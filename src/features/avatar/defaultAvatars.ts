@@ -22,23 +22,34 @@ export type DefaultAvatarEntry = {
   name: string;
   url: string;
   thumbnail?: string;
+  collection: string;
+  author: string;
+  license: "CC0";
+  sourceUrl: string;
   /** Stable multiplier after world-height normalization. */
   heightScale?: number;
 };
 
 const DEFAULTS_BASE = "/avatars/defaults";
 
+export const DEFAULT_AVATAR_ATTRIBUTION = {
+  collection: "100 Avatars R1",
+  author: "Polygonal-Mind",
+  license: "CC0" as const,
+  sourceUrl: "https://github.com/ToxSam/open-source-avatars",
+};
+
 export const DEFAULT_AVATARS: DefaultAvatarEntry[] = [
-  { id: "witch", name: "Witch", url: `${DEFAULTS_BASE}/witch.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/witch.webp` },
-  { id: "astronaut", name: "Astronaut", url: `${DEFAULTS_BASE}/astronaut.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/astronaut.webp` },
-  { id: "chad", name: "Chad", url: `${DEFAULTS_BASE}/chad.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/chad.webp` },
-  { id: "jennifer", name: "Jennifer", url: `${DEFAULTS_BASE}/jennifer.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/jennifer.webp` },
-  { id: "david", name: "David", url: `${DEFAULTS_BASE}/david.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/david.webp` },
-  { id: "dracula", name: "Dracula", url: `${DEFAULTS_BASE}/dracula.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/dracula.webp` },
-  { id: "zombie", name: "Zombie", url: `${DEFAULTS_BASE}/zombie.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/zombie.webp` },
-  { id: "kate", name: "Kate", url: `${DEFAULTS_BASE}/kate.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/kate.webp` },
-  { id: "old-moustache", name: "Old Moustache", url: `${DEFAULTS_BASE}/old-moustache.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/old-moustache.webp` },
-  { id: "robert", name: "Robert", url: `${DEFAULTS_BASE}/robert.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/robert.webp` },
+  { ...DEFAULT_AVATAR_ATTRIBUTION, id: "witch", name: "Witch", url: `${DEFAULTS_BASE}/witch.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/witch.webp` },
+  { ...DEFAULT_AVATAR_ATTRIBUTION, id: "astronaut", name: "Astronaut", url: `${DEFAULTS_BASE}/astronaut.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/astronaut.webp` },
+  { ...DEFAULT_AVATAR_ATTRIBUTION, id: "chad", name: "Chad", url: `${DEFAULTS_BASE}/chad.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/chad.webp` },
+  { ...DEFAULT_AVATAR_ATTRIBUTION, id: "jennifer", name: "Jennifer", url: `${DEFAULTS_BASE}/jennifer.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/jennifer.webp` },
+  { ...DEFAULT_AVATAR_ATTRIBUTION, id: "david", name: "David", url: `${DEFAULTS_BASE}/david.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/david.webp` },
+  { ...DEFAULT_AVATAR_ATTRIBUTION, id: "dracula", name: "Dracula", url: `${DEFAULTS_BASE}/dracula.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/dracula.webp` },
+  { ...DEFAULT_AVATAR_ATTRIBUTION, id: "zombie", name: "Zombie", url: `${DEFAULTS_BASE}/zombie.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/zombie.webp` },
+  { ...DEFAULT_AVATAR_ATTRIBUTION, id: "kate", name: "Kate", url: `${DEFAULTS_BASE}/kate.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/kate.webp` },
+  { ...DEFAULT_AVATAR_ATTRIBUTION, id: "old-moustache", name: "Old Moustache", url: `${DEFAULTS_BASE}/old-moustache.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/old-moustache.webp` },
+  { ...DEFAULT_AVATAR_ATTRIBUTION, id: "robert", name: "Robert", url: `${DEFAULTS_BASE}/robert.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/robert.webp` },
 ];
 
 export const FALLBACK_DEFAULT_AVATAR = DEFAULT_AVATARS[0];

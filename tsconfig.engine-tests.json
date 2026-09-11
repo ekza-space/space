@@ -17,7 +17,11 @@
     "src/engine/input/store.ts",
     "src/engine/player/grounding.ts",
     "src/engine/player/movement.ts",
+    "src/chain/space/loadError.ts",
+    "src/chain/space/loadCollection.ts",
+    "src/config/networkPolicy.ts",
     "src/features/avatar/defaultAvatars.ts",
+    "src/features/profile/studioAvatarPresentation.ts",
     "src/features/realtime/movementPublisher.ts",
     "src/features/realtime/presence.ts",
     "tests/engine/**/*.ts"

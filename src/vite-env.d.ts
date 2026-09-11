@@ -6,7 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_GRASS_INSTANCES?: string;
   readonly VITE_SOCKET_URL?: string;
   readonly VITE_SOLANA_NETWORK?: string;
-  readonly VITE_SOLANA_RPC_URL?: string;
+  readonly VITE_SOLANA_RPC_URL_DEVNET?: string;
+  readonly VITE_PASSPORT_ORIGIN?: string;
 }
 
 interface ImportMeta {

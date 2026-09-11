@@ -7,6 +7,8 @@ import { decodeByteArray } from "../../utils/bytes";
 import { getIpfsGateway } from "../../utils/ipfsGateway";
 import { avatarHeightScaleFromTraits } from "../../engine/avatar";
 import { useNetwork } from "../../config/network";
+import { useStudioAvatar } from "./useStudioAvatar";
+import { usePurchasedAvatar } from "../avatar/usePurchasedAvatar";
 import {
   getDefaultAvatarHeightScale,
   getDefaultAvatarUrl,
@@ -83,6 +85,8 @@ const saveCachedProfile = (
 };
 
 export function useUserProfile() {
+  const studio = useStudioAvatar();
+  const passport = usePurchasedAvatar(!studio.active);
   const { publicKey, connected } = useWallet();
   const anchorWallet = useAnchorWallet();
   const { connection } = useConnection();
@@ -93,6 +97,7 @@ export function useUserProfile() {
     let cancelled = false;
 
     const loadProfile = async () => {
+      if (studio.active) { setState(initialState); return; }
       if (!connected || !anchorWallet || !publicKey) {
         // Dev/preview: view the world without a wallet by passing an avatar CID
         // as ?avatar=<ipfs|url>. Opt-in only, so production is unaffected.
@@ -191,7 +196,7 @@ export function useUserProfile() {
     return () => {
       cancelled = true;
     };
-  }, [connected, anchorWallet, publicKey, connection, network]);
+  }, [connected, anchorWallet, publicKey, connection, network, studio.active]);
 
   // No NFT avatar (and no ?avatar= dev override, which already sets a
   // non-empty charPath above) — fall back to a bundled default, a persisted
@@ -215,5 +220,20 @@ export function useUserProfile() {
     ? state.avatarHeightScale
     : getDefaultAvatarHeightScale(fallbackAvatarUrl);
 
-  return { ...state, charPath, avatarHeightScale, avatarSource };
+  if (studio.active) {
+    return {
+      charName: studio.manifest?.name || "Studio guest",
+      charPath: studio.objectUrl,
+      networkAvatarUrl: studio.manifest?.sourceUrl || "",
+      avatarHeightScale: undefined,
+      loading: studio.loading,
+      avatarSource,
+      studio,
+      passport,
+    };
+  }
+  if (passport.selected) return { ...state, charPath: passport.selected.objectUrl,
+    networkAvatarUrl: passport.selected.support.rendition.url, avatarHeightScale: undefined,
+    avatarSource, studio, passport };
+  return { ...state, charPath, networkAvatarUrl: charPath, avatarHeightScale, avatarSource, studio, passport };
 }

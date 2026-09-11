@@ -3,6 +3,11 @@ import react from '@vitejs/plugin-react';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 
 export default defineConfig({
+    resolve: {
+        // Linked workspace SDKs must resolve injected shims and shared runtime
+        // packages from this host app, including during a production build.
+        dedupe: ['react', 'react-dom', 'three', '@react-three/fiber', '@solana/web3.js', 'vite-plugin-node-polyfills'],
+    },
     plugins: [
         react(),
         nodePolyfills({

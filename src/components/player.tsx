@@ -27,6 +27,10 @@ type PlayerProps = {
   avatarHeightScale?: number;
   avatarScale?: number;
   chatFont?: string;
+  onAvatarLoadingChange?: (loading: boolean) => void;
+  strictAvatar?: boolean;
+  onAvatarReady?: (url: string) => void;
+  onAvatarRenderError?: (url: string) => void;
 };
 
 export function Player({
@@ -46,6 +50,10 @@ export function Player({
   avatarHeightScale,
   avatarScale,
   chatFont,
+  onAvatarLoadingChange,
+  strictAvatar = false,
+  onAvatarReady,
+  onAvatarRenderError,
 }: PlayerProps) {
   const hasAvatar = Boolean(charPath);
 
@@ -78,8 +86,12 @@ export function Player({
               avatarScale={avatarScale}
               chatFont={chatFont}
               groundOffset={AVATAR_GROUND_OFFSET}
+              onAvatarLoadingChange={onAvatarLoadingChange}
+              strictAvatar={strictAvatar}
+              onAvatarReady={onAvatarReady}
+              onAvatarRenderError={onAvatarRenderError}
             />
-          ) : (
+          ) : strictAvatar ? null : (
             <UserWrapper
               position={[0, 0, 0]}
               radius={FALLBACK_SPHERE_RADIUS}

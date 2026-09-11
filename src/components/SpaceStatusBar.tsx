@@ -27,6 +27,7 @@ type SpaceStatusBarProps = {
   onMint: () => void;
   onPublish: () => void;
   publishState: PublishState;
+  placement?: "fixed" | "stack" | "mobile";
 };
 
 const short = (value: string) => `${value.slice(0, 4)}…${value.slice(-4)}`;
@@ -62,6 +63,7 @@ export default function SpaceStatusBar({
   onMint,
   onPublish,
   publishState,
+  placement = "fixed",
 }: SpaceStatusBarProps) {
   const { connected, publicKey } = useWallet();
   const [copied, setCopied] = useState(false);
@@ -81,7 +83,8 @@ export default function SpaceStatusBar({
 
   const holder = roomAccess?.holder ?? space?.owner.toBase58() ?? null;
   const isHolder = Boolean(publicKey && holder && publicKey.toBase58() === holder);
-  const title = space?.name?.trim() || `Space #${spaceId}`;
+  const spaceName = space?.name?.trim();
+  const title = spaceName ? `Space #${spaceId} · ${spaceName}` : `Space #${spaceId}`;
 
   const action = useMemo(() => {
     if (canOpenEditor && !editorOpen) {
@@ -122,11 +125,23 @@ export default function SpaceStatusBar({
 
   return (
     <div
-      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] max-w-[min(92vw,22rem)] rounded-xl border border-white/10 bg-black/60 p-3 text-white shadow-lg backdrop-blur"
-      style={{ zIndex: 1500 }}
+      className={[
+        "max-w-[min(92vw,22rem)] rounded-xl border border-white/10 bg-black/60 p-3 text-white shadow-lg backdrop-blur",
+        placement === "fixed" &&
+          "fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))]",
+        placement === "stack" && "relative w-full",
+        placement === "mobile" &&
+          "fixed left-[max(0.75rem,env(safe-area-inset-left))] top-[calc(env(safe-area-inset-top)+3.75rem)]",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      style={placement === "stack" ? undefined : { zIndex: 1500 }}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
+          <div className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/35">
+            Current space
+          </div>
           <div className="truncate text-sm font-semibold">{title}</div>
           <div className="mt-0.5 text-xs text-white/60">
             {minted === null && "Checking ownership…"}

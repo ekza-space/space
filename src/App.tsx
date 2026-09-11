@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useMemo, type ReactNode } from "react";
-import { BrowserRouter, Routes, Route, useParams, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useParams, useLocation, Navigate } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import { FirstPartyAnalyticsTracker } from "./analytics/first-party";
 import "@solana/wallet-adapter-react-ui/styles.css";
@@ -35,10 +35,18 @@ function EkzaCube() {
   return <Ekza routeContext={{ type: "cube" }} />;
 }
 
+function DefaultSpaceRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/space/1${search}`} replace />;
+}
+
 // Solana providers keyed on the runtime cluster so a network switch fully
 // resets the connection and wallet state.
 function ChainProviders({ children }: { children: ReactNode }) {
   const { endpoint, network } = useNetwork();
+  const { search } = useLocation();
+  const launch = new URLSearchParams(search);
+  const studioPreview = launch.has("studioAvatar") || launch.has("studioApi");
   const wallets = useMemo(() => [new PhantomWalletAdapter()], []);
   const handleWalletError = useCallback((error: Error) => {
     console.error(`[wallet] ${error.message}`, error);
@@ -46,7 +54,7 @@ function ChainProviders({ children }: { children: ReactNode }) {
 
   return (
     <ConnectionProvider key={network} endpoint={endpoint}>
-      <WalletProvider wallets={wallets} autoConnect onError={handleWalletError}>
+      <WalletProvider key={studioPreview ? "studio" : "chain"} wallets={wallets} autoConnect={!studioPreview} onError={handleWalletError}>
         <WalletModalProvider>{children}</WalletModalProvider>
       </WalletProvider>
     </ConnectionProvider>
@@ -96,7 +104,7 @@ export default function App() {
               <Route path="/space/:spaceId" element={<EkzaWithSpace />} />
               <Route path="/cosmos" element={<EkzaCosmos />} />
               <Route path="/cube" element={<EkzaCube />} />
-              <Route path="*" element={<Navigate to="/space/1" replace />} />
+              <Route path="*" element={<DefaultSpaceRedirect />} />
             </Routes>
         </ChainProviders>
       </NetworkProvider>

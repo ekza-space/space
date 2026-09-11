@@ -33,6 +33,10 @@ export function buildAssetUrlCandidates(uri: string) {
   const trimmed = uri.trim();
   if (!trimmed) return [];
 
+  // Session-local models include files checked against Studio's published hash.
+  // A blob URL must reach the renderer directly, never an IPFS gateway.
+  if (trimmed.startsWith("blob:")) return [trimmed];
+
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
     return [trimmed];
   }

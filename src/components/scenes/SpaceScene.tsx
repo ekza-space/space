@@ -59,6 +59,10 @@ type SpaceSceneProps = {
   onUpdateRoomObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
   onTransformObjectCommit?: () => void;
   onTransformObjectCommitStart?: () => void;
+  onAvatarLoadingChange: (loading: boolean) => void;
+  strictAvatar?: boolean;
+  onAvatarReady?: (url: string) => void;
+  onAvatarRenderError?: (url: string) => void;
 };
 
 const isInLinkZone = (
@@ -139,6 +143,10 @@ export default function SpaceScene({
   onUpdateRoomObject,
   onTransformObjectCommitStart,
   onTransformObjectCommit,
+  onAvatarLoadingChange,
+  strictAvatar,
+  onAvatarReady,
+  onAvatarRenderError,
 }: SpaceSceneProps) {
   const [isTransformingObject, setIsTransformingObject] = useState(false);
   const [labelTune, setLabelTune] = useState<LabelTune>(DEFAULT_LABEL_TUNE);
@@ -363,6 +371,10 @@ export default function SpaceScene({
           nameScale={labelTune.nameScale}
           chatOffset={labelTune.chatOff}
           chatScale={labelTune.chatScale}
+          onAvatarLoadingChange={onAvatarLoadingChange}
+          strictAvatar={strictAvatar}
+          onAvatarReady={onAvatarReady}
+          onAvatarRenderError={onAvatarRenderError}
         />
 
         {clients &&

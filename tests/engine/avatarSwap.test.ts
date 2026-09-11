@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import {
+  DEFAULT_AVATAR_ATTRIBUTION,
   DEFAULT_AVATARS,
   getDefaultAvatarUrl,
   selectDefaultAvatar,
@@ -22,6 +23,18 @@ const playerSource = readFileSync(
 );
 const demoHeroSource = readFileSync(
   join(process.cwd(), "src", "components", "scenes", "DemoHeroScene.tsx"),
+  "utf8"
+);
+const spaceSceneSource = readFileSync(
+  join(process.cwd(), "src", "components", "scenes", "SpaceScene.tsx"),
+  "utf8"
+);
+const ekzaSource = readFileSync(
+  join(process.cwd(), "src", "components", "ekza.tsx"),
+  "utf8"
+);
+const pickerSource = readFileSync(
+  join(process.cwd(), "src", "features", "avatar", "DefaultAvatarPicker.tsx"),
   "utf8"
 );
 
@@ -47,14 +60,65 @@ describe("avatar swapping", () => {
       characterSource,
       /useDeferredValue\(requestedAvatarPresentation\)/
     );
-    assert.equal(
-      characterSource.match(
-        /<Suspense fallback=\{null\}>\s*<AvatarLoadBoundary/g
-      )?.length,
-      2,
-      "local and remote avatars must both suspend below the world boundary"
+    assert.match(
+      characterSource,
+      /requestedAvatarPresentation\.url !== readyAvatarUrl/
     );
+    assert.match(characterSource, /onAvatarLoadingChange\(avatarLoading\)/);
+    assert.equal(
+      characterSource.match(/<Suspense fallback=\{null\}>/g)?.length,
+      2,
+      "both character branches suspend without duplicating DOM status nodes"
+    );
+    assert.equal(
+      characterSource.match(/<AvatarReadyReporter/g)?.length,
+      2,
+      "both character branches report readiness from inside Suspense"
+    );
+    assert.doesNotMatch(characterSource, /<Html/);
+    assert.match(pickerSource, /Default models:/);
+    assert.match(playerSource, /onAvatarLoadingChange=\{onAvatarLoadingChange\}/);
+    assert.match(spaceSceneSource, /onAvatarLoadingChange=\{onAvatarLoadingChange\}/);
+    assert.match(ekzaSource, /onAvatarLoadingChange=\{setAvatarLoading\}/);
+    assert.match(ekzaSource, /avatarLoading &&/);
+    assert.match(ekzaSource, /Loading avatar…/);
+    assert.match(ekzaSource, /role="status"/);
     assert.doesNotMatch(playerSource, /key=\{charPath\}/);
+  });
+
+  it("exposes the bundled CC0 creators and source in the picker", () => {
+    const manifest = JSON.parse(
+      readFileSync(
+        join(process.cwd(), "public", "avatars", "defaults", "manifest.json"),
+        "utf8"
+      )
+    ) as {
+      avatars: Array<{
+        slug: string;
+        display_name: string;
+        collection: string;
+        author: string;
+        license: string;
+        source_url: string;
+      }>;
+    };
+
+    assert.equal(DEFAULT_AVATARS.length, manifest.avatars.length);
+    for (const avatar of DEFAULT_AVATARS) {
+      const record = manifest.avatars.find((candidate) => candidate.slug === avatar.id);
+      assert.ok(record, `missing attribution manifest entry for ${avatar.id}`);
+      assert.equal(avatar.name, record.display_name);
+      assert.equal(avatar.collection, record.collection);
+      assert.equal(avatar.author, record.author);
+      assert.equal(avatar.license, record.license);
+      assert.equal(avatar.sourceUrl, record.source_url);
+    }
+
+    assert.equal(DEFAULT_AVATAR_ATTRIBUTION.license, "CC0");
+    assert.match(pickerSource, /DEFAULT_AVATAR_ATTRIBUTION\.author/);
+    assert.match(pickerSource, /DEFAULT_AVATAR_ATTRIBUTION\.license/);
+    assert.match(pickerSource, /DEFAULT_AVATAR_ATTRIBUTION\.sourceUrl/);
+    assert.match(pickerSource, /Quaternius/);
   });
 
   it("selects a bundled avatar with one externally visible store change", () => {

@@ -1,14 +1,8 @@
 import { clusterApiUrl } from "@solana/web3.js";
 import { WalletAdapterNetwork } from "@solana/wallet-adapter-base";
+import { resolveDevnetEndpoint } from "./networkPolicy";
 
 const cleanEnv = (value: string | undefined) => value?.trim() ?? "";
-
-const readSolanaNetwork = (): WalletAdapterNetwork => {
-  const raw = cleanEnv(import.meta.env.VITE_SOLANA_NETWORK);
-  if (raw === WalletAdapterNetwork.Mainnet) return WalletAdapterNetwork.Mainnet;
-  if (raw === WalletAdapterNetwork.Testnet) return WalletAdapterNetwork.Testnet;
-  return WalletAdapterNetwork.Devnet;
-};
 
 export const appConfig = {
   realtime: {
@@ -16,8 +10,11 @@ export const appConfig = {
     productionSocketUrl: "https://wss.ekza.io",
   },
   solana: {
-    network: readSolanaNetwork(),
-    endpointOverride: cleanEnv(import.meta.env.VITE_SOLANA_RPC_URL),
+    network: WalletAdapterNetwork.Devnet,
+    endpointOverride: resolveDevnetEndpoint({
+      devnetOverride: cleanEnv(import.meta.env.VITE_SOLANA_RPC_URL_DEVNET),
+      publicDevnetEndpoint: clusterApiUrl(WalletAdapterNetwork.Devnet),
+    }),
   },
   performance: {
     grassInstances: Number(import.meta.env.VITE_GRASS_INSTANCES || 50000),
@@ -33,8 +30,5 @@ export function getSocketUrl() {
 }
 
 export function getSolanaEndpoint() {
-  return (
-    appConfig.solana.endpointOverride ||
-    clusterApiUrl(appConfig.solana.network)
-  );
+  return appConfig.solana.endpointOverride;
 }

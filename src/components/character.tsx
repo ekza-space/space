@@ -7,6 +7,7 @@ import { Text } from "@react-three/drei";
 import {
   Component,
   Suspense,
+  useCallback,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -15,9 +16,10 @@ import {
   type ReactNode,
 } from "react";
 import { Shape, Vector3, type Group, type Mesh } from "three";
-import { ipfsGatewayUrl } from "../utils/ipfsGateway";
+import bundledLabelFont from "../fonts/Audiowide/Audiowide-Regular.ttf?url";
 import { resolveAssetUrl } from "../assets/avatarAssets";
 import { FALLBACK_DEFAULT_AVATAR } from "../features/avatar/defaultAvatars";
+import { avatarFallbackUrl } from "../features/profile/studioAvatarPresentation";
 import type {
   PlayerAnimationState,
   Vector3Tuple,
@@ -29,9 +31,8 @@ import {
   resolveAvatarWorldHeight,
 } from "../engine/avatar";
 
-const DEFAULT_TEXT_FONT_URL = ipfsGatewayUrl(
-  "QmfR5nD3dZwZF9ZmSs9XJiLhzVA4p1FtuvPYJCQyjPCTqD"
-);
+// Keep player labels available on a local rehearsal without an IPFS request.
+const DEFAULT_TEXT_FONT_URL = bundledLabelFont;
 
 // The shared renderer equalizes raw model bounds. Core supplies the world
 // baseline and composes stable model height with temporary instance scale.
@@ -78,6 +79,10 @@ type CharacterProps = {
   avatarScale?: number;
   chatFont?: string;
   groundOffset?: number;
+  onAvatarLoadingChange?: (loading: boolean) => void;
+  strictAvatar?: boolean;
+  onAvatarReady?: (url: string) => void;
+  onAvatarRenderError?: (url: string) => void;
 };
 
 const REMOTE_POSITION_LERP_SPEED = 18;
@@ -312,17 +317,39 @@ export function ClearCharacter() {
 }
 
 type AvatarLoadBoundaryState = { erroredOnce: boolean };
+type AvatarLoadBoundaryProps = AvatarModelProps & {
+  strictAvatar: boolean;
+  onRenderError: (url: string) => void;
+  children: ReactNode;
+};
+
+function AvatarReadyReporter({
+  url,
+  onReady,
+}: {
+  url: string;
+  onReady: (url: string) => void;
+}) {
+  // This component lives inside the model's Suspense boundary. Its effect can
+  // only run after that boundary reveals the primary subtree, which makes it
+  // a reliable "the avatar reached the scene" signal.
+  useEffect(() => {
+    onReady(url);
+  }, [onReady, url]);
+  return null;
+}
 
 /**
  * A bad avatar (corrupt file, CORS failure, unreachable host — most likely
  * for a user-supplied custom VRM URL) must not take down the whole scene.
- * This boundary catches a failed AvatarModel render and retries once with
- * the bundled default avatar; if even that fails, it renders nothing rather
+ * Legacy players retry once with the bundled default avatar. A strict Studio
+ * preview reports failure without substituting a different approved model.
+ * If the fallback also fails, it renders nothing rather
  * than crash (the outer SceneErrorBoundary is a last-resort net, not meant
  * to fire per-player).
  */
 class AvatarLoadBoundary extends Component<
-  AvatarModelProps,
+  AvatarLoadBoundaryProps,
   AvatarLoadBoundaryState
 > {
   state: AvatarLoadBoundaryState = { erroredOnce: false };
@@ -333,25 +360,27 @@ class AvatarLoadBoundary extends Component<
 
   componentDidCatch(error: Error) {
     console.error(
-      "[avatar] failed to load avatar model, falling back to default",
+      this.props.strictAvatar ? "[avatar] published model could not be rendered" : "[avatar] failed to load avatar model, falling back to default",
       this.props.url,
       error
     );
+    this.props.onRenderError(this.props.url);
   }
 
-  componentDidUpdate(prevProps: AvatarModelProps) {
+  componentDidUpdate(prevProps: AvatarLoadBoundaryProps) {
     if (prevProps.url !== this.props.url && this.state.erroredOnce) {
       this.setState({ erroredOnce: false });
     }
   }
 
   render(): ReactNode {
-    const fallbackUrl = resolveAvatarUrl(FALLBACK_DEFAULT_AVATAR.url);
+    const { strictAvatar, onRenderError: _onRenderError, children, ...modelProps } = this.props;
     if (this.state.erroredOnce) {
-      if (!fallbackUrl || this.props.url === fallbackUrl) return null;
-      return <AvatarModel {...this.props} url={fallbackUrl} />;
+      const fallbackUrl = avatarFallbackUrl(strictAvatar, modelProps.url, resolveAvatarUrl(FALLBACK_DEFAULT_AVATAR.url));
+      if (!fallbackUrl) return null;
+      return <><AvatarModel {...modelProps} url={fallbackUrl} />{children}</>;
     }
-    return <AvatarModel {...this.props} />;
+    return <><AvatarModel {...modelProps} />{children}</>;
   }
 }
 
@@ -371,9 +400,24 @@ export function Character({
   avatarScale = 1,
   chatFont,
   groundOffset = 0,
+  onAvatarLoadingChange,
+  strictAvatar = false,
+  onAvatarReady,
+  onAvatarRenderError,
 }: CharacterProps) {
   const [remoteAnimationState, setRemoteAnimationState] =
     useState<PlayerAnimationState>("idle");
+  const [readyAvatarUrl, setReadyAvatarUrl] = useState<string | null>(null);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const strictLocalAvatar = strictAvatar && isLocalPlayer;
+  const handleAvatarReady = useCallback((readyUrl: string) => {
+    setReadyAvatarUrl(readyUrl);
+    if (isLocalPlayer) onAvatarReady?.(readyUrl);
+  }, [isLocalPlayer, onAvatarReady]);
+  const handleAvatarRenderError = useCallback((failedUrl: string) => {
+    setFailedAvatarUrl(failedUrl);
+    if (isLocalPlayer) onAvatarRenderError?.(failedUrl);
+  }, [isLocalPlayer, onAvatarRenderError]);
   const previousPositionRef = useRef(position);
   const lastRemoteMovementCheck = useRef(Date.now());
   const remoteGroupRef = useRef<Group>(null);
@@ -392,7 +436,8 @@ export function Character({
   );
   // Loading a new GLB suspends. Keep the already-mounted avatar presentation
   // committed while React prepares the next one, then swap them atomically.
-  const avatarPresentation = useDeferredValue(requestedAvatarPresentation);
+  const deferredPresentation = useDeferredValue(requestedAvatarPresentation);
+  const avatarPresentation = strictLocalAvatar ? requestedAvatarPresentation : deferredPresentation;
   const {
     url,
     heightScale: normalizedHeightScale,
@@ -415,6 +460,16 @@ export function Character({
   const labelScale = LABEL_SCALE_FRAC * bodyHeight;
   const nameY = nameOffset ?? headWorld + NAME_GAP_FRAC * bodyHeight;
   const chatY = chatOffset ?? headWorld + CHAT_GAP_FRAC * bodyHeight;
+  const avatarLoading =
+    Boolean(requestedAvatarPresentation.url) &&
+    requestedAvatarPresentation.url !== readyAvatarUrl &&
+    !(strictLocalAvatar && requestedAvatarPresentation.url === failedAvatarUrl);
+
+  useEffect(() => {
+    if (!onAvatarLoadingChange || !isLocalPlayer) return undefined;
+    onAvatarLoadingChange(avatarLoading);
+    return () => onAvatarLoadingChange(false);
+  }, [avatarLoading, isLocalPlayer, onAvatarLoadingChange]);
 
   useEffect(() => {
     if (!hasRemotePosition) return;
@@ -474,6 +529,9 @@ export function Character({
           />
           <Suspense fallback={null}>
             <AvatarLoadBoundary
+              key={url}
+              strictAvatar={strictLocalAvatar}
+              onRenderError={handleAvatarRenderError}
               url={url}
               rotationY={rotationY}
               avatarScale={normalizedInstanceScale}
@@ -481,7 +539,9 @@ export function Character({
               groundOffset={groundOffset}
               animState={resolvedAnimationState}
               targetHeight={DEFAULT_WORLD_AVATAR_HEIGHT}
-            />
+            >
+              <AvatarReadyReporter url={url} onReady={handleAvatarReady} />
+            </AvatarLoadBoundary>
           </Suspense>
         </>
       ) : (
@@ -500,6 +560,9 @@ export function Character({
           />
           <Suspense fallback={null}>
             <AvatarLoadBoundary
+              key={url}
+              strictAvatar={strictLocalAvatar}
+              onRenderError={handleAvatarRenderError}
               url={url}
               rotationY={rotationY}
               avatarScale={normalizedInstanceScale}
@@ -507,7 +570,9 @@ export function Character({
               groundOffset={groundOffset}
               animState={resolvedAnimationState}
               targetHeight={DEFAULT_WORLD_AVATAR_HEIGHT}
-            />
+            >
+              <AvatarReadyReporter url={url} onReady={handleAvatarReady} />
+            </AvatarLoadBoundary>
           </Suspense>
         </group>
       )}

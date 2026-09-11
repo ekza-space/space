@@ -1,6 +1,10 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
-type Props = { children: ReactNode };
+type Props = {
+  children: ReactNode;
+  /** Undefined is legacy mode; null is Studio without a configured return URL. */
+  studioReturnUrl?: string | null;
+};
 type State = { error: Error | null };
 
 /**
@@ -24,6 +28,7 @@ export default class SceneErrorBoundary extends Component<Props, State> {
     if (!error) return this.props.children;
 
     const webgl = /webgl/i.test(error.message);
+    const studioPreview = this.props.studioReturnUrl !== undefined;
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-[#05060a] px-6 text-center text-white">
         <div className="max-w-md">
@@ -32,7 +37,7 @@ export default class SceneErrorBoundary extends Component<Props, State> {
           </div>
           <p className="mt-2 text-sm leading-6 text-white/65">
             {webgl
-              ? "WebGL is disabled or not supported here. Try another browser, enable hardware acceleration, or open this page on a device with a GPU. Minting and ownership still work from the catalogue."
+              ? `WebGL is disabled or not supported here. Try another browser, enable hardware acceleration, or open this page on a device with a GPU. ${studioPreview ? "Your approved publication is still available in Studio." : "Minting and ownership still work from the catalogue."}`
               : error.message}
           </p>
           <div className="mt-4 flex justify-center gap-2">
@@ -43,12 +48,12 @@ export default class SceneErrorBoundary extends Component<Props, State> {
             >
               Reload
             </button>
-            <a
-              href="/mint"
+            {(!studioPreview || this.props.studioReturnUrl) && <a
+              href={studioPreview ? this.props.studioReturnUrl! : "/mint"}
               className="rounded-lg bg-cyan-400 px-3 py-2 text-sm font-semibold text-black hover:bg-cyan-300"
             >
-              Open catalogue
-            </a>
+              {studioPreview ? "Back to Studio" : "Open catalogue"}
+            </a>}
           </div>
         </div>
       </div>

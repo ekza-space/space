@@ -1,4 +1,3 @@
-import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletAdapterNetwork } from "@solana/wallet-adapter-base";
 import { NETWORK_LABEL, useNetwork, type EkzaNetwork } from "../config/network";
 
@@ -8,23 +7,19 @@ const OPTIONS: EkzaNetwork[] = [
 ];
 
 /**
- * Cluster toggle. Switching disconnects the wallet (its accounts differ per
- * cluster) and reloads so every provider re-reads the new endpoint cleanly.
+ * Mainnet remains visible as the next destination, but attempts are clamped
+ * back to devnet and explained by the global network notice.
  */
 export default function NetworkSwitcher({ className = "" }: { className?: string }) {
   const { network, setNetwork, isMainnet } = useNetwork();
-  const { disconnect } = useWallet();
 
-  const onChange = async (next: EkzaNetwork) => {
-    if (next === network) return;
-    try {
-      await disconnect();
-    } catch {
-      // wallet may already be disconnected
+  const onChange = (next: EkzaNetwork) => {
+    if (next === WalletAdapterNetwork.Mainnet) {
+      setNetwork(next);
+      return;
     }
+    if (next === network) return;
     setNetwork(next);
-    // Full reload: ConnectionProvider endpoint and all cached chain reads reset.
-    window.location.reload();
   };
 
   return (
@@ -41,6 +36,12 @@ export default function NetworkSwitcher({ className = "" }: { className?: string
           key={option}
           type="button"
           onClick={() => onChange(option)}
+          aria-pressed={option === network}
+          title={
+            option === WalletAdapterNetwork.Mainnet
+              ? "Mainnet is coming later; Space currently runs on Devnet"
+              : "Use Solana Devnet"
+          }
           className={[
             "rounded-full px-2.5 py-1 transition-colors",
             option === network
@@ -49,6 +50,11 @@ export default function NetworkSwitcher({ className = "" }: { className?: string
           ].join(" ")}
         >
           {NETWORK_LABEL[option]}
+          {option === WalletAdapterNetwork.Mainnet && (
+            <span className="ml-1 text-[9px] uppercase tracking-wide opacity-60">
+              soon
+            </span>
+          )}
         </button>
       ))}
     </div>
