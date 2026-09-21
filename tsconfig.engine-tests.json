@@ -8,7 +8,17 @@
     "noEmit": false,
     "outDir": ".engine-test-dist",
     "rootDir": ".",
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@solana/web3.js": [
+        "node_modules/@solana/web3.js"
+      ],
+      "@ekza/stellar-sdk/catalog": [
+        "node_modules/@ekza/stellar-sdk/dist/catalog.d.ts"
+      ]
+    }
   },
   "include": [
     "src/engine/types.ts",

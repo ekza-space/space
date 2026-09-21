@@ -1,3 +1,4 @@
+import { useVerifiedAvatar } from "../features/ekza/useVerifiedAvatar";
 import { useFrame } from "@react-three/fiber";
 import {
   AvatarModel,
@@ -405,6 +406,7 @@ export function Character({
   onAvatarReady,
   onAvatarRenderError,
 }: CharacterProps) {
+  const verifiedPath = useVerifiedAvatar(charPath);
   const [remoteAnimationState, setRemoteAnimationState] =
     useState<PlayerAnimationState>("idle");
   const [readyAvatarUrl, setReadyAvatarUrl] = useState<string | null>(null);
@@ -425,14 +427,14 @@ export function Character({
   const hasRemotePosition = Array.isArray(position);
   const requestedAvatarPresentation = useMemo(
     () => ({
-      url: resolveAvatarUrl(charPath),
+      url: resolveAvatarUrl(verifiedPath),
       heightScale:
         avatarHeightScale === undefined
           ? undefined
           : normalizeAvatarHeightScale(avatarHeightScale),
       instanceScale: normalizeAvatarInstanceScale(avatarScale),
     }),
-    [avatarHeightScale, avatarScale, charPath]
+    [avatarHeightScale, avatarScale, verifiedPath]
   );
   // Loading a new GLB suspends. Keep the already-mounted avatar presentation
   // committed while React prepares the next one, then swap them atomically.

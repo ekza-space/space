@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { io } from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
+import { attachEkzaSocket } from "../ekza/store";
 import { useWallet } from "@solana/wallet-adapter-react";
 import bs58 from "bs58";
 import { getSocketUrl } from "../../config/appConfig";
@@ -135,9 +136,11 @@ export function useRealtimeSession({
         ? io(serverURL, { autoConnect: false })
         : io({ autoConnect: false })
     ) as RealtimeSocket;
+    const detachEkza = attachEkzaSocket(socketConnection as unknown as Socket);
     setSocketClient(socketConnection);
 
     return () => {
+      detachEkza();
       socketConnection.disconnect();
     };
   }, []);

@@ -9,6 +9,7 @@ import SceneErrorBoundary from "./SceneErrorBoundary";
 import { EngineInputProvider } from "../engine/input";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
 import { useWorldChat } from "../features/chat/useWorldChat";
+import { ekza, useEkza } from "../features/ekza/store";
 import { useUserProfile } from "../features/profile/useUserProfile";
 import { StudioAvatarStatus } from "../features/profile/StudioAvatarStatus";
 import { PurchasedAvatarPanel } from "../features/avatar/PurchasedAvatarPanel";
@@ -63,6 +64,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
   const mobileUi = useIsMobileUi();
   const navigate = useNavigate();
   const params = useParams();
+  const ekzaState = useEkza();
   const { charName, charPath, networkAvatarUrl, avatarHeightScale, studio, passport } = useUserProfile();
   const { search } = useLocation();
   const spaceId =
@@ -453,7 +455,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
       <>
         <Header activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
-        {!studio.active && <PurchasedAvatarPanel passport={passport} />}
+        {!studio.active && !ekzaState.account && <PurchasedAvatarPanel passport={passport} />}
 
         <SceneErrorBoundary studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>
         <Suspense fallback={null}>
@@ -479,9 +481,9 @@ export default function Ekza({ routeContext }: EkzaProps) {
               onTransformObjectCommitStart={roomProgram.beginObjectTransform}
               onTransformObjectCommit={roomProgram.commitTransform}
               onAvatarLoadingChange={setAvatarLoading}
-              strictAvatar={studio.active || Boolean(passport.selected)}
-              onAvatarReady={studio.active ? studio.onRenderReady : passport.selected ? passport.onRenderReady : undefined}
-              onAvatarRenderError={studio.active ? studio.onRenderError : passport.selected ? passport.onRenderError : undefined}
+              strictAvatar={studio.active || Boolean(ekzaState.selected) || Boolean(passport.selected)}
+              onAvatarReady={studio.active ? studio.onRenderReady : ekzaState.selected ? ekza.ready : passport.selected ? passport.onRenderReady : undefined}
+              onAvatarRenderError={studio.active ? studio.onRenderError : ekzaState.selected ? ekza.renderError : passport.selected ? passport.onRenderError : undefined}
             />
           )}
 

@@ -1,0 +1,425 @@
+import { useSyncExternalStore } from "react";
+import type { Socket } from "socket.io-client";
+import {
+  downloadSpaceAvatar,
+  type SpaceAvatar,
+  type AccountSession,
+  type AccountDevice,
+  type AccountPoll,
+} from "@ekza/stellar-sdk/catalog";
+import {
+  getDefaultAvatarUrl,
+  subscribeAvatarChange,
+} from "../avatar/defaultAvatars";
+
+export type Selection = {
+  avatar: SpaceAvatar;
+  networkAvatar: string;
+  objectUrl: string;
+};
+type State = {
+  connected: boolean;
+  catalogue: SpaceAvatar[];
+  library: SpaceAvatar[];
+  account: AccountSession | null;
+  selected: Selection | null;
+  pairing: AccountDevice | null;
+  busy: boolean;
+  error: string;
+  renderStatus: "idle" | "rendering" | "ready" | "error";
+};
+const initial: State = {
+  connected: false,
+  catalogue: [],
+  library: [],
+  account: null,
+  selected: null,
+  pairing: null,
+  busy: false,
+  error: "",
+  renderStatus: "idle",
+};
+let state: State = initial;
+let socket: Socket | null = null;
+let generation = 0;
+let download: AbortController | null = null;
+let pollTimer: ReturnType<typeof setTimeout> | undefined;
+let refreshTimer: ReturnType<typeof setInterval> | undefined;
+const listeners = new Set<() => void>();
+const TOKEN_KEY = "ekza.space.account.session.v1";
+const selectionKey = () =>
+  `ekza.space.avatar.v2:${state.account?.account.id ?? "guest"}`;
+const publish = (patch: Partial<State>) => {
+  state = { ...state, ...patch };
+  for (const f of listeners) f();
+};
+function storage(
+  kind: "sessionStorage" | "localStorage",
+  key: string,
+  value?: string | null,
+): string | null {
+  try {
+    if (value === undefined) return window[kind].getItem(key);
+    if (value === null) window[kind].removeItem(key);
+    else window[kind].setItem(key, value);
+  } catch {
+    /* Storage is optional; current session still works. */
+  }
+  return null;
+}
+class RequestError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+function request<T>(body: object): Promise<T> {
+  const active = socket;
+  if (!active?.connected)
+    return Promise.reject(
+      new RequestError(503, "Space is reconnecting. Please retry."),
+    );
+  return new Promise((resolve, reject) =>
+    active
+      .timeout(20_000)
+      .emit(
+        "ekza request",
+        body,
+        (
+          error: Error | null,
+          response: { ok: boolean; data: T; status: number; error: string },
+        ) => {
+          if (error || socket !== active || !active.connected)
+            reject(
+              new RequestError(503, "Space did not respond. Please retry."),
+            );
+          else if (!response?.ok)
+            reject(
+              new RequestError(
+                response?.status ?? 502,
+                response?.error || "The request failed.",
+              ),
+            );
+          else resolve(response.data);
+        },
+      ),
+  );
+}
+function discardSelection() {
+  download?.abort();
+  download = null;
+  if (state.selected) URL.revokeObjectURL(state.selected.objectUrl);
+  publish({ selected: null, renderStatus: "idle" });
+}
+function fail(error: unknown) {
+  if (error instanceof RequestError && [401, 403].includes(error.status)) {
+    generation++;
+    clearTimeout(pollTimer);
+    storage("sessionStorage", TOKEN_KEY, null);
+    discardSelection();
+    publish({ account: null, library: [], pairing: null });
+  }
+  publish({
+    error: error instanceof Error ? error.message : "Ekza is unavailable.",
+    busy: false,
+  });
+}
+async function equip(avatar: SpaceAvatar, expected = generation) {
+  download?.abort();
+  const controller = new AbortController();
+  download = controller;
+  const timeout = setTimeout(() => controller.abort(), 60_000);
+  try {
+    const blob = await downloadSpaceAvatar(avatar.rendition, controller.signal);
+    if (expected !== generation || controller.signal.aborted) return;
+    const granted = await request<{
+      avatar: SpaceAvatar;
+      networkAvatar: string;
+    }>({
+      op: "equip",
+      id: avatar.id,
+      revisionId: avatar.revisionId,
+      sha256: avatar.rendition.sha256,
+    });
+    if (expected !== generation || controller.signal.aborted) return;
+    if (
+      granted.avatar.id !== avatar.id ||
+      granted.avatar.revisionId !== avatar.revisionId ||
+      granted.avatar.rendition.sha256 !== avatar.rendition.sha256
+    )
+      throw new Error(
+        "Space approved a different version. Refresh and try again.",
+      );
+    const objectUrl = URL.createObjectURL(blob);
+    if (state.selected) URL.revokeObjectURL(state.selected.objectUrl);
+    publish({
+      selected: { ...granted, objectUrl },
+      renderStatus: "rendering",
+      error: "",
+    });
+    storage("localStorage", selectionKey(), avatar.id);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+async function refresh(expected = generation) {
+  const value = await request<{ items: SpaceAvatar[] }>({ op: "catalogue" });
+  if (expected !== generation) return;
+  publish({ catalogue: value.items });
+  if (
+    state.selected &&
+    !value.items.some(
+      (a) =>
+        a.id === state.selected!.avatar.id &&
+        a.revisionId === state.selected!.avatar.revisionId &&
+        a.rendition.sha256 === state.selected!.avatar.rendition.sha256,
+    )
+  ) {
+    discardSelection();
+    publish({
+      error:
+        "This avatar version is no longer approved for Space. Choose another avatar.",
+    });
+  }
+  if (state.account) {
+    const library = await request<{ items: SpaceAvatar[] }>({ op: "library" });
+    if (expected === generation) publish({ library: library.items });
+  }
+}
+async function restoreChoice(expected: number) {
+  const id = storage("localStorage", selectionKey());
+  const avatar = state.catalogue.find((a) => a.id === id);
+  if (avatar && expected === generation) await equip(avatar, expected);
+}
+async function resume() {
+  const expected = ++generation;
+  publish({ connected: true, pairing: null, busy: true, error: "" });
+  clearTimeout(pollTimer);
+  try {
+    const token = storage("sessionStorage", TOKEN_KEY);
+    if (token) {
+      const account = await request<AccountSession>({ op: "session", token });
+      if (expected !== generation) return;
+      publish({ account });
+    }
+    await refresh(expected);
+    if (expected === generation) await restoreChoice(expected);
+  } catch (error) {
+    if (expected === generation) fail(error);
+  } finally {
+    if (expected === generation) publish({ busy: false });
+  }
+}
+export function attachEkzaSocket(value: Socket): () => void {
+  if (new URLSearchParams(window.location.search).has("studioAvatar"))
+    return () => {};
+  socket = value;
+  const onConnect = () => void resume();
+  const onDisconnect = () => {
+    generation++;
+    download?.abort();
+    clearTimeout(pollTimer);
+    publish({ connected: false, pairing: null, busy: false });
+  };
+  const onRevoked = ({ kind }: { kind: string }) => {
+    generation++;
+    clearTimeout(pollTimer);
+    discardSelection();
+    publish({ pairing: null });
+    if (kind === "account") {
+      storage("sessionStorage", TOKEN_KEY, null);
+      publish({ account: null, library: [], pairing: null });
+    }
+    publish({
+      busy: false,
+      error:
+        kind === "account"
+          ? "Your Ekza connection expired or was disconnected. Connect again."
+          : "This avatar version is no longer approved for Space.",
+    });
+  };
+  value.on("connect", onConnect);
+  value.on("disconnect", onDisconnect);
+  value.on("ekza revoked", onRevoked);
+  if (value.connected) onConnect();
+  refreshTimer = setInterval(() => {
+    if (value.connected && !state.busy) {
+      const expected = generation;
+      void refresh(expected).catch((e) => {
+        if (expected === generation) fail(e);
+      });
+    }
+  }, 65_000);
+  const unsubscribe = subscribeAvatarChange(() => {
+    const expected = ++generation;
+    const hadSelection = Boolean(state.selected || download);
+    clearTimeout(pollTimer);
+    storage("localStorage", selectionKey(), null);
+    discardSelection();
+    publish({ busy: false, pairing: null });
+    if (hadSelection) {
+      void request({ op: "clear", avatar: getDefaultAvatarUrl() }).catch((error) => {
+        if (expected !== generation) return;
+        fail(error);
+        // A busy server or lost acknowledgement must not leave an old equip
+        // pinned while this browser has already switched to a default avatar.
+        socket?.disconnect().connect();
+      });
+    }
+  });
+  return () => {
+    generation++;
+    download?.abort();
+    clearTimeout(pollTimer);
+    clearInterval(refreshTimer);
+    unsubscribe();
+    value.off("connect", onConnect);
+    value.off("disconnect", onDisconnect);
+    value.off("ekza revoked", onRevoked);
+    if (socket === value) socket = null;
+    discardSelection();
+    publish({ connected: false });
+  };
+}
+export const ekza = {
+  async refresh() {
+    const expected = generation;
+    publish({ busy: true, error: "" });
+    try {
+      await refresh(expected);
+    } catch (e) {
+      if (expected === generation) fail(e);
+    } finally {
+      if (expected === generation) publish({ busy: false });
+    }
+  },
+  async equip(avatar: SpaceAvatar) {
+    const expected = ++generation;
+    clearTimeout(pollTimer);
+    publish({ busy: true, error: "", pairing: null });
+    try {
+      await equip(avatar, expected);
+    } catch (e) {
+      if (expected === generation) fail(e);
+    } finally {
+      if (expected === generation) publish({ busy: false });
+    }
+  },
+  async connect() {
+    const expected = ++generation;
+    clearTimeout(pollTimer);
+    publish({ busy: true, error: "", pairing: null });
+    try {
+      const pairing = await request<AccountDevice>({ op: "device" });
+      if (expected !== generation) return;
+      const url = new URL(pairing.verificationUrl);
+      if (
+        url.username ||
+        url.password ||
+        !(
+          url.protocol === "https:" ||
+          (url.protocol === "http:" &&
+            ["localhost", "127.0.0.1"].includes(url.hostname))
+        )
+      )
+        throw new Error("Invalid Studio connection link.");
+      publish({ pairing, busy: false });
+      const poll = async () => {
+        if (expected !== generation) return;
+        if (Date.parse(pairing.expiresAt) <= Date.now()) {
+          publish({
+            pairing: null,
+            error: "The connection code expired. Start again.",
+          });
+          return;
+        }
+        try {
+          const result = await request<AccountPoll>({
+            op: "poll",
+            deviceCode: pairing.deviceCode,
+          });
+          if (expected !== generation) return;
+          if (result.status === "pending") {
+            pollTimer = setTimeout(
+              () => void poll(),
+              Math.max(3000, pairing.interval * 1000),
+            );
+            return;
+          }
+          if (
+            result.scope !== "space-session" ||
+            result.projectId !== "ekza-space"
+          )
+            throw new Error("This connection does not permit Space sign-in.");
+          const account = await request<AccountSession>({
+            op: "session",
+            token: result.accessToken,
+          });
+          if (expected !== generation) return;
+          storage("sessionStorage", TOKEN_KEY, result.accessToken);
+          discardSelection();
+          publish({ account, pairing: null, busy: true, library: [] });
+          await refresh(expected);
+          await restoreChoice(expected);
+          if (expected === generation) publish({ busy: false });
+        } catch (e) {
+          if (expected === generation) {
+            publish({ pairing: null });
+            fail(e);
+          }
+        }
+      };
+      pollTimer = setTimeout(() => void poll(), 3000);
+    } catch (e) {
+      if (expected === generation) fail(e);
+    }
+  },
+  async logout() {
+    generation++;
+    clearTimeout(pollTimer);
+    storage("sessionStorage", TOKEN_KEY, null);
+    discardSelection();
+    publish({
+      account: null,
+      library: [],
+      pairing: null,
+      busy: false,
+      error: "",
+    });
+    try {
+      await request({ op: "logout" });
+    } catch {
+      /* Reconnect drops the server's old identity even if the acknowledgement is lost. */ socket
+        ?.disconnect()
+        .connect();
+    }
+  },
+  ready(url: string) {
+    if (state.selected?.objectUrl === url) publish({ renderStatus: "ready" });
+  },
+  renderError(url: string) {
+    if (state.selected?.objectUrl === url)
+      publish({
+        renderStatus: "error",
+        error:
+          "The verified model could not be displayed. Choose another avatar.",
+      });
+  },
+};
+export function useEkza() {
+  return useSyncExternalStore(
+    (f) => {
+      listeners.add(f);
+      return () => {
+        listeners.delete(f);
+      };
+    },
+    () => state,
+  );
+}
+
+export function getEkzaSnapshot(): Readonly<State> {
+  return state;
+}

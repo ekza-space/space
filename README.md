@@ -17,6 +17,14 @@ Ekza Core is the web client foundation for building social 3D worlds: React, Vit
 - `src/assets/avatarAssets.ts` centralizes IPFS, Arweave, HTTP, and NFT avatar model URL resolution.
 - `sdk/` contains the Anchor client wrapper for the Solana user profile program.
 
+## Ekza accounts and approved avatars
+
+Space now has a local implementation of account sign-in, a project-approved v2
+catalogue, personal library and verified multiplayer avatar delivery.
+See [migration, trust boundaries, verification and rollout](docs/space-account-migration.md).
+The SDK is pinned to an exact Git commit; a sibling checkout is not required.
+Production rollout is still pending.
+
 ## Configure
 
 ```bash

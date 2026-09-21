@@ -7,6 +7,7 @@ import { decodeByteArray } from "../../utils/bytes";
 import { getIpfsGateway } from "../../utils/ipfsGateway";
 import { avatarHeightScaleFromTraits } from "../../engine/avatar";
 import { useNetwork } from "../../config/network";
+import { useEkza } from "../ekza/store";
 import { useStudioAvatar } from "./useStudioAvatar";
 import { usePurchasedAvatar } from "../avatar/usePurchasedAvatar";
 import {
@@ -86,6 +87,7 @@ const saveCachedProfile = (
 
 export function useUserProfile() {
   const studio = useStudioAvatar();
+  const ekza = useEkza();
   const passport = usePurchasedAvatar(!studio.active);
   const { publicKey, connected } = useWallet();
   const anchorWallet = useAnchorWallet();
@@ -232,8 +234,11 @@ export function useUserProfile() {
       passport,
     };
   }
+  if (ekza.selected) return { ...state, charName: ekza.account?.account.username || "Guest",
+    charPath: ekza.selected.objectUrl, networkAvatarUrl: ekza.selected.networkAvatar,
+    avatarHeightScale: undefined, avatarSource, studio, passport };
   if (passport.selected) return { ...state, charPath: passport.selected.objectUrl,
     networkAvatarUrl: passport.selected.support.rendition.url, avatarHeightScale: undefined,
     avatarSource, studio, passport };
-  return { ...state, charPath, networkAvatarUrl: charPath, avatarHeightScale, avatarSource, studio, passport };
+  return { ...state, charName: ekza.account?.account.username || state.charName, charPath, networkAvatarUrl: charPath, avatarHeightScale, avatarSource, studio, passport };
 }

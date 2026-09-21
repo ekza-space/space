@@ -1,3 +1,4 @@
+import { EkzaPanel } from "../features/ekza/EkzaPanel";
 import SceneSelector from "./SceneSelector";
 import { useEffect, useState } from "react";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
@@ -162,14 +163,7 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
                 >
                   own a space
                 </Link>
-                <a
-                  href="https://avatar.ekza.io"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-white/90 underline underline-offset-4"
-                >
-                  setup avatar
-                </a>
+                <EkzaPanel />
                 <AvatarPickerButton className="text-left text-sm text-white/90 underline underline-offset-4" />
 
                 <div className="flex items-center gap-2">
@@ -203,14 +197,7 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
           >
             Own a space
           </Link>
-          <a
-            href="https://avatar.ekza.io"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden text-sm text-white/80 transition-colors hover:text-white sm:inline"
-          >
-            setup avatar
-          </a>
+          <EkzaPanel />
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
