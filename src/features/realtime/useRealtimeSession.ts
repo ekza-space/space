@@ -136,7 +136,7 @@ export function useRealtimeSession({
         ? io(serverURL, { autoConnect: false })
         : io({ autoConnect: false })
     ) as RealtimeSocket;
-    const detachEkza = attachEkzaSocket(socketConnection as unknown as Socket);
+    const detachEkza = attachEkzaSocket(socketConnection as unknown as Socket, serverURL);
     setSocketClient(socketConnection);
 
     return () => {

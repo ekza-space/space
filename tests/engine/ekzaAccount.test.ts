@@ -83,7 +83,7 @@ class FakeSocket {
         ack(null, { ok: false, status: 429, error: "Busy" });
         return;
       }
-      if (this.outage && p.op === "catalogue") {
+      if (this.outage && ["catalogue", "session"].includes(p.op)) {
         ack(null, { ok: false, status: 503, error: "Outage" });
         return;
       }
@@ -127,7 +127,7 @@ test("Space restores account and approved avatar, survives outage, and fences st
     value: Object.assign(new EventTarget(), {
       localStorage,
       sessionStorage,
-      location: { search: "" },
+      location: { search: "", origin: "https://space.test", href: "https://space.test/space/1" },
     }),
     configurable: true,
   });
@@ -137,7 +137,7 @@ test("Space restores account and approved avatar, survives outage, and fences st
   });
   const original = globalThis.fetch;
   globalThis.fetch = async () => new Response(bytes);
-  sessionStorage.setItem("ekza.space.account.session.v1", "s".repeat(64));
+  localStorage.setItem("ekza.space.account.session.v2:https://space.test/", "s".repeat(64));
   localStorage.setItem(`ekza.space.avatar.v2:${session.account.id}`, avatar.id);
   const socket = new FakeSocket();
   const detach = attachEkzaSocket(socket as unknown as Socket);
@@ -182,7 +182,7 @@ test("Space restores account and approved avatar, survives outage, and fences st
     await pending;
     assert.equal(getEkzaSnapshot().selected, null);
     assert.equal(getEkzaSnapshot().account, null);
-    assert.equal(sessionStorage.getItem("ekza.space.account.session.v1"), null);
+    assert.equal(localStorage.getItem("ekza.space.account.session.v2:https://space.test/"), null);
     assert.equal(socket.calls.filter((c) => c.op === "equip").length, count);
     globalThis.fetch = async () => new Response(bytes);
     await ekza.equip(avatar);
@@ -192,6 +192,42 @@ test("Space restores account and approved avatar, survives outage, and fences st
   } finally {
     detach();
     globalThis.fetch = original;
+    delete (globalThis as any).window;
+  }
+});
+
+test("persistent account is server-scoped, recovers after startup outage and follows cross-tab logout", async () => {
+  const localStorage = new MemoryStorage();
+  const key = "ekza.space.account.session.v2:https://server-a.test/";
+  localStorage.setItem(key, "s".repeat(64));
+  const browser = Object.assign(new EventTarget(), {
+    localStorage, sessionStorage: new MemoryStorage(),
+    location: { search: "", origin: "https://space.test", href: "https://space.test/space/1" },
+  });
+  Object.defineProperty(globalThis, "window", { value: browser, configurable: true });
+  const socket = new FakeSocket();
+  socket.outage = true;
+  let detach = attachEkzaSocket(socket as unknown as Socket, "https://server-a.test");
+  try {
+    await until(() => !getEkzaSnapshot().busy);
+    assert.equal(getEkzaSnapshot().account, null);
+    assert.ok(localStorage.getItem(key), "temporary outage must retain the credential");
+    socket.outage = false;
+    await ekza.refresh();
+    assert.equal(getEkzaSnapshot().account?.account.username, "Player");
+    localStorage.removeItem(key);
+    browser.dispatchEvent(Object.assign(new Event("storage"), { key }));
+    await until(() => !getEkzaSnapshot().busy);
+    assert.equal(getEkzaSnapshot().account, null);
+    detach();
+    localStorage.setItem(key, "s".repeat(64));
+    const other = new FakeSocket();
+    detach = attachEkzaSocket(other as unknown as Socket, "https://server-b.test");
+    await until(() => !getEkzaSnapshot().busy);
+    assert.equal(getEkzaSnapshot().account, null);
+    assert.ok(!other.calls.some(call => call.op === "session"));
+  } finally {
+    detach();
     delete (globalThis as any).window;
   }
 });

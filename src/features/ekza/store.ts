@@ -46,7 +46,7 @@ let download: AbortController | null = null;
 let pollTimer: ReturnType<typeof setTimeout> | undefined;
 let refreshTimer: ReturnType<typeof setInterval> | undefined;
 const listeners = new Set<() => void>();
-const TOKEN_KEY = "ekza.space.account.session.v1";
+let tokenKey = "ekza.space.account.session.v2";
 const selectionKey = () =>
   `ekza.space.avatar.v2:${state.account?.account.id ?? "guest"}`;
 const publish = (patch: Partial<State>) => {
@@ -117,7 +117,7 @@ function fail(error: unknown) {
   if (error instanceof RequestError && [401, 403].includes(error.status)) {
     generation++;
     clearTimeout(pollTimer);
-    storage("sessionStorage", TOKEN_KEY, null);
+    storage("localStorage", tokenKey, null);
     discardSelection();
     publish({ account: null, library: [], pairing: null });
   }
@@ -198,7 +198,7 @@ async function resume() {
   publish({ connected: true, pairing: null, busy: true, error: "" });
   clearTimeout(pollTimer);
   try {
-    const token = storage("sessionStorage", TOKEN_KEY);
+    const token = storage("localStorage", tokenKey);
     if (token) {
       const account = await request<AccountSession>({ op: "session", token });
       if (expected !== generation) return;
@@ -212,10 +212,15 @@ async function resume() {
     if (expected === generation) publish({ busy: false });
   }
 }
-export function attachEkzaSocket(value: Socket): () => void {
+export function attachEkzaSocket(value: Socket, server = window.location.origin): () => void {
   if (new URLSearchParams(window.location.search).has("studioAvatar"))
     return () => {};
   socket = value;
+  // A newly attached server must validate the persisted credential itself.
+  publish({ account: null, library: [] });
+  tokenKey = `ekza.space.account.session.v2:${new URL(server || window.location.origin, window.location.href).href}`;
+  // Remove the old tab-only credential; its server scope was not recorded.
+  storage("sessionStorage", "ekza.space.account.session.v1", null);
   const onConnect = () => void resume();
   const onDisconnect = () => {
     generation++;
@@ -229,7 +234,7 @@ export function attachEkzaSocket(value: Socket): () => void {
     discardSelection();
     publish({ pairing: null });
     if (kind === "account") {
-      storage("sessionStorage", TOKEN_KEY, null);
+      storage("localStorage", tokenKey, null);
       publish({ account: null, library: [], pairing: null });
     }
     publish({
@@ -240,12 +245,25 @@ export function attachEkzaSocket(value: Socket): () => void {
           : "This avatar version is no longer approved for Space.",
     });
   };
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== tokenKey) return;
+    generation++;
+    discardSelection();
+    publish({ account: null, library: [], pairing: null });
+    // Reconnect clears the previous server-side identity before another tab's login.
+    value.disconnect().connect();
+  };
+  window.addEventListener("storage", onStorage);
   value.on("connect", onConnect);
   value.on("disconnect", onDisconnect);
   value.on("ekza revoked", onRevoked);
   if (value.connected) onConnect();
   refreshTimer = setInterval(() => {
     if (value.connected && !state.busy) {
+      if (!state.account && !state.pairing && storage("localStorage", tokenKey)) {
+        void resume();
+        return;
+      }
       const expected = generation;
       void refresh(expected).catch((e) => {
         if (expected === generation) fail(e);
@@ -275,6 +293,7 @@ export function attachEkzaSocket(value: Socket): () => void {
     clearTimeout(pollTimer);
     clearInterval(refreshTimer);
     unsubscribe();
+    window.removeEventListener("storage", onStorage);
     value.off("connect", onConnect);
     value.off("disconnect", onDisconnect);
     value.off("ekza revoked", onRevoked);
@@ -285,6 +304,10 @@ export function attachEkzaSocket(value: Socket): () => void {
 }
 export const ekza = {
   async refresh() {
+    if (!state.account && !state.pairing && storage("localStorage", tokenKey)) {
+      await resume();
+      return;
+    }
     const expected = generation;
     publish({ busy: true, error: "" });
     try {
@@ -358,7 +381,7 @@ export const ekza = {
             token: result.accessToken,
           });
           if (expected !== generation) return;
-          storage("sessionStorage", TOKEN_KEY, result.accessToken);
+          storage("localStorage", tokenKey, result.accessToken);
           discardSelection();
           publish({ account, pairing: null, busy: true, library: [] });
           await refresh(expected);
@@ -379,7 +402,7 @@ export const ekza = {
   async logout() {
     generation++;
     clearTimeout(pollTimer);
-    storage("sessionStorage", TOKEN_KEY, null);
+    storage("localStorage", tokenKey, null);
     discardSelection();
     publish({
       account: null,
