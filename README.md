@@ -71,9 +71,9 @@ The space scene includes a `Room Builder` panel for the space holder (and editor
 
 ### Runtime R3F games
 
-Open `/play.html?game=computronium` to play **Компьютрониум · Первая привычка**. In a room, open **Room Builder → Games**, place the game, close the editor, then select **Play** on its stand. Local Vite development supports room drafts without a wallet. An installed release stays pinned when an author publishes an update.
+Open `/play.html?game=computronium` to play **Computronium · The First Habit**. In a room, open **Room Builder → Games**, place the game, close the editor, then select **Play** on its stand. Local Vite development supports room drafts without a wallet. An installed release stays pinned when an author publishes an update.
 
-The [game author guide](docs/experiences.md) covers publishing a new R3F game after the host build, placing an independent community release, embedding it in another host, and checking release compatibility.
+To build a game in your own repository, follow the [public Game SDK guide](https://github.com/ekza-space/space-game-sdk#build-your-own-game). To load releases at runtime, approve a native game or embed the player in another app, see the [host integration guide](docs/experiences.md).
 
 ## Avatars
 
