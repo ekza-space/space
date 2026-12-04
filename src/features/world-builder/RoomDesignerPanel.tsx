@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ROOM_ASSET_CATALOG, ROOM_ENVIRONMENTS } from "./catalog";
+import { useExperienceCatalog } from "../../experiences/catalog";
+import { inspectCommunityRelease } from "../../experiences/loader";
 import type { RoomLocationPreset } from "./locationPresets";
 import type {
   RoomAssetInstance,
@@ -18,6 +20,7 @@ type RoomDesignerPanelProps = {
   transformMode: RoomTransformMode;
   onAddObject: (kind: RoomAssetKind) => void;
   onAddModelUrl: (url: string) => void;
+  onAddExperience: (releaseId: string, label: string, manifestUrl?: string) => void;
   onClose: () => void;
   onOpen: () => void;
   onDuplicateObject: (id: string) => void;
@@ -108,6 +111,61 @@ const TRANSFORM_MODES: Array<{
   { mode: "scale", label: "Scale (R)" },
 ];
 
+function GameCatalog({ onAdd }: { onAdd: RoomDesignerPanelProps["onAddExperience"] }) {
+  const { entries, error, loading } = useExperienceCatalog();
+  const [url, setUrl] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [importError, setImportError] = useState("");
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  async function placeCommunityGame() {
+    if (pending.current || !url.trim()) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setChecking(true);
+    setImportError("");
+    try {
+      const release = await inspectCommunityRelease(url.trim(), controller.signal);
+      if (controller.signal.aborted) return;
+      onAdd(release.releaseId, release.title, release.manifestUrl);
+      setUrl("");
+    } catch (error) {
+      if (!controller.signal.aborted) setImportError(error instanceof Error ? error.message : "Could not load release.");
+    } finally {
+      pending.current = null;
+      if (!controller.signal.aborted) setChecking(false);
+    }
+  }
+  return (
+    <section className="space-y-2">
+      <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">Games</h2>
+      {error && <p role="status" className="text-sm text-amber-200">{error}</p>}
+      {loading && <p role="status" className="text-sm text-white/70">Loading games…</p>}
+      {!loading && !error && entries.length === 0 && <p className="text-sm text-white/70">No game releases available.</p>}
+      {entries.map((game) => (
+        <button key={game.releaseId} type="button" onClick={() => onAdd(game.releaseId, game.title)}
+          className="block min-h-[44px] w-full rounded-lg border border-amber-200/30 bg-amber-300/10 px-3 text-left text-sm font-semibold text-amber-100">
+          Place {game.title}
+        </button>
+      ))}
+      <form onSubmit={(event) => { event.preventDefault(); void placeCommunityGame(); }}
+        className="space-y-2 rounded-xl border border-white/15 p-3">
+        <label htmlFor="game-manifest" className="text-sm font-semibold">Community game manifest URL</label>
+        <input id="game-manifest" type="url" required maxLength={512} disabled={checking}
+          placeholder="https://…/manifest.json" value={url}
+          onChange={(event) => { setUrl(event.target.value); setImportError(""); }}
+          className="w-full rounded-lg border border-white/20 bg-black/50 px-2 py-2 text-sm" />
+        <button type="submit" disabled={checking || !url.trim()}
+          className="min-h-[44px] w-full rounded-lg border border-amber-200/35 text-sm font-semibold text-amber-100 disabled:opacity-55">
+          {checking ? "Checking release…" : "Verify and place"}
+        </button>
+        {importError && <p role="alert" className="text-sm text-amber-200">{importError}</p>}
+      </form>
+    </section>
+  );
+}
+
 export default function RoomDesignerPanel({
   open,
   persistenceMode,
@@ -117,6 +175,7 @@ export default function RoomDesignerPanel({
   transformMode,
   onAddObject,
   onAddModelUrl,
+  onAddExperience,
   onClose,
   onOpen,
   onDuplicateObject,
@@ -217,6 +276,7 @@ export default function RoomDesignerPanel({
           </div>
         </section>
 
+        <GameCatalog onAdd={onAddExperience} />
         <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
             Asset Browser

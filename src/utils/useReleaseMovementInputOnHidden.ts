@@ -25,22 +25,20 @@ const SYNTH_KEYUPS: KeyboardEventInit[] = [
   { key: " ", code: "Space" },
 ];
 
-function releaseKeyboardMovementKeys() {
+export function releaseMovementInput(virtualControls: EngineInputStore) {
   for (const init of SYNTH_KEYUPS) {
     window.dispatchEvent(
       new KeyboardEvent("keyup", { ...init, bubbles: true })
     );
   }
+  virtualControls.reset();
 }
 
 export function useReleaseMovementInputOnHidden(
   virtualControls: EngineInputStore
 ) {
   useEffect(() => {
-    const flush = () => {
-      releaseKeyboardMovementKeys();
-      virtualControls.reset();
-    };
+    const flush = () => releaseMovementInput(virtualControls);
 
     const onVisibility = () => {
       if (document.visibilityState === "hidden") {

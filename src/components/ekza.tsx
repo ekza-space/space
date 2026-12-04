@@ -6,6 +6,7 @@ import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
 import SpaceStatusBar, { type PublishState } from "./SpaceStatusBar";
 import SceneErrorBoundary from "./SceneErrorBoundary";
+import { ExperienceProvider, useExperience } from "../experiences/ExperienceHost";
 import { EngineInputProvider } from "../engine/input";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
 import { useWorldChat } from "../features/chat/useWorldChat";
@@ -51,6 +52,17 @@ const sceneFromRoute = (routeContext?: RouteContext): SceneId | null => {
 };
 
 export default function Ekza({ routeContext }: EkzaProps) {
+  const { spaceId } = useParams();
+  const scope = routeContext?.type === "space" ? `space/${routeContext.id ?? spaceId ?? "1"}` : "preview";
+  return (
+    <ExperienceProvider scope={scope}>
+      <EkzaWorld routeContext={routeContext} />
+    </ExperienceProvider>
+  );
+}
+
+function EkzaWorld({ routeContext }: EkzaProps) {
+  const experience = useExperience();
   const [activeScene, setActiveScene] = useSceneSelection("space");
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
   const [cubeInputValue, setCubeInputValue] = useState("");
@@ -100,6 +112,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
         body: JSON.stringify({
           spaceId: spaceIdNumber,
           state: latestRoomStateRef.current,
+          writerVersion: 2,
           prevUri,
         }),
       });
@@ -235,7 +248,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
   };
 
   const controlsEnabled =
-    !chatTyping && !(mobileUi && chatOpen) && !roomDesignerOpen;
+    !experience.active && !chatTyping && !(mobileUi && chatOpen) && !roomDesignerOpen;
 
   latestRoomStateRef.current = roomProgram.state;
 
@@ -389,6 +402,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
       socketClient.emit(REALTIME_EVENTS.roomProgramUpdate, {
         roomId: spaceId,
         state: latestState,
+        writerVersion: 2,
         serverRevision: serverRevisionRef.current,
       });
       lastSentRoomStateAtRef.current = latestState.updatedAt;
@@ -453,9 +467,9 @@ export default function Ekza({ routeContext }: EkzaProps) {
   return (
     <EngineInputProvider>
       <>
-        <Header activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />
+        {!experience.active && <Header activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
-        {!studio.active && !ekzaState.account && <PurchasedAvatarPanel passport={passport} />}
+        {!experience.active && !studio.active && !ekzaState.account && <PurchasedAvatarPanel passport={passport} />}
 
         <SceneErrorBoundary studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>
         <Suspense fallback={null}>
@@ -474,7 +488,8 @@ export default function Ekza({ routeContext }: EkzaProps) {
               controlsEnabled={controlsEnabled}
               roomEnvironmentId={roomProgram.state.environmentId}
               roomObjects={roomProgram.state.objects}
-              selectedRoomObjectId={canUseRoomDesigner ? roomProgram.selectedObjectId : null}
+              editingRoom={canUseRoomDesigner && roomDesignerOpen}
+              selectedRoomObjectId={canUseRoomDesigner && roomDesignerOpen ? roomProgram.selectedObjectId : null}
               roomTransformMode={roomTransformMode}
               onSelectRoomObject={canUseRoomDesigner ? roomProgram.setSelectedObjectId : () => {}}
               onUpdateRoomObject={canUseRoomDesigner ? roomProgram.updateObject : () => {}}
@@ -507,9 +522,9 @@ export default function Ekza({ routeContext }: EkzaProps) {
         </Suspense>
         </SceneErrorBoundary>
 
-        {mobileUi && spaceStatusBar}
+        {!experience.active && mobileUi && spaceStatusBar}
 
-        {avatarLoading && !studio.active && (
+        {!experience.active && avatarLoading && !studio.active && (
           <div
             className={[
               "pointer-events-none fixed left-1/2 z-[9600] -translate-x-1/2",
@@ -534,7 +549,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
           </div>
         )}
 
-        {mobileUi && !chatOpen && !roomDesignerOpen && (
+        {!experience.active && mobileUi && !chatOpen && !roomDesignerOpen && (
           <MobileControls
             controlsEnabled={controlsEnabled}
             chatOpen={chatOpen}
@@ -549,7 +564,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
           />
         )}
 
-        {mobileUi ? (
+        {!experience.active && (mobileUi ? (
           chatPanel
         ) : (
           <div
@@ -559,9 +574,9 @@ export default function Ekza({ routeContext }: EkzaProps) {
             {chatPanel}
             {spaceStatusBar}
           </div>
-        )}
+        ))}
 
-        {activeScene === "space" &&
+        {!experience.active && activeScene === "space" &&
           canUseRoomDesigner &&
           (!mobileUi || roomDesignerOpen) && (
             <RoomDesignerPanel
@@ -574,6 +589,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
               locationPresets={locationPresets}
               onAddObject={roomProgram.addObject}
               onAddModelUrl={roomProgram.addModelUrl}
+              onAddExperience={roomProgram.addExperience}
               onDuplicateObject={roomProgram.duplicateObject}
               onClose={() => setRoomDesignerOpen(false)}
               onOpen={openRoomDesigner}

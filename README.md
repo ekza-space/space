@@ -69,6 +69,12 @@ Socket event names and payload shapes live in `src/realtime/protocol.ts`. The cl
 
 The space scene includes a `Room Builder` panel for the space holder (and editors), plus local-draft mode in development. It can switch environments, add primitive 3D assets (`sphere`, `cube`, `torus`, `cone`), link portals and remote `.glb/.gltf` models, select objects in-world, and move/rotate/scale them with transform controls. Authorized production edits sync to the realtime server; local drafts never masquerade as published state.
 
+### Runtime R3F games
+
+Open `/play.html?game=computronium` to play **Компьютрониум · Первая привычка**. In a room, open **Room Builder → Games**, place the game, close the editor, then select **Play** on its stand. Local Vite development supports room drafts without a wallet. An installed release stays pinned when an author publishes an update.
+
+The [game author guide](docs/experiences.md) covers publishing a new R3F game after the host build, placing an independent community release, embedding it in another host, and checking release compatibility.
+
 ## Avatars
 
 - **Purchased avatars** opens the verified Solana wallet library. Connect the wallet locally or use **Connect through Avatar Store** to approve a public code in another browser. No private key or bearer is included in launch URLs.

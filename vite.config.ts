@@ -35,6 +35,7 @@ export default defineConfig({
     build: {
         target: 'esnext',
         rollupOptions: {
+            input: ["index.html", "play.html"],
             output: {
                 manualChunks(id) {
                     if (id.includes('/node_modules/')) {

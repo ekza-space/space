@@ -2,7 +2,7 @@ import type { Vector3Tuple } from "../../world/types";
 
 export type RoomEnvironmentId = "cosmic-grass" | "empty-space" | "studio-grid";
 
-export type RoomAssetKind = "sphere" | "cube" | "torus" | "cone" | "link" | "model";
+export type RoomAssetKind = "sphere" | "cube" | "torus" | "cone" | "link" | "model" | "experience";
 
 export type RoomTransformMode = "translate" | "rotate" | "scale";
 
@@ -26,10 +26,14 @@ export type RoomAssetInstance = {
   /** Remote model URL (`https://` or `ipfs://`). Inline `data:` is not accepted by the server. */
   modelDataUrl?: string;
   modelFileName?: string;
+  /** Exact immutable catalogue release. An executable URL is never stored in a room. */
+  releaseId?: string;
+  /** For an independently hosted, sandboxed community release. */
+  manifestUrl?: string;
 };
 
 export type RoomProgramState = {
-  version: 1;
+  version: 1 | 2;
   environmentId: RoomEnvironmentId;
   objects: RoomAssetInstance[];
   updatedAt: number;

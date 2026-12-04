@@ -59,6 +59,17 @@ const modelLabelFromUrl = (url: string) => {
   return last.replace(/\.(glb|gltf)$/i, "").slice(0, 64) || "Model";
 };
 
+/** The room server's 64-byte limit must also hold for Cyrillic and CJK titles. */
+const gameLabel = (title: string) => {
+  let label = "";
+  const encoder = new TextEncoder();
+  for (const character of title) {
+    if (encoder.encode(label + character).length > 64) break;
+    label += character;
+  }
+  return label;
+};
+
 const touchRoomState = (state: RoomProgramState): RoomProgramState => ({
   ...state,
   updatedAt: Math.max(Date.now(), state.updatedAt + 1),
@@ -89,6 +100,7 @@ export function useRoomProgram(
   const [state, setState] = useState<RoomProgramState>(() =>
     loadRoomProgramState(storageRoomId)
   );
+  const [loadedRoomId, setLoadedRoomId] = useState(storageRoomId);
   const [history, setHistory] = useState<RoomProgramState[]>([]);
   const [redoStack, setRedoStack] = useState<RoomProgramState[]>([]);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
@@ -118,6 +130,7 @@ export function useRoomProgram(
 
   useEffect(() => {
     setState(loadRoomProgramState(storageRoomId));
+    setLoadedRoomId(storageRoomId);
     setSelectedObjectId(null);
     setHistory([]);
     setRedoStack([]);
@@ -126,8 +139,8 @@ export function useRoomProgram(
   }, [storageRoomId]);
 
   useEffect(() => {
-    saveRoomProgramState(storageRoomId, state);
-  }, [state, storageRoomId]);
+    if (loadedRoomId === storageRoomId) saveRoomProgramState(storageRoomId, state);
+  }, [state, storageRoomId, loadedRoomId]);
 
   useEffect(() => {
     lastStateRef.current = state;
@@ -139,7 +152,12 @@ export function useRoomProgram(
       shouldPushHistory: boolean
     ) => {
       setState((prev) => {
-        const next = updater(prev);
+        const updated = updater(prev);
+        // Reset, preset, and undo may remove the last placement, but the server
+        // keeps upgraded rooms on v2 to protect them from older whole-room writers.
+        const next = prev.version === 2 && updated.version === 1
+          ? { ...updated, version: 2 as const }
+          : updated;
         if (shouldPushHistory && next !== prev) {
           const nextHistory = [cloneRoomState(prev), ...historyRef.current].slice(
             0,
@@ -219,6 +237,20 @@ export function useRoomProgram(
     },
     [applyWithHistory]
   );
+
+  const addExperience = useCallback((releaseId: string, label: string, manifestUrl?: string) => {
+    if (!/^[0-9a-f]{64}$/.test(releaseId)) return;
+    const id = createObjectId();
+    setSelectedObjectId(id);
+    applyWithHistory((prev) => {
+      const object: RoomAssetInstance = {
+        id, kind: "experience", releaseId, manifestUrl, label: gameLabel(label),
+        position: nextPosition(prev.objects.length), rotation: [0, 0, 0],
+        scale: [1, 1, 1], color: "#ffc478",
+      };
+      return touchRoomState({ ...prev, version: 2, objects: [...prev.objects, object] });
+    }, true);
+  }, [applyWithHistory]);
 
   const duplicateObject = useCallback(
     (id: string) => {
@@ -357,7 +389,7 @@ export function useRoomProgram(
         ? currentSelected
         : null
     );
-    setState(previousState);
+    setState(touchRoomState({ ...previousState, version: lastStateRef.current.version }));
   }, [isTransforming, undoLimit]);
 
   const redo = useCallback(() => {
@@ -381,7 +413,7 @@ export function useRoomProgram(
         ? currentSelected
         : null
     );
-    setState(nextState);
+    setState(touchRoomState({ ...nextState, version: lastStateRef.current.version }));
   }, [isTransforming, undoLimit]);
 
   const replaceState = useCallback((nextState: RoomProgramState) => {
@@ -404,6 +436,7 @@ export function useRoomProgram(
 
   return {
     duplicateObject,
+    addExperience,
     addModelUrl,
     addObject,
     removeObject,

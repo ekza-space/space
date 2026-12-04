@@ -5,15 +5,18 @@ import {
   useRef,
   type MutableRefObject,
 } from "react";
-import { TransformControls, useGLTF } from "@react-three/drei";
+import { Html, TransformControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { ipfsGatewayUrl } from "../../utils/ipfsGateway";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { TransformControls as TransformControlsImpl } from "three-stdlib";
 import type { RoomAssetInstance, RoomTransformMode } from "./types";
 import type { Vector3Tuple } from "../../world/types";
+import { ExperienceStage, useExperience } from "../../experiences/ExperienceHost";
 
 type RoomObjectsProps = {
+  editing: boolean;
+  nearbyGameId: string | null;
   objects: RoomAssetInstance[];
   selectedObjectId: string | null;
   transformMode: RoomTransformMode;
@@ -174,6 +177,8 @@ function ScaleCenterHandle({
 
 function RoomObject({
   object,
+  editing,
+  nearby,
   selected,
   transformMode,
   onSelectObject,
@@ -186,6 +191,8 @@ function RoomObject({
   isTransforming,
 }: {
   object: RoomAssetInstance;
+  editing: boolean;
+  nearby: boolean;
   selected: boolean;
   transformMode: RoomTransformMode;
   onSelectObject: (id: string) => void;
@@ -201,6 +208,11 @@ function RoomObject({
   onTransformEnd?: () => void;
   isTransforming?: boolean;
 }) {
+  const experience = useExperience();
+  const playingHere = experience.active && experience.instanceId === object.id;
+  const openGame = () => {
+    if (object.releaseId) experience.open(object.releaseId, object.id, object.manifestUrl);
+  };
   const groupRef = useRef<THREE.Group>(null!);
   const transformControlsRef = useRef<TransformControlsImpl>(null);
   const transformInteractionActiveRef = useRef(false);
@@ -295,12 +307,41 @@ function RoomObject({
       scale={object.scale}
       userData={{ ekzaRoomObject: true, ekzaRoomObjectId: object.id }}
       onClick={(event: ThreeEvent<MouseEvent>) => {
-        if (isTransforming) return;
+        if (isTransforming || experience.active) return;
+        if (!editing && object.kind !== "experience") return;
         event.stopPropagation();
-        onSelectObject(object.id);
+        if (editing) onSelectObject(object.id);
+        else openGame();
       }}
     >
-      {isModel ? (
+      {object.kind === "experience" && object.releaseId ? (
+        <>
+          {playingHere ? (
+            <ExperienceStage instanceId={object.id} releaseId={object.releaseId} />
+          ) : (
+            <>
+              <mesh position={[0, -0.31, 0]} castShadow receiveShadow>
+                <cylinderGeometry args={[0.88, 0.73, 0.22, 6]} />
+                <meshStandardMaterial color="#292420" metalness={0.65} roughness={0.35} />
+              </mesh>
+              <mesh rotation={[0.18, 0.53, 0.2]} castShadow>
+                <octahedronGeometry args={[0.49, 0]} />
+                <meshStandardMaterial color="#f8cc8c" emissive="#e69636" emissiveIntensity={0.65} metalness={0.35} />
+              </mesh>
+              {nearby && !editing && !experience.active && (
+                <Html center position={[0, 0.78, 0]} zIndexRange={[850, 100]} occlude>
+                  <button type="button" onClick={(event) => {
+                    event.stopPropagation();
+                    openGame();
+                  }} className="min-h-[44px] whitespace-nowrap rounded-lg border border-amber-200/50 bg-black/85 px-3 text-sm text-amber-100">
+                    Play · {object.label}
+                  </button>
+                </Html>
+              )}
+            </>
+          )}
+        </>
+      ) : isModel ? (
         <ImportedModel dataUrl={object.modelDataUrl!} objectId={object.id} />
       ) : (
         <mesh
@@ -354,6 +395,8 @@ function RoomObject({
 }
 
 export default function RoomObjects({
+  editing,
+  nearbyGameId,
   objects,
   selectedObjectId,
   transformMode,
@@ -369,7 +412,7 @@ export default function RoomObjects({
   return (
     <group
       onPointerMissed={() => {
-        if (isTransforming) return;
+        if (isTransforming || !editing) return;
         onSelectObject(null);
       }}
     >
@@ -377,6 +420,8 @@ export default function RoomObjects({
         <RoomObject
           key={object.id}
           object={object}
+          editing={editing}
+          nearby={nearbyGameId === object.id}
           selected={object.id === selectedObjectId}
           transformMode={transformMode}
           onSelectObject={onSelectObject}

@@ -3,7 +3,8 @@ import { OrbitControls } from "@react-three/drei";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useEngineInputStore } from "../../engine/input";
-import { useReleaseMovementInputOnHidden } from "../../utils/useReleaseMovementInputOnHidden";
+import { releaseMovementInput, useReleaseMovementInputOnHidden } from "../../utils/useReleaseMovementInputOnHidden";
+import { useExperience } from "../../experiences/ExperienceHost";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
 import {
   getGrassInstanceBudget,
@@ -38,6 +39,7 @@ const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
 const FALLBACK_GROUND_SIZE = SPACE_GRASS_CONFIG.patchWidth / 2;
 const SPACE_CAMERA_POSITION: [number, number, number] = [5, 3, 14];
 const LINK_EXIT_STABILITY_FRAMES = 2;
+const GAME_LABEL_RADIUS = 12;
 
 type SpaceSceneProps = {
   sceneConfig: SceneConfig;
@@ -53,6 +55,7 @@ type SpaceSceneProps = {
   controlsEnabled?: boolean;
   roomEnvironmentId: RoomEnvironmentId;
   roomObjects: RoomAssetInstance[];
+  editingRoom: boolean;
   selectedRoomObjectId: string | null;
   roomTransformMode: RoomTransformMode;
   onSelectRoomObject: (id: string | null) => void;
@@ -137,6 +140,7 @@ export default function SpaceScene({
   controlsEnabled = true,
   roomEnvironmentId,
   roomObjects,
+  editingRoom,
   selectedRoomObjectId,
   roomTransformMode,
   onSelectRoomObject,
@@ -149,8 +153,22 @@ export default function SpaceScene({
   onAvatarRenderError,
 }: SpaceSceneProps) {
   const [isTransformingObject, setIsTransformingObject] = useState(false);
+  const [nearbyGameId, setNearbyGameId] = useState<string | null>(null);
+  const nearbyGameRef = useRef<string | null>(null);
   const [labelTune, setLabelTune] = useState<LabelTune>(DEFAULT_LABEL_TUNE);
   const virtualControls = useEngineInputStore();
+  const { active, instanceId, releaseId, close, run } = useExperience();
+  const isolatedGame = run.status === "ready" && run.mode === "frame";
+  useEffect(() => {
+    if (!active) return;
+    releaseMovementInput(virtualControls);
+    return () => releaseMovementInput(virtualControls);
+  }, [active, virtualControls]);
+  useEffect(() => {
+    const stillPlaced = roomObjects.some((object) =>
+      object.kind === "experience" && object.id === instanceId && object.releaseId === releaseId);
+    if (active && !stillPlaced) close();
+  }, [active, instanceId, releaseId, roomObjects, close]);
   const mobileUi = useIsMobileUi();
   useReleaseMovementInputOnHidden(virtualControls);
   const grassInstances = getGrassInstanceBudget(mobileUi);
@@ -207,6 +225,7 @@ export default function SpaceScene({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (active) return;
       if (event.key !== "Escape") return;
       const target = event.target as HTMLElement | null;
       const activeTag = target?.tagName?.toLowerCase();
@@ -222,12 +241,26 @@ export default function SpaceScene({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleDeselectObject]);
+  }, [handleDeselectObject, active]);
 
   const handleLocalPlayerPosition = (position: Vector3Tuple) => {
+    if (active) return;
     const activeLinkIds = new Set<string>();
+    let nearestGame: string | null = null;
+    let nearestDistance = GAME_LABEL_RADIUS;
 
     for (const object of roomObjects) {
+      if (object.kind === "experience" && !editingRoom) {
+        const distance = Math.hypot(
+          position[0] - object.position[0],
+          position[1] - object.position[1],
+          position[2] - object.position[2],
+        );
+        if (distance < nearestDistance) {
+          nearestGame = object.id;
+          nearestDistance = distance;
+        }
+      }
       if (object.kind !== "link" || !object.linkUrl) continue;
       const wasInside = enteredLinkIdsRef.current.has(object.id);
 
@@ -247,6 +280,11 @@ export default function SpaceScene({
         object.openInNewTab === undefined ? true : object.openInNewTab;
       openLink(url, shouldOpenInNewTab);
       enteredLinkIdsRef.current.add(object.id);
+    }
+
+    if (nearbyGameRef.current !== nearestGame) {
+      nearbyGameRef.current = nearestGame;
+      setNearbyGameId(nearestGame);
     }
 
     const previousIds = enteredLinkIdsRef.current;
@@ -269,7 +307,7 @@ export default function SpaceScene({
 
   return (
     <>
-      <LabelTunePanel tune={labelTune} setTune={setLabelTune} />
+      {!active && <LabelTunePanel tune={labelTune} setTune={setLabelTune} />}
       <PhysicsWorldViewport
         keyboardMap={SPACE_KEYBOARD_MAP}
         canvasProps={{
@@ -279,8 +317,8 @@ export default function SpaceScene({
             far: 1000,
             fov: 75,
           },
-          style: { backgroundColor: sceneConfig.background },
-          frameloop: "always",
+          style: { backgroundColor: sceneConfig.background, visibility: isolatedGame ? "hidden" : "visible" },
+          frameloop: isolatedGame ? "never" : "always",
         }}
         physicsProps={{ gravity: [0, -15, 0] }}
         canvasChildren={
@@ -293,7 +331,7 @@ export default function SpaceScene({
               color="white"
               position={[0, 1, 0]}
             />
-            <OrbitControls makeDefault enabled={!isTransformingObject} />
+            <OrbitControls makeDefault enabled={!active && !isTransformingObject} />
           </>
         }
       >
@@ -345,6 +383,8 @@ export default function SpaceScene({
         )}
 
         <RoomObjects
+          editing={editingRoom}
+          nearbyGameId={nearbyGameId}
           objects={roomObjects}
           selectedObjectId={selectedRoomObjectId}
           transformMode={roomTransformMode}

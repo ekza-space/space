@@ -22,15 +22,18 @@ export const createDefaultRoomProgramState = (): RoomProgramState => ({
 });
 
 const getStorageKey = (roomId: string) => `${STORAGE_PREFIX}.${roomId}`;
+const getExperienceStorageKey = (roomId: string) => `ekza.roomProgram.v2.${roomId}`;
 
 export function loadRoomProgramState(roomId: string): RoomProgramState {
   if (typeof window === "undefined") return createDefaultRoomProgramState();
 
   try {
-    const raw = window.localStorage.getItem(getStorageKey(roomId));
+    // Old clients replace unknown schemas with an empty draft in their v1 key.
+    const raw = window.localStorage.getItem(getExperienceStorageKey(roomId)) ??
+      window.localStorage.getItem(getStorageKey(roomId));
     if (!raw) return createDefaultRoomProgramState();
     const parsed = JSON.parse(raw) as Partial<RoomProgramState>;
-    if (parsed.version !== 1 || !Array.isArray(parsed.objects)) {
+    if ((parsed.version !== 1 && parsed.version !== 2) || !Array.isArray(parsed.objects)) {
       return createDefaultRoomProgramState();
     }
 
@@ -49,7 +52,7 @@ export function saveRoomProgramState(roomId: string, state: RoomProgramState) {
 
   try {
     window.localStorage.setItem(
-      getStorageKey(roomId),
+      state.version === 2 ? getExperienceStorageKey(roomId) : getStorageKey(roomId),
       JSON.stringify(state)
     );
   } catch {

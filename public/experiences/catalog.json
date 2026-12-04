@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "computronium",
+      "title": "Компьютрониум · Первая привычка",
+      "releaseId": "5bbd48758af717e3ceeb6e6ecd34f02435a7618e2fecfeb337d6d07737c9fca3",
+      "manifest": "releases/5bbd48758af717e3ceeb6e6ecd34f02435a7618e2fecfeb337d6d07737c9fca3/manifest.json",
+      "mode": "scene"
+    }
+  ]
+}
