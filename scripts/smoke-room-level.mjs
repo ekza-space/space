@@ -204,7 +204,7 @@ await withRoomServer(async ({ dir, url }) => {
     }
     const modules = bundle.output.flatMap(file => file.type === "chunk" ? Object.keys(file.modules) : []);
     assert.deepEqual(modules.filter(id =>
-      /node_modules\/(@solana|@coral-xyz|@vercel)\/|\/(RoomDesignerPanel|MintPage)\.tsx$/.test(id)), []);
+      /node_modules\/(@solana|@coral-xyz|@vercel|@ekza\/stellar-sdk)\/|\/(RoomDesignerPanel|MintPage)\.tsx$/.test(id)), []);
   }
   await mkdir(join(dir, "data/rooms"), { recursive: true });
   const state = structuredClone(STARTER_COURSE.state);

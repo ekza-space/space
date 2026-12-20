@@ -20,7 +20,7 @@
   "dependencies": {
     "@coral-xyz/anchor": "^0.31.1",
     "@ekza/avatar-renderer": "git+https://github.com/ekza-space/ekza-avatar-renderer.git#33c417ccf88552f980c60e1a95de2e1bc4ef60fe",
-    "@ekza/stellar-sdk": "git+https://github.com/ekza-space/ekza-stellar-sdk.git#41882a7b85d76cad688ce401b5cbb59ab86fe0bc",
+    "@ekza/stellar-sdk": "git+https://github.com/ekza-space/ekza-stellar-sdk.git#d58b9234a55ba2bf00f5a2f2de94845565fccfac",
     "@react-three/drei": "9.122.0",
     "@react-three/fiber": "8.18.0",
     "@react-three/rapier": "1.5.0",

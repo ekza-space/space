@@ -53,7 +53,8 @@ async function listen(server) {
 
 // A fresh data directory, local mock RPC and optional throwaway moderator keys.
 // The program runs outside the checkout with no inherited credentials.
-export async function withRoomServer(run, { executable, moderators = [], guestRooms, prepareData } = {}) {
+export async function withRoomServer(run, { executable, moderators = [], guestRooms, prepareData, registryPort } = {}) {
+  if (registryPort !== undefined) assert.ok(Number.isInteger(registryPort) && registryPort > 0 && registryPort < 65536);
   const binary = resolve(executable ?? join(root, "../ekza-rust-server/target/debug/server"));
   await access(binary);
   const dir = await mkdtemp(join(tmpdir(), "ekza-presence-"));
@@ -91,7 +92,8 @@ export async function withRoomServer(run, { executable, moderators = [], guestRo
         SOLANA_RPC_URL: "http://" + host + ":" + rpcPort,
         SPACE_PROGRAM_ID: "11111111111111111111111111111111",
         ...(guestRooms === undefined ? {} : { EKZA_GUEST_ROOMS: guestRooms }),
-        MODERATOR_WALLETS: moderators.join(","), EKZA_REGISTRY_URL: "", RUST_LOG: "info",
+        MODERATOR_WALLETS: moderators.join(","), RUST_LOG: "info",
+        EKZA_REGISTRY_URL: registryPort ? "http://" + host + ":" + registryPort : "",
       },
     });
     process.once("SIGINT", stop);

@@ -15,6 +15,9 @@
       "@solana/web3.js": [
         "node_modules/@solana/web3.js"
       ],
+      "@ekza/stellar-sdk/web": [
+        "node_modules/@ekza/stellar-sdk/dist/web.d.ts"
+      ],
       "@ekza/stellar-sdk/catalog": [
         "node_modules/@ekza/stellar-sdk/dist/catalog.d.ts"
       ]

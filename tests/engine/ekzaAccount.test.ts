@@ -60,6 +60,7 @@ class FakeSocket {
   outage = false;
   revoked = false;
   clearBusy = false;
+  grant = selection;
   on(n: string, f: (v?: any) => void) {
     if (!this.events.has(n)) this.events.set(n, new Set());
     this.events.get(n)!.add(f);
@@ -95,7 +96,7 @@ class FakeSocket {
         p.op === "session"
           ? session
           : p.op === "equip"
-            ? selection
+            ? this.grant
             : { items: [avatar] };
       ack(null, { ok: true, data });
     });
@@ -152,6 +153,16 @@ test("Space restores account and approved avatar, survives outage, and fences st
       socket.calls.slice(0, 4).map((c) => c.op),
       ["session", "catalogue", "library", "equip"],
     );
+    // A network descriptor must identify the same approved bytes and URL.
+    const equipped = getEkzaSnapshot().selected;
+    socket.grant = {
+      avatar,
+      networkAvatar: "ekza-v2:" + JSON.stringify({ ...rendition, downloadUrl: "https://other.test/model" }),
+    };
+    await ekza.equip(avatar);
+    assert.match(getEkzaSnapshot().error, /different version/);
+    assert.equal(getEkzaSnapshot().selected, equipped);
+    socket.grant = selection;
     // Saving a world or updating a different account in another tab is
     // unrelated to this account's equipped model.
     for (const key of ["ekza.roomProgram.v1.2", "ekza.space.account.session.v2:https://elsewhere.test/"]) {
@@ -200,6 +211,11 @@ test("Space restores account and approved avatar, survives outage, and fences st
     assert.ok(getEkzaSnapshot().selected);
     socket.fire("ekza revoked", { kind: "avatar" });
     assert.equal(getEkzaSnapshot().selected, null);
+    assert.deepEqual(getEkzaSnapshot().catalogue, []);
+    const requests = socket.calls.length;
+    await ekza.equip(avatar);
+    assert.match(getEkzaSnapshot().error, /approved catalogue/);
+    assert.equal(socket.calls.length, requests);
   } finally {
     detach();
     globalThis.fetch = original;

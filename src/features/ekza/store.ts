@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from "react";
 import type { Socket } from "socket.io-client";
 import {
-  downloadSpaceAvatar,
+  avatarReference,
   type SpaceAvatar,
   type AccountSession,
   type AccountDevice,
   type AccountPoll,
 } from "@ekza/stellar-sdk/catalog";
+import { sameRelease, type AvatarModel } from "@ekza/stellar-sdk/web";
+import { avatarLibrary, replaceCatalogue } from "./avatarLibrary";
 import {
   getDefaultAvatarUrl,
   shareableAvatarUrl,
@@ -44,6 +46,7 @@ let state: State = initial;
 let socket: Socket | null = null;
 let generation = 0;
 let download: AbortController | null = null;
+let wearing: AvatarModel | undefined;
 let pollTimer: ReturnType<typeof setTimeout> | undefined;
 let refreshTimer: ReturnType<typeof setInterval> | undefined;
 const listeners = new Set<() => void>();
@@ -111,7 +114,8 @@ function request<T>(body: object): Promise<T> {
 function discardSelection() {
   download?.abort();
   download = null;
-  if (state.selected) URL.revokeObjectURL(state.selected.objectUrl);
+  wearing?.release();
+  wearing = undefined;
   publish({ selected: null, renderStatus: "idle" });
 }
 function fail(error: unknown) {
@@ -131,9 +135,9 @@ async function equip(avatar: SpaceAvatar, expected = generation) {
   download?.abort();
   const controller = new AbortController();
   download = controller;
-  const timeout = setTimeout(() => controller.abort(), 60_000);
+  let model: AvatarModel | undefined;
   try {
-    const blob = await downloadSpaceAvatar(avatar.rendition, controller.signal);
+    model = await avatarLibrary.acquire(avatar, controller.signal);
     if (expected !== generation || controller.signal.aborted) return;
     const granted = await request<{
       avatar: SpaceAvatar;
@@ -145,39 +149,41 @@ async function equip(avatar: SpaceAvatar, expected = generation) {
       sha256: avatar.rendition.sha256,
     });
     if (expected !== generation || controller.signal.aborted) return;
+    const approved = avatarLibrary.find(avatar.id);
+    const network = avatarLibrary.resolveReference(granted.networkAvatar);
     if (
-      granted.avatar.id !== avatar.id ||
-      granted.avatar.revisionId !== avatar.revisionId ||
-      granted.avatar.rendition.sha256 !== avatar.rendition.sha256
-    )
-      throw new Error(
-        "Space approved a different version. Refresh and try again.",
-      );
-    const objectUrl = URL.createObjectURL(blob);
-    if (state.selected) URL.revokeObjectURL(state.selected.objectUrl);
+      !approved || !sameRelease(approved, avatar) ||
+      !sameRelease(granted.avatar, avatar) ||
+      !network || network !== avatarLibrary.resolveReference(avatarReference(avatar.rendition))
+    ) {
+      throw new Error("Space approved a different version. Refresh and try again.");
+    }
+    const previous = wearing;
+    wearing = model;
+    model = undefined;
     publish({
-      selected: { ...granted, objectUrl },
-      renderStatus: "rendering",
+      selected: { ...granted, objectUrl: wearing.objectUrl },
+      renderStatus: previous?.objectUrl === wearing.objectUrl && state.renderStatus === "ready"
+        ? "ready" : "rendering",
       error: "",
     });
+    previous?.release();
     storage("localStorage", selectionKey(), avatar.id);
   } finally {
-    clearTimeout(timeout);
+    model?.release();
+    if (download === controller) download = null;
   }
 }
 async function refresh(expected = generation) {
   const value = await request<{ items: SpaceAvatar[] }>({ op: "catalogue" });
   if (expected !== generation) return;
-  publish({ catalogue: value.items });
-  if (
-    state.selected &&
-    !value.items.some(
-      (a) =>
-        a.id === state.selected!.avatar.id &&
-        a.revisionId === state.selected!.avatar.revisionId &&
-        a.rendition.sha256 === state.selected!.avatar.rendition.sha256,
-    )
-  ) {
+  const catalogue = replaceCatalogue(value.items);
+  const allowed = (item: SpaceAvatar) => {
+    const approved = avatarLibrary.find(item.id);
+    return !!approved && sameRelease(approved, item);
+  };
+  publish({ catalogue, library: state.library.filter(allowed) });
+  if (state.selected && !allowed(state.selected.avatar)) {
     discardSelection();
     publish({
       error:
@@ -186,7 +192,7 @@ async function refresh(expected = generation) {
   }
   if (state.account) {
     const library = await request<{ items: SpaceAvatar[] }>({ op: "library" });
-    if (expected === generation) publish({ library: library.items });
+    if (expected === generation) publish({ library: library.items.filter(allowed) });
   }
 }
 async function restoreChoice(expected: number) {
@@ -217,8 +223,8 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
   if (new URLSearchParams(window.location.search).has("studioAvatar"))
     return () => {};
   socket = value;
-  // A newly attached server must validate the persisted credential itself.
-  publish({ account: null, library: [] });
+  // Scope the catalogue and all model leases to this server attachment.
+  publish({ account: null, library: [], catalogue: replaceCatalogue([]) });
   tokenKey = `ekza.space.account.session.v2:${new URL(server || window.location.origin, window.location.href).href}`;
   // Remove the old tab-only credential; its server scope was not recorded.
   storage("sessionStorage", "ekza.space.account.session.v1", null);
@@ -232,7 +238,16 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
   const onRevoked = ({ kind }: { kind: string }) => {
     generation++;
     clearTimeout(pollTimer);
+    const revoked = kind === "avatar" && state.selected?.avatar;
     discardSelection();
+    if (revoked) {
+      storage("localStorage", selectionKey(), null);
+      const keep = (item: SpaceAvatar) => !sameRelease(item, revoked);
+      publish({
+        catalogue: replaceCatalogue(state.catalogue.filter(keep)),
+        library: state.library.filter(keep),
+      });
+    }
     publish({ pairing: null });
     if (kind === "account") {
       storage("localStorage", tokenKey, null);
@@ -303,7 +318,7 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
     value.off("ekza revoked", onRevoked);
     if (socket === value) socket = null;
     discardSelection();
-    publish({ connected: false });
+    publish({ connected: false, catalogue: replaceCatalogue([]), account: null, library: [] });
   };
 }
 export const ekza = {
