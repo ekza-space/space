@@ -99,9 +99,12 @@ export function useSceneQuality({
         key={roomId}
         ref={hud}
         style={{
-          position: "fixed", top: "max(8px, env(safe-area-inset-top))", right: "max(8px, env(safe-area-inset-right))",
-          background: "rgba(0,0,0,0.75)", color: "white", font: "11px/1.4 monospace",
-          pointerEvents: "none", zIndex: 1000, margin: 0, padding: 8,
+          position: "fixed", right: "max(8px, env(safe-area-inset-right))",
+          // Sit above the joystick on phones and below the desktop header.
+          bottom: mobileUi ? "calc(env(safe-area-inset-bottom) + 9rem)" : undefined,
+          top: mobileUi ? undefined : "calc(env(safe-area-inset-top) + 5rem)",
+          background: "rgba(0,0,0,0.88)", color: "white", font: "11px/1.4 monospace",
+          pointerEvents: "none", zIndex: 9001, margin: 0, padding: 8,
         }}
       >
         Sampling frames…

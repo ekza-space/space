@@ -90,6 +90,11 @@ async function exercise(context, url, poses, peers) {
   const initial = last();
   const stick = page.getByRole("group", { name: "Movement joystick" });
   const pad = await center(stick);
+  const stats = page.locator("pre").filter({ hasText: "VRM buffers" });
+  await stats.waitFor();
+  const bounds = await stats.boundingBox();
+  assert.ok(bounds.y > 150 && bounds.y + bounds.height < (await stick.boundingBox()).y,
+    "stats panel overlaps navigation or mobile controls");
   const walk = { id: 1, x: pad.x, y: pad.y - 34 };
   const start = async () => {
     const before = last();
