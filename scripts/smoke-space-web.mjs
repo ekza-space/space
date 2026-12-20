@@ -1,0 +1,125 @@
+// Run from core. Uses an existing Playwright/Chromium installation outside the
+// production dependency graph. The browser may only reach our preview origin.
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { build, preview } from "vite";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright-core");
+
+async function exercise(context, origin) {
+  const errors = [];
+  const page = await context.newPage();
+  page.setDefaultTimeout(12_000);
+  page.on("pageerror", (error) => errors.push(error.message));
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === origin || ["blob:", "data:"].includes(url.protocol)
+      ? route.continue() : route.abort();
+  });
+  await context.routeWebSocket("**/*", (socket) => socket.close());
+  await page.addInitScript(() => {
+    const shape = {
+      kind: "model", label: "Shape", color: "#abcdef",
+      scale: [1, 1, 1], rotation: [0, 0, 0], position: [0, 0, 0],
+    };
+    const room = {
+      version: 1, environmentId: "studio-grid", updatedAt: 10,
+      objects: [
+        { ...shape, id: "portal", kind: "link", linkUrl: "https://example.org/room", scale: [10, 10, 10] },
+        { ...shape, id: "ok", position: [-5, 0, -1], modelDataUrl: location.origin + "/models/cube.glb" },
+        { ...shape, id: "broken", position: [3, 0, -2], modelDataUrl: location.origin + "/index.html" },
+        { ...shape, id: "missing", position: [1, 0, -2], modelDataUrl: location.origin + "/missing.glb" },
+        { ...shape, id: "huge", position: [2, 0, -2], modelDataUrl: location.origin + "/huge.glb" },
+      ],
+    };
+    localStorage.setItem("ekza.roomProgram.v1.1", JSON.stringify(room));
+  });
+  await page.route("**/huge.glb", (route) => route.fulfill({
+    status: 200, headers: { "Content-Length": "99999999" }, body: "x",
+  }));
+  await page.route("**/missing.glb", (route) => route.fulfill({ status: 404, body: "x" }));
+
+  const waitScene = (room, phase) => page.waitForFunction(([id, state]) => {
+    const { ekzaScene, ekzaRoom } = document.documentElement.dataset;
+    return ekzaScene === state && ekzaRoom === id;
+  }, [room, phase], { timeout: 25_000 });
+  const waitModels = (count) => page.waitForFunction(
+    (errors) => document.body.innerText.includes("model errors " + errors), count
+  );
+  const jump = page.getByRole("button", { name: "Jump", exact: true });
+  await page.goto(origin + "/space/1?stats=1", { waitUntil: "domcontentloaded" });
+  await waitScene("1", "ready");
+  await page.getByText(/Offline · exploring locally/).waitFor();
+  await page.getByRole("dialog").waitFor();
+  assert.equal(await page.getByRole("link", { name: "Open link" }).getAttribute("href"), "https://example.org/room");
+  await jump.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Stay here" }).click();
+  await waitModels(3);
+  assert.equal(context.pages().length, 1);
+  assert.equal(new URL(page.url()).pathname, "/space/1");
+  await jump.waitFor();
+  await page.getByRole("button", { name: "Chat", exact: true }).click();
+  await jump.waitFor({ state: "hidden" });
+  console.log("PASS offline guest, portal cancellation, isolated model errors, mobile chat");
+
+  await page.evaluate(() => {
+    const gl = document.querySelector("canvas").getContext("webgl2");
+    window.loss = gl.getExtension("WEBGL_lose_context");
+    if (!window.loss) throw new Error("The test browser must support WebGL context loss");
+    window.loss.loseContext();
+  });
+  await waitScene("1", "loading");
+  await page.evaluate(() => window.loss.restoreContext());
+  await waitScene("1", "ready");
+  const changes = process.argv.includes("--repeat") ? 20 : 1;
+  const counts = new Map();
+  for (let index = 0; index < changes; index++) {
+    const room = index % 2 ? "1" : "2";
+    await page.evaluate((id) => {
+      history.pushState({}, "", "/space/" + id + "?stats=1");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }, room);
+    await waitScene(room, "ready");
+    if (room === "1") await page.getByRole("button", { name: "Stay here" }).click();
+    await waitModels(room === "1" ? 3 : 0);
+    const resources = await page.evaluate(() =>
+      document.body.innerText.match(/textures (\d+) · geometries (\d+)/)?.slice(1).map(Number)
+    );
+    assert.ok(resources, "expected Three.js resource counters");
+    counts.set(room, [...(counts.get(room) ?? []), resources]);
+  }
+  assert.deepEqual(errors, []);
+  console.log("PASS WebGL recovery and", changes, "room changes", JSON.stringify(Object.fromEntries(counts)));
+
+  const failure = await context.newPage();
+  await failure.route("**/assets/SpaceScene-*.js", (route) => route.abort());
+  await failure.goto(origin + "/space/1", { waitUntil: "domcontentloaded" });
+  await failure.waitForSelector('html[data-ekza-room="1"][data-ekza-scene="error"]');
+  await failure.getByRole("button", { name: "Reload", exact: true }).waitFor();
+  console.log("PASS scene chunk failure and reload control");
+}
+
+const outDir = await mkdtemp(join(tmpdir(), "ekza-web-"));
+let server;
+let browser;
+try {
+  process.env.VITE_SOCKET_URL = "http://127.0.0.1:1";
+  await build({ build: { outDir, emptyOutDir: true }, logLevel: "error" });
+  server = await preview({
+    build: { outDir }, preview: { host: "127.0.0.1", port: 0, open: false }, logLevel: "error",
+  });
+  const { port } = server.httpServer.address();
+  browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"] });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 810 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
+  });
+  await exercise(context, "http://127.0.0.1:" + port);
+} finally {
+  await browser?.close();
+  await server?.close();
+  await rm(outDir, { recursive: true, force: true });
+}
