@@ -487,9 +487,9 @@ export default function SpaceScene({
           onPosition={handleLocalPlayerPosition}
           onMovement={publishMovement}
           avatarScale={avatarScale}
-          nameOffset={labelTune.nameOff}
+          nameOffset={playingLevel ? undefined : labelTune.nameOff}
           nameScale={labelTune.nameScale}
-          chatOffset={labelTune.chatOff}
+          chatOffset={playingLevel ? undefined : labelTune.chatOff}
           chatScale={labelTune.chatScale}
           onAvatarLoadingChange={onAvatarLoadingChange}
           strictAvatar={strictAvatar}
@@ -523,9 +523,9 @@ export default function SpaceScene({
                   playerName={nickname}
                   isLocalPlayer={false}
                   chatMessage={chatMessage}
-                  nameOffset={labelTune.nameOff}
+                  nameOffset={playingLevel ? undefined : labelTune.nameOff}
                   nameScale={labelTune.nameScale}
-                  chatOffset={labelTune.chatOff}
+                  chatOffset={playingLevel ? undefined : labelTune.chatOff}
                   chatScale={labelTune.chatScale}
                   groundOffset={1.25}
                 />

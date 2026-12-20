@@ -122,7 +122,7 @@ function PanelText({
   text,
   position,
   offset,
-  scale = 8,
+  scale = 0.45,
   font = DEFAULT_TEXT_FONT_URL,
   panel = true,
 }: {
@@ -137,9 +137,15 @@ function PanelText({
   // Local-space text extent (before the group's scale), measured on sync.
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
 
-  // Billboard the whole label (panel + text) toward the camera.
+  // Cap apparent size when another player walks between us and the camera.
+  const eye = useMemo(() => new Vector3(), []);
   useFrame(({ camera }) => {
-    groupRef.current?.quaternion.copy(camera.quaternion);
+    const group = groupRef.current;
+    if (!group) return;
+    group.quaternion.copy(camera.quaternion);
+    const depth = -eye.setFromMatrixPosition(group.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
+    group.visible = depth > 0.5;
+    group.scale.setScalar(Math.min(scale, Math.max(0, depth) * 0.035));
   });
 
   // Reset the measured size when the text changes so the panel re-fits.
@@ -175,6 +181,7 @@ function PanelText({
         font={font}
         fontSize={1}
         maxWidth={9}
+        overflowWrap="break-word"
         lineHeight={1.2}
         textAlign="center"
         anchorX="center"
@@ -184,6 +191,7 @@ function PanelText({
         outlineColor="#0a0f1a"
         renderOrder={2}
         onSync={(t: Mesh) => {
+          if (!panel) return;
           t.geometry.computeBoundingBox();
           const bb = t.geometry.boundingBox;
           if (bb) {
@@ -202,7 +210,7 @@ function PlayerName({
   position,
   font = DEFAULT_TEXT_FONT_URL,
   offset = 8,
-  scale = 10,
+  scale = 0.45,
 }: PlayerNameProps) {
   return (
     <PanelText
@@ -220,12 +228,18 @@ function ChatBubble({
   message,
   position,
   offset = 11,
-  scale = 8,
+  scale = 0.45,
   font = DEFAULT_TEXT_FONT_URL,
 }: ChatBubbleProps) {
+  // Show a compact excerpt above the player. Chat retains the full message.
+  const excerpt = useMemo(() => {
+    if (!message) return;
+    const letters = Array.from(message.replace(/\s+/g, " ").trim());
+    return letters.length > 32 ? letters.slice(0, 31).join("") + "…" : letters.join("");
+  }, [message]);
   return (
     <PanelText
-      text={message}
+      text={excerpt}
       position={position}
       offset={offset}
       scale={scale}
@@ -241,77 +255,31 @@ export function UserWrapper({
   radius = 2,
   chatMessage = "",
 }: UserWrapperProps) {
-  const ref = useRef<Group>(null);
-  const remoteGroupRef = useRef<Group>(null);
-  const remoteTargetPositionRef = useRef(new Vector3());
-  const hasRemotePosition = Array.isArray(position);
-  const labelOffset = radius + 1;
+  const group = useRef<Group>(null);
+  const target = useMemo(() => new Vector3(), []);
 
-  useEffect(() => {
-    if (!hasRemotePosition) return;
-    remoteTargetPositionRef.current.set(position[0], position[1], position[2]);
-    if (!remoteGroupRef.current) return;
-    if (!remoteGroupRef.current.userData.ekzaHasInitialRemotePosition) {
-      remoteGroupRef.current.position.copy(remoteTargetPositionRef.current);
-      remoteGroupRef.current.userData.ekzaHasInitialRemotePosition = true;
-    }
-  }, [hasRemotePosition, position]);
+  useLayoutEffect(() => {
+    if (!position || !group.current) return;
+    target.fromArray(position);
+    group.current.position.copy(target);
+  }, [position, target]);
 
-  useFrame(({ camera }, delta) => {
-    ref.current?.quaternion.copy(camera.quaternion);
-    if (hasRemotePosition && remoteGroupRef.current) {
-      const alpha = 1 - Math.exp(-REMOTE_POSITION_LERP_SPEED * delta);
-      if (motion) remoteTargetPositionRef.current.fromArray(motion.position);
-      remoteGroupRef.current.position.lerp(remoteTargetPositionRef.current, alpha);
-    }
+  useFrame((_, delta) => {
+    if (!motion || !group.current) return;
+    target.fromArray(motion.position);
+    group.current.position.lerp(target, 1 - Math.exp(-REMOTE_POSITION_LERP_SPEED * delta));
   });
 
-  if (hasRemotePosition) {
-    return (
-      <group ref={remoteGroupRef}>
-        <Text
-          font={DEFAULT_TEXT_FONT_URL}
-          ref={ref}
-          position={[0, labelOffset, 0]}
-          scale={10}
-          color="white"
-        >
-          {name}
-        </Text>
-        <ChatBubble message={chatMessage} offset={labelOffset + 3} />
-        <mesh position={[0, radius, 0]}>
-          <sphereGeometry args={[radius, 16, 16]} />
-          <meshStandardMaterial color={"orange"} />
-        </mesh>
-      </group>
-    );
-  }
-
+  // A fallback pose is already at the center of the Rapier ball.
   return (
-    <>
-      <Text
-        font={DEFAULT_TEXT_FONT_URL}
-        ref={ref}
-        position={
-          position
-            ? [position[0], position[1] + labelOffset, position[2]]
-            : [0, radius + labelOffset, 0]
-        }
-        scale={10}
-        color="white"
-      >
-        {name}
-      </Text>
-      <ChatBubble
-        message={chatMessage}
-        position={position || null}
-        offset={labelOffset + 3}
-      />
-      <mesh position={position ? position : [0, radius, 0]}>
+    <group ref={group}>
+      <PlayerName playerName={name} offset={radius + 0.7} />
+      <ChatBubble message={chatMessage} offset={radius + 2.5} />
+      <mesh>
         <sphereGeometry args={[radius, 16, 16]} />
-        <meshStandardMaterial color={"orange"} />
+        <meshStandardMaterial color="orange" />
       </mesh>
-    </>
+    </group>
   );
 }
 

@@ -96,7 +96,6 @@ export function Player({
             />
           ) : strictAvatar ? null : (
             <UserWrapper
-              position={[0, 0, 0]}
               radius={FALLBACK_SPHERE_RADIUS}
               name={charName ? charName : "undefined"}
               chatMessage={chatMessage}
