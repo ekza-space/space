@@ -39,8 +39,10 @@ async function play(browser, url, poses, mobile) {
   };
   try {
     poses.length = 0;
-    await page.goto(url + "/space/1?stats=1&grass=0&stars=0", { waitUntil: "domcontentloaded" });
-    await page.waitForSelector('html[data-ekza-room="1"][data-ekza-scene="ready"]', { timeout: 25_000 });
+    const path = mobile ? "/s/2?ticket=discard-me#private" : "/space/2?stats=1&grass=0&stars=0";
+    await page.goto(url + path, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('html[data-ekza-room="2"][data-ekza-scene="ready"]', { timeout: 25_000 });
+    if (mobile) assert.equal(page.url(), url + "/space/2", "invitation parameters must not survive");
     const restart = page.getByRole("button", { name: "Return to start" });
     await restart.waitFor();
     await until("landing on the starting platform", atStart);
@@ -92,14 +94,14 @@ await withRoomServer(async ({ dir, url }) => {
     id: "decor", kind: "cube", label: "Decor", color: "#fedcba",
     position: [7, 2, -6], rotation: [0, 0, 0], scale: [7, 5, 0.2],
   });
-  await writeFile(join(dir, "data/rooms/1.json"), JSON.stringify({ revision: 1, state: { ...state, updatedAt: 1 } }));
+  await writeFile(join(dir, "data/rooms/2.json"), JSON.stringify({ revision: 1, state: { ...state, updatedAt: 1 } }));
   const observer = io(url, { transports: ["websocket"], extraHeaders: { Origin: url } });
   const poses = [];
   let browser;
   try {
     observer.on("connect", () => {
       observer.emit("set user data", { nickname: "Observer", avatar: "" });
-      observer.emit("join-space", "1");
+      observer.emit("join-space", "2");
     });
     observer.on("move", event => poses.push(event.position));
     browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"] });

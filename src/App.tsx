@@ -22,8 +22,7 @@ const isValidSpaceId = (value: string | undefined) =>
 
 function EkzaWithSpace() {
   const { spaceId } = useParams();
-  // Space ids are positive integers; anything else goes to the catalogue.
-  if (!isValidSpaceId(spaceId)) return <Navigate to="/mint" replace />;
+  if (!isValidSpaceId(spaceId)) return <Navigate to="/space/1" replace />;
   return <Ekza routeContext={{ type: "space", id: spaceId }} />;
 }
 
@@ -61,9 +60,16 @@ function ChainProviders({ children }: { children: ReactNode }) {
   );
 }
 
-export default function App() {
+function Site() {
+  const { pathname } = useLocation();
+  // On a static host without the OG handler, complete the same room handoff
+  // before wallet, Studio or analytics can read an invitation's parameters.
+  if (pathname === "/s" || pathname.startsWith("/s/")) {
+    const id = pathname.slice(3);
+    return <Navigate replace to={isValidSpaceId(id) ? "/space/" + id : "/space/1"} />;
+  }
   return (
-    <BrowserRouter>
+    <>
       <FirstPartyAnalyticsTracker />
       <Analytics />
       <NetworkProvider>
@@ -108,6 +114,10 @@ export default function App() {
             </Routes>
         </ChainProviders>
       </NetworkProvider>
-    </BrowserRouter>
+    </>
   );
+}
+
+export default function App() {
+  return <BrowserRouter><Site /></BrowserRouter>;
 }
