@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import bs58 from "bs58";
-import { access, mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -186,6 +186,17 @@ await withRoomServer(async ({ dir, url }) => {
   const bundle = await build({ mode: guest ? "guest" : "production", build: { outDir: join(dir, "static") }, logLevel: "error" });
   if (guest) {
     await assert.rejects(access(join(dir, "static/play.html")), { code: "ENOENT" });
+    for (const file of bundle.output) {
+      if (!/^assets\/.+\.(js|css)$/.test(file.fileName)) continue;
+      const original = await readFile(join(dir, "static", file.fileName));
+      for (const encoding of ["identity", "gzip"]) {
+        const response = await fetch(url + "/" + file.fileName, { headers: { "Accept-Encoding": encoding } });
+        assert.equal(response.status, 200);
+        assert.match(response.headers.get("vary"), /accept-encoding/i);
+        assert.equal(response.headers.get("content-encoding"), encoding === "gzip" ? "gzip" : null);
+        assert.ok(original.equals(Buffer.from(await response.arrayBuffer())), "stale or corrupt " + file.fileName);
+      }
+    }
     const modules = bundle.output.flatMap(file => file.type === "chunk" ? Object.keys(file.modules) : []);
     assert.deepEqual(modules.filter(id =>
       /node_modules\/(@solana|@coral-xyz|@vercel)\/|\/(RoomDesignerPanel|MintPage)\.tsx$/.test(id)), []);

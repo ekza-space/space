@@ -1,3 +1,6 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { defineConfig, loadEnv } from 'vite';
 import { guestRooms } from './src/features/guest/rooms';
 import react from '@vitejs/plugin-react';
@@ -18,6 +21,16 @@ export default defineConfig(({ mode }) => ({
                 const env = loadEnv(mode, process.cwd(), 'VITE_SPACE_GUEST_ROOMS');
                 if (!guestRooms(env.VITE_SPACE_GUEST_ROOMS ?? '').size) {
                     throw new Error('Guest builds require VITE_SPACE_GUEST_ROOMS with approved revisions including room 1');
+                }
+            },
+            // Optional sidecars for the standalone guest server. Read the
+            // final bytes after Vite resolves preload links and asset hashes.
+            async writeBundle({ dir }, bundle) {
+                if (!dir) return;
+                for (const file of Object.values(bundle)) {
+                    if (!/^assets\/.+\.(js|css)$/.test(file.fileName)) continue;
+                    const path = join(dir, file.fileName);
+                    await writeFile(path + '.gz', gzipSync(await readFile(path)));
                 }
             },
             transformIndexHtml: {
