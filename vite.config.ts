@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => ({
         port: Number(process.env.PORT || process.env.VITE_PORT || 7103),
         strictPort: true,
         proxy: {
-            '/socket.io': {
+            [mode === 'guest' ? '/guest/socket.io' : '/socket.io']: {
                 // Pin loopback to IPv4: on macOS `localhost` may resolve to
                 // ::1 while the local Rust server is listening on IPv4.
                 target: 'http://127.0.0.1:3001',

@@ -7,7 +7,7 @@ import type { RoomProgramSyncPayload } from "../../src/realtime/protocol";
 
 const rooms = guestRooms("1@0, 2@7");
 const snapshot: RoomProgramSyncPayload = {
-  roomId: "2", serverRevision: 7, state: { ...STARTER_COURSE.state, updatedAt: 123 },
+  roomId: "2", serverRevision: 7, maxWriterVersion: 0, state: { ...STARTER_COURSE.state, updatedAt: 123 },
 };
 
 test("guest builds require an explicit home revision and reject ambiguous configuration", () => {
@@ -24,6 +24,9 @@ test("guest builds require an explicit home revision and reject ambiguous config
 
 test("guest rooms admit reviewed geometry only and close on a new revision", () => {
   assert.equal(reviewedRoom(rooms, snapshot)?.level.blocks.length, 4);
+  assert.equal(reviewedRoom(rooms, { ...snapshot, maxWriterVersion: 3 }), null);
+  assert.equal(reviewedRoom(rooms, { ...snapshot, maxWriterVersion: undefined }), null);
+  assert.equal(reviewedRoom(rooms, { ...snapshot, roomId: "1", serverRevision: 0 }), null);
   assert.equal(reviewedRoom(rooms, { ...snapshot, serverRevision: 8 }), null);
   assert.equal(reviewedRoom(rooms, { ...snapshot, roomId: "9" }), null);
   for (const kind of ["link", "experience", "model"] as const) {

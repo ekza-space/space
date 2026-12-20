@@ -5,10 +5,13 @@ import { buildRoomLevel } from "../world-builder/level";
 
 export function reviewedRoom(rooms: ReadonlyMap<string, number>, snapshot: RoomProgramSyncPayload) {
   const { roomId, serverRevision, state } = snapshot;
+  if (snapshot.maxWriterVersion !== 0) return null;
   if (!rooms.has(roomId) || rooms.get(roomId) !== serverRevision) return null;
   if (![1, 2, 3].includes(state.version) || state.objects.length > 200 ||
       !["studio-grid", "cosmic-grass", "empty-space"].includes(state.environmentId) ||
       !state.objects.every(o => ["cube", "sphere", "cone", "torus"].includes(o.kind))) return null;
+  if ((serverRevision === 0 && state.objects.length) ||
+      state.objects.some(o => !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(o.color))) return null;
   const level = buildRoomLevel(state);
   return level.problem ? null : { roomId, state, level };
 }

@@ -113,16 +113,19 @@ export function useRoomSession({
     // The server emits its one-shot auth nonce immediately after connect. Keep
     // auto-connect off until the nonce listener below is installed, otherwise
     // a fast local connection can race React's next effect and lose the nonce.
+    // Guest builds only speak to the isolated read-only process. Never
+    // retry through the full site's socket when that endpoint is offline.
+    const path = attach ? "/socket.io" : "/guest/socket.io";
     const socketConnection = (
       serverURL
         ? io(serverURL, {
-            autoConnect: false,
+            path, autoConnect: false,
             // Connect directly on mobile networks where the polling endpoint
             // rejects cross-origin requests. Keep polling for WebSocket-blocking proxies.
             transports: ["websocket", "polling"],
             tryAllTransports: true,
           })
-        : io({ autoConnect: false })
+        : io({ path, autoConnect: false })
     ) as RealtimeSocket;
     const detachEkza = attach?.(socketConnection, serverURL);
     setSocketClient(socketConnection);

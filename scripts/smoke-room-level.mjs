@@ -12,7 +12,7 @@ import { STARTER_COURSE } from "../src/features/world-builder/starterCourse.ts";
 import { until, withRoomServer } from "./testing/room-server.mjs";
 
 const guest = process.argv.includes("--guest");
-if (guest) process.env.VITE_SPACE_GUEST_ROOMS = "1@0,2@1";
+if (guest) process.env.VITE_SPACE_GUEST_ROOMS = "1@0,2@1,3@1";
 else delete process.env.VITE_SPACE_GUEST_ROOMS;
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 async function play(browser, url, poses, mobile, moveStart) {
@@ -23,6 +23,9 @@ async function play(browser, url, poses, mobile, moveStart) {
   const page = await context.newPage();
   const errors = [];
   const unapproved = [];
+  page.on("websocket", ws => {
+    if (guest && new URL(ws.url()).pathname !== "/guest/socket.io/") unapproved.push(ws.url());
+  });
   page.on("websocket", ws => ws.on("framesent", ({ payload }) => {
     if (typeof payload !== "string" || !payload.startsWith("42")) return;
     const [event] = JSON.parse(payload.slice(payload.indexOf("[")));
@@ -107,13 +110,14 @@ async function play(browser, url, poses, mobile, moveStart) {
       await until("automatic respawn", atStart);
     }
     const respawn = last();
-    if (moveStart && guest) {
+    if (mobile && guest) {
       await page.getByLabel("Choose avatar").selectOption("astronaut");
-      await moveStart();
+      // This server has a newer approval for room 3 than the installed guest build.
+      await page.getByLabel("Choose space").selectOption("3");
       await page.getByText("Room awaiting review").waitFor();
       assert.equal(await restart.count(), 0);
       assert.equal(await page.getByRole("button", { name: "Jump" }).count(), 0);
-      for (const target of ["/mint?space=2", "/space/3?studioAvatar=unsafe#private"]) {
+      for (const target of ["/mint?space=2", "/space/4?studioAvatar=unsafe#private"]) {
         await page.goto(url + target, { waitUntil: "domcontentloaded" });
         await page.waitForURL(url + "/space/1");
         await page.getByText("Online", { exact: true }).waitFor();
@@ -162,7 +166,13 @@ await withRoomServer(async ({ dir, url }) => {
     position: [7, 2, -6], rotation: [0, 0, 0], scale: [7, 5, 0.2],
   });
   await writeFile(join(dir, "data/rooms/2.json"), JSON.stringify({ revision: 1, state: { ...state, updatedAt: 1 } }));
-  const observer = io(url, { transports: ["websocket"], extraHeaders: { Origin: url } });
+  if (guest) {
+    await writeFile(join(dir, "data/rooms/3.json"), JSON.stringify({ revision: 2, state: { ...state, updatedAt: 2 } }));
+  }
+  const observer = io(url, {
+    path: guest ? "/guest/socket.io" : "/socket.io",
+    transports: ["websocket"], extraHeaders: { Origin: url },
+  });
   const poses = [];
   let browser;
   let editable = false;
@@ -181,7 +191,9 @@ await withRoomServer(async ({ dir, url }) => {
     observer.on("move", event => poses.push(event.position));
     browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"] });
     await play(browser, url, poses, false);
-    await play(browser, url, poses, true, async () => {
+    assert.equal(saved.maxWriterVersion, guest ? 0 : 3);
+    assert.equal(editable, !guest);
+    await play(browser, url, poses, true, guest ? undefined : async () => {
       assert.ok(editable);
       assert.equal(saved.serverRevision, 1);
       const next = structuredClone(saved.state);
@@ -193,4 +205,4 @@ await withRoomServer(async ({ dir, url }) => {
     observer.disconnect();
     await browser?.close();
   }
-}, { moderators: [pubkey] });
+}, guest ? { guestRooms: "1@0,2@1,3@2" } : { moderators: [pubkey] });
