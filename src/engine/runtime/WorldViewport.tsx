@@ -1,6 +1,16 @@
 import { KeyboardControls } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
-import type { ComponentProps, ReactNode } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
+import { useEffect, type ComponentProps, type ReactNode } from "react";
+
+function ReleaseRenderer() {
+  const gl = useThree(state => state.gl);
+  useEffect(() => () => {
+    // R3F v8 loses the WebGL context but leaves renderer-owned resources
+    // behind. Dispose the old renderer only once its canvas is detached.
+    if (!gl.domElement.isConnected) gl.dispose();
+  }, [gl]);
+  return null;
+}
 
 type CanvasProps = Omit<ComponentProps<typeof Canvas>, "children">;
 type KeyboardControlsProps = Omit<
@@ -30,7 +40,10 @@ export function WorldViewport({
 }: WorldViewportProps) {
   return (
     <KeyboardControls {...keyboardControlsProps} map={keyboardMap}>
-      <Canvas {...canvasProps}>{children}</Canvas>
+      <Canvas {...canvasProps}>
+        <ReleaseRenderer />
+        {children}
+      </Canvas>
     </KeyboardControls>
   );
 }
