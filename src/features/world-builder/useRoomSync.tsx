@@ -7,7 +7,7 @@ import {
   type PresenceSupersededPayload,
 } from "../../realtime/protocol";
 import { RoomSaveQueue } from "./roomSync";
-import { savePendingRoomEdit } from "./storage";
+import { savePendingRoomEdit, saveRoomProgramState } from "./storage";
 import type { RoomProgramState } from "./types";
 import type { useRoomProgram } from "./useRoomProgram";
 
@@ -25,6 +25,7 @@ export function useRoomSync({ roomId, socket, program, canEdit, presenceActive }
   const timer = useRef<number | undefined>(undefined);
   const persisted = useRef<RoomProgramState | null>(null);
   const [view, setView] = useState(() => ({
+    supportsLevels: false, draftProblem: queue.draftProblem,
     status: queue.status, canResolve: false, revision: queue.revision, volatile: false,
   }));
 
@@ -43,6 +44,7 @@ export function useRoomSync({ roomId, socket, program, canEdit, presenceActive }
       persisted.current = queue.pending;
     }
     setView({
+      supportsLevels: queue.supportsLevels, draftProblem: queue.draftProblem,
       status: queue.status, canResolve: queue.canResolve, revision: queue.revision,
       volatile: !!queue.pending && queue.pending !== persisted.current,
     });
@@ -61,6 +63,11 @@ export function useRoomSync({ roomId, socket, program, canEdit, presenceActive }
     const receive = (payload: RoomProgramSyncPayload) => {
       const incoming = queue.receive(payload, socket.id);
       if (incoming) replaceState(incoming);
+      // An acknowledgement updates the durable cache without resetting undo.
+      else if (payload.roomId === roomId && payload.serverRevision === queue.revision &&
+               payload.state.version === 3 && payload.sourceClientId === socket.id && !payload.rejected) {
+        saveRoomProgramState(roomId, payload.state);
+      }
       flush();
     };
     const reject = (error: RoomErrorPayload) => {
@@ -107,7 +114,7 @@ export function useRoomSync({ roomId, socket, program, canEdit, presenceActive }
 
   return {
     ...view,
-    canRetry: view.canResolve && canEdit && presenceActive,
+    canRetry: !view.draftProblem && view.canResolve && canEdit && presenceActive,
     canRefresh: !view.canResolve && view.status === "timeout" && presenceActive,
     refresh() {
       if (roomId && socket?.connected && presenceActive) {
@@ -128,13 +135,13 @@ export function useRoomSync({ roomId, socket, program, canEdit, presenceActive }
 
 export function RoomSyncNotice({ sync }: { sync: ReturnType<typeof useRoomSync> }) {
   if (sync.status === "saved" || sync.status === "waiting" || sync.status === "saving") return null;
-  const message = sync.status === "stale_revision"
+  const message = sync.draftProblem ?? (sync.status === "stale_revision"
     ? "This space changed on the server. Your edits are still here."
     : sync.status === "timeout"
       ? "Save not confirmed. Check the server version before retrying."
       : sync.status === "disconnected" || sync.status === "draft"
         ? "Local draft. Reconnect with editing access to save."
-        : "Your changes could not be saved. Your local edits are still here.";
+        : "Your changes could not be saved. Your local edits are still here.");
   return (
     <div role="alert" className="fixed left-1/2 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[9700] w-[min(92vw,24rem)] -translate-x-1/2 rounded-xl border border-amber-400/40 bg-black/95 p-3 text-sm text-amber-100">
       {message}

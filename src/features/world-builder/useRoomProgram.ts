@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { buildRoomLevel, patchRoomObject } from "./level";
 import { getAssetDefinition } from "./catalog";
 import {
   createDefaultRoomProgramState,
@@ -156,8 +157,11 @@ export function useRoomProgram(
   }, [storageRoomId, loadedRoomId]);
 
   useEffect(() => {
+    // A speculative v3 upgrade must not shadow a v1/v2 room if discarded.
+    // The sync queue keeps it in sessionStorage until the server confirms it.
+    if (program.local && state.version === 3) return;
     if (loadedRoomId === storageRoomId) saveRoomProgramState(storageRoomId, state);
-  }, [state, storageRoomId, loadedRoomId]);
+  }, [state, storageRoomId, loadedRoomId, program.local]);
 
   const applyWithHistory = useCallback(
     (
@@ -167,9 +171,9 @@ export function useRoomProgram(
       setLocalState((prev) => {
         const updated = updater(prev);
         // Reset, preset, and undo may remove the last placement, but the server
-        // keeps upgraded rooms on v2 to protect them from older whole-room writers.
-        const next = prev.version === 2 && updated.version === 1
-          ? { ...updated, version: 2 as const }
+        // rejects downgrades to protect fields unknown to older editors.
+        const next = updated.version < prev.version
+          ? { ...updated, version: prev.version }
           : updated;
         if (shouldPushHistory && next !== prev) {
           const nextHistory = [cloneRoomState(prev), ...historyRef.current].slice(
@@ -187,6 +191,7 @@ export function useRoomProgram(
     [undoLimit, setLocalState]
   );
 
+  const level = useMemo(() => buildRoomLevel(state), [state]);
   const selectedObject = useMemo(
     () => state.objects.find((object) => object.id === selectedObjectId) ?? null,
     [selectedObjectId, state.objects]
@@ -273,6 +278,7 @@ export function useRoomProgram(
 
         const duplicated: RoomAssetInstance = {
           ...source,
+          physics: source.physics === "spawn" ? "solid" : source.physics,
           id: createObjectId(),
           position: [
             source.position[0] + duplicatePositionOffset[0],
@@ -307,9 +313,8 @@ export function useRoomProgram(
       applyWithHistory(
         (prev) => ({
           ...touchRoomState(prev),
-          objects: prev.objects.map((object) =>
-            object.id === id ? { ...object, ...patch } : object
-          ),
+          version: patch.physics ? 3 : prev.version,
+          objects: patchRoomObject(prev.objects, id, patch),
         }),
         true
       );
@@ -440,6 +445,7 @@ export function useRoomProgram(
   }, [storageRoomId]);
 
   return {
+    level,
     duplicateObject,
     addExperience,
     addModelUrl,

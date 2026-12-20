@@ -21,6 +21,8 @@ export type RoomAssetInstance = {
   rotation: Vector3Tuple;
   scale: Vector3Tuple;
   color: string;
+  /** Only v3 cubes opt into physics. Missing means decorative. */
+  physics?: "solid" | "spawn";
   linkUrl?: string;
   openInNewTab?: boolean;
   /** Remote model URL (`https://` or `ipfs://`). Inline `data:` is not accepted by the server. */
@@ -33,7 +35,7 @@ export type RoomAssetInstance = {
 };
 
 export type RoomProgramState = {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   environmentId: RoomEnvironmentId;
   objects: RoomAssetInstance[];
   updatedAt: number;

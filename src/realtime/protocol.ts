@@ -134,7 +134,7 @@ export type RoomProgramRequestPayload = {
 
 export type RoomProgramUpdatePayload = {
   /** Highest room schema the editor understands. Absent on v1 clients. */
-  writerVersion?: 2;
+  writerVersion?: 2 | 3;
   roomId: string;
   state: RoomProgramState;
   /** Revision this update is based on (optimistic concurrency). */
@@ -142,6 +142,7 @@ export type RoomProgramUpdatePayload = {
 };
 
 export type RoomProgramSyncPayload = {
+  maxWriterVersion?: number;
   roomId: string;
   state: RoomProgramState;
   serverRevision: number;

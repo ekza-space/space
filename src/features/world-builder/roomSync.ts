@@ -4,6 +4,7 @@ import type {
   RoomProgramSyncPayload,
   RoomProgramUpdatePayload,
 } from "../../realtime/protocol";
+import { buildRoomLevel } from "./level";
 import type { RoomProgramState } from "./types";
 
 // The server refills two writes per second. Leave room for timer jitter.
@@ -25,18 +26,31 @@ export class RoomSaveQueue {
   private dragging = false;
   private issue: SyncIssue | null = null;
   private draft: RoomProgramState | null = null;
+  private geometryIssue?: string;
 
   constructor(readonly roomId: string) {}
 
   get pending() { return this.draft; }
   get revision() { return this.server?.serverRevision; }
+  get supportsLevels() { return (this.server?.maxWriterVersion ?? 0) >= 3; }
+  get draftProblem() {
+    if (!this.draft) return;
+    if (this.geometryIssue) return this.geometryIssue;
+    if (this.server && this.draft.version === 3 && !this.supportsLevels) {
+      return "This server cannot save level physics yet. Your draft is local.";
+    }
+    if (this.server && this.draft.version < this.server.state.version) {
+      return "The server room has been upgraded. Reload its version before editing.";
+    }
+  }
   get status() {
+    if (this.draftProblem) return "invalid_state";
     if (this.issue) return this.issue;
     if (this.dragging || this.draft) return "saving";
     return this.server ? "saved" : "waiting";
   }
   get canResolve() {
-    return !!this.issue && !!this.server && !this.flight && !this.dragging;
+    return !!(this.issue || this.draftProblem) && !!this.server && !this.flight && !this.dragging;
   }
 
   setAccess(present: boolean, canEdit: boolean) {
@@ -63,6 +77,7 @@ export class RoomSaveQueue {
 
   edit(state: RoomProgramState) {
     this.draft = state;
+    this.geometryIssue = buildRoomLevel(state).problem;
     // A restored draft or a dev-only change must never upload on sign-in.
     if (!this.server || !this.editable) this.issue ??= "draft";
   }
@@ -106,7 +121,7 @@ export class RoomSaveQueue {
   }
 
   retry() {
-    if (this.canResolve && this.editable) this.issue = null;
+    if (this.canResolve && this.editable && !this.draftProblem) this.issue = null;
   }
 
   useServer() {
@@ -119,7 +134,7 @@ export class RoomSaveQueue {
   /** Earliest time to send, or to check for an overdue acknowledgement. */
   get wakeAt() {
     if (this.flight) return this.flight.deadline;
-    if (!this.server || !this.editable || !this.draft || this.issue || this.dragging) return;
+    if (!this.server || !this.editable || !this.draft || this.issue || this.draftProblem || this.dragging) return;
     return this.nextWriteAt;
   }
 
@@ -138,6 +153,6 @@ export class RoomSaveQueue {
     const revision = this.server.serverRevision;
     this.flight = { state: this.draft, revision, deadline: now + ROOM_ACK_TIMEOUT };
     this.nextWriteAt = now + ROOM_WRITE_INTERVAL;
-    return { roomId: this.roomId, state: this.draft, writerVersion: 2, serverRevision: revision };
+    return { roomId: this.roomId, state: this.draft, writerVersion: this.draft.version === 3 ? 3 : 2, serverRevision: revision };
   }
 }

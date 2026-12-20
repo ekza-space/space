@@ -22,6 +22,7 @@ export const createDefaultRoomProgramState = (): RoomProgramState => ({
 });
 
 const getStorageKey = (roomId: string) => `${STORAGE_PREFIX}.${roomId}`;
+const getLevelStorageKey = (roomId: string) => `ekza.roomProgram.v3.${roomId}`;
 const getExperienceStorageKey = (roomId: string) => `ekza.roomProgram.v2.${roomId}`;
 
 export function loadRoomProgramState(roomId: string): RoomProgramState {
@@ -29,11 +30,12 @@ export function loadRoomProgramState(roomId: string): RoomProgramState {
 
   try {
     // Old clients replace unknown schemas with an empty draft in their v1 key.
-    const raw = window.localStorage.getItem(getExperienceStorageKey(roomId)) ??
+    const raw = window.localStorage.getItem(getLevelStorageKey(roomId)) ??
+      window.localStorage.getItem(getExperienceStorageKey(roomId)) ??
       window.localStorage.getItem(getStorageKey(roomId));
     if (!raw) return createDefaultRoomProgramState();
     const parsed = JSON.parse(raw) as Partial<RoomProgramState>;
-    if ((parsed.version !== 1 && parsed.version !== 2) || !Array.isArray(parsed.objects)) {
+    if ((parsed.version !== 1 && parsed.version !== 2 && parsed.version !== 3) || !Array.isArray(parsed.objects)) {
       return createDefaultRoomProgramState();
     }
 
@@ -52,6 +54,7 @@ export function saveRoomProgramState(roomId: string, state: RoomProgramState) {
 
   try {
     window.localStorage.setItem(
+      state.version === 3 ? getLevelStorageKey(roomId) :
       state.version === 2 ? getExperienceStorageKey(roomId) : getStorageKey(roomId),
       JSON.stringify(state)
     );
@@ -135,7 +138,7 @@ export function loadPendingRoomEdit(roomId: string): RoomProgramState | null {
     const raw = window.sessionStorage.getItem(pendingKey(roomId));
     if (!raw) return null;
     const state = JSON.parse(raw) as RoomProgramState;
-    return (state.version === 1 || state.version === 2) && Array.isArray(state.objects)
+    return (state.version === 1 || state.version === 2 || state.version === 3) && Array.isArray(state.objects)
       ? state : null;
   } catch {
     return null;
