@@ -12,12 +12,13 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { Shape, Vector3, type Group, type Mesh } from "three";
+import { Shape, SkinnedMesh, Vector3, type Group, type Mesh, type Skeleton } from "three";
 import bundledLabelFont from "../fonts/Audiowide/Audiowide-Regular.ttf?url";
 import { resolveAssetUrl } from "../assets/avatarAssets";
 import { FALLBACK_DEFAULT_AVATAR } from "../features/avatar/defaultAvatars";
@@ -323,6 +324,22 @@ export function ClearCharacter() {
   );
 }
 
+// AvatarModel first mounts a cloned glTF skeleton, then replaces it with
+// the asynchronously parsed VRM. Only the VRM is disposed by the renderer.
+// Capture the original instance before that swap. Its mesh data is shared.
+function AvatarInstance(props: AvatarModelProps) {
+  const root = useRef<Group>(null);
+  useLayoutEffect(() => {
+    const skeletons = new Set<Skeleton>();
+    root.current?.traverse(node => {
+      if (node instanceof SkinnedMesh) skeletons.add(node.skeleton);
+    });
+    return () => skeletons.forEach(skeleton => skeleton.dispose());
+  }, [props.url]);
+
+  return <group ref={root}><AvatarModel {...props} /></group>;
+}
+
 type AvatarLoadBoundaryState = { erroredOnce: boolean };
 type AvatarLoadBoundaryProps = AvatarModelProps & {
   strictAvatar: boolean;
@@ -385,9 +402,9 @@ class AvatarLoadBoundary extends Component<
     if (this.state.erroredOnce) {
       const fallbackUrl = avatarFallbackUrl(strictAvatar, modelProps.url, resolveAvatarUrl(FALLBACK_DEFAULT_AVATAR.url));
       if (!fallbackUrl) return null;
-      return <><AvatarModel {...modelProps} url={fallbackUrl} />{children}</>;
+      return <><AvatarInstance {...modelProps} url={fallbackUrl} />{children}</>;
     }
-    return <><AvatarModel {...modelProps} />{children}</>;
+    return <><AvatarInstance {...modelProps} />{children}</>;
   }
 }
 
