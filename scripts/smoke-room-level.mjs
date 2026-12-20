@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { build } from "vite";
 import { io } from "socket.io-client";
+import { DEFAULT_AVATARS } from "../src/features/avatar/defaultAvatars.ts";
 import { STARTER_COURSE } from "../src/features/world-builder/starterCourse.ts";
 import { until, withRoomServer } from "./testing/room-server.mjs";
 
@@ -185,9 +186,13 @@ await withRoomServer(async ({ dir, url }) => {
   process.env.VITE_SOCKET_URL = url;
   const bundle = await build({ mode: guest ? "guest" : "production", build: { outDir: join(dir, "static") }, logLevel: "error" });
   if (guest) {
-    await assert.rejects(access(join(dir, "static/play.html")), { code: "ENOENT" });
+    for (const path of ["play.html", "experiences", "models"]) {
+      await assert.rejects(access(join(dir, "static", path)), { code: "ENOENT" });
+    }
+    const avatars = bundle.output.filter(file => file.fileName.endsWith(".glb"));
+    assert.deepEqual(avatars.map(file => "/" + file.fileName).sort(), DEFAULT_AVATARS.map(a => a.url).sort());
     for (const file of bundle.output) {
-      if (!/^assets\/.+\.(js|css)$/.test(file.fileName)) continue;
+      if (!/^assets\/.+\.(js|css)$/.test(file.fileName) && !file.fileName.endsWith(".glb")) continue;
       const original = await readFile(join(dir, "static", file.fileName));
       for (const encoding of ["identity", "gzip"]) {
         const response = await fetch(url + "/" + file.fileName, { headers: { "Accept-Encoding": encoding } });

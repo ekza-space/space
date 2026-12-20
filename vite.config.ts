@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { defineConfig, loadEnv } from 'vite';
+import { DEFAULT_AVATARS } from './src/features/avatar/defaultAvatars';
 import { guestRooms } from './src/features/guest/rooms';
 import react from '@vitejs/plugin-react';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
@@ -23,12 +24,27 @@ export default defineConfig(({ mode }) => ({
                     throw new Error('Guest builds require VITE_SPACE_GUEST_ROOMS with approved revisions including room 1');
                 }
             },
+            // Avoid publishing the full site's mini-game catalogue and releases.
+            async generateBundle() {
+                const files = [
+                    'avatars/defaults/ATTRIBUTION.md', 'avatars/defaults/manifest.json',
+                    'textures/grass/blade_diffuse.jpg', 'textures/grass/blade_alpha.jpg',
+                ];
+                for (const { url, thumbnail } of DEFAULT_AVATARS) {
+                    if (!/^\/avatars\/defaults\/[a-z0-9-]+\.glb$/.test(url)) throw new Error('Unknown guest avatar');
+                    files.push(url.slice(1));
+                    if (thumbnail) files.push(thumbnail.slice(1));
+                }
+                for (const fileName of files) {
+                    this.emitFile({ type: 'asset', fileName, source: await readFile(join('public', fileName)) });
+                }
+            },
             // Optional sidecars for the standalone guest server. Read the
             // final bytes after Vite resolves preload links and asset hashes.
             async writeBundle({ dir }, bundle) {
                 if (!dir) return;
                 for (const file of Object.values(bundle)) {
-                    if (!/^assets\/.+\.(js|css)$/.test(file.fileName)) continue;
+                    if (!/^assets\/.+\.(js|css)$/.test(file.fileName) && !file.fileName.endsWith('.glb')) continue;
                     const path = join(dir, file.fileName);
                     await writeFile(path + '.gz', gzipSync(await readFile(path)));
                 }
@@ -65,6 +81,7 @@ export default defineConfig(({ mode }) => ({
     },
     build: {
         target: 'esnext',
+        copyPublicDir: mode !== 'guest',
         rollupOptions: {
             input: mode === "guest" ? ["index.html"] : ["index.html", "play.html"],
             output: {
