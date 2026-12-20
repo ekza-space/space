@@ -8,7 +8,7 @@ import { ExperienceProvider } from "../../experiences/ExperienceHost";
 import { REALTIME_EVENTS, type RoomProgramSyncPayload } from "../../realtime/protocol";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
 import { DEFAULT_AVATARS } from "../avatar/defaultAvatars";
-import { useGuestSession } from "../realtime/useRealtimeSession";
+import { useRoomSession } from "../realtime/useRoomSession";
 import { SCENE_CONFIG } from "../scenes/sceneConfig";
 import { guestDestination, guestRooms } from "./rooms";
 import { guestRoster, reviewedRoom } from "./policy";
@@ -34,7 +34,7 @@ function GuestWorld({ roomId }: { roomId: string }) {
   const navigate = useNavigate();
   const scene = useScenePhase(roomId);
   const [avatar, setAvatar] = useState(DEFAULT_AVATARS[0]);
-  const session = useGuestSession({
+  const session = useRoomSession({
     spaceId: roomId, nickname: "Guest", avatar: avatar.url, avatarHeightScale: avatar.heightScale,
   });
   const { socketClient, roomStatus, presenceActive } = session;

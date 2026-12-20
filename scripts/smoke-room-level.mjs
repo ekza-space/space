@@ -148,8 +148,13 @@ const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const pubkey = bs58.encode(Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url"));
 await withRoomServer(async ({ dir, url }) => {
   process.env.VITE_SOCKET_URL = url;
-  await build({ mode: guest ? "guest" : "production", build: { outDir: join(dir, "static") }, logLevel: "error" });
-  if (guest) await assert.rejects(access(join(dir, "static/play.html")), { code: "ENOENT" });
+  const bundle = await build({ mode: guest ? "guest" : "production", build: { outDir: join(dir, "static") }, logLevel: "error" });
+  if (guest) {
+    await assert.rejects(access(join(dir, "static/play.html")), { code: "ENOENT" });
+    const modules = bundle.output.flatMap(file => file.type === "chunk" ? Object.keys(file.modules) : []);
+    assert.deepEqual(modules.filter(id =>
+      /node_modules\/(@solana|@coral-xyz|@vercel)\/|\/(RoomDesignerPanel|MintPage)\.tsx$/.test(id)), []);
+  }
   await mkdir(join(dir, "data/rooms"), { recursive: true });
   const state = structuredClone(STARTER_COURSE.state);
   state.objects.push({
