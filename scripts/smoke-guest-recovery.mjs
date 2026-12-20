@@ -1,24 +1,13 @@
 // Verify that a failed avatar never takes down the level, including when
 // the built-in fallback also fails. Only loopback hosts and temporary data.
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { join } from "node:path";
-import { build } from "vite";
 import { io } from "socket.io-client";
-import { STARTER_COURSE } from "../src/features/world-builder/starterCourse.ts";
-import { until, withRoomServer } from "./testing/room-server.mjs";
+import { withGuestCourse } from "./testing/guest-course.mjs";
+import { until } from "./testing/room-server.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
-const guestRooms = "1@1";
-await withRoomServer(async ({ dir, url }) => {
-  process.env.VITE_SOCKET_URL = url;
-  process.env.VITE_SPACE_GUEST_ROOMS = guestRooms;
-  await build({ mode: "guest", build: { outDir: join(dir, "static") }, logLevel: "error" });
-  await mkdir(join(dir, "data/rooms"), { recursive: true });
-  await writeFile(join(dir, "data/rooms/1.json"), JSON.stringify({
-    revision: 1, state: { ...STARTER_COURSE.state, updatedAt: 1 },
-  }));
+await withGuestCourse(async ({ url }) => {
   const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"] });
   const observer = io(url, { path: "/guest/socket.io", transports: ["websocket"], extraHeaders: { Origin: url } });
   try {
@@ -76,4 +65,4 @@ await withRoomServer(async ({ dir, url }) => {
     observer.disconnect();
     await browser.close();
   }
-}, { guestRooms });
+});
