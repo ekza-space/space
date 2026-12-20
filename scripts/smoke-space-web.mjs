@@ -75,14 +75,21 @@ async function exercise(context, origin) {
   await waitScene("1", "loading");
   await page.evaluate(() => window.loss.restoreContext());
   await waitScene("1", "ready");
-  const changes = process.argv.includes("--repeat") ? 20 : 1;
+  const memory = process.argv.includes("--memory");
+  const changes = memory ? 40 : process.argv.includes("--repeat") ? 20 : 1;
+  const cdp = memory && await context.newCDPSession(page);
+  const samples = [];
   const counts = new Map();
   for (let index = 0; index < changes; index++) {
     const room = index % 2 ? "1" : "2";
-    await page.evaluate((id) => {
+    await page.evaluate(([id, alternate]) => {
+      if (alternate) {
+        localStorage.setItem("ekza.avatar.default", id === "1" ? "witch" : "astronaut");
+        window.dispatchEvent(new Event("ekza:avatar-changed"));
+      }
       history.pushState({}, "", "/space/" + id + "?stats=1");
       window.dispatchEvent(new PopStateEvent("popstate"));
-    }, room);
+    }, [room, memory]);
     await waitScene(room, "ready");
     if (room === "1") await page.getByRole("button", { name: "Stay here" }).click();
     await waitModels(room === "1" ? 3 : 0);
@@ -91,6 +98,22 @@ async function exercise(context, origin) {
     );
     assert.ok(resources, "expected Three.js resource counters");
     counts.set(room, [...(counts.get(room) ?? []), resources]);
+    if (cdp && room === "1") {
+      // Compare the same scene after each round trip and after R3F teardown.
+      // GC here is for repeatable diagnostics only, never for gameplay.
+      const cache = await page.evaluate(() => document.body.innerText.match(
+        /VRM buffers (\d+) · ([\d.]+) MiB · pending (\d+)/
+      )?.slice(1).map(Number));
+      assert.ok(cache, "expected VRM byte counters");
+      await cdp.send("HeapProfiler.collectGarbage");
+      const { usedSize, backingStorageSize } = await cdp.send("Runtime.getHeapUsage");
+      const { nodes, jsEventListeners } = await cdp.send("Memory.getDOMCounters");
+      const mib = bytes => +(bytes / 1048576).toFixed(2);
+      const sample = { cycle: samples.length + 1, heapMiB: mib(usedSize), backingMiB: mib(backingStorageSize),
+        nodes, jsEventListeners, cache, resources };
+      samples.push(sample);
+      console.log("MEMORY", JSON.stringify(sample));
+    }
   }
   assert.deepEqual(errors, []);
   console.log("PASS WebGL recovery and", changes, "room changes", JSON.stringify(Object.fromEntries(counts)));

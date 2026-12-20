@@ -1,3 +1,4 @@
+import { getAvatarModelBufferCacheStats } from "@ekza/avatar-renderer/model";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { version } from "../../../package.json";
@@ -47,6 +48,7 @@ function SceneMonitor({ paused, online, epoch, reconnects, hud, tier, locked, se
     // useFrame runs before render. Read counters for the last complete frame.
     if (!hud.current) return;
     const { render, memory } = gl.info;
+    const avatars = getAvatarModelBufferCacheStats();
     let errors = 0;
     scene.traverse((object) => {
       if (object.userData.ekzaModelError === true) errors++;
@@ -57,6 +59,7 @@ function SceneMonitor({ paused, online, epoch, reconnects, hud, tier, locked, se
       `calls ${render.calls} · tris ${render.triangles}`,
       `grass ${grass} · points ${render.points}`,
       `textures ${memory.textures} · geometries ${memory.geometries}`,
+      `VRM buffers ${avatars.successfulEntries} · ${(avatars.successfulBytes / 1048576).toFixed(2)} MiB · pending ${avatars.pendingEntries}`,
       `playable ${markTime("ekza:playable")} · online ${online ? markTime("ekza:online") : "–"} ms`,
       `joins ${epoch} · reconnects ${reconnects.current} · model errors ${errors}`,
     ].join("\n");
