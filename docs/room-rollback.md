@@ -68,7 +68,10 @@ node scripts/smoke-room-rollback.mjs
 
 The test restores three synthetic worlds into fresh storage before the
 server starts. It builds the current website and the last pre-v3 revision
-`904248e` with the same dependency lockfile. It swaps their directories at
+`904248e` with their respective lockfiles. When they differ, the script runs
+`npm ci` in the temporary archive of the older client.
+Allow space for its dependencies and access to npm and GitHub on a cold
+cache. The working checkout stays untouched. It swaps the built directories at
 a constant local origin, checking the actual HTML and the objects returned
 after clearing each local cache entry. Both browser engines evaluate the
 JS scene probes from the previous native revision `5c10998`. A temporary

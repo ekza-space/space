@@ -46,9 +46,14 @@ async function oldTree(dir) {
     "scripts/testing/editor.jsx", "package.json", "package-lock.json", "tsconfig.json", "vite.config.ts",
     "index.html", "play.html", "tailwind.config.js", ".postcssrc");
   execFileSync("tar", ["-xf", archive, "-C", root]);
-  assert.ok((await readFile(join(root, "package-lock.json"))).equals(await readFile("package-lock.json")),
-    "the pinned client needs its own dependencies when the lockfile changes");
-  await symlink(join(process.cwd(), "node_modules"), join(root, "node_modules"), "dir");
+  if ((await readFile(join(root, "package-lock.json"))).equals(await readFile("package-lock.json"))) {
+    await symlink(join(process.cwd(), "node_modules"), join(root, "node_modules"), "dir");
+  } else {
+    // Keep the legacy client on its original SDK even after the current one changes.
+    execFileSync(process.platform === "win32" ? "npm.cmd" : "npm",
+      ["ci", "--prefer-offline", "--no-audit", "--no-fund"],
+      { cwd: root, stdio: "inherit" });
+  }
   return root;
 }
 
