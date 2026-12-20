@@ -5,12 +5,6 @@ import type { RoomStatus } from "../features/realtime/roomPresence";
 import type { RealtimeAuthState } from "../features/realtime/useRealtimeSession";
 import type { RoomAccessPayload, RoomErrorPayload } from "../realtime/protocol";
 
-export type PublishState =
-  | { status: "idle" }
-  | { status: "publishing" }
-  | { status: "done"; uri: string }
-  | { status: "error"; message: string };
-
 type SpaceStatusBarProps = {
   spaceId: string;
   space: SpaceView | null;
@@ -28,8 +22,6 @@ type SpaceStatusBarProps = {
   onSignIn: () => void;
   onOpenEditor: () => void;
   onMint: () => void;
-  onPublish: () => void;
-  publishState: PublishState;
   placement?: "fixed" | "stack" | "mobile";
 };
 
@@ -75,8 +67,6 @@ export default function SpaceStatusBar({
   onSignIn,
   onOpenEditor,
   onMint,
-  onPublish,
-  publishState,
   placement = "fixed",
 }: SpaceStatusBarProps) {
   const { connected, publicKey } = useWallet();
@@ -218,23 +208,7 @@ export default function SpaceStatusBar({
             {copied ? "Link copied ✓" : "Share space"}
           </button>
           {canEdit && (
-            <button
-              type="button"
-              onClick={onPublish}
-              disabled={publishState.status === "publishing"}
-              title="Snapshot this space to IPFS and anchor it on-chain"
-              className="rounded-lg border border-violet-300/30 bg-violet-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-violet-100 transition-colors hover:bg-violet-400/20 disabled:opacity-50"
-            >
-              {publishState.status === "publishing" ? "Publishing…" : "Publish to chain"}
-            </button>
-          )}
-          {publishState.status === "done" && (
-            <span className="text-[11px] text-emerald-300/80">Published ✓</span>
-          )}
-          {publishState.status === "error" && (
-            <span className="text-[11px] text-amber-200/80" title={publishState.message}>
-              Publish failed
-            </span>
+            <span className="text-[11px] text-white/70">Publishing to IPFS is paused.</span>
           )}
         </div>
       )}

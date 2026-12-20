@@ -32,7 +32,7 @@ it("recovers legacy drafts and preserves upgraded placements across a legacy tab
   }
 });
 
-it("publishes both room versions and rejects malformed release references before pinning", async (t) => {
+it("validates both room versions but never pins or unpins without verified authorization", async (t) => {
   const publish = require(join(process.cwd(), "api/publish.js"));
   const originalJwt = process.env.PINATA_JWT;
   process.env.PINATA_JWT = "test-only";
@@ -40,29 +40,29 @@ it("publishes both room versions and rejects malformed release references before
     if (originalJwt === undefined) delete process.env.PINATA_JWT;
     else process.env.PINATA_JWT = originalJwt;
   });
-  const pinned: {schema: string; state: RoomProgramState}[] = [];
-  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
-    pinned.push(JSON.parse(String(init.body)).pinataContent);
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    requests.push(url);
     return Response.json({ IpfsHash: "test-cid" });
   });
   const submit = async (state: RoomProgramState, writerVersion?: number) => {
     let code = 0;
     const res = { setHeader() {}, json() {}, status(status: number) { code = status; return this; } };
-    await publish({ method: "POST", body: { spaceId: 7, state, writerVersion } }, res);
+    await publish({ method: "POST", body: { spaceId: 7, state, writerVersion, serverRevision: 10, canEdit: true, prevUri: "ipfs://old-published-room" } }, res);
     return code;
   };
-  assert.equal(await submit(legacy), 200);
+  assert.equal(await submit(legacy), 503);
   assert.equal(await submit(upgraded), 409);
-  assert.equal(await submit(upgraded, 2), 200);
+  assert.equal(await submit(upgraded, 2), 503);
   const community = { ...game, manifestUrl: "https://studio.example/experience/manifest.json" };
-  assert.equal(await submit({ ...upgraded, objects: [community] }, 2), 200);
+  assert.equal(await submit({ ...upgraded, objects: [community] }, 2), 503);
   for (const manifestUrl of ["http://studio.example/x", "javascript:0", "https://user:pass@foo.example/x", "https://example.test/x#"]) {
     assert.equal(await submit({ ...upgraded, objects: [{ ...game, manifestUrl }] }), 400);
   }
   assert.equal(await submit({ ...upgraded, version: 1 }), 400);
   assert.equal(await submit({ ...upgraded, objects: [{ ...game, releaseId: "https://example.test/code.js" }] }), 400);
   assert.equal(await submit({ ...upgraded, objects: [game, game] }), 400);
-  assert.deepEqual(pinned.map(item => item.schema), ["ekza.space.state.v1", "ekza.space.state.v2", "ekza.space.state.v2"]);
-  assert.equal(pinned[1].state.objects[0].releaseId, game.releaseId);
-  assert.equal(pinned[2].state.objects[0].manifestUrl, community.manifestUrl);
+  assert.equal(await submit({ ...legacy, objects: Array(201).fill({ ...game, kind: "cube" }) }), 400);
+  assert.equal(await submit({ ...legacy, notes: "a".repeat(262144) } as RoomProgramState), 413);
+  assert.deepEqual(requests, [], "even a configured Pinata credential must stay unused");
 });

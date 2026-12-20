@@ -1,10 +1,10 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSceneSelection } from "./SceneSelector";
 import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
-import SpaceStatusBar, { type PublishState } from "./SpaceStatusBar";
+import SpaceStatusBar from "./SpaceStatusBar";
 import SceneErrorBoundary from "./SceneErrorBoundary";
 import { ExperienceProvider, useExperience } from "../experiences/ExperienceHost";
 import { EngineInputProvider } from "../engine/input";
@@ -28,7 +28,7 @@ import {
   saveRoomLocationPresets,
   saveRoomBuilderSettings,
 } from "../features/world-builder/storage";
-import { useSpace, useSpaceProgram } from "../chain/space/useSpaceProgram";
+import { useSpace } from "../chain/space/useSpaceProgram";
 import type { RoomTransformMode } from "../features/world-builder/types";
 import type {
   RouteContext,
@@ -91,14 +91,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       : null
   );
   const roomProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
-  const { updateSpaceSettings } = useSpaceProgram();
-  const [publishState, setPublishState] = useState<PublishState>({ status: "idle" });
-
   const [roomDesignerOpen, setRoomDesignerOpen] = useState(false);
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [roomTransformMode, setRoomTransformMode] =
     useState<RoomTransformMode>("translate");
-  const latestRoomStateRef = useRef(roomProgram.state);
   const {
     clients,
     socketClient,
@@ -126,50 +122,8 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     canEdit: canEdit && !studio.active,
     presenceActive,
   });
-  const handlePublish = useCallback(async () => {
-    if (!spaceIdNumber || studio.active) return;
-    if (!presenceActive || !canEdit || roomSync.status !== "saved") {
-      setPublishState({ status: "error", message: "Wait for your room edits to be saved before publishing." });
-      return;
-    }
-    setPublishState({ status: "publishing" });
-    try {
-      // In dev the API lives on the deployed origin; in prod it is same-origin.
-      const apiBase =
-        (import.meta.env.VITE_API_BASE as string | undefined)?.trim() ||
-        (import.meta.env.PROD ? "" : "https://space.ekza.io");
-      const prevUri = onChainSpace.space?.spaceConfigUri || undefined;
-      const res = await fetch(`${apiBase}/api/publish`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          spaceId: spaceIdNumber,
-          state: latestRoomStateRef.current,
-          writerVersion: 2,
-          serverRevision: roomSync.revision,
-          prevUri,
-        }),
-      });
-      if (!res.ok) {
-        const detail = await res.json().catch(() => ({}));
-        throw new Error(detail.error || `publish endpoint ${res.status}`);
-      }
-      const { uri } = await res.json();
-      await updateSpaceSettings(spaceIdNumber, { spaceConfigUri: uri });
-      onChainSpace.reload();
-      setPublishState({ status: "done", uri });
-    } catch (error) {
-      setPublishState({
-        status: "error",
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spaceIdNumber, updateSpaceSettings, onChainSpace.space?.spaceConfigUri, studio.active,
-      presenceActive, canEdit, roomSync.status, roomSync.revision]);
-
   // Keep the room builder usable as a local draft while developing without
-  // the realtime server. Server sync and publishing still require canEdit,
+  // the realtime server. Server sync still requires canEdit,
   // and import.meta.env.DEV is compiled to false in production builds.
   const canUseRoomDesigner = !studio.active && (canEdit || import.meta.env.DEV);
   const {
@@ -255,7 +209,6 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const controlsEnabled =
     !experience.active && !gameplayBlocked && !(mobileUi ? chatOpen : chatTyping) && !roomDesignerOpen;
 
-  latestRoomStateRef.current = roomProgram.state;
 
   useEffect(() => {
     if (!roomDesignerOpen) return;
@@ -355,8 +308,6 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         onSignIn={authenticate}
         onOpenEditor={openRoomDesigner}
         onMint={() => navigate(`/mint?space=${spaceId}`)}
-        onPublish={handlePublish}
-        publishState={publishState}
         placement={mobileUi ? "mobile" : "stack"}
       />
     ) : null;

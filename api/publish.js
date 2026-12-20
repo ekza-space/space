@@ -1,19 +1,7 @@
-// Publish a space's room layout to IPFS and return its CID.
-//
-//   POST /api/publish  { spaceId, state, writerVersion?, prevUri? }
-//     → { uri: "ipfs://<cid>", cid, gateway }
-//
-// Pins the room-state JSON to Pinata, then best-effort unpins the previous CID
-// (prevUri) so updating a space does not accumulate dead pins. The client then
-// writes `uri` into the space's on-chain `space_config_uri` (wallet-signed), so
-// the canonical layout is decentralized + anchored on-chain, while the realtime
-// server stays the live collaboration layer.
-//
-// Requires env PINATA_JWT. Abuse is bounded by strict schema validation + a
-// hard size cap (the pinned blob must be a valid, small room state); a future
-// version can add wallet-signature auth.
-const PINATA_PIN_JSON = "https://api.pinata.cloud/pinning/pinJSONToIPFS";
-const PINATA_UNPIN = "https://api.pinata.cloud/pinning/unpin/";
+// Keep the schema contract for v1 and v2 writers, but refuse publication.
+// A wallet signature after pinning does not authorize this HTTP request.
+// Re-enable only with server-verified ownership, revision, quotas and retention.
+// Never unpin an identifier supplied by the caller.
 const MAX_OBJECTS = 200;
 const MAX_BYTES = 262144; // 256 KB
 const ALLOWED_KINDS = ["sphere", "cube", "torus", "cone", "link", "model", "experience"];
@@ -69,20 +57,12 @@ function validateState(s) {
   return null;
 }
 
-function cidFromUri(uri) {
-  if (typeof uri !== "string") return "";
-  return uri.replace(/^ipfs:\/\//, "").replace(/^\/+/, "").split("/")[0].trim();
-}
-
 module.exports = async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "no-store");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "content-type");
   if (req.method === "OPTIONS") { res.status(204).end(); return; }
   if (req.method !== "POST") { res.status(405).json({ error: "POST only" }); return; }
-
-  const jwt = process.env.PINATA_JWT;
-  if (!jwt) { res.status(500).json({ error: "PINATA_JWT not configured" }); return; }
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
@@ -99,35 +79,8 @@ module.exports = async function handler(req, res) {
     const serialized = JSON.stringify(payload);
     if (Buffer.byteLength(serialized, "utf8") > MAX_BYTES) { res.status(413).json({ error: "state too large" }); return; }
 
-    const pinResp = await fetch(PINATA_PIN_JSON, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer " + jwt },
-      body: JSON.stringify({
-        pinataContent: payload,
-        pinataMetadata: { name: "ekza-space-" + spaceId + ".json", keyvalues: { spaceId: String(spaceId) } },
-        pinataOptions: { cidVersion: 1 },
-      }),
-    });
-    if (!pinResp.ok) {
-      const text = await pinResp.text();
-      res.status(502).json({ error: "pin failed", detail: text.slice(0, 300) });
-      return;
-    }
-    const pinned = await pinResp.json();
-    const cid = pinned.IpfsHash;
-
-    // Best-effort unpin of the previous CID (different from the new one).
-    const prevCid = cidFromUri(body.prevUri);
-    let unpinned = null;
-    if (prevCid && prevCid !== cid) {
-      try {
-        const del = await fetch(PINATA_UNPIN + prevCid, { method: "DELETE", headers: { authorization: "Bearer " + jwt } });
-        unpinned = del.ok ? prevCid : null;
-      } catch (_) { unpinned = null; }
-    }
-
-    res.status(200).json({ uri: "ipfs://" + cid, cid, gateway: "https://gateway.pinata.cloud/ipfs/" + cid, unpinned });
-  } catch (err) {
-    res.status(500).json({ error: "publish failed", detail: String((err && err.message) || err) });
+    res.status(503).json({ error: "Room publishing is temporarily disabled. Live room editing is still available." });
+  } catch {
+    res.status(400).json({ error: "invalid request" });
   }
 };
