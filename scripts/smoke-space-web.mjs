@@ -115,6 +115,22 @@ async function exercise(context, origin) {
       console.log("MEMORY", JSON.stringify(sample));
     }
   }
+  if (memory) {
+    // Compare post-warmup windows in the same room. Browser-internal counts
+    // vary by version. Allow small changes but catch a per-route leak.
+    const early = samples.slice(3, 8);
+    const late = samples.slice(-5);
+    const median = (window, get) => window.map(get).sort((a, b) => a - b)[2];
+    const growth = get => median(late, get) - median(early, get);
+    assert.equal(samples.length, 20);
+    assert.ok(late.every(s => s.cache[0] === 2 && s.cache[2] === 0), "expected two loaded avatars");
+    assert.ok(growth(s => s.backingMiB) <= 3, "backing storage continued growing");
+    assert.ok(growth(s => s.jsEventListeners) <= 5, "listeners accumulated");
+    assert.ok(growth(s => s.nodes) <= 5, "detached nodes accumulated");
+    assert.ok(growth(s => s.resources[0]) <= 1, "textures accumulated");
+    assert.ok(growth(s => s.resources[1]) <= 1, "geometries accumulated");
+    console.log("PASS post-warmup resource bounds over 20 round trips");
+  }
   assert.deepEqual(errors, []);
   console.log("PASS WebGL recovery and", changes, "room changes", JSON.stringify(Object.fromEntries(counts)));
 
