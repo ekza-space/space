@@ -63,10 +63,14 @@ export function saveRoomProgramState(roomId: string, state: RoomProgramState) {
 export function saveRoomLocationPresets(presets: RoomLocationPreset[]) {
   if (typeof window === "undefined") return;
 
-  window.localStorage.setItem(
-    PRESET_STORAGE_KEY,
-    JSON.stringify(presets)
-  );
+  try {
+    window.localStorage.setItem(
+      PRESET_STORAGE_KEY,
+      JSON.stringify(presets)
+    );
+  } catch {
+    // Settings are optional when the WebView blocks storage or hits quota.
+  }
 }
 
 export function loadRoomLocationPresets(): RoomLocationPreset[] {
@@ -109,13 +113,17 @@ export function loadRoomBuilderSettings(): RoomBuilderSettings {
 export function saveRoomBuilderSettings(settings: RoomBuilderSettings) {
   if (typeof window === "undefined") return;
 
-  window.localStorage.setItem(
-    SETTINGS_STORAGE_KEY,
-    JSON.stringify({
-      ...DEFAULT_ROOM_BUILDER_SETTINGS,
-      undoSteps: clampUndoSteps(settings.undoSteps),
-    })
-  );
+  try {
+    window.localStorage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({
+        ...DEFAULT_ROOM_BUILDER_SETTINGS,
+        undoSteps: clampUndoSteps(settings.undoSteps),
+      })
+    );
+  } catch {
+    // Settings are optional when the WebView blocks storage or hits quota.
+  }
 }
 
 // Keep unacknowledged edits across room switches and WebView reloads. Using

@@ -34,6 +34,8 @@ import LabelTunePanel, {
   DEFAULT_LABEL_TUNE,
   type LabelTune,
 } from "../dev/LabelTunePanel";
+import { PortalPrompt, type Portal } from "./PortalPrompt";
+import { resolveLinkUrl } from "../../features/scenes/portal";
 import { SceneFrame, type ReportScene } from "./SceneFrame";
 import { PhysicsWorldViewport } from "../../engine/runtime";
 
@@ -87,48 +89,6 @@ const isInLinkZone = (
   );
 };
 
-const openLink = (url: string, openInNewTab: boolean) => {
-  if (!openInNewTab) {
-    window.location.assign(url);
-    return;
-  }
-
-  const opened = window.open(url, "_blank", "noopener,noreferrer");
-  if (opened) {
-    opened.focus();
-    return;
-  }
-
-  // Do not navigate current tab when user opted for new tab.
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.target = "_blank";
-  anchor.rel = "noopener noreferrer";
-  anchor.style.display = "none";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-};
-
-/**
- * Link portals come from other users via room sync, so only web URLs are
- * honoured. `javascript:`, `data:`, `file:` and friends resolve to null.
- */
-export const resolveLinkUrl = (value: string) => {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const hasScheme = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed);
-  const candidate = hasScheme ? trimmed : `https://${trimmed}`;
-
-  try {
-    const url = new URL(candidate);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    return url.toString();
-  } catch {
-    return null;
-  }
-};
-
 export default function SpaceScene({
   reportScene,
   sceneConfig,
@@ -158,6 +118,7 @@ export default function SpaceScene({
 }: SpaceSceneProps) {
   const [isTransformingObject, setIsTransformingObject] = useState(false);
   const [nearbyGameId, setNearbyGameId] = useState<string | null>(null);
+  const [portal, setPortal] = useState<Portal | null>(null);
   const nearbyGameRef = useRef<string | null>(null);
   const [labelTune, setLabelTune] = useState<LabelTune>(DEFAULT_LABEL_TUNE);
   const virtualControls = useEngineInputStore();
@@ -265,8 +226,9 @@ export default function SpaceScene({
   }, [handleDeselectObject, active]);
 
   const handleLocalPlayerPosition = (position: Vector3Tuple) => {
-    if (active) return;
+    if (active || portal || editingRoom || !controlsEnabled) return;
     const activeLinkIds = new Set<string>();
+    let prompt: Portal | undefined;
     let nearestGame: string | null = null;
     let nearestDistance = GAME_LABEL_RADIUS;
 
@@ -297,12 +259,11 @@ export default function SpaceScene({
         continue;
       }
 
-      const shouldOpenInNewTab =
-        object.openInNewTab === undefined ? true : object.openInNewTab;
-      openLink(url, shouldOpenInNewTab);
+      prompt ??= { url, newTab: object.openInNewTab ?? true };
       enteredLinkIdsRef.current.add(object.id);
     }
 
+    if (prompt) setPortal(prompt);
     if (nearbyGameRef.current !== nearestGame) {
       nearbyGameRef.current = nearestGame;
       setNearbyGameId(nearestGame);
@@ -329,6 +290,7 @@ export default function SpaceScene({
   return (
     <>
       {!active && <LabelTunePanel tune={labelTune} setTune={setLabelTune} />}
+      {portal && <PortalPrompt portal={portal} dismiss={() => setPortal(null)} />}
       {quality.overlay}
       <PhysicsWorldViewport
         keyboardMap={SPACE_KEYBOARD_MAP}
@@ -354,7 +316,7 @@ export default function SpaceScene({
               color="white"
               position={[0, 1, 0]}
             />
-            <OrbitControls makeDefault enabled={!active && !isTransformingObject} />
+            <OrbitControls makeDefault enabled={!active && !portal && (controlsEnabled || editingRoom) && !isTransformingObject} />
           </>
         }
       >
@@ -428,7 +390,7 @@ export default function SpaceScene({
           charPath={charPath}
           avatarHeightScale={avatarHeightScale}
           chatMessage={labelTune.chatText || localChatMessage}
-          controlsEnabled={controlsEnabled}
+          controlsEnabled={controlsEnabled && !portal}
           onPosition={handleLocalPlayerPosition}
           onMovement={publishMovement}
           avatarScale={labelTune.avatarScale}
