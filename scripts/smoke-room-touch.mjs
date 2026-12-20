@@ -103,6 +103,7 @@ async function exercise(context, url, poses, peers) {
     assert.ok(distance(position, last()) < 0.1, "movement continued after release");
   };
 
+  const input = page.getByPlaceholder("Type a message...");
   await start();
   const jump = await center(button("Jump"));
   const from = poses.length;
@@ -116,7 +117,6 @@ async function exercise(context, url, poses, peers) {
   await start();
   await touch("touchStart", walk, await center(button("Chat")));
   await touch("touchEnd");
-  const input = page.getByPlaceholder("Type a message...");
   await input.waitFor();
   await stationary();
   assert.equal(await input.evaluate(node => node === document.activeElement), true);
@@ -202,6 +202,40 @@ async function exercise(context, url, poses, peers) {
   await touch("touchEnd");
   await stationary();
   console.log("PASS 10 background and resume cycles in room 2, movement recovered");
+  const canvas = await page.locator("canvas[data-engine]").first().elementHandle();
+  const visit = async id => {
+    await page.evaluate(room => {
+      history.pushState({}, "", "/space/" + room + "?stats=1&grass=0&stars=0");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }, id);
+    await page.waitForSelector('html[data-ekza-room="' + id + '"][data-ekza-scene="ready"]');
+    await page.getByText("Online", { exact: true }).first().waitFor();
+    assert.ok(await canvas.evaluate(element => element.isConnected), "lost the world canvas");
+    await until("observer roster", () => peers.size === (id === "2" ? 1 : 0));
+    await button("Jump").waitFor();
+  };
+  await tap(button("Chat"));
+  await input.fill("Only for room two");
+  await visit("1");
+  await tap(button("Chat"));
+  await input.waitFor();
+  assert.equal(await input.inputValue(), "");
+  await page.getByText("No messages yet.").waitFor();
+  await tap(button("Close"));
+  const game = button("Play · Withdrawn");
+  await game.waitFor();
+  await tap(game);
+  await page.waitForSelector('[data-experience-status="error"]');
+  await page.getByText("Этот выпуск игры отозван.", { exact: true }).waitFor();
+  await button("Jump").waitFor({ state: "hidden" });
+  const beforeReturn = poses.length;
+  await visit("2");
+  assert.equal(await page.locator("[data-experience-status]").count(), 0);
+  await until("fresh spawn", () => poses.length > beforeReturn && distance(last(), initial) < 0.1 && last()[1] < 0.4);
+  await start();
+  await touch("touchEnd");
+  await stationary();
+  console.log("PASS shared canvas, separate chat, withdrawn game cleanup and fresh physics after return");
   assert.deepEqual(errors, []);
 }
 
@@ -211,6 +245,16 @@ await withRoomServer(async ({ dir, url }) => {
   await mkdir(join(dir, "data/rooms"), { recursive: true });
   await writeFile(join(dir, "data/rooms/2.json"), JSON.stringify({
     revision: 1, state: { version: 2, environmentId: "studio-grid", objects: [], updatedAt: 1 },
+  }));
+  const releaseId = "f".repeat(64);
+  await writeFile(join(dir, "static/experiences/catalog.json"), JSON.stringify({
+    version: 1, entries: [], revokedReleaseIds: [releaseId],
+  }));
+  await writeFile(join(dir, "data/rooms/1.json"), JSON.stringify({
+    revision: 1, state: { version: 2, environmentId: "studio-grid", updatedAt: 1, objects: [{
+      id: "withdrawn", kind: "experience", label: "Withdrawn", color: "#abcdef", releaseId,
+      position: [3, 1, -2.8], rotation: [0, 0, 0], scale: [1, 1, 1],
+    }] },
   }));
   const observer = io(url, { transports: ["websocket"], extraHeaders: { Origin: url } });
   const poses = [];

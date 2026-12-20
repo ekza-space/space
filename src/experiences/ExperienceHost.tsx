@@ -53,14 +53,19 @@ function readSave(key: string): unknown {
 
 type ProviderProps = { scope: string; children: React.ReactNode };
 
-export function ExperienceProvider(props: ProviderProps) {
-  return <HostSession key={props.scope} {...props} />;
-}
-
-function HostSession({ scope, children }: ProviderProps) {
+export function ExperienceProvider({ scope, children }: ProviderProps) {
+  const [sessionScope, setSessionScope] = React.useState(scope);
   const [target, setTarget] = React.useState<Placement | null>(null);
   const [run, setRun] = React.useState<Run>({ status: "idle" });
   const releaseResources = React.useRef<null | (() => void)>(null);
+  // Reset the game before rendering the next room, without destroying the
+  // enclosing world canvas. Cancel pending loads before the next paint.
+  if (sessionScope !== scope) {
+    setSessionScope(scope);
+    setTarget(null);
+    setRun({ status: "idle" });
+  }
+  React.useLayoutEffect(() => () => releaseResources.current?.(), [scope]);
   const open = React.useCallback((releaseId: string, instanceId: string, manifestUrl?: string) => {
     setRun({ status: "loading" });
     setTarget({ releaseId, instanceId, manifestUrl });

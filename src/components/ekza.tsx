@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSceneSelection } from "./SceneSelector";
@@ -95,6 +95,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [roomTransformMode, setRoomTransformMode] =
     useState<RoomTransformMode>("translate");
+  useLayoutEffect(() => {
+    setRoomDesignerOpen(false);
+    setRoomTransformMode("translate");
+  }, [spaceId]);
   const {
     clients,
     socketClient,
@@ -341,10 +345,11 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         {!experience.active && !studio.active && !ekzaState.account && <PurchasedAvatarPanel passport={passport} />}
 
         {activeScene === "space" && spaceId && <SceneProgress phase={scene.phase} />}
-        <SceneErrorBoundary key={spaceId} onFailed={() => scene.report("error")} studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>
+        <SceneErrorBoundary resetKey={spaceId} onFailed={() => scene.report("error")} studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>
         <Suspense fallback={null}>
           {activeScene === "space" && (
             <SpaceScene
+              roomId={spaceId}
               reportScene={scene.report}
               sceneConfig={sceneConfig}
               charName={charName}
@@ -358,7 +363,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
               presenceEpoch={presenceEpoch}
               controlsEnabled={controlsEnabled}
               roomEnvironmentId={roomProgram.state.environmentId}
-              roomObjects={roomProgram.state.objects}
+              roomObjects={roomProgram.roomId === (spaceId ?? "default") ? roomProgram.state.objects : []}
               editingRoom={canUseRoomDesigner && roomDesignerOpen}
               selectedRoomObjectId={canUseRoomDesigner && roomDesignerOpen ? roomProgram.selectedObjectId : null}
               roomTransformMode={roomTransformMode}
@@ -422,6 +427,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
 
         {!experience.active && mobileUi && !chatOpen && !roomDesignerOpen && !gameplayBlocked && (
           <MobileControls
+            key={spaceId}
             controlsEnabled={controlsEnabled}
             onOpenChat={() => setChatOpen(true)}
             onFocusChatInput={() => chatInputRef.current?.focus()}

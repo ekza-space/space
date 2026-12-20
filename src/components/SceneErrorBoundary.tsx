@@ -3,6 +3,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 type Props = {
   children: ReactNode;
   onFailed?: () => void;
+  resetKey?: string;
   /** Undefined is legacy mode; null is Studio without a configured return URL. */
   studioReturnUrl?: string | null;
 };
@@ -15,6 +16,12 @@ type State = { error: Error | null };
  */
 export default class SceneErrorBoundary extends Component<Props, State> {
   state: State = { error: null };
+
+  componentDidUpdate(previous: Props) {
+    if (this.state.error && previous.resetKey !== this.props.resetKey) {
+      this.setState({ error: null });
+    }
+  }
 
   static getDerivedStateFromError(error: Error): State {
     return { error };

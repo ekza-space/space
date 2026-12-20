@@ -1,6 +1,6 @@
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { OrbitControls } from "@react-three/drei";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useEngineInputStore } from "../../engine/input";
 import { releaseMovementInput, useReleaseMovementInputOnHidden } from "../../utils/useReleaseMovementInputOnHidden";
@@ -46,6 +46,7 @@ const LINK_EXIT_STABILITY_FRAMES = 2;
 const GAME_LABEL_RADIUS = 12;
 
 type SpaceSceneProps = {
+  roomId?: string;
   reportScene: ReportScene;
   sceneConfig: SceneConfig;
   charName: string;
@@ -90,6 +91,7 @@ const isInLinkZone = (
 };
 
 export default function SpaceScene({
+  roomId,
   reportScene,
   sceneConfig,
   charName,
@@ -147,6 +149,7 @@ export default function SpaceScene({
   useReleaseMovementInputOnHidden(virtualControls);
   const grassInstances = getGrassInstanceBudget(mobileUi);
   const quality = useSceneQuality({
+    roomId,
     mobileUi,
     grassLimit: roomEnvironmentId === "cosmic-grass" ? grassInstances : 0,
     paused: active,
@@ -176,6 +179,16 @@ export default function SpaceScene({
     isTransformingObjectRef.current = value;
     setIsTransformingObject(value);
   }, []);
+
+  useLayoutEffect(() => {
+    enteredLinkIdsRef.current.clear();
+    linkExitGraceFramesRef.current.clear();
+    nearbyGameRef.current = null;
+    setNearbyGameId(null);
+    setPortal(null);
+    setTransformingObject(false);
+    releaseMovementInput(virtualControls);
+  }, [roomId, setTransformingObject, virtualControls]);
 
   const handleDeselectObject = useCallback(() => {
     setTransformingObject(false);
@@ -293,6 +306,7 @@ export default function SpaceScene({
       {portal && <PortalPrompt portal={portal} dismiss={() => setPortal(null)} />}
       {quality.overlay}
       <PhysicsWorldViewport
+        worldKey={roomId}
         keyboardMap={SPACE_KEYBOARD_MAP}
         canvasProps={{
           dpr: [1, quality.dpr],

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getAssetDefinition } from "./catalog";
 import {
   createDefaultRoomProgramState,
@@ -141,7 +141,7 @@ export function useRoomProgram(
     setRedoStack(nextRedoStack);
   }, [undoLimit]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (storageRoomId === loadedRoomId) return;
     const next = initialProgram(storageRoomId);
     lastStateRef.current = next.state;

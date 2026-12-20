@@ -11,6 +11,8 @@ export type PhysicsWorldViewportProps = Omit<
 > & {
   children: ReactNode;
   canvasChildren?: ReactNode;
+  /** Replace the physics simulation while keeping the WebGL renderer alive. */
+  worldKey?: string;
   physicsProps?: PhysicsProps;
   suspenseFallback?: ReactNode;
 };
@@ -25,13 +27,14 @@ export function PhysicsWorldViewport({
   children,
   canvasChildren,
   physicsProps,
+  worldKey,
   suspenseFallback = null,
   ...viewportProps
 }: PhysicsWorldViewportProps) {
   return (
     <WorldViewport {...viewportProps}>
       {canvasChildren}
-      <Suspense fallback={suspenseFallback}>
+      <Suspense key={worldKey} fallback={suspenseFallback}>
         <Physics {...physicsProps}>{children}</Physics>
       </Suspense>
     </WorldViewport>

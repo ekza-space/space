@@ -1,6 +1,6 @@
 import { getAvatarModelBufferCacheStats } from "@ekza/avatar-renderer/model";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { version } from "../../../package.json";
 import { AdaptiveQuality, FrameSampler, readQualityOptions, renderBudget, type Quality } from "../../features/scenes/sceneQuality";
 import type { RealtimeSocket } from "../../realtime/protocol";
@@ -68,8 +68,9 @@ function SceneMonitor({ paused, online, epoch, reconnects, hud, tier, locked, se
 }
 
 export function useSceneQuality({
-  mobileUi, grassLimit, paused, socket, epoch, online,
+  roomId, mobileUi, grassLimit, paused, socket, epoch, online,
 }: {
+  roomId?: string;
   mobileUi: boolean;
   grassLimit: number;
   paused: boolean;
@@ -77,8 +78,10 @@ export function useSceneQuality({
   epoch: number;
   online: boolean;
 }) {
-  const [options] = useState(() => readQualityOptions(window.location.search));
-  const [tier, setTier] = useState<Quality>(options.locked ?? (mobileUi ? "balanced" : "high"));
+  const search = window.location.search;
+  const options = useMemo(() => readQualityOptions(search), [search]);
+  const [adaptiveTier, setTier] = useState<Quality>(() => mobileUi ? "balanced" : "high");
+  const tier = options.locked ?? adaptiveTier;
   const hud = useRef<HTMLPreElement>(null);
   const reconnects = useRef(0);
   useEffect(() => {
@@ -93,6 +96,7 @@ export function useSceneQuality({
     ...budget,
     overlay: options.stats && !paused && (
       <pre
+        key={roomId}
         ref={hud}
         style={{
           position: "fixed", top: "max(8px, env(safe-area-inset-top))", right: "max(8px, env(safe-area-inset-right))",

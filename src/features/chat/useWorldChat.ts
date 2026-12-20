@@ -83,6 +83,8 @@ export function useWorldChat({
   };
 
   useLayoutEffect(() => {
+    setChatOpen(false);
+    setChatTyping(false);
     updateInput("");
     setSending(false);
     setChatFailure("");
