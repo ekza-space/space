@@ -30,10 +30,34 @@ type Job<T> = {
   source?: ModelSource<T>;
 };
 
-export class RoomModelPool<T> {
-  private readonly jobs = new Map<string, Job<T>>();
+// Share only execution slots across room changes. GLTFLoader can keep
+// decoding after fetch has been aborted and the old room has disappeared.
+export class ModelLoadQueue {
   private readonly queue = new Set<() => void>();
   private active = 0;
+
+  schedule(signal: AbortSignal, task: () => Promise<void>) {
+    const cancel = () => this.queue.delete(start);
+    const start = () => {
+      this.queue.delete(start);
+      signal.removeEventListener("abort", cancel);
+      this.active++;
+      void task().finally(() => {
+        this.active--;
+        this.queue.values().next().value?.();
+      });
+    };
+    if (signal.aborted) return;
+    if (this.active < MODEL_LIMITS.parallel) start();
+    else {
+      this.queue.add(start);
+      signal.addEventListener("abort", cancel, { once: true });
+    }
+  }
+}
+
+export class RoomModelPool<T> {
+  private readonly jobs = new Map<string, Job<T>>();
   private triangles = 0;
   private draws = 0;
   private memory = 0;
@@ -41,21 +65,21 @@ export class RoomModelPool<T> {
   constructor(
     private readonly load: (url: string, signal: AbortSignal) => Promise<ModelSource<T>>,
     private readonly timeoutMs = MODEL_LIMITS.timeoutMs,
+    private readonly loads = new ModelLoadQueue(),
   ) {}
 
   private schedule(url: string): Job<T> {
     const controller = new AbortController();
     const { signal } = controller;
-    let started = false;
-    // Include queue time so a room full of slow URLs cannot block for minutes.
+    // Reject the caller promptly even for an uninterruptible decoder. The
+    // queue releases its slot only once the underlying task actually stops.
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     const ready = new Promise<ModelSource<T>>((resolve, reject) => {
-      const start = () => {
-        this.queue.delete(start);
-        started = true;
-        this.active++;
-        this.load(url, signal).then((model) => {
-          // A parser can finish after navigation or timeout, even if fetch was aborted.
+      const cancel = () => reject(new Error("Room model cancelled or timed out"));
+      signal.addEventListener("abort", cancel, { once: true });
+      this.loads.schedule(signal, async () => {
+        try {
+          const model = await this.load(url, signal);
           if (signal.aborted) return model.dispose();
           if (this.memory + model.memory > MODEL_LIMITS.roomMemory) {
             model.dispose();
@@ -64,21 +88,13 @@ export class RoomModelPool<T> {
           this.memory += model.memory;
           job.source = model;
           resolve(model);
-        }).catch(reject);
-      };
-      signal.addEventListener("abort", () => {
-        this.queue.delete(start);
-        reject(new Error("Room model cancelled or timed out"));
-      }, { once: true });
-      if (this.active < MODEL_LIMITS.parallel) start();
-      else this.queue.add(start);
-    }).finally(() => {
-      clearTimeout(timeout);
-      if (started) {
-        this.active--;
-        this.queue.values().next().value?.();
-      }
-    });
+        } catch (error) {
+          reject(error);
+        } finally {
+          signal.removeEventListener("abort", cancel);
+        }
+      });
+    }).finally(() => clearTimeout(timeout));
     const job: Job<T> = { controller, users: 0, ready };
     this.jobs.set(url, job);
     return job;

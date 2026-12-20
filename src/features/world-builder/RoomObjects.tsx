@@ -13,7 +13,7 @@ import {
 } from "react";
 import { Html, TransformControls } from "@react-three/drei";
 import * as THREE from "three";
-import { RoomModelPool } from "./roomModelPool";
+import { MODEL_LIMITS, ModelLoadQueue, RoomModelPool } from "./roomModelPool";
 import { cloneRoomModel, loadRoomModel } from "./roomModel";
 import { ipfsGatewayUrl } from "../../utils/ipfsGateway";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
@@ -99,6 +99,7 @@ function PrimitiveGeometry({ kind }: { kind: RoomAssetInstance["kind"] }) {
   return <sphereGeometry args={[0.6, 32, 16]} />;
 }
 
+const modelLoads = new ModelLoadQueue();
 const ModelPool = createContext<RoomModelPool<THREE.Object3D> | null>(null);
 
 function ModelPlaceholder({ failed = false }) {
@@ -438,7 +439,7 @@ export default function RoomObjects({
   onTransformEnd,
   isTransforming = false,
 }: RoomObjectsProps) {
-  const pool = useMemo(() => new RoomModelPool(loadRoomModel), []);
+  const pool = useMemo(() => new RoomModelPool(loadRoomModel, MODEL_LIMITS.timeoutMs, modelLoads), []);
   return (
     <group
       onPointerMissed={editing ? () => {

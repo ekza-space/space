@@ -4,7 +4,7 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { cloneRoomModel, inspectScene, loadRoomModel } from "../../src/features/world-builder/roomModel";
 import { fetchModelData, inspectModel } from "../../src/features/world-builder/roomModelData";
-import { MODEL_LIMITS, RoomModelPool, type ModelSource } from "../../src/features/world-builder/roomModelPool";
+import { MODEL_LIMITS, ModelLoadQueue, RoomModelPool, type ModelSource } from "../../src/features/world-builder/roomModelPool";
 
 const url = "https://example.test/models/car.gltf";
 const fakeModel = (): ModelSource<string> => ({
@@ -115,9 +115,11 @@ test("parallelism, abort, late parser results and failed requests remain isolate
   handles[0].release();
   assert.equal(signals[0].aborted, true);
   await assert.rejects(handles[0].ready);
-  assert.equal(signals.length, handles.length);
+  assert.equal(signals.length, MODEL_LIMITS.parallel, "an aborted but running decoder still occupies a slot");
   let late = 0;
   finish[0]({ ...fakeModel(), dispose() { late++; } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(signals.length, handles.length);
   for (const resolve of finish.slice(1)) resolve(fakeModel());
   for (const handle of handles.slice(1)) {
     assert.equal(await handle.ready, "source");
@@ -194,4 +196,33 @@ test("room memory eviction handles repeated visits and oversized rooms", async (
     b.release();
     assert.equal(disposed, (i + 1) * 3);
   }
+});
+
+test("navigation shares decode slots, drops expired jobs and never reuses an old scene", async () => {
+  const loads = new ModelLoadQueue();
+  const started: string[] = [];
+  const disposed: string[] = [];
+  const finish: Array<() => void> = [];
+  const load = (name: string) => new Promise<ModelSource<string>>(resolve => {
+    started.push(name);
+    finish.push(() => resolve({ ...fakeModel(), scene: name, dispose: () => { disposed.push(name); } }));
+  });
+  const before = new RoomModelPool(load, 1000, loads);
+  const previous = ["a", "b", "c"].map(name => before.acquire(name));
+  const wait = Promise.all(previous.map(handle => assert.rejects(handle.ready)));
+  previous.forEach(handle => handle.release());
+  await wait;
+  const expired = new RoomModelPool(load, 10, loads).acquire("expired");
+  await assert.rejects(expired.ready, /timed out/);
+  expired.release();
+  const next = new RoomModelPool(load, 1000, loads).acquire("a");
+  assert.deepEqual(started, ["a", "b", "c"]);
+  finish[0]();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(started, ["a", "b", "c", "a"]);
+  assert.deepEqual(disposed, ["a"]);
+  finish.slice(1).forEach(done => done());
+  assert.equal(await next.ready, "a");
+  next.release();
+  assert.deepEqual(disposed.sort(), ["a", "a", "b", "c"]);
 });
