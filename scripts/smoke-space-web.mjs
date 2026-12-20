@@ -1,7 +1,7 @@
 // Run from core. Uses an existing Playwright/Chromium installation outside the
 // production dependency graph. The browser may only reach our preview origin.
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -33,6 +33,7 @@ async function exercise(context, origin) {
         { ...shape, id: "ok", position: [-5, 0, -1], modelDataUrl: location.origin + "/models/cube.glb" },
         { ...shape, id: "broken", position: [3, 0, -2], modelDataUrl: location.origin + "/index.html" },
         { ...shape, id: "missing", position: [1, 0, -2], modelDataUrl: location.origin + "/missing.glb" },
+        { ...shape, id: "texture", position: [4, 0, -2], modelDataUrl: location.origin + "/bad-texture.glb" },
         { ...shape, id: "huge", position: [2, 0, -2], modelDataUrl: location.origin + "/huge.glb" },
       ],
     };
@@ -41,6 +42,12 @@ async function exercise(context, origin) {
   await page.route("**/huge.glb", (route) => route.fulfill({
     status: 200, headers: { "Content-Length": "99999999" }, body: "x",
   }));
+  const textured = await readFile("public/models/platform.glb");
+  const length = textured.readUInt32LE(12);
+  const doc = JSON.parse(textured.subarray(20, 20 + length).toString());
+  const image = doc.bufferViews[doc.images[0].bufferView];
+  textured.writeUInt32BE(4096, 28 + length + image.byteOffset + 16);
+  await page.route("**/bad-texture.glb", route => route.fulfill({ body: textured, contentType: "model/gltf-binary" }));
   await page.route("**/missing.glb", (route) => route.fulfill({ status: 404, body: "x" }));
 
   const waitScene = (room, phase) => page.waitForFunction(([id, state]) => {
@@ -58,7 +65,7 @@ async function exercise(context, origin) {
   assert.equal(await page.getByRole("link", { name: "Open link" }).getAttribute("href"), "https://example.org/room");
   await jump.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "Stay here" }).click();
-  await waitModels(3);
+  await waitModels(4);
   assert.equal(context.pages().length, 1);
   assert.equal(new URL(page.url()).pathname, "/space/1");
   await jump.waitFor();
@@ -92,7 +99,7 @@ async function exercise(context, origin) {
     }, [room, memory]);
     await waitScene(room, "ready");
     if (room === "1") await page.getByRole("button", { name: "Stay here" }).click();
-    await waitModels(room === "1" ? 3 : 0);
+    await waitModels(room === "1" ? 4 : 0);
     const resources = await page.evaluate(() =>
       document.body.innerText.match(/textures (\d+) · geometries (\d+)/)?.slice(1).map(Number)
     );

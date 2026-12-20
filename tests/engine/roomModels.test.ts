@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as THREE from "three";
 import { cloneRoomModel, inspectScene, loadRoomModel } from "../../src/features/world-builder/roomModel";
+import { textureDimensions } from "../../src/features/world-builder/roomTexture";
 import { fetchModelData, inspectModel } from "../../src/features/world-builder/roomModelData";
 import { MODEL_LIMITS, ModelLoadQueue, RoomModelPool, type ModelSource } from "../../src/features/world-builder/roomModelPool";
 
@@ -13,7 +14,7 @@ const fakeModel = (): ModelSource<string> => ({
 
 test("GLB metadata is bounded before parsing geometry", () => {
   const bytes = readFileSync("public/avatars/defaults/witch.glb");
-  assert.equal(inspectModel(Uint8Array.from(bytes).buffer).size, 0);
+  assert.equal(inspectModel(Uint8Array.from(bytes).buffer).resources.size, 0);
   assert.throws(() => inspectModel(new ArrayBuffer(1)));
   for (const doc of [
     { accessors: [{ count: 2_000_000, type: "VEC3" }] },
@@ -225,4 +226,74 @@ test("navigation shares decode slots, drops expired jobs and never reuses an old
   assert.equal(await next.ready, "a");
   next.release();
   assert.deepEqual(disposed.sort(), ["a", "a", "b", "c"]);
+});
+
+function pngHeader(width: number, height: number) {
+  const png = Buffer.alloc(24);
+  png.write("89504e470d0a1a0a0000000d49484452", "hex");
+  png.writeUInt32BE(width, 16);
+  png.writeUInt32BE(height, 20);
+  return png;
+}
+
+test("texture sizes match real JPEG and WebP files and both simple WebP layouts", () => {
+  assert.deepEqual(textureDimensions(readFileSync("public/textures/grass/blade_diffuse.jpg")), [128, 2048]);
+  assert.deepEqual(textureDimensions(readFileSync("public/avatars/defaults/thumbs/witch.webp")), [229, 320]);
+  const webp = Buffer.alloc(32);
+  webp.write("RIFF");
+  webp.write("WEBPVP8L", 8);
+  webp[20] = 0x2f;
+  webp.writeUInt32LE((999 << 14) + 2048, 21);
+  assert.deepEqual(textureDimensions(webp), [2049, 1000]);
+  webp.write("VP8 ", 12);
+  webp.writeUInt16LE(512, 26);
+  webp.writeUInt16LE(4096, 28);
+  assert.deepEqual(textureDimensions(webp), [512, 4096]);
+  assert.equal(textureDimensions(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0])), undefined);
+});
+
+test("embedded GLB textures are charged before the model decoder runs", () => {
+  const glb = readFileSync("public/models/platform.glb");
+  const length = glb.readUInt32LE(12);
+  const doc = JSON.parse(glb.subarray(20, 20 + length).toString());
+  const offset = 28 + length + doc.bufferViews[doc.images[0].bufferView].byteOffset;
+  assert.deepEqual(textureDimensions(glb.subarray(offset)), [740, 740]);
+  assert.doesNotThrow(() => inspectModel(Uint8Array.from(glb).buffer));
+  glb.writeUInt32BE(MODEL_LIMITS.textureSide + 1, offset + 16);
+  assert.throws(() => inspectModel(Uint8Array.from(glb).buffer), /dimension limit/);
+});
+
+test("inline textures respect side, offset and aggregate memory limits", () => {
+  const data = (doc: unknown) => new TextEncoder().encode(JSON.stringify(doc)).buffer;
+  const uri = (bytes: Buffer) => "data:application/octet-stream;base64," + bytes.toString("base64");
+  const huge = pngHeader(1, 4096);
+  assert.throws(() => inspectModel(data({ images: [{ uri: uri(huge) }] })), /dimension limit/);
+  const padded = Buffer.concat([Buffer.alloc(7), huge]);
+  assert.throws(() => inspectModel(data({
+    buffers: [{ uri: uri(padded), byteLength: padded.length }],
+    bufferViews: [{ buffer: 0, byteOffset: 7, byteLength: huge.length }],
+    images: [{ bufferView: 0 }],
+  })), /dimension limit/);
+  const images = [2048, 2047, 2046].map(width => ({ uri: uri(pngHeader(width, 2048)) }));
+  assert.doesNotThrow(() => inspectModel(data({ images: images.slice(0, 2) })));
+  assert.throws(() => inspectModel(data({ images })), /memory limit/);
+});
+
+test("direct images and images packed into sidecar buffers are checked before rendering", async t => {
+  const huge = pngHeader(8192, 512);
+  const replies = [
+    Response.json({ images: [{ uri: "albedo.png" }] }),
+    new Response(huge),
+    Response.json({
+      buffers: [{ uri: "packed.bin", byteLength: huge.length + 5 }],
+      bufferViews: [{ buffer: 0, byteOffset: 5, byteLength: huge.length }],
+      images: [{ bufferView: 0 }],
+    }),
+    new Response(Buffer.concat([Buffer.alloc(5), huge])),
+  ];
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  for (let i = 0; i < 2; i++) {
+    await assert.rejects(fetchModelData(url, new AbortController().signal), /dimension limit/);
+  }
+  assert.equal(replies.length, 0);
 });

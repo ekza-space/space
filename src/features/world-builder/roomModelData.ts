@@ -1,11 +1,17 @@
 import { MODEL_LIMITS } from "./roomModelPool";
+import { HEADER_BYTES, inlineHeaders, textureBudget } from "./roomTexture";
 
 type Document = {
   buffers?: Array<{ byteLength: number; uri?: string }>;
-  images?: Array<{ uri?: string }>;
+  images?: Array<{ uri?: string; bufferView?: number }>;
   accessors?: Array<{ count: number; type: string }>;
   nodes?: unknown[];
-  bufferViews?: Array<{ extensions?: { EXT_meshopt_compression?: { count: number; byteStride: number } } }>;
+  bufferViews?: Array<{
+    buffer: number;
+    byteOffset?: number;
+    byteLength: number;
+    extensions?: { EXT_meshopt_compression?: { count: number; byteStride: number } };
+  }>;
 };
 
 function bounded(value: number, max: number) {
@@ -20,10 +26,15 @@ function bounded(value: number, max: number) {
 export function inspectModel(data: ArrayBuffer) {
   const view = new DataView(data);
   let text = new Uint8Array(data);
+  let bin: Uint8Array | undefined;
   if (view.getUint32(0, true) === 0x46546c67) {
     if (view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== data.byteLength ||
         view.getUint32(16, true) !== 0x4e4f534a) throw new Error("Invalid GLB");
     text = new Uint8Array(data, 20, view.getUint32(12, true));
+    const chunk = 20 + text.byteLength;
+    if (chunk + 8 <= view.byteLength && view.getUint32(chunk + 4, true) === 0x004e4942) {
+      bin = new Uint8Array(data, chunk + 8, view.getUint32(chunk, true));
+    }
   }
   const doc: Document = JSON.parse(new TextDecoder().decode(text));
   bounded(doc.nodes?.length ?? 0, 2048);
@@ -62,7 +73,40 @@ export function inspectModel(data: ArrayBuffer) {
     if (!/^data:/i.test(part.uri)) resources.add(part.uri);
   }
   bounded(resources.size, MODEL_LIMITS.resources);
-  return resources;
+  const charge = textureBudget();
+  const inlineHeader = inlineHeaders();
+  const slices = new Map<string, Array<[number, number]>>();
+  for (const image of doc.images ?? []) {
+    let uri = image.uri;
+    let offset = 0;
+    let length = HEADER_BYTES;
+    if (image.bufferView !== undefined) {
+      const part = doc.bufferViews?.[image.bufferView];
+      if (!part || !doc.buffers?.[part.buffer]) throw new Error("Invalid room texture buffer");
+      if (part.extensions?.EXT_meshopt_compression) continue;
+      uri = doc.buffers[part.buffer].uri;
+      offset = bounded(part.byteOffset ?? 0, MODEL_LIMITS.download);
+      length = Math.min(bounded(part.byteLength, MODEL_LIMITS.download), HEADER_BYTES);
+    }
+    if (uri === undefined) {
+      if (bin && image.bufferView !== undefined) charge(bin.subarray(offset, offset + length));
+    } else if (/^data:/i.test(uri)) {
+      const bytes = inlineHeader(uri, offset, length);
+      if (bytes) charge(bytes);
+    } else {
+      const list = slices.get(uri) ?? [];
+      list.push([offset, offset + length]);
+      slices.set(uri, list);
+    }
+  }
+  return {
+    resources,
+    async checkSidecar(uri: string, blob: Blob) {
+      for (const [start, end] of slices.get(uri) ?? []) {
+        charge(new Uint8Array(await blob.slice(start, end).arrayBuffer()));
+      }
+    },
+  };
 }
 
 // Keep one download in flight per model, sharing the byte limit with every
@@ -104,8 +148,10 @@ export async function fetchModelData(url: string, signal: AbortSignal) {
   try {
     const data = await (await read(new URL(url))).arrayBuffer();
     if (signal.aborted) throw new Error("Room model cancelled");
-    for (const uri of inspectModel(data)) {
+    const plan = inspectModel(data);
+    for (const uri of plan.resources) {
       const resource = await read(new URL(uri, url));
+      await plan.checkSidecar(uri, resource);
       if (signal.aborted) throw new Error("Room model cancelled");
       blobs.set(uri, URL.createObjectURL(resource));
     }
