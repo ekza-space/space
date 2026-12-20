@@ -65,15 +65,13 @@ describe("avatar swapping", () => {
       /requestedAvatarPresentation\.url !== readyAvatarUrl/
     );
     assert.match(characterSource, /onAvatarLoadingChange\(avatarLoading\)/);
-    assert.equal(
-      characterSource.match(/<Suspense fallback=\{null\}>/g)?.length,
-      2,
-      "both character branches suspend without duplicating DOM status nodes"
-    );
+    assert.match(characterSource, /strictLocalAvatar \? null : <BackupAvatar/);
+    assert.match(characterSource, /requestedAvatarPresentation\.url !== failedAvatarUrl/);
+    assert.match(characterSource, /<Suspense fallback=\{placeholder\}>[\s\S]*?<AvatarReadyReporter[\s\S]*?<\/Suspense>/);
     assert.equal(
       characterSource.match(/<AvatarReadyReporter/g)?.length,
-      2,
-      "both character branches report readiness from inside Suspense"
+      1,
+      "the primary model reports readiness, the shared local/remote fallback must not"
     );
     assert.doesNotMatch(characterSource, /<Html/);
     assert.match(pickerSource, /Default models:/);

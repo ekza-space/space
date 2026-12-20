@@ -1,4 +1,4 @@
-import { Suspense, lazy, useLayoutEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import MobileControls from "../../components/MobileControls";
 import SceneErrorBoundary from "../../components/SceneErrorBoundary";
@@ -33,6 +33,11 @@ function GuestWorld({ roomId }: { roomId: string }) {
   const mobile = useIsMobileUi();
   const navigate = useNavigate();
   const [avatar, setAvatar] = useState(DEFAULT_AVATARS[0]);
+  const [failedAvatar, setFailedAvatar] = useState<string>();
+  const avatarReady = useCallback(() => {
+    setFailedAvatar(undefined);
+    if (!performance.getEntriesByName("ekza:avatar").length) performance.mark("ekza:avatar");
+  }, []);
   const session = useRoomSession({
     spaceId: roomId, nickname: "Guest", avatar: avatar.url, avatarHeightScale: avatar.heightScale,
   });
@@ -92,6 +97,8 @@ function GuestWorld({ roomId }: { roomId: string }) {
               onSelectRoomObject={noop}
               onUpdateRoomObject={noop}
               onAvatarLoadingChange={noop}
+              onAvatarReady={avatarReady}
+              onAvatarRenderError={setFailedAvatar}
             />
           </Suspense>
         </SceneErrorBoundary>
@@ -106,6 +113,7 @@ function GuestWorld({ roomId }: { roomId: string }) {
           </select>
           <div role="status" className="flex w-full items-center gap-2 text-xs font-semibold">
             <span className="rounded-full bg-black/75 px-3 py-2">{status}</span>
+            {failedAvatar === avatar.url && <span className="rounded-full bg-black/75 px-3 py-2">Using a backup avatar</span>}
             {retry && <button className={picker} onClick={session.retryRoom}>Reconnect</button>}
           </div>
         </header>

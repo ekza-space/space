@@ -308,10 +308,10 @@ function AvatarInstance(props: AvatarModelProps) {
   return <group ref={root}><AvatarModel {...props} /></group>;
 }
 
-type AvatarLoadBoundaryState = { erroredOnce: boolean };
-type AvatarLoadBoundaryProps = AvatarModelProps & {
-  strictAvatar: boolean;
-  onRenderError: (url: string) => void;
+type AvatarLoadBoundaryProps = {
+  url: string;
+  fallback: ReactNode;
+  onRenderError?: (url: string) => void;
   children: ReactNode;
 };
 
@@ -331,49 +331,43 @@ function AvatarReadyReporter({
   return null;
 }
 
-/**
- * A bad avatar (corrupt file, CORS failure, unreachable host — most likely
- * for a user-supplied custom VRM URL) must not take down the whole scene.
- * Legacy players retry once with the bundled default avatar. A strict Studio
- * preview reports failure without substituting a different approved model.
- * If the fallback also fails, it renders nothing rather
- * than crash (the outer SceneErrorBoundary is a last-resort net, not meant
- * to fire per-player).
- */
-class AvatarLoadBoundary extends Component<
-  AvatarLoadBoundaryProps,
-  AvatarLoadBoundaryState
-> {
-  state: AvatarLoadBoundaryState = { erroredOnce: false };
+// Key by the requested model. A failure in a boundary's own fallback would
+// otherwise escape to the entire scene, so the backup GLB has its own boundary.
+class AvatarLoadBoundary extends Component<AvatarLoadBoundaryProps, { failed: boolean }> {
+  state = { failed: false };
 
-  static getDerivedStateFromError(): AvatarLoadBoundaryState {
-    return { erroredOnce: true };
+  static getDerivedStateFromError() {
+    return { failed: true };
   }
 
   componentDidCatch(error: Error) {
-    console.error(
-      this.props.strictAvatar ? "[avatar] published model could not be rendered" : "[avatar] failed to load avatar model, falling back to default",
-      this.props.url,
-      error
-    );
-    this.props.onRenderError(this.props.url);
-  }
-
-  componentDidUpdate(prevProps: AvatarLoadBoundaryProps) {
-    if (prevProps.url !== this.props.url && this.state.erroredOnce) {
-      this.setState({ erroredOnce: false });
-    }
+    console.warn("[avatar] could not render model", error.message);
+    this.props.onRenderError?.(this.props.url);
   }
 
   render(): ReactNode {
-    const { strictAvatar, onRenderError: _onRenderError, children, ...modelProps } = this.props;
-    if (this.state.erroredOnce) {
-      const fallbackUrl = avatarFallbackUrl(strictAvatar, modelProps.url, resolveAvatarUrl(FALLBACK_DEFAULT_AVATAR.url));
-      if (!fallbackUrl) return null;
-      return <><AvatarInstance {...modelProps} url={fallbackUrl} />{children}</>;
-    }
-    return <><AvatarInstance {...modelProps} />{children}</>;
+    return this.state.failed ? this.props.fallback : this.props.children;
   }
+}
+
+// No downloads or changes to the player's collider while either GLB loads.
+function BackupAvatar({ height, groundOffset }: { height: number; groundOffset: number }) {
+  return (
+    <group position={[0, -groundOffset, 0]} scale={height}>
+      <mesh position={[0, 0.34, 0]}>
+        <capsuleGeometry args={[0.17, 0.34, 4, 12]} />
+        <meshStandardMaterial color="#22d3ee" />
+      </mesh>
+      <mesh position={[0, 0.8, 0]}>
+        <sphereGeometry args={[0.2, 16, 12]} />
+        <meshStandardMaterial color="#e0f2fe" />
+      </mesh>
+      <mesh position={[0, 0.8, 0.09]} scale={[1, 0.55, 0.75]}>
+        <sphereGeometry args={[0.18, 16, 8]} />
+        <meshStandardMaterial color="#102346" />
+      </mesh>
+    </group>
+  );
 }
 
 export function Character({
@@ -460,7 +454,7 @@ export function Character({
   const avatarLoading =
     Boolean(requestedAvatarPresentation.url) &&
     requestedAvatarPresentation.url !== readyAvatarUrl &&
-    !(strictLocalAvatar && requestedAvatarPresentation.url === failedAvatarUrl);
+    requestedAvatarPresentation.url !== failedAvatarUrl;
 
   useEffect(() => {
     if (!onAvatarLoadingChange || !isLocalPlayer) return undefined;
@@ -512,73 +506,35 @@ export function Character({
     ? animationState
     : remoteAnimationState;
 
-  return (
+  const model = {
+    avatarScale: normalizedInstanceScale,
+    avatarHeightScale: normalizedHeightScale,
+    groundOffset,
+    animState: resolvedAnimationState,
+    targetHeight: DEFAULT_WORLD_AVATAR_HEIGHT,
+  };
+  const placeholder = strictLocalAvatar ? null : <BackupAvatar height={bodyHeight} groundOffset={groundOffset} />;
+  const fallbackUrl = avatarFallbackUrl(strictLocalAvatar, url, resolveAvatarUrl(FALLBACK_DEFAULT_AVATAR.url));
+  const fallback = fallbackUrl ? (
+    <AvatarLoadBoundary key={fallbackUrl} url={fallbackUrl} fallback={placeholder}>
+      <AvatarInstance {...model} url={fallbackUrl} />
+    </AvatarLoadBoundary>
+  ) : placeholder;
+  const character = (
     <>
-      {!position ? (
-        <>
-          <PlayerName
-            playerName={playerName}
-            font={chatFont}
-            offset={nameY}
-            scale={nameScale ?? labelScale}
-          />
-          <ChatBubble
-            message={chatMessage}
-            scale={chatScale ?? labelScale}
-            offset={chatY}
-            font={chatFont}
-          />
-          <group ref={facing}>
-          <Suspense fallback={null}>
-            <AvatarLoadBoundary
-              key={url}
-              strictAvatar={strictLocalAvatar}
-              onRenderError={handleAvatarRenderError}
-              url={url}
-              avatarScale={normalizedInstanceScale}
-              avatarHeightScale={normalizedHeightScale}
-              groundOffset={groundOffset}
-              animState={resolvedAnimationState}
-              targetHeight={DEFAULT_WORLD_AVATAR_HEIGHT}
-            >
+      <PlayerName playerName={playerName} font={chatFont} offset={nameY} scale={nameScale ?? labelScale} />
+      <ChatBubble message={chatMessage} font={chatFont} offset={chatY} scale={chatScale ?? labelScale} />
+      <group ref={facing}>
+        <Suspense fallback={placeholder}>
+          {url ? (
+            <AvatarLoadBoundary key={url} url={url} fallback={fallback} onRenderError={handleAvatarRenderError}>
+              <AvatarInstance {...model} url={url} />
               <AvatarReadyReporter url={url} onReady={handleAvatarReady} />
             </AvatarLoadBoundary>
-          </Suspense>
-          </group>
-        </>
-      ) : (
-        <group ref={remoteGroupRef}>
-          <PlayerName
-            playerName={playerName}
-            font={chatFont}
-            offset={nameY}
-            scale={nameScale ?? labelScale}
-          />
-          <ChatBubble
-            message={chatMessage}
-            scale={chatScale ?? labelScale}
-            offset={chatY}
-            font={chatFont}
-          />
-          <group ref={facing}>
-          <Suspense fallback={null}>
-            <AvatarLoadBoundary
-              key={url}
-              strictAvatar={strictLocalAvatar}
-              onRenderError={handleAvatarRenderError}
-              url={url}
-              avatarScale={normalizedInstanceScale}
-              avatarHeightScale={normalizedHeightScale}
-              groundOffset={groundOffset}
-              animState={resolvedAnimationState}
-              targetHeight={DEFAULT_WORLD_AVATAR_HEIGHT}
-            >
-              <AvatarReadyReporter url={url} onReady={handleAvatarReady} />
-            </AvatarLoadBoundary>
-          </Suspense>
-          </group>
-        </group>
-      )}
+          ) : placeholder}
+        </Suspense>
+      </group>
     </>
   );
+  return position ? <group ref={remoteGroupRef}>{character}</group> : character;
 }
