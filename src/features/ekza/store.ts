@@ -245,13 +245,16 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
           : "This avatar version is no longer approved for Space.",
     });
   };
-  const onStorage = (event: StorageEvent) => {
-    if (event.key !== tokenKey) return;
+  const resetSession = () => {
     generation++;
     discardSelection();
     publish({ account: null, library: [], pairing: null });
     // Reconnect clears the previous server-side identity before another tab's login.
     value.disconnect().connect();
+  };
+  const onStorage = (event: StorageEvent) => {
+    if (event.storageArea && event.storageArea !== window.localStorage) return;
+    if (event.key === tokenKey) resetSession();
   };
   window.addEventListener("storage", onStorage);
   value.on("connect", onConnect);
@@ -286,7 +289,7 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
         socket?.disconnect().connect();
       });
     }
-  });
+  }, resetSession);
   return () => {
     generation++;
     download?.abort();

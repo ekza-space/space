@@ -171,13 +171,22 @@ export function selectDefaultAvatar(id: string) {
  * useUserProfile re-render live, without a page reload — required for the
  * session file override, which a reload would invalidate anyway.
  */
-export function subscribeAvatarChange(callback: () => void): () => void {
+export function subscribeAvatarChange(callback: () => void, onStorageClear = callback): () => void {
   if (typeof window === "undefined") return () => {};
+  // Other tabs also save rooms and accounts. Only a local avatar choice
+  // should replace an equipped avatar or interrupt an in-flight selection.
+  const onStorage = (event: StorageEvent) => {
+    if (event.storageArea && event.storageArea !== window.localStorage) return;
+    if (event.key === null) onStorageClear();
+    else if ([SELECTED_DEFAULT_AVATAR_KEY, AVATAR_SOURCE_KEY, CUSTOM_AVATAR_URL_KEY].includes(event.key)) {
+      callback();
+    }
+  };
   window.addEventListener(AVATAR_CHANGE_EVENT, callback);
-  window.addEventListener("storage", callback);
+  window.addEventListener("storage", onStorage);
   return () => {
     window.removeEventListener(AVATAR_CHANGE_EVENT, callback);
-    window.removeEventListener("storage", callback);
+    window.removeEventListener("storage", onStorage);
   };
 }
 

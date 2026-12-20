@@ -152,6 +152,15 @@ test("Space restores account and approved avatar, survives outage, and fences st
       socket.calls.slice(0, 4).map((c) => c.op),
       ["session", "catalogue", "library", "equip"],
     );
+    // Saving a world or updating a different account in another tab is
+    // unrelated to this account's equipped model.
+    for (const key of ["ekza.roomProgram.v1.2", "ekza.space.account.session.v2:https://elsewhere.test/"]) {
+      window.dispatchEvent(Object.assign(new Event("storage"), { key }));
+      assert.equal(getEkzaSnapshot().selected?.avatar.id, avatar.id, key);
+    }
+    window.dispatchEvent(Object.assign(new Event("storage"), { key: null, storageArea: sessionStorage }));
+    assert.equal(getEkzaSnapshot().selected?.avatar.id, avatar.id);
+    assert.equal(socket.calls.filter(call => call.op === "clear").length, 0);
     socket.outage = true;
     await ekza.refresh();
     assert.ok(getEkzaSnapshot().selected);
@@ -160,7 +169,9 @@ test("Space restores account and approved avatar, survives outage, and fences st
     socket.disconnect().connect();
     await until(() => !getEkzaSnapshot().busy && !!getEkzaSnapshot().selected);
     assert.equal(socket.calls.filter((c) => c.op === "session").length, 2);
-    selectDefaultAvatar(DEFAULT_AVATARS[0].id);
+    window.dispatchEvent(Object.assign(new Event("storage"), {
+      key: "ekza.avatar.default", storageArea: localStorage,
+    }));
     await until(() => socket.calls.some((c) => c.op === "clear"));
     assert.equal(getEkzaSnapshot().selected, null);
     await ekza.equip(avatar);
@@ -219,6 +230,14 @@ test("persistent account is server-scoped, recovers after startup outage and fol
     browser.dispatchEvent(Object.assign(new Event("storage"), { key }));
     await until(() => !getEkzaSnapshot().busy);
     assert.equal(getEkzaSnapshot().account, null);
+    localStorage.setItem(key, "s".repeat(64));
+    browser.dispatchEvent(Object.assign(new Event("storage"), { key }));
+    await until(() => !getEkzaSnapshot().busy);
+    assert.equal(getEkzaSnapshot().account?.account.username, "Player");
+    localStorage.removeItem(key);
+    browser.dispatchEvent(Object.assign(new Event("storage"), { key: null }));
+    await until(() => !getEkzaSnapshot().busy);
+    assert.equal(getEkzaSnapshot().account, null, "storage.clear() also signs this tab out");
     detach();
     localStorage.setItem(key, "s".repeat(64));
     const other = new FakeSocket();
