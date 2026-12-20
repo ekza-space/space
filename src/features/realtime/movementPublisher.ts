@@ -3,7 +3,8 @@ import type { MovePayload } from "../../realtime/protocol";
 
 export const MOVEMENT_EMIT_THRESHOLD = 0.05;
 export const MOVEMENT_EMIT_INTERVAL_MS = 50;
-export const MOVEMENT_BOOTSTRAP_FRAMES = 36;
+const ROTATION_EPSILON = 1e-5;
+const FULL_TURN = 2 * Math.PI;
 
 export type MovementPublisherState = Readonly<{
   socketId?: string;
@@ -11,7 +12,7 @@ export type MovementPublisherState = Readonly<{
   previousPosition: PlayerPose["position"];
   lastEmitAt: number;
   sequence: number;
-  bootstrapFrames: number;
+  previousRotation: number;
 }>;
 
 export type MovementPublisherInput = Readonly<{
@@ -40,17 +41,14 @@ export function createMovementPublisherState(
     previousPosition: [0, 0, 0],
     lastEmitAt: 0,
     sequence: 0,
-    bootstrapFrames: 0,
+    previousRotation: 0,
   };
 }
 
 /**
- * Advance the movement publisher by one engine pose callback.
- *
- * Both clocks and socket identity are inputs so this transition stays pure and
- * deterministic. Its defaults deliberately mirror the original Player loop:
- * the first 36 callbacks bypass throttling, while regular movement is emitted
- * only after an axis changes by more than 0.05 and at least 50ms have elapsed.
+ * The caller only publishes after "presence ready". The server stores the last
+ * pose for future joins, so a stationary guest needs no periodic rebroadcast.
+ * Keep movement and turns on the same 20 Hz budget (server refill: 25/s).
  */
 export function advanceMovementPublisher(
   current: MovementPublisherState,
@@ -63,33 +61,25 @@ export function advanceMovementPublisher(
     };
   }
 
-  // Socket.IO assigns a new id after reconnect. Reset bootstrap + sequence so
-  // peers immediately receive the current pose instead of seeing us at origin
-  // until the player moves again.
+  // Reconnects and tab handoffs both require an immediate pose, even at origin.
   const active =
     current.socketId === socketId && current.sessionId === sessionId
       ? current
       : createMovementPublisherState(socketId, sessionId);
-  const bootstrapping = active.bootstrapFrames < MOVEMENT_BOOTSTRAP_FRAMES;
-  const bootstrapFrames = bootstrapping
-    ? active.bootstrapFrames + 1
-    : active.bootstrapFrames;
-  const moved = pose.position.some(
-    (coordinate, axis) =>
-      Math.abs(active.previousPosition[axis] - coordinate) >
-      MOVEMENT_EMIT_THRESHOLD
-  );
-  const throttleElapsed =
-    now - active.lastEmitAt >= MOVEMENT_EMIT_INTERVAL_MS;
 
-  if ((!bootstrapping && !throttleElapsed) || (!moved && !bootstrapping)) {
-    return {
-      state: {
-        ...active,
-        bootstrapFrames,
-      },
-      payload: null,
-    };
+  if (active.sequence > 0) {
+    if (now - active.lastEmitAt < MOVEMENT_EMIT_INTERVAL_MS) {
+      return { state: active, payload: null };
+    }
+    // A turn can finish after movement stops. Compare with the last transmitted
+    // heading and treat equivalent +/- pi rotations as the same pose.
+    const angle = Math.abs(pose.rotationY - active.previousRotation) % FULL_TURN;
+    const turned = Math.min(angle, FULL_TURN - angle) > ROTATION_EPSILON;
+    const moved = pose.position.some(
+      (coordinate, axis) =>
+        Math.abs(active.previousPosition[axis] - coordinate) > MOVEMENT_EMIT_THRESHOLD
+    );
+    if (!turned && !moved) return { state: active, payload: null };
   }
 
   const position: PlayerPose["position"] = [...pose.position];
@@ -102,7 +92,7 @@ export function advanceMovementPublisher(
       previousPosition: position,
       lastEmitAt: now,
       sequence,
-      bootstrapFrames,
+      previousRotation: pose.rotationY,
     },
     payload: {
       position,

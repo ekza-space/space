@@ -56,14 +56,14 @@ async function listen(server) {
   return server.address().port;
 }
 
-async function exercise(client, url, transport, dir) {
+async function exercise(client, url, origin, transport, dir) {
   const { bindRoomPresence, createMovementPublisherState, advanceMovementPublisher, events } = client;
   const guests = [];
 
   function guest(name, token = randomUUID()) {
     const socket = io(url, {
       forceNew: true, autoConnect: false, transports: [transport], upgrade: false,
-      extraHeaders: { Origin: url }, reconnectionDelay: 150, randomizationFactor: 0,
+      extraHeaders: { Origin: origin }, reconnectionDelay: 150, randomizationFactor: 0,
     });
     let claim = 0;
     let publisher = createMovementPublisherState();
@@ -79,10 +79,10 @@ async function exercise(client, url, transport, dir) {
           error: (e) => { user.error = e; },
         });
       },
-      move(x) {
+      move(x, rotationY = 0.5) {
         const { state, payload } = advanceMovementPublisher(publisher, {
           socketId: socket.id, sessionId: String(claim), now: performance.now(), sentAt: Date.now(),
-          pose: { position: [x, 1, -3], rotationY: 0.5 },
+          pose: { position: [x, 1, -3], rotationY },
         });
         publisher = state;
         assert.ok(payload);
@@ -122,18 +122,27 @@ async function exercise(client, url, transport, dir) {
     for (const user of [a, b]) assert.equal(user.socket.io.engine.transport.name, transport);
     await move(a, b, 2);
     await move(b, a, 5);
+    await delay(60);
+    a.move(2, 1.25);
+    const still = () => {
+      const pose = b.clients[a.socket.id]?.motion;
+      return pose?.rotation === 1.25 && pose.position[0] === 2;
+    };
+    await until("final rotation after stopping", still);
 
     b.enter("2");
     await until("guests in separate rooms", () => b.status === "online" &&
       !Object.keys(a.clients).length && !Object.keys(b.clients).length);
     b.enter("1");
     await paired(a, b);
+    assert.ok(still(), "room snapshot should include a stationary player");
     await move(b, a, 7);
 
     const previous = b.socket.id;
     b.socket.io.engine.close(); // Trigger Socket.IO's actual reconnect flow.
     await until("new socket ID", () => b.socket.connected && b.socket.id !== previous);
     await paired(a, b);
+    assert.ok(still(), "reconnect should restore the stationary player");
     await move(b, a, 9);
 
     const tab = guest(b.name, b.token);
@@ -152,12 +161,19 @@ async function exercise(client, url, transport, dir) {
     assert.ok(tab.error?.claimId);
     assert.ok(!tab.snapshots.some(s => s.roomId === badRoom));
     assert.equal(await readFile(path, "utf8"), "{truncated");
+    const saved = {
+      id: "saved", kind: "cube", label: "Platform", color: "#445566",
+      position: [3, 1, -2], scale: [5, 1, 5], rotation: [0, 0, 0],
+    };
     await writeFile(path, JSON.stringify({
-      revision: 42, state: { version: 2, environmentId: "studio-grid", objects: [], updatedAt: 1 },
+      revision: 42, state: { version: 2, environmentId: "studio-grid", objects: [saved], updatedAt: 1 },
     }));
     tab.enter(badRoom);
     await until("repaired room snapshot", () => tab.status === "online" &&
       tab.snapshots.some(s => s.roomId === badRoom && s.serverRevision === 42));
+    const restored = tab.snapshots.find(s => s.roomId === badRoom && s.serverRevision === 42);
+    assert.equal(restored.state.objects[0].id, saved.id);
+    assert.deepEqual(restored.state.objects[0].position, saved.position);
     console.log("PASS", transport, "presence, movement, switch, reconnect, tab eviction, storage recovery");
   } catch (error) {
     console.error(transport, guests.map(({ name, status, clients, error }) => ({
@@ -192,6 +208,7 @@ async function run() {
   try {
     const client = await loadClient(dir);
     const rpcPort = await listen(rpc);
+    const origin = "http://" + host + ":" + rpcPort;
     const reservation = createServer();
     const port = await listen(reservation);
     await new Promise(resolve => reservation.close(resolve));
@@ -200,7 +217,7 @@ async function run() {
     server = spawn(binary, [], {
       cwd: dir, stdio: ["ignore", "pipe", "pipe"],
       env: {
-        HOST: host, PORT: String(port), CORS_ALLOWED_ORIGINS: url,
+        HOST: host, PORT: String(port), CORS_ALLOWED_ORIGINS: origin,
         DATA_DIR: join(dir, "data"), STATIC_DIR: join(dir, "static"),
         SOLANA_RPC_URL: "http://" + host + ":" + rpcPort,
         SPACE_PROGRAM_ID: "11111111111111111111111111111111",
@@ -212,7 +229,18 @@ async function run() {
     for (const stream of [server.stdout, server.stderr]) stream.on("data", part => { logs += part; });
     await once(server, "spawn");
     await until("Rust server", () => logs.includes("server listening"));
-    for (const transport of ["websocket", "polling"]) await exercise(client, url, transport, dir);
+    // A Node Socket.IO client does not enforce browser CORS. Check both the
+    // preflight and actual response separately, including duplicate headers.
+    for (const method of ["OPTIONS", "GET"]) {
+      const headers = { Origin: origin };
+      if (method === "OPTIONS") headers["Access-Control-Request-Method"] = "POST";
+      const response = await fetch(url + "/socket.io/?EIO=4&transport=polling", { method, headers });
+      assert.ok(response.ok, method + " polling handshake");
+      assert.equal(response.headers.get("access-control-allow-origin"), origin);
+      await response.text();
+    }
+    console.log("PASS one CORS origin on local preflight and polling handshake");
+    for (const transport of ["websocket", "polling"]) await exercise(client, url, origin, transport, dir);
     assert.deepEqual([...new Set(methods)], ["getAccountInfo"]);
   } catch (error) {
     if (logs) console.error(logs);

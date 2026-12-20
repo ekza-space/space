@@ -5,186 +5,110 @@ import type { PlayerPose } from "../../src/engine/types";
 import {
   advanceMovementPublisher,
   createMovementPublisherState,
-  MOVEMENT_BOOTSTRAP_FRAMES,
+  MOVEMENT_EMIT_INTERVAL_MS,
+  type MovementPublisherState,
 } from "../../src/features/realtime/movementPublisher";
 
-const pose = (
+function tick(
+  state: MovementPublisherState,
+  now: number,
   position: PlayerPose["position"] = [0, 0, 0],
-  rotationY = 0
-): PlayerPose => ({ position, rotationY });
+  rotationY = 0,
+  socketId = "socket-1",
+  sessionId = socketId
+) {
+  return advanceMovementPublisher(state, {
+    pose: { position, rotationY },
+    socketId, sessionId, now, sentAt: 1_000 + now,
+  });
+}
 
 describe("movement publisher transition", () => {
-  it("emits each of the first 36 pose callbacks without throttling", () => {
-    let state = createMovementPublisherState();
-
-    for (let frame = 0; frame < MOVEMENT_BOOTSTRAP_FRAMES; frame += 1) {
-      const transition = advanceMovementPublisher(state, {
-        pose: pose(),
-        socketId: "socket-1",
-        now: 1,
-        sentAt: 1_000 + frame,
+  it("sends an immediate first pose even at the origin, then stays silent while idle", () => {
+    for (const fps of [30, 60, 120]) {
+      const first = tick(createMovementPublisherState(), 0);
+      assert.deepEqual(first.payload, {
+        position: [0, 0, 0], rotation: 0, seq: 1, sentAt: 1_000,
       });
-
-      assert.deepEqual(transition.payload, {
-        position: [0, 0, 0],
-        rotation: 0,
-        seq: frame + 1,
-        sentAt: 1_000 + frame,
-      });
-      state = transition.state;
+      for (let frame = 1; frame <= fps * 60; frame++) {
+        const idle = tick(first.state, frame * 1000 / fps);
+        assert.equal(idle.payload, null);
+        assert.equal(idle.state, first.state);
+      }
     }
-
-    const settled = advanceMovementPublisher(state, {
-      pose: pose(),
-      socketId: "socket-1",
-      now: 1_000,
-      sentAt: 2_000,
-    });
-
-    assert.equal(settled.payload, null);
-    assert.equal(settled.state.sequence, MOVEMENT_BOOTSTRAP_FRAMES);
   });
 
-  it("uses a strict movement threshold and a 50ms throttle", () => {
-    const state = {
-      ...createMovementPublisherState("socket-1"),
-      previousPosition: [0, 2, 3] as PlayerPose["position"],
-      lastEmitAt: 100,
-      bootstrapFrames: MOVEMENT_BOOTSTRAP_FRAMES,
-    };
-
-    assert.equal(
-      advanceMovementPublisher(state, {
-        pose: pose([0.05, 2, 3]),
-        socketId: "socket-1",
-        now: 150,
-        sentAt: 5_000,
-      }).payload,
-      null
-    );
-    assert.equal(
-      advanceMovementPublisher(state, {
-        pose: pose([0.051, 2, 3]),
-        socketId: "socket-1",
-        now: 149.999,
-        sentAt: 5_001,
-      }).payload,
-      null
-    );
-
-    const emitted = advanceMovementPublisher(state, {
-      pose: pose([0.051, 2, 3]),
-      socketId: "socket-1",
-      now: 150,
-      sentAt: 5_002,
-    });
-    assert.deepEqual(emitted.payload, {
-      position: [0.051, 2, 3],
-      rotation: 0,
-      seq: 1,
-      sentAt: 5_002,
-    });
-  });
-
-  it("waits for socket identity and bootstraps after connecting", () => {
-    let state = createMovementPublisherState();
-
-    for (let frame = 0; frame < MOVEMENT_BOOTSTRAP_FRAMES; frame += 1) {
-      const transition = advanceMovementPublisher(state, {
-        pose: pose([10, 20, 30], 1.25),
-        now: frame,
-        sentAt: frame,
-      });
-      assert.equal(transition.payload, null);
-      state = transition.state;
+  it("limits movement and turns together to 20 packets per second from the first frame", () => {
+    let state = createMovementPublisherState("socket-1");
+    const times: number[] = [];
+    for (let now = 0; now < 1000; now++) {
+      const next = tick(state, now, [now, 2, 3], now / 1000);
+      state = next.state;
+      if (next.payload) times.push(now);
     }
+    assert.equal(times.length, 20);
+    assert.equal(state.sequence, 20);
+    assert.deepEqual(times, Array.from({ length: 20 }, (_, i) => i * MOVEMENT_EMIT_INTERVAL_MS));
+  });
 
-    const connected = advanceMovementPublisher(state, {
-      pose: pose([10, 20, 30], 1.25),
-      socketId: "socket-1",
-      now: 100,
-      sentAt: 9_000,
-    });
-    assert.deepEqual(connected.payload, {
-      position: [10, 20, 30],
-      rotation: 1.25,
-      seq: 1,
-      sentAt: 9_000,
+  it("accumulates displacement from the last sent position and respects the strict threshold", () => {
+    const first = tick(createMovementPublisherState(), 100, [0, 2, 3]);
+    const early = tick(first.state, 149.999, [0.08, 2, 3]);
+    assert.equal(early.payload, null);
+    const small = tick(early.state, 150, [0.05, 2, 3]);
+    assert.equal(small.payload, null);
+    const next = tick(small.state, 151, [0.051, 2, 3]);
+    assert.deepEqual(next.payload, {
+      position: [0.051, 2, 3], rotation: 0, seq: 2, sentAt: 1_151,
     });
   });
 
-  it("restarts bootstrap and sequence after Socket.IO reconnects", () => {
-    const settled = {
-      ...createMovementPublisherState("socket-1"),
-      previousPosition: [10, 20, 30] as PlayerPose["position"],
-      sequence: 42,
-      bootstrapFrames: MOVEMENT_BOOTSTRAP_FRAMES,
-    };
-
-    const reconnected = advanceMovementPublisher(settled, {
-      pose: pose([10, 20, 30], 1.25),
-      socketId: "socket-2",
-      now: 101,
-      sentAt: 9_001,
+  it("sends the final heading after stopping without resending the same pose", () => {
+    const atRest: PlayerPose["position"] = [1, 0, 0];
+    const first = tick(createMovementPublisherState(), 0, atRest, 0.5);
+    const turning = tick(first.state, 25, atRest, 0.8);
+    assert.equal(turning.payload, null);
+    const stopped = tick(turning.state, 50, atRest, 1.25);
+    assert.deepEqual(stopped.payload, {
+      position: atRest, rotation: 1.25, seq: 2, sentAt: 1_050,
     });
-
-    assert.deepEqual(reconnected.payload, {
-      position: [10, 20, 30],
-      rotation: 1.25,
-      seq: 1,
-      sentAt: 9_001,
-    });
-    assert.equal(reconnected.state.socketId, "socket-2");
+    const final = tick(stopped.state, 100, atRest, 1.251);
+    assert.equal(final.payload?.rotation, 1.251);
+    assert.equal(tick(final.state, 500, atRest, 1.251).payload, null);
   });
 
-  it("restarts bootstrap when the same socket reclaims tab presence", () => {
-    const settled = {
-      ...createMovementPublisherState("socket-1", "socket-1:1"),
-      previousPosition: [5, 0, 5] as PlayerPose["position"],
-      sequence: 8,
-      bootstrapFrames: MOVEMENT_BOOTSTRAP_FRAMES,
-    };
-
-    const reclaimed = advanceMovementPublisher(settled, {
-      pose: pose([5, 0, 5], 0.75),
-      socketId: "socket-1",
-      sessionId: "socket-1:2",
-      now: 102,
-      sentAt: 9_002,
-    });
-
-    assert.equal(reclaimed.payload?.seq, 1);
-    assert.equal(reclaimed.state.sessionId, "socket-1:2");
+  it("treats equivalent headings across the angle wrap as idle", () => {
+    const first = tick(createMovementPublisherState(), 0, [0, 0, 0], Math.PI);
+    const wrapped = tick(first.state, 100, [0, 0, 0], -Math.PI + 1e-7);
+    assert.equal(wrapped.payload, null);
+    const turned = tick(wrapped.state, 150, [0, 0, 0], -Math.PI + 0.1);
+    assert.equal(turned.payload?.seq, 2);
   });
 
-  it("compares against the last emitted position and increments sequence", () => {
-    const state = {
-      ...createMovementPublisherState("socket-1"),
-      bootstrapFrames: MOVEMENT_BOOTSTRAP_FRAMES,
-    };
-    const first = advanceMovementPublisher(state, {
-      pose: pose([1, 0, 0], 0.5),
-      socketId: "socket-1",
-      now: 50,
-      sentAt: 10_000,
+  it("does not queue offline poses and publishes the current pose once on reconnect", () => {
+    const first = tick(createMovementPublisherState(), 0);
+    const offline = advanceMovementPublisher(first.state, {
+      pose: { position: [1, 2, 3], rotationY: 0.5 }, now: 1, sentAt: 1_001,
     });
-    const belowThreshold = advanceMovementPublisher(first.state, {
-      pose: pose([1.04, 0, 0], 0.75),
-      socketId: "socket-1",
-      now: 100,
-      sentAt: 10_050,
+    assert.equal(offline.payload, null);
+    assert.equal(offline.state.socketId, undefined);
+    const online = tick(offline.state, 2, [10, 20, 30], 1.25, "socket-2");
+    assert.deepEqual(online.payload, {
+      position: [10, 20, 30], rotation: 1.25, seq: 1, sentAt: 1_002,
     });
-    const second = advanceMovementPublisher(belowThreshold.state, {
-      pose: pose([1.06, 0, 0], 1),
-      socketId: "socket-1",
-      now: 100,
-      sentAt: 10_051,
-    });
+    const reconnected = tick(online.state, 3, [10, 20, 30], 1.25, "socket-3");
+    assert.equal(reconnected.payload?.seq, 1);
+    assert.equal(reconnected.state.socketId, "socket-3");
+  });
 
-    assert.equal(first.payload?.seq, 1);
-    assert.equal(belowThreshold.payload, null);
-    assert.equal(second.payload?.seq, 2);
-    assert.equal(second.payload?.rotation, 1);
-    assert.deepEqual(second.state.previousPosition, [1.06, 0, 0]);
+  it("publishes the stationary pose immediately upon a new presence epoch on the same socket", () => {
+    const atRest: PlayerPose["position"] = [5, 0, 5];
+    const first = tick(createMovementPublisherState(), 10, atRest, 0.75, "s", "s:1");
+    const reclaimed = tick(first.state, 11, atRest, 0.75, "s", "s:2");
+    assert.deepEqual(reclaimed.payload, {
+      position: atRest, rotation: 0.75, seq: 1, sentAt: 1_011,
+    });
+    assert.equal(reclaimed.state.sessionId, "s:2");
+    assert.equal(tick(reclaimed.state, 500, atRest, 0.75, "s", "s:2").payload, null);
   });
 });
