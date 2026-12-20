@@ -10,10 +10,10 @@ Ekza Core is the web client foundation for building social 3D worlds: React, Vit
 - `src/engine/` is the transport- and chain-independent world runtime boundary: input frames/stores, R3F/Rapier viewports, player simulation, and portable pose contracts.
 - `src/components/player.tsx` adapts the engine player controller to Space avatar presentation; `src/features/realtime/useRealtimeMovementPublisher.ts` separately adapts engine poses to Socket.IO.
 - `src/features/profile/useUserProfile.ts` loads the Solana profile and resolves the selected NFT avatar model.
-- `src/features/realtime/useRealtimeSession.ts` owns the Socket.IO connection, room membership, remote clients, and movement events.
+- `src/features/realtime/useRoomSession.ts` owns the Socket.IO connection, membership, remote clients and movement events. `useRealtimeSession.ts` supplies the full site's account and wallet adapters.
 - `src/features/chat/useWorldChat.ts` normalizes chat payloads and manages chat logs plus in-world bubbles.
 - `src/features/scenes/sceneConfig.ts` centralizes scene constants, keyboard mapping, and performance budgets.
-- `src/features/world-builder/` is a demo micro-app for local room customization, primitive asset placement, and future smart-contract-backed world state.
+- `src/features/world-builder/` manages room drafts, revisioned edits, level validation and placement of decorative or solid objects.
 - `src/assets/avatarAssets.ts` centralizes IPFS, Arweave, HTTP, and NFT avatar model URL resolution.
 - `sdk/` contains the Anchor client wrapper for the Solana user profile program.
 
@@ -28,6 +28,19 @@ Production rollout is still pending.
 ## Mobile apps
 
 See [iPhone and Android builds](mobile/README.md) for packaging, signing and device checks. Both apps load the deployed web client.
+
+## Try First Jump locally
+
+Run `node scripts/preview-guest.mjs` from this directory with Node 25,
+the project dependencies installed and the [sibling Rust server built](docs/mobile-production-checklist.md#повтор-локальных-проверок).
+The command prints a loopback URL. Open it in a browser, then move with WASD
+and jump with Space. Jump onto the blue step, turn left at the wall and
+jump to the gold platform. On touchscreens use the stick and Jump.
+Select ↺ Start to try again. Ctrl+C ends the preview and removes its
+temporary data. The preview uses a local mock RPC and two temporary rooms.
+
+For a separate [guest build](docs/guest-build.md), pin the reviewed room
+revisions. The normal site and the editor remain available with the default build.
 
 ## Configure
 
