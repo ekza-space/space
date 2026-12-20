@@ -28,6 +28,7 @@ Production rollout is still pending.
 ## Mobile apps
 
 See [iPhone and Android builds](mobile/README.md) for packaging, signing and device checks. Both apps load the deployed web client.
+See the [release checklist](docs/mobile-production-checklist.md) and [room backup and rollback instructions](docs/room-rollback.md).
 
 ## Try First Jump locally
 

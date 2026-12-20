@@ -10,7 +10,7 @@
     "dev:lan": "vite --host 0.0.0.0 --port 7103",
     "build": "vite build",
     "build:warn": "vite build --logLevel warn",
-    "test": "tsc -p tsconfig.engine-tests.json && node --test .engine-test-dist/tests/engine/*.test.js experiences/computronium/model.test.mjs experiences/publish.test.mjs",
+    "test": "tsc -p tsconfig.engine-tests.json && node --test .engine-test-dist/tests/engine/*.test.js experiences/computronium/model.test.mjs experiences/publish.test.mjs scripts/testing/*.test.mjs",
     "ts:check": "tsc --project tsconfig.json",
     "preview": "vite preview",
     "experience:publish": "node experiences/publish.mjs",
