@@ -22,7 +22,10 @@ Ekza Core is the web client foundation for building social 3D worlds: React, Vit
 Space now has a local implementation of account sign-in, a project-approved v2
 catalogue, personal library and verified multiplayer avatar delivery.
 See [migration, trust boundaries, verification and rollout](docs/space-account-migration.md).
-The SDK is pinned to an exact Git commit; a sibling checkout is not required.
+The independent [browser module](https://github.com/ekza-space/ekza-stellar-sdk/tree/4d46d9d738b75214766c5c0de4a271b3482c3c99/src/web)
+is available as `@ekza/stellar-sdk/web` from the Git commit pinned in this project.
+The full client shares verified model downloads between the local player and nearby players.
+The guest-only build includes bundled avatars and excludes this SDK.
 Production rollout is still pending.
 
 ## Mobile apps
@@ -76,6 +79,12 @@ Environment variables:
 - `/space/:id` — ids are positive integers within `Config.total_spaces`; anything else redirects to `/mint`. The status card shows the on-chain owner and the one relevant action: mint / sign in / edit.
 - Production editing is gated twice: the realtime server only accepts `room program update` from a wallet that signed the connection nonce **and** currently holds the space NFT (or is an on-chain editor); the client only enables server writes after `room access { canEdit: true }`. Vite development additionally exposes a clearly marked local-draft Room Builder without granting publish/server rights.
 - Production room layouts live on `ekza-rust-server` and are persisted per space. The development-only local draft is stored in `localStorage`. Models are referenced by `https://`/`ipfs://` URL, never embedded.
+- In the full client, open **Room Builder → Asset Browser → Add a 3D model by link**.
+  Supply a public GLB or glTF file with CORS access for the client. The 16 MiB download
+  limit includes external resources. A room holds up to 200 objects, subject to
+  [rendering budgets](src/features/world-builder/roomModelPool.ts). All viewers receive
+  the URL, including any query parameters. Keep private links out of shared rooms.
+  The builder does not host files. The Registry avatar catalogue is separate.
 - NFT metadata is served by `api/meta/[id].ts` (`/api/meta/<n>.json`, `.svg`, `collection.json`) — pure function of the id, matches `Config.base_uri`.
 - Link portals only open `http(s)` URLs (`resolveLinkUrl` in `SpaceScene.tsx`).
 
