@@ -19,6 +19,7 @@ import { useRealtimeSession } from "../features/realtime/useRealtimeSession";
 import { SCENE_CONFIG } from "../features/scenes/sceneConfig";
 import { useGameplayBlocked } from "../utils/useGameplayBlocked";
 import { useScenePhase, SceneProgress } from "./scenes/useScenePhase";
+import { useBuilderPanel, BuilderLoadNotice } from "../features/world-builder/BuilderLoader";
 import { useRoomProgram } from "../features/world-builder/useRoomProgram";
 import { ROOM_LOCATION_PRESETS } from "../features/world-builder/locationPresets";
 import { useRoomSync, RoomSyncNotice } from "../features/world-builder/useRoomSync";
@@ -40,7 +41,6 @@ type EkzaProps = {
   routeContext?: RouteContext;
 };
 
-const RoomDesignerPanel = lazy(() => import("../features/world-builder/RoomDesignerPanel"));
 const CosmosScene = lazy(() => import("./scenes/CosmosScene"));
 const CubeSceneView = lazy(() => import("./scenes/CubeSceneView"));
 const SpaceScene = lazy(() => import("./scenes/SpaceScene"));
@@ -91,12 +91,12 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       : null
   );
   const roomProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
-  const [roomDesignerOpen, setRoomDesignerOpen] = useState(false);
+  const [roomDesignerRequested, setRoomDesignerRequested] = useState(false);
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [roomTransformMode, setRoomTransformMode] =
     useState<RoomTransformMode>("translate");
   useLayoutEffect(() => {
-    setRoomDesignerOpen(false);
+    setRoomDesignerRequested(false);
     setRoomTransformMode("translate");
   }, [spaceId]);
   const {
@@ -130,6 +130,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   // the realtime server. Server sync still requires canEdit,
   // and import.meta.env.DEV is compiled to false in production builds.
   const canUseRoomDesigner = !studio.active && (canEdit || import.meta.env.DEV);
+  const roomDesignerOpen = roomDesignerRequested && canUseRoomDesigner && activeScene === "space" && !experience.active;
+  const { Panel: RoomDesignerPanel, failed: builderFailed } = useBuilderPanel(roomDesignerOpen);
+  const editingRoom = roomDesignerOpen && !!RoomDesignerPanel;
   const {
     chatBubbles,
     chatFailure,
@@ -157,7 +160,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     chatInputRef.current?.blur();
     setChatTyping(false);
     setChatOpen(false);
-    setRoomDesignerOpen(true);
+    setRoomDesignerRequested(true);
   }, [chatInputRef, setChatOpen, setChatTyping]);
   const [locationPresets] = useState(
     () => {
@@ -184,8 +187,8 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   // Lost edit rights (wallet disconnected, NFT sold) → close the editor.
   // Local development deliberately keeps a non-synced draft editor available.
   useEffect(() => {
-    if (!canUseRoomDesigner && roomDesignerOpen) setRoomDesignerOpen(false);
-  }, [canUseRoomDesigner, roomDesignerOpen]);
+    if (roomDesignerRequested && !roomDesignerOpen) setRoomDesignerRequested(false);
+  }, [roomDesignerRequested, roomDesignerOpen]);
 
   const handleSceneChange = (scene: SceneId, targetId?: string | number) => {
     setActiveScene(scene);
@@ -217,7 +220,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
 
 
   useEffect(() => {
-    if (!roomDesignerOpen) return;
+    if (!editingRoom) return;
 
     const isEditableTarget = () => {
       const active = document.activeElement;
@@ -232,7 +235,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     };
 
     const handleRoomDesignerShortcuts = (event: KeyboardEvent) => {
-      if (!roomDesignerOpen || activeScene !== "space") return;
+      if (!editingRoom || activeScene !== "space") return;
       if (isEditableTarget()) return;
 
       const key = event.key.toLowerCase();
@@ -287,7 +290,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     };
   }, [
     activeScene,
-    roomDesignerOpen,
+    editingRoom,
     roomProgram.duplicateObject,
     roomProgram.selectedObject?.id,
     roomProgram.canUndo,
@@ -366,8 +369,8 @@ function EkzaWorld({ routeContext }: EkzaProps) {
               controlsEnabled={controlsEnabled}
               roomEnvironmentId={roomProgram.state.environmentId}
               roomObjects={roomProgram.roomId === (spaceId ?? "default") ? roomProgram.state.objects : []}
-              editingRoom={canUseRoomDesigner && roomDesignerOpen}
-              selectedRoomObjectId={canUseRoomDesigner && roomDesignerOpen ? roomProgram.selectedObjectId : null}
+              editingRoom={editingRoom}
+              selectedRoomObjectId={editingRoom ? roomProgram.selectedObjectId : null}
               roomTransformMode={roomTransformMode}
               onSelectRoomObject={canUseRoomDesigner ? roomProgram.setSelectedObjectId : () => {}}
               onUpdateRoomObject={canUseRoomDesigner ? roomProgram.updateObject : () => {}}
@@ -448,43 +451,40 @@ function EkzaWorld({ routeContext }: EkzaProps) {
           </div>
         ))}
 
-        {!experience.active && activeScene === "space" &&
-          canUseRoomDesigner &&
-          (!mobileUi || roomDesignerOpen) && (
-            <Suspense fallback={<div role="status" className="fixed right-4 top-20 text-white">Loading builder…</div>}>
-            <RoomDesignerPanel
-              open={roomDesignerOpen}
-              persistenceMode={canEdit ? "server" : "local"}
-              objects={roomProgram.state.objects}
-              sync={roomSync}
-              version={roomProgram.state.version}
-              onSelectObject={roomProgram.setSelectedObjectId}
-              selectedObject={roomProgram.selectedObject}
-              environmentId={roomProgram.state.environmentId}
-              transformMode={roomTransformMode}
-              locationPresets={locationPresets}
-              onAddObject={roomProgram.addObject}
-              onAddModelUrl={roomProgram.addModelUrl}
-              onAddExperience={roomProgram.addExperience}
-              onDuplicateObject={roomProgram.duplicateObject}
-              onClose={() => setRoomDesignerOpen(false)}
-              onOpen={openRoomDesigner}
-              onRemoveObject={roomProgram.removeObject}
-              onResetRoom={roomProgram.resetRoom}
-              onSaveLocation={roomProgram.saveLocation}
-              onSetEnvironment={roomProgram.setEnvironment}
-              canUndo={roomProgram.canUndo}
-              onUndo={roomProgram.undo}
-              canRedo={roomProgram.canRedo}
-              onRedo={roomProgram.redo}
-              undoSteps={undoLimit}
-              onUndoStepsChange={setUndoLimit}
-              onTransformModeChange={setRoomTransformMode}
-              onUpdateObject={roomProgram.updateObject}
-              onApplyPreset={roomProgram.applyPreset}
-            />
-            </Suspense>
-          )}
+        {roomDesignerOpen && !RoomDesignerPanel && (
+          <BuilderLoadNotice failed={builderFailed} onClose={() => setRoomDesignerRequested(false)} />
+        )}
+        {roomDesignerOpen && RoomDesignerPanel && (
+          <RoomDesignerPanel
+            persistenceMode={canEdit ? "server" : "local"}
+            objects={roomProgram.state.objects}
+            sync={roomSync}
+            version={roomProgram.state.version}
+            onSelectObject={roomProgram.setSelectedObjectId}
+            selectedObject={roomProgram.selectedObject}
+            environmentId={roomProgram.state.environmentId}
+            transformMode={roomTransformMode}
+            locationPresets={locationPresets}
+            onAddObject={roomProgram.addObject}
+            onAddModelUrl={roomProgram.addModelUrl}
+            onAddExperience={roomProgram.addExperience}
+            onDuplicateObject={roomProgram.duplicateObject}
+            onClose={() => setRoomDesignerRequested(false)}
+            onRemoveObject={roomProgram.removeObject}
+            onResetRoom={roomProgram.resetRoom}
+            onSaveLocation={roomProgram.saveLocation}
+            onSetEnvironment={roomProgram.setEnvironment}
+            canUndo={roomProgram.canUndo}
+            onUndo={roomProgram.undo}
+            canRedo={roomProgram.canRedo}
+            onRedo={roomProgram.redo}
+            undoSteps={undoLimit}
+            onUndoStepsChange={setUndoLimit}
+            onTransformModeChange={setRoomTransformMode}
+            onUpdateObject={roomProgram.updateObject}
+            onApplyPreset={roomProgram.applyPreset}
+          />
+        )}
       </>
     </EngineInputProvider>
   );

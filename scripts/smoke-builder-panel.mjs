@@ -1,0 +1,120 @@
+// A throwaway moderator on a local Rust server. Use the production UI, with
+// only a test wallet installed in the isolated Chromium context.
+import assert from "node:assert/strict";
+import { sign } from "node:crypto";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { build } from "vite";
+import bs58 from "bs58";
+import { testWallet } from "./testing/room-editor.mjs";
+import { withRoomServer } from "./testing/room-server.mjs";
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
+const wallet = testWallet();
+
+async function exercise(browser, url, mobile, scenario) {
+  const held = Promise.withResolvers();
+  const context = await browser.newContext({
+    viewport: mobile ? { width: 390, height: 810 } : { width: 1200, height: 800 },
+    isMobile: mobile, hasTouch: mobile,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12_000);
+  const errors = [];
+  const chunks = [];
+  const writes = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await context.route("**/*", async route => {
+    const target = new URL(route.request().url());
+    if (target.origin !== url && !["blob:", "data:"].includes(target.protocol)) return route.abort();
+    if (target.pathname.startsWith("/_vercel/")) return route.fulfill({ status: 204 });
+    if (/^\/assets\/RoomDesignerPanel-.*\.js$/.test(target.pathname)) {
+      chunks.push(target.pathname);
+      if (scenario === "cancel") await held.promise;
+      if (scenario === "404") return route.fulfill({ status: 404, body: "" });
+    }
+    return route.continue();
+  });
+  await context.routeWebSocket("**/*", socket => {
+    if (new URL(socket.url()).origin !== url.replace("http:", "ws:")) return socket.close();
+    const server = socket.connectToServer();
+    socket.onMessage(data => {
+      if (typeof data === "string" && data.startsWith('42["room program update"')) writes.push(data);
+      server.send(data);
+    });
+  });
+  await page.exposeFunction("signNonce", data => {
+    const message = Buffer.from(data);
+    assert.match(message.toString(), /^ekza-space:auth:[1-9A-HJ-NP-Za-km-z]{24,33}$/);
+    return [...sign(null, message, wallet.privateKey)];
+  });
+  await page.addInitScript(bytes => {
+    localStorage.setItem("walletName", JSON.stringify("Phantom"));
+    window.isPhantomInstalled = true;
+    window.phantom = { solana: {
+      isPhantom: true, isConnected: true, on() {}, off() {}, disconnect() {},
+      publicKey: { toBytes: () => Uint8Array.from(bytes) },
+      signMessage: async message => ({ signature: Uint8Array.from(await window.signNonce([...message])) }),
+    } };
+  }, [...bs58.decode(wallet.address)]);
+  const button = name => page.getByRole("button", { name, exact: true });
+  const open = button("Room Builder");
+  try {
+    await page.goto(url + "/space/1", { waitUntil: "domcontentloaded" });
+    const ready = 'html[data-ekza-room="1"][data-ekza-scene="ready"]';
+    await page.waitForSelector(ready, { timeout: 25_000 });
+    await page.getByText("Online", { exact: true }).waitFor();
+    await open.first().waitFor();
+    assert.deepEqual(chunks, [], "the panel loaded before the player opened it");
+    const canvas = await page.locator("canvas[data-engine]").first().elementHandle();
+    await open.click();
+    if (scenario === "cancel") {
+      const loaded = page.waitForResponse(response => response.url().includes("/assets/RoomDesignerPanel-"));
+      await page.getByText("Loading Room Builder…", { exact: true }).waitFor();
+      if (mobile) assert.equal(await button("Jump").count(), 0);
+      await button("Back to world").click();
+      held.resolve();
+      await (await loaded).finished();
+      await open.waitFor();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await page.locator("aside").getByText("Room Builder").count(), 0);
+      await open.click();
+      await page.locator("aside").getByRole("button", { name: "Close", exact: true }).click();
+    } else if (scenario === "404") {
+      await page.getByText("Room Builder is unavailable").waitFor();
+      await button("Back to world").click();
+    } else {
+      const close = page.locator("aside").getByRole("button", { name: "Close", exact: true });
+      await close.click();
+      await open.click();
+      await close.click();
+    }
+    await open.waitFor();
+    if (mobile) await button("Jump").waitFor();
+    await page.waitForSelector(ready);
+    assert.ok(await canvas.evaluate(element => element.isConnected));
+    assert.equal(chunks.length, 1);
+    assert.deepEqual(writes, []);
+    assert.deepEqual(errors, []);
+    console.log("PASS builder", mobile ? "mobile" : "desktop", scenario);
+  } catch (error) {
+    console.error((await page.locator("body").innerText()).slice(0, 450), errors);
+    throw error;
+  } finally {
+    held.resolve();
+    await context.close();
+  }
+}
+
+await withRoomServer(async ({ dir, url }) => {
+  process.env.VITE_SOCKET_URL = url;
+  await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
+  const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"] });
+  try {
+    for (const mobile of [false, true]) {
+      for (const scenario of ["reopen", "404", "cancel"]) await exercise(browser, url, mobile, scenario);
+    }
+  } finally {
+    await browser.close();
+  }
+}, { moderators: [wallet.address] });

@@ -49,7 +49,8 @@ describe("Space UI failure and HUD states", () => {
     assert.match(statusSource, /Current space/);
     assert.match(statusSource, /`Space #\$\{spaceId\} · \$\{spaceName\}`/);
     assert.match(appSource, /mobileUi && !chatOpen && !roomDesignerOpen/);
-    assert.match(appSource, /\(!mobileUi \|\| roomDesignerOpen\)/);
+    assert.match(appSource, /useBuilderPanel\(roomDesignerOpen\)/);
+    assert.match(appSource, /editingRoom = roomDesignerOpen && !!RoomDesignerPanel/);
     assert.match(
       appSource,
       /mobileUi && !roomDesignerOpen &&[\s\S]*bottom-\[calc\(env\(safe-area-inset-bottom\)\+9rem\)\]/

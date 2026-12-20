@@ -185,7 +185,7 @@ export default function SpaceStatusBar({
             onClick={action.onClick}
             disabled={action.tone === "muted"}
             className={[
-              "shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-white/40",
+              "min-h-[44px] shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-white/40",
               action.tone === "primary" && "bg-cyan-400 text-black hover:bg-cyan-300",
               action.tone === "secondary" && "border border-white/20 bg-white/10 hover:bg-white/20",
               action.tone === "muted" && "border border-white/10 bg-white/5 text-white/50",

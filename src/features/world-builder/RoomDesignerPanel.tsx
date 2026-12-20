@@ -14,7 +14,6 @@ import type {
 import type { Vector3Tuple } from "../../world/types";
 
 type RoomDesignerPanelProps = {
-  open: boolean;
   persistenceMode: "server" | "local";
   sync: Pick<ReturnType<typeof useRoomSync>, "status" | "supportsLevels">;
   version: number;
@@ -27,7 +26,6 @@ type RoomDesignerPanelProps = {
   onAddModelUrl: (url: string) => void;
   onAddExperience: (releaseId: string, label: string, manifestUrl?: string) => void;
   onClose: () => void;
-  onOpen: () => void;
   onDuplicateObject: (id: string) => void;
   onRemoveObject: (id: string) => void;
   onResetRoom: () => void;
@@ -173,7 +171,6 @@ function GameCatalog({ onAdd }: { onAdd: RoomDesignerPanelProps["onAddExperience
 }
 
 export default function RoomDesignerPanel({
-  open,
   persistenceMode,
   sync,
   version,
@@ -186,7 +183,6 @@ export default function RoomDesignerPanel({
   onAddModelUrl,
   onAddExperience,
   onClose,
-  onOpen,
   onDuplicateObject,
   onRemoveObject,
   onResetRoom,
@@ -223,20 +219,6 @@ export default function RoomDesignerPanel({
     }
   };
 
-  if (!open) {
-    return (
-      <div className="fixed right-4 top-24 z-[2100]">
-        <button
-          type="button"
-          onClick={onOpen}
-          className="min-h-[44px] rounded-xl border border-white/15 bg-black/70 px-4 text-sm font-semibold text-white backdrop-blur transition-colors hover:bg-black/85 focus:outline-none focus:ring-2 focus:ring-white/40"
-        >
-          Room Builder
-        </button>
-      </div>
-    );
-  }
-
   return (
     <aside className="fixed bottom-4 right-4 top-24 z-[2100] flex w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-white/15 bg-black/80 text-white backdrop-blur">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
@@ -255,7 +237,7 @@ export default function RoomDesignerPanel({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[40px] rounded-lg border border-white/15 px-3 text-xs font-semibold text-white/80 hover:bg-white/10"
+          className="min-h-[44px] rounded-lg border border-white/15 px-3 text-xs font-semibold text-white/80 hover:bg-white/10"
         >
           Close
         </button>
