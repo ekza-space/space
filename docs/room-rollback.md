@@ -56,3 +56,28 @@ copy, retest and explicitly re-review the guest revisions. Retire the
 old in-memory guest server when changing the approved data. Never point
 a running process at partially restored files. The tool does not change
 an active data directory or switch servers.
+
+## Local browser rehearsal
+
+From a checkout with full Git history, installed Core dependencies, a built
+sibling Rust server, Chromium and WebKit, run the following command.
+
+```sh
+node scripts/smoke-room-rollback.mjs
+```
+
+The test restores three synthetic worlds into fresh storage before the
+server starts. It builds the current website and the last pre-v3 revision
+`904248e` with the same dependency lockfile. It swaps their directories at
+a constant local origin, checking the actual HTML and the objects returned
+after clearing each local cache entry. Both browser engines evaluate the
+JS scene probes from the previous native revision `5c10998`. A temporary
+authorized editor built from the old source edits v1/v2 and attempts a
+v3 overwrite. After returning to the current web client the test compares
+the on-disk changes with the backup. It never writes to real server data.
+
+The temporary editor page uses the original React hooks and a throwaway
+wallet. Never include that page in a distribution build. This test covers
+the old document contract. It cannot establish behavior of installed apps,
+production caching or a live reverse proxy. Repeat the rollout on the test
+host with installed previous builds before expanding distribution.

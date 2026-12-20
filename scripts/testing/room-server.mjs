@@ -53,7 +53,7 @@ async function listen(server) {
 
 // A fresh data directory, local mock RPC and optional throwaway moderator keys.
 // The program runs outside the checkout with no inherited credentials.
-export async function withRoomServer(run, { executable, moderators = [], guestRooms } = {}) {
+export async function withRoomServer(run, { executable, moderators = [], guestRooms, prepareData } = {}) {
   const binary = resolve(executable ?? join(root, "../ekza-rust-server/target/debug/server"));
   await access(binary);
   const dir = await mkdtemp(join(tmpdir(), "ekza-presence-"));
@@ -82,6 +82,7 @@ export async function withRoomServer(run, { executable, moderators = [], guestRo
     await new Promise(resolve => reservation.close(resolve));
     const url = "http://" + host + ":" + port;
     await writeFile(join(dir, ".env"), ""); // Stop dotenvy walking up to parent directories.
+    if (prepareData) await prepareData(dir);
     server = spawn(binary, [], {
       cwd: dir, stdio: ["ignore", "pipe", "pipe"],
       env: {

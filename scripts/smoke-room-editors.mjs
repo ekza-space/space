@@ -1,92 +1,16 @@
 // Real room saves with two React editors. Nothing here talks to a live wallet,
 // RPC or website. The server fixture trusts the two in-memory keys only.
 import assert from "node:assert/strict";
-import { generateKeyPairSync, sign } from "node:crypto";
+import { testWallet, prepareClient, editor } from "./testing/room-editor.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { build } from "vite";
 import { io } from "socket.io-client";
-import bs58 from "bs58";
 import { withRoomServer } from "./testing/room-server.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
-const wallets = Array.from({ length: 2 }, () => {
-  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
-  const address = bs58.encode(Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url"));
-  return { address, privateKey };
-});
-
-async function prepareClient(outDir, url) {
-  process.env.VITE_SOCKET_URL = url;
-  const bundle = await build({
-    build: { outDir, copyPublicDir: false, rollupOptions: { input: "scripts/testing/editor.jsx" } },
-    logLevel: "error",
-  });
-  const entry = bundle.output.find(item => item.isEntry && item.facadeModuleId.endsWith("/editor.jsx"));
-  assert.ok(entry);
-  await writeFile(join(outDir, "editor.html"),
-    '<div id="app"></div><script type="module" src="/' + entry.fileName + '"></script>');
-}
-
-async function editor(context, url, wallet, errors) {
-  const page = await context.newPage();
-  await page.addInitScript(address => { window.testAddress = address; }, wallet.address);
-  await page.exposeFunction("signNonce", data => {
-    const nonce = Buffer.from(data);
-    assert.match(nonce.toString(), /^ekza-space:auth:[1-9A-HJ-NP-Za-km-z]{24,33}$/);
-    return [...sign(null, nonce, wallet.privateKey)];
-  });
-  page.on("console", message => {
-    if (["error", "warning"].includes(message.type())) console.log(message.text().slice(0,160));
-  });
-  page.on("pageerror", e => errors.push(e.message));
-  const writes = [];
-  let dropNextState = false;
-  let dropNextChatAck = false;
-  await page.routeWebSocket("**/*", socket => {
-    if (new URL(socket.url()).origin !== url.replace("http:", "ws:")) return socket.close();
-    const server = socket.connectToServer();
-    function transmit(to, data) {
-      setTimeout(() => to.send(data), 150);
-    }
-    socket.onMessage(data => {
-      if (typeof data === "string" && data.startsWith('42["room program update"')) {
-        writes.push(JSON.parse(data.slice(2))[1]);
-      }
-      transmit(server, data);
-    });
-    server.onMessage(data => {
-      if (dropNextState && typeof data === "string" && data.startsWith('42["room program state"')) {
-        dropNextState = false;
-        return;
-      }
-      if (dropNextChatAck && typeof data === "string" && data.startsWith("43") && data.includes('"messageId"')) {
-        dropNextChatAck = false;
-        return;
-      }
-      transmit(socket, data);
-    });
-  });
-  await page.goto(url + "/editor.html", { waitUntil: "domcontentloaded" });
-  const wait = async (expected) => {
-    try {
-      await page.waitForFunction(want => window.editor && Object.entries(want)
-        .every(([key, value]) => window.editor[key] === value), expected, { timeout: 8_000 });
-    } catch (e) {
-      console.error("Expected", expected, "got", await page.evaluate(() => window.editor), errors);
-      throw e;
-    }
-  };
-  return {
-    page, wait, writes,
-    loseChatAck: () => { dropNextChatAck = true; },
-    loseAck: () => { dropNextState = true; },
-    saved: (revision, x) => wait({ allowed: true, status: "saved", count: 200, revision, x }),
-    act: (method, arg) => page.evaluate(([name, x]) => { window.editor[name](x); }, [method, arg]),
-  };
-}
+const wallets = [testWallet(), testWallet()];
 
 async function exercise(a, b, path) {
   const both = (revision, x) => Promise.all([a.saved(revision, x), b.saved(revision, x)]);
