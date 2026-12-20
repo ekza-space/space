@@ -455,7 +455,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             <RoomDesignerPanel
               open={roomDesignerOpen}
               persistenceMode={canEdit ? "server" : "local"}
-              objectCount={roomProgram.state.objects.length}
+              objects={roomProgram.state.objects}
+              sync={roomSync}
+              version={roomProgram.state.version}
+              onSelectObject={roomProgram.setSelectedObjectId}
               selectedObject={roomProgram.selectedObject}
               environmentId={roomProgram.state.environmentId}
               transformMode={roomTransformMode}
@@ -478,13 +481,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
               onUndoStepsChange={setUndoLimit}
               onTransformModeChange={setRoomTransformMode}
               onUpdateObject={roomProgram.updateObject}
-              onApplyPreset={(presetId) => {
-                const preset = locationPresets.find(
-                  (item) => item.id === presetId
-                );
-                if (!preset) return;
-                roomProgram.applyPreset(preset);
-              }}
+              onApplyPreset={roomProgram.applyPreset}
             />
             </Suspense>
           )}

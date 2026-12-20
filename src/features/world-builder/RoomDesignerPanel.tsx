@@ -3,6 +3,8 @@ import { ROOM_ASSET_CATALOG, ROOM_ENVIRONMENTS } from "./catalog";
 import { useExperienceCatalog } from "../../experiences/catalog";
 import { inspectCommunityRelease } from "../../experiences/loader";
 import type { RoomLocationPreset } from "./locationPresets";
+import type { useRoomSync } from "./useRoomSync";
+import { STARTER_COURSE } from "./starterCourse";
 import type {
   RoomAssetInstance,
   RoomAssetKind,
@@ -14,7 +16,10 @@ import type { Vector3Tuple } from "../../world/types";
 type RoomDesignerPanelProps = {
   open: boolean;
   persistenceMode: "server" | "local";
-  objectCount: number;
+  sync: Pick<ReturnType<typeof useRoomSync>, "status" | "supportsLevels">;
+  version: number;
+  objects: RoomAssetInstance[];
+  onSelectObject: (id: string | null) => void;
   selectedObject: RoomAssetInstance | null;
   environmentId: RoomEnvironmentId;
   transformMode: RoomTransformMode;
@@ -37,7 +42,7 @@ type RoomDesignerPanelProps = {
   onTransformModeChange: (mode: RoomTransformMode) => void;
   onUpdateObject: (id: string, patch: Partial<RoomAssetInstance>) => void;
   locationPresets: RoomLocationPreset[];
-  onApplyPreset: (id: string) => void;
+  onApplyPreset: (preset: RoomLocationPreset) => void;
 };
 
 const updateVector = (
@@ -82,6 +87,7 @@ function VectorEditor({
             {axis}
             <input
               type="number"
+              aria-label={label + " " + axis}
               step={step}
               value={Number(toDisplayValue(value[index]).toFixed(2))}
               onChange={(event) =>
@@ -169,7 +175,10 @@ function GameCatalog({ onAdd }: { onAdd: RoomDesignerPanelProps["onAddExperience
 export default function RoomDesignerPanel({
   open,
   persistenceMode,
-  objectCount,
+  sync,
+  version,
+  objects,
+  onSelectObject,
   selectedObject,
   environmentId,
   transformMode,
@@ -194,6 +203,11 @@ export default function RoomDesignerPanel({
   locationPresets,
   onApplyPreset,
 }: RoomDesignerPanelProps) {
+  const canBuildLevel = persistenceMode === "local" || sync.supportsLevels;
+  const saveLabel = persistenceMode === "local" ? "Local draft"
+    : sync.status === "saved" ? "Saved on server"
+    : sync.status === "saving" ? "Saving…"
+    : sync.status === "waiting" ? "Connecting…" : "Unsaved changes";
   const [modelUrl, setModelUrl] = useState("");
   const [modelImportError, setModelImportError] = useState<string | null>(null);
 
@@ -235,9 +249,7 @@ export default function RoomDesignerPanel({
                 : "text-xs text-white/55"
             }
           >
-            {persistenceMode === "local"
-              ? `Local draft · ${objectCount} objects · not synced`
-              : `Saved on the Ekza server · ${objectCount} objects`}
+            {saveLabel} · {objects.length} objects · v{version}
           </div>
         </div>
         <button
@@ -250,6 +262,214 @@ export default function RoomDesignerPanel({
       </div>
 
       <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
+        {objects.length === 0 && canBuildLevel && (
+          <section className="space-y-2 rounded-xl border border-cyan-300/30 bg-cyan-400/10 p-3">
+            <h2 className="text-sm font-semibold">{STARTER_COURSE.label}</h2>
+            <p className="text-xs leading-5 text-cyan-50/80">
+              {STARTER_COURSE.description} Close the builder and tap ↺ Start to play.
+            </p>
+            {version < 3 && (
+              <p className="text-xs leading-5 text-amber-200">
+                This upgrades the room to v3. Older editors will lose write access.
+              </p>
+            )}
+            <button type="button" onClick={() => onApplyPreset(STARTER_COURSE)}
+              className="min-h-[44px] w-full rounded-lg bg-cyan-300 px-3 text-sm font-semibold text-slate-950">
+              Build starter course
+            </button>
+          </section>
+        )}
+        {objects.length > 0 && (
+          <label className="block text-xs font-semibold">
+            Room objects
+            <select aria-label="Room objects" value={selectedObject?.id ?? ""}
+              onChange={event => onSelectObject(event.target.value || null)}
+              className="mt-1 min-h-[44px] w-full rounded-lg border border-white/20 bg-slate-950 px-2 text-sm">
+              <option value="">Select an object</option>
+              {objects.map((object, i) => (
+                <option key={object.id} value={object.id}>
+                  {i + 1}. {object.label}{object.physics === "spawn" ? " · Start" : object.physics ? " · Solid" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <section className="space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
+            Transform
+          </h2>
+          <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/5 p-1">
+            {TRANSFORM_MODES.map((option) => (
+              <button
+                key={option.mode}
+                type="button"
+                onClick={() => onTransformModeChange(option.mode)}
+                className={[
+                  "min-h-[36px] rounded-lg px-2 text-xs font-semibold transition-colors",
+                  transformMode === option.mode
+                    ? "bg-cyan-300 text-slate-950"
+                    : "text-white/70 hover:bg-white/10 hover:text-white",
+                ].join(" ")}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {selectedObject ? (
+          <section className="space-y-4 rounded-xl border border-white/10 bg-white/5 p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold">
+                  Selected: {selectedObject.label}
+                </h2>
+                <p className="mt-1 text-xs leading-5 text-white/55">
+                  Select an object here or in the world.
+                </p>
+              </div>
+              <div className="mt-2 flex w-full flex-col gap-2 sm:mt-0">
+                <button
+                  type="button"
+                  onClick={() => onDuplicateObject(selectedObject.id)}
+                  className="min-h-[36px] rounded-lg border border-cyan-300/40 px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/15"
+                >
+                  Duplicate
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRemoveObject(selectedObject.id)}
+                  className="min-h-[36px] rounded-lg border border-red-400/40 px-3 text-xs font-semibold text-red-100 hover:bg-red-500/15"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+
+            {selectedObject.kind === "cube" && (
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold">
+                  Block behavior
+                  <select
+                    aria-label="Block behavior"
+                    disabled={!canBuildLevel}
+                    value={selectedObject.physics ?? "decor"}
+                    onChange={event => {
+                      const value = event.target.value;
+                      onUpdateObject(selectedObject.id, {
+                        physics: value === "solid" || value === "spawn" ? value : undefined,
+                      });
+                    }}
+                    className="mt-1 min-h-[44px] w-full rounded-lg border border-white/20 bg-slate-950 px-2 text-sm disabled:opacity-50"
+                  >
+                    <option value="decor">Decoration</option>
+                    <option value="solid">Solid platform or wall</option>
+                    <option value="spawn">Starting platform</option>
+                  </select>
+                </label>
+                <p className="text-xs leading-5 text-white/70">
+                  {!canBuildLevel ? "Level editing requires a server that supports v3."
+                    : version < 3 ? "Adding physics upgrades this room to v3. Older editors will lose write access."
+                    : "Choosing a start flattens the block and makes it at least 2 × 2. The previous start stays solid."}
+                </p>
+              </div>
+            )}
+
+            <VectorEditor
+              label="Position"
+              value={selectedObject.position}
+              onChange={(position) =>
+                onUpdateObject(selectedObject.id, { position })
+              }
+            />
+            <VectorEditor
+              label="Rotation"
+              value={selectedObject.rotation}
+              step={1}
+              suffix="degrees"
+              toDisplayValue={radiansToDegrees}
+              fromDisplayValue={degreesToRadians}
+              onChange={(rotation) =>
+                onUpdateObject(selectedObject.id, { rotation })
+              }
+            />
+            <VectorEditor
+              label="Scale"
+              value={selectedObject.scale}
+              step={0.1}
+              onChange={(scale) => onUpdateObject(selectedObject.id, { scale })}
+            />
+            {selectedObject.kind === "link" ? (
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
+                  Link URL
+                </div>
+                <input
+                  type="url"
+                  value={selectedObject.linkUrl ?? ""}
+                  onChange={(event) =>
+                    onUpdateObject(selectedObject.id, {
+                      linkUrl: event.target.value,
+                    })
+                  }
+                  placeholder="https://example.com"
+                  className="min-h-[36px] rounded-lg border border-white/15 bg-black/50 px-2 text-sm text-white outline-none focus:border-white/50"
+                />
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-white/80">
+                  <input
+                    type="checkbox"
+                    checked={selectedObject.openInNewTab ?? true}
+                    onChange={(event) =>
+                      onUpdateObject(selectedObject.id, {
+                        openInNewTab: event.target.checked,
+                      })
+                    }
+                  />
+                  Open link in new tab
+                </label>
+                <p className="text-[11px] text-white/55">
+                  New behavior: when a player enters the collider, the action
+                  uses this setting.
+                </p>
+              </div>
+            ) : null}
+            {selectedObject.kind === "model" ? (
+              <div className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-3">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
+                  Linked Model
+                </div>
+                <p className="text-xs leading-5 text-white/70">
+                  {selectedObject.modelFileName ?? selectedObject.label}
+                </p>
+              </div>
+            ) : null}
+            <div className="space-y-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
+                Color
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={selectedObject.color}
+                  onChange={(event) =>
+                    onUpdateObject(selectedObject.id, {
+                      color: event.target.value,
+                    })
+                  }
+                  className="h-10 w-16 cursor-pointer rounded border border-white/30 bg-white/20"
+                />
+                <span className="text-xs text-white/70">
+                  {selectedObject.color}
+                </span>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-white/60">
+            Add an asset, then select it in the world to edit its placement.
+          </section>
+        )}
+
         <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
             Environment
@@ -347,11 +567,11 @@ export default function RoomDesignerPanel({
             Location Presets
           </h2>
           <div className="grid grid-cols-1 gap-2">
-            {locationPresets.map((preset) => (
+            {locationPresets.filter(preset => preset.state.version < 3).map((preset) => (
               <button
                 key={preset.id}
                 type="button"
-                onClick={() => onApplyPreset(preset.id)}
+                onClick={() => onApplyPreset(preset)}
                 className="min-h-[72px] rounded-xl border border-white/10 bg-white/5 p-3 text-left transition-colors hover:bg-white/10"
               >
                 <div className="text-sm font-semibold">{preset.label}</div>
@@ -362,157 +582,9 @@ export default function RoomDesignerPanel({
             ))}
           </div>
         </section>
-
-        <section className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
-            Transform
-          </h2>
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/5 p-1">
-            {TRANSFORM_MODES.map((option) => (
-              <button
-                key={option.mode}
-                type="button"
-                onClick={() => onTransformModeChange(option.mode)}
-                className={[
-                  "min-h-[36px] rounded-lg px-2 text-xs font-semibold transition-colors",
-                  transformMode === option.mode
-                    ? "bg-cyan-300 text-slate-950"
-                    : "text-white/70 hover:bg-white/10 hover:text-white",
-                ].join(" ")}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {selectedObject ? (
-          <section className="space-y-4 rounded-xl border border-white/10 bg-white/5 p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold">
-                  Selected: {selectedObject.label}
-                </h2>
-                <p className="mt-1 text-xs leading-5 text-white/55">
-                  Click objects in the world or edit exact values here. Changes
-                  auto-save to localStorage.
-                </p>
-              </div>
-              <div className="mt-2 flex w-full flex-col gap-2 sm:mt-0">
-                <button
-                  type="button"
-                  onClick={() => onDuplicateObject(selectedObject.id)}
-                  className="min-h-[36px] rounded-lg border border-cyan-300/40 px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/15"
-                >
-                  Duplicate
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRemoveObject(selectedObject.id)}
-                  className="min-h-[36px] rounded-lg border border-red-400/40 px-3 text-xs font-semibold text-red-100 hover:bg-red-500/15"
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-
-            <VectorEditor
-              label="Position"
-              value={selectedObject.position}
-              onChange={(position) =>
-                onUpdateObject(selectedObject.id, { position })
-              }
-            />
-            <VectorEditor
-              label="Rotation"
-              value={selectedObject.rotation}
-              step={1}
-              suffix="degrees"
-              toDisplayValue={radiansToDegrees}
-              fromDisplayValue={degreesToRadians}
-              onChange={(rotation) =>
-                onUpdateObject(selectedObject.id, { rotation })
-              }
-            />
-            <VectorEditor
-              label="Scale"
-              value={selectedObject.scale}
-              step={0.1}
-              onChange={(scale) => onUpdateObject(selectedObject.id, { scale })}
-            />
-            {selectedObject.kind === "link" ? (
-              <div className="space-y-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
-                  Link URL
-                </div>
-                <input
-                  type="url"
-                  value={selectedObject.linkUrl ?? ""}
-                  onChange={(event) =>
-                    onUpdateObject(selectedObject.id, {
-                      linkUrl: event.target.value,
-                    })
-                  }
-                  placeholder="https://example.com"
-                  className="min-h-[36px] rounded-lg border border-white/15 bg-black/50 px-2 text-sm text-white outline-none focus:border-white/50"
-                />
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-white/80">
-                  <input
-                    type="checkbox"
-                    checked={selectedObject.openInNewTab ?? true}
-                    onChange={(event) =>
-                      onUpdateObject(selectedObject.id, {
-                        openInNewTab: event.target.checked,
-                      })
-                    }
-                  />
-                  Open link in new tab
-                </label>
-                <p className="text-[11px] text-white/55">
-                  New behavior: when a player enters the collider, the action
-                  uses this setting.
-                </p>
-              </div>
-            ) : null}
-            {selectedObject.kind === "model" ? (
-              <div className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-3">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
-                  Linked Model
-                </div>
-                <p className="text-xs leading-5 text-white/70">
-                  {selectedObject.modelFileName ?? selectedObject.label}
-                </p>
-              </div>
-            ) : null}
-            <div className="space-y-2">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
-                Color
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={selectedObject.color}
-                  onChange={(event) =>
-                    onUpdateObject(selectedObject.id, {
-                      color: event.target.value,
-                    })
-                  }
-                  className="h-10 w-16 cursor-pointer rounded border border-white/30 bg-white/20"
-                />
-                <span className="text-xs text-white/70">
-                  {selectedObject.color}
-                </span>
-              </div>
-            </div>
-          </section>
-        ) : (
-          <section className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-white/60">
-            Add an asset, then select it in the world to edit its placement.
-          </section>
-        )}
       </div>
 
-      <div className="space-y-2 border-t border-white/10 p-4">
+      <div className="grid grid-cols-2 gap-2 border-t border-white/10 p-3">
         <button
           type="button"
           onClick={onSaveLocation}
@@ -525,7 +597,7 @@ export default function RoomDesignerPanel({
           onClick={onResetRoom}
           className="min-h-[44px] w-full rounded-xl border border-white/15 text-sm font-semibold text-white/80 hover:bg-white/10"
         >
-          Reset Demo Room
+          Reset Room
         </button>
       </div>
     </aside>

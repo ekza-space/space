@@ -285,6 +285,52 @@ async function exerciseRoomChanges(a, b, dir) {
   console.log("PASS v1 and v2 switching, offline draft isolation, edit rights and undo reset");
 }
 
+async function exerciseLevel(a, b, dir) {
+  const both = state => Promise.all([a.wait(state), b.wait(state)]);
+  await Promise.all([a.act("go", "4"), b.act("go", "4")]);
+  await both({ roomId: "4", allowed: true, levels: true, version: 1, count: 0, revision: 0, status: "saved" });
+  const course = a.page.getByRole("button", { name: "Build starter course" });
+  await course.click({ timeout: 5000 });
+  const saved = { version: 3, count: 4, status: "saved", solids: 4 };
+  await both({ ...saved, revision: 1, startId: "start", spawnX: 8 });
+  assert.equal(await course.count(), 0, "must not replace existing objects");
+  const select = a.page.getByLabel("Room objects");
+  const behavior = a.page.getByLabel("Block behavior");
+  await select.selectOption("finish");
+  assert.equal(await behavior.inputValue(), "solid");
+  await behavior.selectOption("spawn");
+  await both({ ...saved, revision: 2, startId: "finish", spawnX: -8 });
+  const x = a.page.getByLabel("Position X");
+  const written = a.writes.length;
+  await x.fill("100");
+  await a.wait({ status: "invalid_state", solids: 0 });
+  await a.page.getByText(/Keep the start flat/).waitFor({ timeout: 3000 });
+  await delay(700);
+  assert.equal(a.writes.length, written, "invalid spawn must stay local");
+  await b.wait({ ...saved, revision: 2, spawnX: -8 });
+  await x.fill("-10");
+  await both({ ...saved, revision: 3, spawnX: -10 });
+  await select.selectOption("start");
+  assert.equal(await behavior.inputValue(), "solid");
+  await behavior.selectOption("decor");
+  await both({ ...saved, solids: 3, revision: 4 });
+  await a.act("undo");
+  await both({ ...saved, revision: 5 });
+  const legacyResult = await b.page.evaluate(() => window.editor.legacySave());
+  assert.equal(legacyResult, "invalid_state");
+  const file = JSON.parse(await readFile(join(dir, "data/rooms/4.json"), "utf8"));
+  assert.equal(file.revision, 5);
+  assert.equal(file.state.version, 3);
+  assert.equal(file.state.objects.filter(o => o.physics === "spawn").length, 1);
+  assert.equal(file.state.objects.find(o => o.id === "start").physics, "solid");
+  assert.equal(a.writes.at(-1).writerVersion, 3);
+  await b.page.reload({ waitUntil: "domcontentloaded" });
+  await b.wait({ roomId: "1", allowed: true });
+  await b.act("go", "4");
+  await both({ ...saved, roomId: "4", allowed: true, revision: 5, spawnX: -10 });
+  console.log("PASS v3 builder, live start change, invalid draft, undo, legacy rejection and reload");
+}
+
 await withRoomServer(async ({ dir, url }) => {
   const path = join(dir, "data/rooms/1.json");
   await mkdir(join(dir, "data/rooms"), { recursive: true });
@@ -302,6 +348,9 @@ await withRoomServer(async ({ dir, url }) => {
   const errors = [];
   try {
     await prepareClient(join(dir, "static"), url);
+    await mkdir(join(dir, "static/experiences"), { recursive: true });
+    await writeFile(join(dir, "static/experiences/catalog.json"),
+      JSON.stringify({ version: 1, entries: [], revokedReleaseIds: [] }));
     const editors = await Promise.all(wallets.map(async wallet => {
       const context = await browser.newContext();
       await context.route("**/*", route => new URL(route.request().url()).origin === url ? route.continue() : route.abort());
@@ -311,6 +360,7 @@ await withRoomServer(async ({ dir, url }) => {
     await profileMotion(editors, url);
     await exerciseChat(...editors);
     await exerciseRoomChanges(editors[0], editors[1], dir);
+    await exerciseLevel(editors[0], editors[1], dir);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
