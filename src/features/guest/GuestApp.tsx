@@ -32,7 +32,6 @@ export default function GuestApp() {
 function GuestWorld({ roomId }: { roomId: string }) {
   const mobile = useIsMobileUi();
   const navigate = useNavigate();
-  const scene = useScenePhase(roomId);
   const [avatar, setAvatar] = useState(DEFAULT_AVATARS[0]);
   const session = useRoomSession({
     spaceId: roomId, nickname: "Guest", avatar: avatar.url, avatarHeightScale: avatar.heightScale,
@@ -50,23 +49,30 @@ function GuestWorld({ roomId }: { roomId: string }) {
     socketClient.on(REALTIME_EVENTS.roomProgramState, receive);
     return () => { socketClient.off(REALTIME_EVENTS.roomProgramState, receive); };
   }, [roomId, socketClient]);
-  const room = review?.id === roomId ? review.room : undefined;
+  const denied = roomStatus === "failed" && session.lastRoomError?.roomId === roomId &&
+    ["invalid_room", "forbidden"].includes(session.lastRoomError.code);
+  useLayoutEffect(() => {
+    if (denied) setReview(undefined);
+  }, [denied]);
+  const room = denied ? null : review?.id === roomId ? review.room : undefined;
   const online = presenceActive && !!room;
   const retry = ["offline", "failed", "superseded"].includes(roomStatus);
+  const unavailable = !room && (room === null || retry);
+  const scene = useScenePhase(roomId, unavailable ? "unavailable" : room ? "available" : "waiting");
   const status = room === null ? "Room awaiting review" : online ? "Online"
     : retry ? "Offline" : "Connecting…";
 
   return (
     <EngineInputProvider>
       <ExperienceProvider scope={"guest/" + roomId}>
-        <SceneProgress phase={scene.phase} />
+        {!unavailable && <SceneProgress phase={scene.phase} />}
         <SceneErrorBoundary resetKey={roomId} onFailed={() => scene.report("error")} studioReturnUrl={null}>
           <Suspense fallback={null}>
             <SpaceScene
               roomId={roomId}
               level={room?.level}
               hasRoomSnapshot={!!room}
-              reportScene={scene.report}
+              reportScene={room ? scene.report : undefined}
               sceneConfig={SCENE_CONFIG.space}
               charName=""
               charPath={avatar.url}

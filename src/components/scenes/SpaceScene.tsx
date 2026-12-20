@@ -51,7 +51,7 @@ type SpaceSceneProps = {
   roomId?: string;
   level?: RoomLevel;
   hasRoomSnapshot: boolean;
-  reportScene: ReportScene;
+  reportScene: ReportScene | undefined;
   sceneConfig: SceneConfig;
   charName: string;
   charPath: string;
@@ -513,7 +513,7 @@ export default function SpaceScene({
           onAvatarRenderError={onAvatarRenderError}
         />
 
-        <SceneFrame report={reportScene} />
+        {reportScene && <SceneFrame report={reportScene} />}
 
         {clients &&
           Object.keys(clients)

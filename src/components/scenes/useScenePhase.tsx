@@ -1,23 +1,31 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import type { ScenePhase } from "./SceneFrame";
 
-export function useScenePhase(roomId?: string) {
-  const [state, setState] = useState<{ roomId?: string; phase: ScenePhase }>({ phase: "loading" });
-  const phase = state.roomId === roomId ? state.phase : "loading";
+type SceneAccess = "waiting" | "unavailable" | "available";
+
+export function useScenePhase(roomId?: string, access: SceneAccess = "available") {
+  const [state, setState] = useState<{ roomId?: string; access: SceneAccess; phase: ScenePhase }>();
+  const phase = access === "unavailable" ? "error"
+    : state && state.roomId === roomId && state.access === access ? state.phase : "loading";
   const report = useCallback((next: ScenePhase) => {
-    setState({ roomId, phase: next });
-  }, [roomId]);
+    if (next === "ready" && access !== "available") return;
+    setState({ roomId, access, phase: next });
+  }, [roomId, access]);
 
   useLayoutEffect(() => {
+    // Changing access on the same route invalidates a previously drawn world.
     report("loading");
     performance.clearMarks("ekza:playable");
+  }, [report]);
+
+  useLayoutEffect(() => {
     performance.clearMarks("ekza:online");
     return () => {
       const root = document.documentElement.dataset;
       root.ekzaScene = "loading";
       delete root.ekzaRoom;
     };
-  }, [report]);
+  }, [roomId]);
 
   useLayoutEffect(() => {
     if (!roomId) return;

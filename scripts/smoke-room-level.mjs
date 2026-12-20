@@ -12,7 +12,7 @@ import { STARTER_COURSE } from "../src/features/world-builder/starterCourse.ts";
 import { until, withRoomServer } from "./testing/room-server.mjs";
 
 const guest = process.argv.includes("--guest");
-if (guest) process.env.VITE_SPACE_GUEST_ROOMS = "1@0,2@1,3@1";
+if (guest) process.env.VITE_SPACE_GUEST_ROOMS = "1@0,2@1,3@1,4@1";
 else delete process.env.VITE_SPACE_GUEST_ROOMS;
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 async function play(browser, url, poses, mobile, moveStart) {
@@ -43,9 +43,18 @@ async function play(browser, url, poses, mobile, moveStart) {
     return request.origin === url || ["blob:", "data:"].includes(request.protocol)
       ? route.continue() : route.abort();
   });
+  let releaseSnapshot;
   await context.routeWebSocket("**/*", socket => {
-    if (new URL(socket.url()).origin === url.replace("http:", "ws:")) socket.connectToServer();
-    else { unapproved.push("external WebSocket"); socket.close(); }
+    if (new URL(socket.url()).origin !== url.replace("http:", "ws:")) {
+      unapproved.push("external WebSocket");
+      return socket.close();
+    }
+    const server = socket.connectToServer();
+    if (mobile && guest) server.onMessage(frame => {
+      if (!releaseSnapshot && typeof frame === "string" && frame.startsWith('42["room program state"')) {
+        releaseSnapshot = () => socket.send(frame);
+      } else socket.send(frame);
+    });
   });
   const last = () => poses.at(-1);
   const atStart = () => last() && Math.hypot(last()[0] - 8, last()[1] - 1.75, last()[2] + 4) < 0.15;
@@ -59,6 +68,16 @@ async function play(browser, url, poses, mobile, moveStart) {
     poses.length = 0;
     const path = mobile ? "/s/2?ticket=discard-me#private" : "/space/2?stats=1&grass=0&stars=0";
     await page.goto(url + path, { waitUntil: "domcontentloaded" });
+    const phase = () => page.locator("html").getAttribute("data-ekza-scene");
+    const marks = () => page.evaluate(() => performance.getEntriesByName("ekza:playable").length);
+    if (mobile && guest) {
+      await until("held guest snapshot", () => !!releaseSnapshot);
+      await page.waitForSelector("canvas");
+      await delay(1200);
+      assert.equal(await phase(), "loading", "a fallback floor must never be saved as the last room");
+      assert.equal(await marks(), 0);
+      releaseSnapshot();
+    }
     await page.waitForSelector('html[data-ekza-room="2"][data-ekza-scene="ready"]', { timeout: 25_000 });
     if (mobile) assert.equal(page.url(), url + "/space/2", "invitation parameters must not survive");
     const restart = page.getByRole("button", { name: "Return to start" });
@@ -117,7 +136,19 @@ async function play(browser, url, poses, mobile, moveStart) {
       await page.getByText("Room awaiting review").waitFor();
       assert.equal(await restart.count(), 0);
       assert.equal(await page.getByRole("button", { name: "Jump" }).count(), 0);
-      for (const target of ["/mint?space=2", "/space/4?studioAvatar=unsafe#private"]) {
+      await delay(400);
+      assert.equal(await phase(), "error");
+      assert.equal(await marks(), 0);
+      // Room 4 is listed only by the client. The server refuses this join.
+      await page.getByLabel("Choose space").selectOption("4");
+      await page.waitForSelector('html[data-ekza-room="4"][data-ekza-scene="error"]');
+      await page.getByText("Room awaiting review").waitFor();
+      assert.equal(await marks(), 0);
+      await page.getByLabel("Choose space").selectOption("2");
+      await page.waitForSelector('html[data-ekza-room="2"][data-ekza-scene="ready"]');
+      await restart.waitFor();
+      assert.equal(await marks(), 1);
+      for (const target of ["/mint?space=2", "/space/5?studioAvatar=unsafe#private"]) {
         await page.goto(url + target, { waitUntil: "domcontentloaded" });
         await page.waitForURL(url + "/space/1");
         await page.getByText("Online", { exact: true }).waitFor();
