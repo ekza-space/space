@@ -51,6 +51,13 @@ output to the guest server. Requests negotiate compression for scripts,
 stylesheets and the ten built-in avatars. The guest build omits game releases,
 the game catalogue, editor sample models and the standalone game player.
 
+The guest process serves a fresh HTML document on each navigation. It marks
+hashed Vite scripts, styles, fonts and WASM immutable for one year. Avatars
+and other stable asset URLs require revalidation. Keep the same policies at
+the proxy. When swapping releases, retain the previous hashed assets long
+enough for open tabs to finish loading their modules. Keep them separate
+from the HTML and the list of approved rooms.
+
 For a phone test, use the HTTPS endpoint of the matching test server.
 If the dedicated socket process is on another origin, set `VITE_SOCKET_URL`
 to its HTTPS origin and allow the exact site origin on the guest process.
@@ -86,6 +93,10 @@ Building guest assets locally leaves the installed apps unchanged.
   checks movement both ways and verifies departure and return. Install both
   browsers for Playwright or point `PLAYWRIGHT_WEBKIT_EXECUTABLE` at a local
   WebKit launcher. See the [test setup](mobile-production-checklist.md#повтор-локальных-проверок).
+- `node scripts/smoke-guest-upgrade.mjs` swaps two guest builds at one origin
+  with identical HTML timestamps. Chromium and WebKit keep their caches,
+  verify the approved room list, load a model and join the server before
+  and after each switch. Chromium also checks reuse of the Three.js chunk.
 - `node scripts/benchmark-guest-startup.mjs 5` measures five fresh browser
   contexts and a second page in each context with HTTP caching enabled.
   Each JSON resource row lists path, transfer bytes, encoded body bytes,
