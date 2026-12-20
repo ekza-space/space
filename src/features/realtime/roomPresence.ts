@@ -17,11 +17,12 @@ type Options = {
   clients: (clients: RemoteClients) => void;
   error: (error: RoomErrorPayload | null) => void;
   timeoutMs?: number;
+  compactMoves?: boolean;
 };
 
 /** Own one route's listeners. Claims stay monotonic across routes on this socket. */
 export function bindRoomPresence({
-  socket, roomId, presenceToken, nextClaim, status, clients, error, timeoutMs = 10_000,
+  socket, roomId, presenceToken, nextClaim, status, clients, error, timeoutMs = 10_000, compactMoves = true,
 }: Options) {
   let pending: number | undefined;
   let roster: ReturnType<typeof createRoster> | undefined;
@@ -58,7 +59,9 @@ export function bindRoomPresence({
       leave();
       reset("failed");
     }, timeoutMs);
-    socket.emit(events.joinSpace, { roomId, presenceToken, claimId });
+    // A server predating compactMoves ignores this flag. Both packet shapes
+    // are accepted, with appearance delivered separately on newer servers.
+    socket.emit(events.joinSpace, { roomId, presenceToken, claimId, compactMoves: compactMoves || undefined });
   };
   const retry = () => {
     join();

@@ -24,7 +24,11 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
     const old = Object.prototype.hasOwnProperty.call(clients, id) ? clients[id] : undefined;
     const nickname = data.nickname ?? old?.nickname;
     const avatar = data.avatar ?? old?.avatar;
-    const avatarHeightScale = data.avatarHeightScale ?? old?.avatarHeightScale;
+    // A full avatar record can clear a prior scale. A pose-only packet must
+    // leave it alone, including on the first movement after a profile swap.
+    const avatarHeightScale = data.avatar !== undefined
+      ? data.avatarHeightScale
+      : data.avatarHeightScale ?? old?.avatarHeightScale;
     const rotation = Number.isFinite(data.rotation) ? data.rotation! : old?.motion?.rotation ?? 0;
     let motion = old?.motion;
     if (position) {
@@ -48,7 +52,10 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
   return {
     initial: clients,
     join({ id, userData }: NewUserPayload) {
-      if (id && id !== self) return update(id, userData ?? {});
+      if (!id || id === self) return;
+      // Never roll back a newer sequenced pose on an appearance notification.
+      const initial = sequence.has(id) ? undefined : coordinates(userData?.position);
+      return update(id, userData ?? {}, initial);
     },
     remove(id: string) {
       if (!Object.prototype.hasOwnProperty.call(clients, id)) return;

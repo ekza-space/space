@@ -36,7 +36,7 @@ export type SetUserDataPayload = PublicRealtimeUserData & {
 
 export type JoinSpacePayload =
   | string
-  | { roomId: string; presenceToken?: string; claimId?: number };
+  | { roomId: string; presenceToken?: string; claimId?: number; compactMoves?: boolean };
 
 export type LeaveSpacePayload =
   | string
@@ -59,7 +59,7 @@ export type MoveServerPayload = MovePayload &
 
 export type NewUserPayload = {
   id: string;
-  userData?: Partial<PublicRealtimeUserData> & { wallet?: string };
+  userData?: Partial<PublicRealtimeUserData> & { wallet?: string; position?: Vector3Tuple; rotation?: number };
 };
 
 export type PresenceSupersededPayload = {

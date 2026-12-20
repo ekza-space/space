@@ -100,3 +100,21 @@ it("keeps one pose buffer across 1000 movements and only renders appearance chan
   assert.deepEqual(roster.remove("peer"), {});
   assert.ok(roster.move(packet));
 });
+
+it("combines compact motion with profile swaps and legacy packets without rolling back a pose", () => {
+  const roster = createRoster({});
+  const first = roster.join({ id: "peer", userData: {
+    position: [0, 1, 2], avatar: "tall", avatarHeightScale: 1.4, nickname: "Lou",
+  } })!;
+  assert.equal(roster.move({ id: "peer", serverSeq: 3, rotation: 1, position: [2, 3, 4] }), undefined);
+  assert.equal(first.peer.avatarHeightScale, 1.4);
+  const changed = roster.join({ id: "peer", userData: { position: [0, 0, 0], avatar: "regular" } })!;
+  assert.equal(changed.peer.avatarHeightScale, undefined);
+  assert.equal(changed.peer.nickname, "Lou");
+  assert.deepEqual(changed.peer.motion, { position: [2, 3, 4], rotation: 1 });
+  assert.equal(roster.move({ id: "peer", serverSeq: 4, rotation: 2, position: [5, 6, 7] }), undefined);
+  const legacy = roster.move({ id: "peer", avatar: "short", avatarHeightScale: 0.9, serverSeq: 5,
+    rotation: 0, position: [4, 5, 6] })!;
+  assert.equal(legacy.peer.avatarHeightScale, 0.9);
+  assert.equal(legacy.peer.motion, first.peer.motion);
+});
