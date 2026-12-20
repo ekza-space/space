@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { VERIFIED_AVATAR_PREFIX, type AvatarModel } from "@ekza/stellar-sdk/web";
+import { VERIFIED_AVATAR_PREFIX, type AvatarModel } from "@ekza/ts-sdk/web";
 import { avatarLibrary, onCatalogueChanged } from "./avatarLibrary";
 
 const ignore = () => () => {};

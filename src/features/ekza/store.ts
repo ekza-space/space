@@ -6,8 +6,8 @@ import {
   type AccountSession,
   type AccountDevice,
   type AccountPoll,
-} from "@ekza/stellar-sdk/catalog";
-import { sameRelease, type AvatarModel } from "@ekza/stellar-sdk/web";
+} from "@ekza/ts-sdk/catalog";
+import { sameRelease, type AvatarModel } from "@ekza/ts-sdk/web";
 import { avatarLibrary, replaceCatalogue } from "./avatarLibrary";
 import {
   getDefaultAvatarUrl,

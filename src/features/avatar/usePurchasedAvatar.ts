@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useWallet } from "@solana/wallet-adapter-react";
 import bs58 from "bs58";
-import { PassportApiError, PassportClient, downloadVerifiedRendition, type PurchasedAvatar, type ProjectSupport } from "@ekza/stellar-sdk/passport";
+import { PassportApiError, PassportClient, downloadVerifiedRendition, type PurchasedAvatar, type ProjectSupport } from "@ekza/ts-sdk/passport";
 import { subscribeAvatarChange } from "./defaultAvatars";
 import { assertSpaceGrant, isSpaceSupport } from "./purchasedAvatarPolicy";
 

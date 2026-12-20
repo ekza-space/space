@@ -1,4 +1,4 @@
-import { WebAvatarLibrary, type WebAvatar } from "@ekza/stellar-sdk/web";
+import { WebAvatarLibrary, type WebAvatar } from "@ekza/ts-sdk/web";
 
 // One active room server per Space tab. Equip and remote renderers share
 // verified bytes, while login, persistence and presence belong to Space.

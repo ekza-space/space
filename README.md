@@ -22,8 +22,8 @@ Ekza Core is the web client foundation for building social 3D worlds: React, Vit
 Space now has a local implementation of account sign-in, a project-approved v2
 catalogue, personal library and verified multiplayer avatar delivery.
 See [migration, trust boundaries, verification and rollout](docs/space-account-migration.md).
-The independent [browser module](https://github.com/ekza-space/ekza-stellar-sdk/tree/4d46d9d738b75214766c5c0de4a271b3482c3c99/src/web)
-is available as `@ekza/stellar-sdk/web` from the Git commit pinned in this project.
+The [browser module of the Ekza TypeScript SDK](https://github.com/ekza-space/ekza-stellar-sdk/tree/b5e4064a9f5bb477ea1bfe0069d62ed8ab5401d9/src/web)
+is available as `@ekza/ts-sdk/web` from the Git commit pinned in this project.
 The full client shares verified model downloads between the local player and nearby players.
 The guest-only build includes bundled avatars and excludes this SDK.
 Production rollout is still pending.
@@ -106,7 +106,7 @@ To build a game in your own repository, follow the [public Game SDK guide](https
 
 - **Purchased avatars** opens the verified Solana wallet library. Connect the wallet locally or use **Connect through Avatar Store** to approve a public code in another browser. No private key or bearer is included in launch URLs.
 - `VITE_PASSPORT_ORIGIN` selects the trusted storefront (default `https://avatar.ekza.io`). Local development may explicitly use `http://127.0.0.1:5190`; the API must allow Space's exact browser origin. Set this before building.
-- The new library uses `@ekza/stellar-sdk/passport` from the exact Git commit pinned in `package.json` and `package-lock.json`. A regular `npm ci` prepares the SDK distribution; a sibling SDK checkout is not required. Vite deduplicates the host rendering runtimes.
+- The new library uses `@ekza/ts-sdk/passport` from the exact Git commit pinned in `package.json` and `package-lock.json`. A regular `npm ci` prepares the SDK distribution; a sibling SDK checkout is not required. Vite deduplicates the host rendering runtimes.
 - Selecting a purchase verifies current ownership and the exact Space support profile, consumes a scoped ticket, bounds and hashes the model download, then waits for the renderer before showing **Equipped**. The accepted profiles are `universal/vrm-humanoid-v0` and `universal/vrm-humanoid-v1` with matching VRM formats. A renderer failure is visible and never reports success through a bundled fallback.
 - Sessions stay in memory. Disconnect, expiry, transferred ownership, revoked support and a new selection clear the previous paid model. The existing guest/custom-avatar tools remain separate from verified purchase claims. Realtime presentation URLs are public model references, not DRM or proof of entitlement for remote clients.
 

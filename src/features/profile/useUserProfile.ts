@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnchorProvider, Program } from "@coral-xyz/anchor";
-import { loadOwnedAvatars } from "@ekza/stellar-sdk/avatars";
+import { loadOwnedAvatars } from "@ekza/ts-sdk/avatars";
 import { useAnchorWallet, useConnection, useWallet } from "@solana/wallet-adapter-react";
 import sdk, { type UserProfile } from "../../../sdk/src";
 import { decodeByteArray } from "../../utils/bytes";
