@@ -59,6 +59,8 @@ export type PlayerControllerProps = {
   bodyShape?: PlayerBodyShape;
   controlsEnabled?: boolean;
   spawnPosition?: Vector3Tuple;
+  /** Change to return to the latest start without recreating the avatar. */
+  respawnRequest?: number;
   fallResetY?: number;
   enableFallReset?: boolean;
   speed?: number;
@@ -80,6 +82,7 @@ export function PlayerController({
   bodyShape = DEFAULT_AVATAR_BODY,
   controlsEnabled = true,
   spawnPosition = [0, 2, 0],
+  respawnRequest = 0,
   fallResetY = -25,
   enableFallReset = true,
   speed = DEFAULT_SPEED,
@@ -88,6 +91,10 @@ export function PlayerController({
   onPose,
   children,
 }: PlayerControllerProps) {
+  // Rapier treats changes to position as teleports. Moving a start platform
+  // during multiplayer editing should only affect the next respawn.
+  const initialPosition = useRef(spawnPosition);
+  const lastRespawn = useRef(respawnRequest);
   const rigidBodyRef = useRef<RapierRigidBody | null>(null);
   const { world: rapierWorld, rapier: rapier3d } = useRapier();
   const [, getKeyboard] = useKeyboardControls();
@@ -123,20 +130,18 @@ export function PlayerController({
 
     const velocity = rigidBody.linvel();
 
-    if (enableFallReset) {
-      const translation = rigidBody.translation();
-      if (translation.y < fallResetY) {
-        rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
-        rigidBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
-        rigidBody.setTranslation(
-          { x: spawnPosition[0], y: spawnPosition[1], z: spawnPosition[2] },
-          true
-        );
-        return;
-      }
+    const translation = rigidBody.translation();
+    if (lastRespawn.current !== respawnRequest || (enableFallReset && translation.y < fallResetY)) {
+      lastRespawn.current = respawnRequest;
+      rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      rigidBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      rigidBody.setTranslation(
+        { x: spawnPosition[0], y: spawnPosition[1], z: spawnPosition[2] },
+        true
+      );
+      return;
     }
 
-    const translation = rigidBody.translation();
     onPose?.({
       position: [translation.x, translation.y, translation.z],
       rotationY: rotationRef.current,
@@ -193,7 +198,7 @@ export function PlayerController({
       mass={1}
       type="dynamic"
       ccd
-      position={spawnPosition}
+      position={initialPosition.current}
       enabledRotations={[false, false, false]}
       angularDamping={8}
     >

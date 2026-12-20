@@ -350,6 +350,8 @@ function EkzaWorld({ routeContext }: EkzaProps) {
           {activeScene === "space" && (
             <SpaceScene
               roomId={spaceId}
+              level={roomProgram.roomId === spaceId ? roomProgram.level : undefined}
+              hasRoomSnapshot={roomSync.revision !== undefined}
               reportScene={scene.report}
               sceneConfig={sceneConfig}
               charName={charName}

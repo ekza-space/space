@@ -16,6 +16,7 @@ type PlayerProps = {
   chatMessage?: string;
   controlsEnabled?: boolean;
   spawnPosition?: Vector3Tuple;
+  respawnRequest?: number;
   fallResetY?: number;
   enableFallReset?: boolean;
   onPosition?: (position: Vector3Tuple) => void;
@@ -39,6 +40,7 @@ export function Player({
   chatMessage,
   controlsEnabled = true,
   spawnPosition = [0, 2, 0],
+  respawnRequest,
   fallResetY = -25,
   enableFallReset = true,
   onPosition,
@@ -62,6 +64,7 @@ export function Player({
       bodyShape={hasAvatar ? DEFAULT_AVATAR_BODY : DEFAULT_FALLBACK_BODY}
       controlsEnabled={controlsEnabled}
       spawnPosition={spawnPosition}
+      respawnRequest={respawnRequest}
       fallResetY={fallResetY}
       enableFallReset={enableFallReset}
       onPose={(pose) => {

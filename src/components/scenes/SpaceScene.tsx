@@ -1,6 +1,8 @@
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
+import { CuboidCollider, RigidBody, useRapier } from "@react-three/rapier";
 import { OrbitControls } from "@react-three/drei";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import type { RoomLevel } from "../../features/world-builder/level";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useEngineInputStore } from "../../engine/input";
 import { releaseMovementInput, useReleaseMovementInputOnHidden } from "../../utils/useReleaseMovementInputOnHidden";
@@ -47,6 +49,8 @@ const GAME_LABEL_RADIUS = 12;
 
 type SpaceSceneProps = {
   roomId?: string;
+  level?: RoomLevel;
+  hasRoomSnapshot: boolean;
   reportScene: ReportScene;
   sceneConfig: SceneConfig;
   charName: string;
@@ -90,8 +94,30 @@ const isInLinkZone = (
   );
 };
 
+function LevelColliders({ blocks }: Pick<RoomLevel, "blocks">) {
+  const { rapier } = useRapier();
+  // The controller applies horizontal velocity every tick. Averaging the
+  // avatar's friction with the wall's can pin a jumping player to the step.
+  return (
+    <RigidBody type="fixed" colliders={false}>
+      {blocks.map(block => (
+        <CuboidCollider
+          key={block.id}
+          friction={0}
+          frictionCombineRule={rapier.CoefficientCombineRule.Min}
+          args={block.halfSize}
+          position={block.position}
+          rotation={block.rotation}
+        />
+      ))}
+    </RigidBody>
+  );
+}
+
 export default function SpaceScene({
   roomId,
+  level,
+  hasRoomSnapshot,
   reportScene,
   sceneConfig,
   charName,
@@ -124,6 +150,29 @@ export default function SpaceScene({
   const nearbyGameRef = useRef<string | null>(null);
   const [labelTune, setLabelTune] = useState<LabelTune>(DEFAULT_LABEL_TUNE);
   const virtualControls = useEngineInputStore();
+  const orbit = useRef<OrbitControlsImpl>(null);
+  const playingLevel = Boolean(level?.blocks.length);
+  // The social scene uses oversized avatars. In a level the default 2.5-unit
+  // body should match the height of the Rapier capsule.
+  const avatarScale = playingLevel ? 1 : labelTune.avatarScale;
+  const [respawnRequest, setRespawnRequest] = useState(0);
+  const placed = useRef(false);
+  useLayoutEffect(() => {
+    placed.current = false;
+  }, [roomId]);
+  useLayoutEffect(() => {
+    // The authoritative snapshot may arrive after an offline first frame.
+    // Do not teleport again on server edits or reconnects.
+    if (!hasRoomSnapshot || !level || placed.current) return;
+    placed.current = true;
+    if (playingLevel) setRespawnRequest(value => value + 1);
+  }, [hasRoomSnapshot, level, playingLevel]);
+  useLayoutEffect(() => {
+    const controls = orbit.current;
+    if (!controls || playingLevel) return;
+    controls.object.position.sub(controls.target);
+    controls.target.set(0, 0, 0);
+  }, [roomId, playingLevel]);
   const [hidden, setHidden] = useState(() => document.hidden);
   useEffect(() => {
     const visibility = () => setHidden(document.hidden);
@@ -238,15 +287,28 @@ export default function SpaceScene({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleDeselectObject, active]);
 
+  const interactions = useMemo(
+    () => roomObjects.filter(object => object.kind === "experience" || object.kind === "link"),
+    [roomObjects],
+  );
+  const activeLinks = useRef(new Set<string>());
   const handleLocalPlayerPosition = (position: Vector3Tuple) => {
     if (active || portal || editingRoom || !controlsEnabled) return;
-    const activeLinkIds = new Set<string>();
+    const controls = orbit.current;
+    if (playingLevel && controls) {
+      // Preserve the user's current orbit and zoom as the player moves.
+      controls.object.position.sub(controls.target);
+      controls.target.fromArray(position);
+      controls.object.position.add(controls.target);
+    }
+    const activeLinkIds = activeLinks.current;
+    activeLinkIds.clear();
     let prompt: Portal | undefined;
     let nearestGame: string | null = null;
     let nearestDistance = GAME_LABEL_RADIUS;
 
-    for (const object of roomObjects) {
-      if (object.kind === "experience" && !editingRoom) {
+    for (const object of interactions) {
+      if (object.kind === "experience") {
         const distance = Math.hypot(
           position[0] - object.position[0],
           position[1] - object.position[1],
@@ -283,7 +345,7 @@ export default function SpaceScene({
     }
 
     const previousIds = enteredLinkIdsRef.current;
-    for (const id of [...previousIds]) {
+    for (const id of previousIds) {
       if (activeLinkIds.has(id)) {
         linkExitGraceFramesRef.current.delete(id);
         continue;
@@ -304,6 +366,19 @@ export default function SpaceScene({
     <>
       {!active && <LabelTunePanel tune={labelTune} setTune={setLabelTune} />}
       {portal && <PortalPrompt portal={portal} dismiss={() => setPortal(null)} />}
+      {playingLevel && controlsEnabled && !portal && !active && !editingRoom && (
+        <button
+          type="button"
+          aria-label="Return to start"
+          onClick={() => {
+            releaseMovementInput(virtualControls);
+            setRespawnRequest(value => value + 1);
+          }}
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-1/2 z-[8901] min-h-[44px] -translate-x-1/2 rounded-xl border border-white/20 bg-black/70 px-3 text-sm font-semibold text-white"
+        >
+          ↺ Start
+        </button>
+      )}
       {quality.overlay}
       <PhysicsWorldViewport
         worldKey={roomId}
@@ -330,7 +405,7 @@ export default function SpaceScene({
               color="white"
               position={[0, 1, 0]}
             />
-            <OrbitControls makeDefault enabled={!active && !portal && (controlsEnabled || editingRoom) && !isTransformingObject} />
+            <OrbitControls ref={orbit} makeDefault enablePan={!playingLevel || editingRoom} enabled={!active && !portal && (controlsEnabled || editingRoom) && !isTransformingObject} />
           </>
         }
       >
@@ -382,6 +457,8 @@ export default function SpaceScene({
           </>
         )}
 
+        {playingLevel && level && <LevelColliders blocks={level.blocks} />}
+
         <RoomObjects
           editing={editingRoom}
           nearbyGameId={nearbyGameId}
@@ -400,6 +477,8 @@ export default function SpaceScene({
 
         {quality.monitor}
         <Player
+          spawnPosition={level?.spawn}
+          respawnRequest={respawnRequest}
           charName={charName}
           charPath={charPath}
           avatarHeightScale={avatarHeightScale}
@@ -407,7 +486,7 @@ export default function SpaceScene({
           controlsEnabled={controlsEnabled && !portal}
           onPosition={handleLocalPlayerPosition}
           onMovement={publishMovement}
-          avatarScale={labelTune.avatarScale}
+          avatarScale={avatarScale}
           nameOffset={labelTune.nameOff}
           nameScale={labelTune.nameScale}
           chatOffset={labelTune.chatOff}
@@ -438,7 +517,7 @@ export default function SpaceScene({
                   key={client}
                   charPath={avatar}
                   avatarHeightScale={remoteAvatarHeightScale}
-                  avatarScale={labelTune.avatarScale}
+                  avatarScale={avatarScale}
                   motion={motion}
                   position={position}
                   playerName={nickname}

@@ -15,8 +15,8 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const host = "127.0.0.1";
 const require = createRequire(import.meta.url);
 
-export async function until(label, condition) {
-  const stop = Date.now() + 5000;
+export async function until(label, condition, timeout = 5000) {
+  const stop = Date.now() + timeout;
   while (!condition()) {
     if (Date.now() >= stop) throw new Error("Timed out waiting for " + label);
     await delay(10);
