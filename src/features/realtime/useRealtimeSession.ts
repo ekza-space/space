@@ -133,7 +133,13 @@ export function useRealtimeSession({
     // a fast local connection can race React's next effect and lose the nonce.
     const socketConnection = (
       serverURL
-        ? io(serverURL, { autoConnect: false })
+        ? io(serverURL, {
+            autoConnect: false,
+            // Connect directly on mobile networks where the polling endpoint
+            // rejects cross-origin requests. Keep polling for WebSocket-blocking proxies.
+            transports: ["websocket", "polling"],
+            tryAllTransports: true,
+          })
         : io({ autoConnect: false })
     ) as RealtimeSocket;
     const detachEkza = attachEkzaSocket(socketConnection as unknown as Socket, serverURL);
