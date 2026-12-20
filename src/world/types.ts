@@ -23,7 +23,10 @@ export type ChatBubbleState = {
   expiresAt: number;
 };
 
+export type RemoteMotion = { position: Vector3Tuple; rotation: number };
+
 export type RemoteClient = {
+  motion?: RemoteMotion;
   id?: string;
   position?: Vector3Tuple;
   rotation?: number;
