@@ -99,7 +99,11 @@ export function useRoomSync({ roomId, socket, program, canEdit, presenceActive }
     if (roomId && program.roomId === roomId && localEdit) queue.edit(localEdit);
   }, [queue, roomId, program.roomId, localEdit]);
 
-  useLayoutEffect(flush, [flush, localEdit, canEdit, presenceActive, isTransforming]);
+  useLayoutEffect(() => {
+    const deferred = queue.takeDeferredSnapshot();
+    if (deferred) replaceState(deferred);
+    flush();
+  }, [queue, replaceState, flush, localEdit, canEdit, presenceActive, isTransforming]);
 
   return {
     ...view,

@@ -96,9 +96,24 @@ describe("room editor sync", () => {
     assert.equal(queue.canResolve, false);
     queue.setDragging(false);
     queue.edit(room(8));
+    assert.equal(queue.takeDeferredSnapshot(), undefined);
     assert.equal(queue.poll(10_000), undefined);
     assert.equal(queue.status, "stale_revision");
     assert.equal(queue.canResolve, true);
+  });
+
+  it("applies the newest remote change after a gesture without a local patch", () => {
+    const queue = joined();
+    queue.setDragging(true);
+    queue.receive(snapshot(6, "other"), "me");
+    const latest = snapshot(7, "other");
+    queue.receive(latest, "me");
+    assert.equal(queue.takeDeferredSnapshot(), undefined);
+    queue.setDragging(false);
+    assert.equal(queue.takeDeferredSnapshot(), latest.state);
+    assert.equal(queue.status, "saved");
+    assert.equal(queue.takeDeferredSnapshot(), undefined);
+    assert.equal(queue.poll(10_000), undefined);
   });
 
   it("drops old room replies and never writes after loss of presence or rights", () => {

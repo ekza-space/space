@@ -54,6 +54,13 @@ export class RoomSaveQueue {
     this.dragging = active;
   }
 
+  // During pointer capture a newer server snapshot is held back until React
+  // has committed the last local patch. An empty gesture has nothing to merge.
+  takeDeferredSnapshot() {
+    if (this.dragging || this.draft || this.issue !== "stale_revision") return;
+    return this.useServer();
+  }
+
   edit(state: RoomProgramState) {
     this.draft = state;
     // A restored draft or a dev-only change must never upload on sign-in.
