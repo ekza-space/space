@@ -423,7 +423,6 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         {!experience.active && mobileUi && !chatOpen && !roomDesignerOpen && !gameplayBlocked && (
           <MobileControls
             controlsEnabled={controlsEnabled}
-            chatOpen={chatOpen}
             onOpenChat={() => setChatOpen(true)}
             onFocusChatInput={() => chatInputRef.current?.focus()}
           />

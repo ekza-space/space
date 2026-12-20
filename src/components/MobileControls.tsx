@@ -5,7 +5,6 @@ import { createMobileInput, KNOB_SIZE, PAD_SIZE } from "../utils/mobileInput";
 
 type MobileControlsProps = {
   controlsEnabled: boolean;
-  chatOpen: boolean;
   onOpenChat: () => void;
   onFocusChatInput: () => void;
 };
@@ -44,6 +43,13 @@ export default function MobileControls({
 
   if (!controlsEnabled) return null;
 
+  const openChat = () => {
+    input.reset();
+    // Focus while iOS still considers this a user gesture.
+    flushSync(onOpenChat);
+    onFocusChatInput();
+  };
+
   return (
     <div
       className="fixed inset-0 pointer-events-none"
@@ -60,6 +66,8 @@ export default function MobileControls({
       >
         <div
           className="relative rounded-full border border-white/20 bg-black/35 backdrop-blur backdrop-filter"
+          role="group"
+          aria-label="Movement joystick"
           style={{ width: PAD_SIZE, height: PAD_SIZE }}
           onPointerDown={(event) => input.down(event, event.currentTarget)}
           onPointerMove={input.move}
@@ -83,11 +91,10 @@ export default function MobileControls({
       <div className="pointer-events-auto absolute bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-[calc(env(safe-area-inset-right)+1rem)] flex flex-col gap-2">
         <button
           type="button"
-          onClick={() => {
-            input.reset();
-            // Focus while iOS still considers this a user gesture.
-            flushSync(onOpenChat);
-            onFocusChatInput();
+          onClick={openChat}
+          onPointerUp={(event) => {
+            // Browsers can suppress click on a second finger while walking.
+            if (event.pointerType === "touch" && !event.isPrimary) openChat();
           }}
           className="rounded-xl border border-white/15 bg-black/55 px-4 py-3 text-sm font-semibold text-white/90 backdrop-blur backdrop-filter active:bg-black/70"
         >
@@ -95,7 +102,15 @@ export default function MobileControls({
         </button>
         <button
           type="button"
-          onClick={input.jump}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            input.jump();
+          }}
+          onClick={(event) => {
+            // Keyboard and accessibility activation have no pointer press.
+            if (event.detail === 0) input.jump();
+          }}
           className="rounded-xl border border-white/15 bg-black/55 px-4 py-3 text-sm font-semibold text-white/90 backdrop-blur backdrop-filter active:bg-black/70"
         >
           Jump
