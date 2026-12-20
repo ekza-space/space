@@ -1,6 +1,6 @@
 // Browser entry for smoke-room-editors.mjs only. Exercise the real hooks with
 // a disposable wallet. Skip WebGL so a background tab can also drive a drag.
-import { Profiler, useEffect } from "react";
+import { Profiler, useEffect, useState } from "react";
 import { createRoot } from "react-dom/profiling";
 import { WalletContext } from "@solana/wallet-adapter-react";
 import { useRealtimeSession } from "../../src/features/realtime/useRealtimeSession";
@@ -16,7 +16,7 @@ const wallet = {
 };
 
 function Editor() {
-  const roomId = "1";
+  const [roomId, go] = useState("1");
   const session = useRealtimeSession({ nickname: "Editor", avatar: "", spaceId: roomId });
   const chat = useWorldChat({
     roomId, socketClient: session.socketClient, enabled: session.presenceActive,
@@ -29,6 +29,7 @@ function Editor() {
   });
   useEffect(() => {
     window.editor = {
+      go, roomId: program.roomId, version: program.state.version, canUndo: program.canUndo,
       peers: Object.keys(session.clients).length,
       messages: chat.chatLog.map(entry => ({ id: entry.messageKey, text: entry.message })),
       sending: chat.sending, failure: chat.chatFailure, input: chat.chatInput,

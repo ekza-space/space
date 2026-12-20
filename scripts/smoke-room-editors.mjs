@@ -252,6 +252,39 @@ async function exerciseChat(a, b) {
   console.log("PASS missing chat acknowledgement, retained input and no automatic duplicate");
 }
 
+async function exerciseRoomChanges(a, b, dir) {
+  const writes = a.writes.length;
+  await a.act("disconnect");
+  await a.wait({ room: "offline", allowed: false });
+  // Exercise a restored, unacknowledged local change without a server write.
+  await a.act("edit", 201);
+  await a.wait({ x: 201, canUndo: true });
+  await a.act("go", "2");
+  await a.wait({ roomId: "2", canUndo: false, allowed: false });
+  await a.act("reconnect");
+  await a.wait({ roomId: "2", version: 1, status: "saved", allowed: true, x: -9, revision: 42, count: 1 });
+  assert.equal(a.writes.length, writes);
+  await a.act("edit", -10);
+  await a.wait({ status: "saved", revision: 43, x: -10, version: 1 });
+  const file = async id => readFile(join(dir, "data/rooms/" + id + ".json"), "utf8");
+  const legacy = JSON.parse(await file(2));
+  assert.equal(legacy.state.version, 1);
+  assert.equal(legacy.state.objects.length, 1);
+  assert.equal(legacy.state.objects[0].position[0], -10);
+
+  await a.act("go", "3");
+  await a.wait({ roomId: "3", room: "failed", allowed: false, canUndo: false });
+  assert.equal(await file(3), "{truncated");
+  await a.act("go", "1");
+  await a.wait({ roomId: "1", allowed: true, revision: 9, x: 201, version: 2, status: "stale_revision" });
+  assert.equal(a.writes.length, writes + 1);
+  assert.equal(a.writes.at(-1).roomId, "2");
+  await a.page.getByRole("button", { name: "Discard my edits" }).click();
+  await Promise.all([a.saved(9, 107), b.saved(9, 107)]);
+  assert.equal(JSON.parse(await file(1)).revision, 9);
+  console.log("PASS v1 and v2 switching, offline draft isolation, edit rights and undo reset");
+}
+
 await withRoomServer(async ({ dir, url }) => {
   const path = join(dir, "data/rooms/1.json");
   await mkdir(join(dir, "data/rooms"), { recursive: true });
@@ -260,6 +293,11 @@ await withRoomServer(async ({ dir, url }) => {
     position: [i, 1, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
   }));
   await writeFile(path, JSON.stringify({ revision: 1, state: { version: 2, environmentId: "studio-grid", objects, updatedAt: 1 } }));
+  await writeFile(join(dir, "data/rooms/2.json"), JSON.stringify({
+    revision: 42, state: { version: 1, environmentId: "empty-space", updatedAt: 1,
+      objects: [{ ...objects[0], position: [-9, 1, 0] }] },
+  }));
+  await writeFile(join(dir, "data/rooms/3.json"), "{truncated");
   const browser = await chromium.launch();
   const errors = [];
   try {
@@ -272,6 +310,7 @@ await withRoomServer(async ({ dir, url }) => {
     await exercise(editors[0], editors[1], path);
     await profileMotion(editors, url);
     await exerciseChat(...editors);
+    await exerciseRoomChanges(editors[0], editors[1], dir);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
