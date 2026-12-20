@@ -9,6 +9,7 @@ struct EkzaSpaceApp: App {
 }
 
 private struct World: View {
+    @Environment(\.scenePhase) private var phase
     @StateObject private var browser = Browser()
     @State private var choosingRoom = false
     @State private var room = ""
@@ -52,6 +53,7 @@ private struct World: View {
                 }
             }.padding(.horizontal, 8).tint(.white).background(Color(red: 0.07, green: 0.06, blue: 0.15))
         }
+        .onChange(of: phase) { browser.setActive($0 == .active) }
         .alert("Go to space", isPresented: $choosingRoom) {
             TextField("Space number", text: $room).keyboardType(.numberPad)
             Button("Join") {
@@ -75,7 +77,14 @@ private final class Browser: NSObject, ObservableObject, WKNavigationDelegate, W
     @Published var failed = false
     @Published var canGoBack = false
     @Published var link: URL?
-    private var destination = SpaceLink.home
+    private var recovery: URL {
+        SpaceLink.restored(UserDefaults.standard.string(forKey: SpaceLink.storageKey))
+    }
+    private var active = true
+    private var pagePending = false
+    private var attempt = 0
+    private var timeout: Task<Void, Never>?
+    private var poll: Task<Void, Never>?
     private var observations: [NSKeyValueObservation] = []
 
     var title: String {
@@ -95,32 +104,102 @@ private final class Browser: NSObject, ObservableObject, WKNavigationDelegate, W
         web.isOpaque = false
         web.backgroundColor = .black
         observations = [
-            web.observe(\.url) { [weak self] view, _ in
-                Task { @MainActor in self?.link = SpaceLink.shareable(view.url) }
+            web.observe(\.url) { [weak self] _, _ in
+                Task { @MainActor in self?.routeChanged() }
             },
             web.observe(\.canGoBack) { [weak self] view, _ in
                 Task { @MainActor in self?.canGoBack = view.canGoBack }
             }
         ]
-        open(SpaceLink.home)
+        open(recovery)
     }
 
     func open(_ url: URL) {
         guard SpaceLink.trusted(url) else { return }
-        destination = url
-        failed = false
-        loading = true
+        beginNavigation()
         web.load(URLRequest(url: url, timeoutInterval: 35))
     }
 
-    func retry() { open(failed ? destination : web.url ?? destination) }
+    func retry() { open(failed ? recovery : link ?? recovery) }
+
+    func setActive(_ value: Bool) {
+        active = value
+        if !active { cancelCheck() }
+        else if !failed { watch() }
+    }
+
+    private func beginNavigation() {
+        failed = false
+        pagePending = true
+        loading = true
+        watch()
+    }
+
+    private func routeChanged() {
+        // History API transitions do not trigger didFinish.
+        let next = SpaceLink.shareable(web.url)
+        guard link != next else { return }
+        link = next
+        if !pagePending && !failed { watch() }
+    }
+
+    private func cancelCheck() {
+        attempt += 1
+        timeout?.cancel()
+        poll?.cancel()
+    }
+
+    private func fail() {
+        cancelCheck()
+        loading = false
+        failed = true
+    }
+
+    private func watch() {
+        cancelCheck()
+        guard active else { return }
+        let current = attempt
+        // Independent of JS completion so a hung renderer still exposes Retry.
+        timeout = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 35_000_000_000)
+            guard !Task.isCancelled, let self, self.attempt == current else { return }
+            self.fail()
+        }
+        guard !pagePending else { return }
+        guard let number = SpaceLink.roomNumber(web.url) else {
+            cancelCheck()
+            loading = false
+            return
+        }
+        checkScene(number, current)
+    }
+
+    private func checkScene(_ number: String, _ current: Int) {
+        web.evaluateJavaScript(SceneCheck.probe) { [weak self] value, _ in
+            guard let self, self.attempt == current, SpaceLink.roomNumber(self.web.url) == number else { return }
+            switch SceneCheck.result(value as? String, for: number) {
+            case .ready:
+                self.cancelCheck()
+                self.loading = false
+                UserDefaults.standard.set(number, forKey: SpaceLink.storageKey)
+            case .failed:
+                self.fail()
+            case .waiting:
+                self.loading = true
+                self.poll = Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    guard !Task.isCancelled, let self, self.attempt == current else { return }
+                    self.checkScene(number, current)
+                }
+            }
+        }
+    }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
         guard let url = action.request.url else { return decisionHandler(.cancel) }
         if SpaceLink.trusted(url) {
-            destination = url
             return decisionHandler(.allow)
         }
         if action.navigationType == .linkActivated || action.targetFrame == nil,
@@ -140,26 +219,32 @@ private final class Browser: NSObject, ObservableObject, WKNavigationDelegate, W
                  decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
         if response.isForMainFrame, let http = response.response as? HTTPURLResponse,
            http.statusCode >= 400 {
-            failed = true
+            fail()
             return decisionHandler(.cancel)
         }
         decisionHandler(.allow)
     }
 
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        beginNavigation()
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        loading = false
+        guard !failed else { return }
+        pagePending = false
+        link = SpaceLink.shareable(web.url)
+        watch()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        if (error as NSError).code != NSURLErrorCancelled { failed = true }
+        if (error as NSError).code != NSURLErrorCancelled { fail() }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        if (error as NSError).code != NSURLErrorCancelled { failed = true }
+        if (error as NSError).code != NSURLErrorCancelled { fail() }
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        destination = link ?? SpaceLink.home
-        failed = true
+        fail()
     }
 }

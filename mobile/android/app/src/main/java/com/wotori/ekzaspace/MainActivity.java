@@ -5,9 +5,12 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -23,7 +26,12 @@ public final class MainActivity extends Activity {
     private FrameLayout stage;
     private Button retry, rooms, share;
     private ProgressBar progress;
-    private String destination = SpaceLink.HOME;
+    private final SpaceLink links = new SpaceLink(BuildConfig.DEBUG, BuildConfig.EKZA_TEST_HOST);
+    private final Handler checks = new Handler(Looper.getMainLooper());
+    private String previousRoom;
+    private boolean pagePending;
+    private boolean active;
+    private int attempt;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -46,7 +54,7 @@ public final class MainActivity extends Activity {
         stage.addView(progress, centered());
         retry = new Button(this);
         retry.setText(getString(R.string.retry));
-        retry.setOnClickListener(v -> load(destination));
+        retry.setOnClickListener(v -> load(recovery()));
         stage.addView(retry, centered());
 
         LinearLayout bar = new LinearLayout(this);
@@ -61,7 +69,7 @@ public final class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         }
         createWebView();
-        load(SpaceLink.HOME);
+        load(recovery());
     }
 
     private FrameLayout.LayoutParams centered() {
@@ -95,10 +103,7 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
                 String next = request.getUrl().toString();
-                if (SpaceLink.trusted(next)) {
-                    destination = next;
-                    return false;
-                }
+                if (links.trusted(next)) return false;
                 if (request.hasGesture() && "https".equals(request.getUrl().getScheme())
                         && request.getUrl().getHost() != null) {
                     try {
@@ -111,27 +116,42 @@ public final class MainActivity extends Activity {
                 return true;
             }
 
+            @Override public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                if (view == web) beginNavigation();
+            }
+
             @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) {
-                String link = SpaceLink.shareable(url);
+                if (view != web) return;
+                String link = links.shareable(url);
                 share.setEnabled(link != null);
                 share.setAlpha(link == null ? 0.4f : 1f);
                 rooms.setText(link != null && link.contains("/space/")
                         ? getString(R.string.room_title, link.substring(link.lastIndexOf('/') + 1)) : getString(R.string.app_name));
+                // A client-side route change can happen without onPageFinished.
+                String number = links.roomNumber(url);
+                if (!java.util.Objects.equals(number, previousRoom)) {
+                    previousRoom = number;
+                    if (!pagePending) watch();
+                }
             }
 
             @Override public void onPageFinished(WebView view, String url) {
-                progress.setVisibility(View.GONE);
+                if (view != web || !pagePending || !url.equals(view.getUrl())) return;
+                pagePending = false;
+                watch();
             }
 
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) failed();
+                if (view == web && request.isForMainFrame()) failed();
             }
 
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
-                if (request.isForMainFrame()) failed();
+                if (view == web && request.isForMainFrame()) failed();
             }
 
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (view != web) return true;
+                cancelCheck();
                 stage.removeView(view);
                 view.destroy();
                 createWebView();
@@ -141,18 +161,68 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private String recovery() {
+        return links.restored(getPreferences(MODE_PRIVATE).getString(links.storageKey, null));
+    }
+
+    private void cancelCheck() {
+        ++attempt;
+        checks.removeCallbacksAndMessages(null);
+    }
+
+    private void beginNavigation() {
+        pagePending = true;
+        retry.setVisibility(View.GONE);
+        progress.setVisibility(View.VISIBLE);
+        web.setVisibility(View.VISIBLE);
+        watch();
+    }
+
+    private void watch() {
+        cancelCheck();
+        if (!active || retry.getVisibility() == View.VISIBLE) return;
+        // This deadline also works when JS stops servicing evaluation requests.
+        checks.postDelayed(this::failed, 35_000);
+        if (pagePending) return;
+        String number = links.roomNumber(web.getUrl());
+        if (number == null) {
+            cancelCheck();
+            progress.setVisibility(View.GONE);
+            return;
+        }
+        checkScene(number, attempt);
+    }
+
+    private void checkScene(String number, int current) {
+        web.evaluateJavascript(SceneCheck.PROBE, value -> {
+            if (current != attempt || !number.equals(links.roomNumber(web.getUrl()))) return;
+            switch (SceneCheck.result(value, number)) {
+                case READY:
+                    cancelCheck();
+                    progress.setVisibility(View.GONE);
+                    getPreferences(MODE_PRIVATE).edit().putString(links.storageKey, number).apply();
+                    break;
+                case FAILED:
+                    failed();
+                    break;
+                case WAITING:
+                    progress.setVisibility(View.VISIBLE);
+                    checks.postDelayed(() -> checkScene(number, current), 300);
+                    break;
+            }
+        });
+    }
+
     private void failed() {
+        cancelCheck();
         progress.setVisibility(View.GONE);
         web.setVisibility(View.INVISIBLE);
         retry.setVisibility(View.VISIBLE);
     }
 
     private void load(String url) {
-        if (!SpaceLink.trusted(url)) return;
-        destination = url;
-        retry.setVisibility(View.GONE);
-        progress.setVisibility(View.VISIBLE);
-        web.setVisibility(View.VISIBLE);
+        if (!links.trusted(url)) return;
+        beginNavigation();
         web.loadUrl(url);
     }
 
@@ -160,8 +230,11 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setItems(R.array.room_menu, (dialog, item) -> {
                     if (item == 0) chooseRoom();
-                    else if (item == 1) load(SpaceLink.HOME);
-                    else load(SpaceLink.trusted(web.getUrl()) ? web.getUrl() : destination);
+                    else if (item == 1) load(links.home);
+                    else {
+                        String current = links.shareable(web.getUrl());
+                        load(current != null && retry.getVisibility() != View.VISIBLE ? current : recovery());
+                    }
                 }).show();
     }
 
@@ -172,7 +245,7 @@ public final class MainActivity extends Activity {
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(getString(R.string.room_prompt))
                 .setView(input).setPositiveButton(getString(R.string.join), null).setNegativeButton(android.R.string.cancel, null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String next = SpaceLink.room(input.getText().toString());
+            String next = links.room(input.getText().toString());
             if (next == null) input.setError(getString(R.string.room_error));
             else {
                 dialog.dismiss();
@@ -182,7 +255,7 @@ public final class MainActivity extends Activity {
     }
 
     private void share() {
-        String link = SpaceLink.shareable(web.getUrl());
+        String link = links.shareable(web.getUrl());
         if (link != null) startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
                 .setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), getString(R.string.share_space)));
     }
@@ -198,9 +271,20 @@ public final class MainActivity extends Activity {
     // API 26–32 only. Android 13+ uses the platform dispatcher registered in onCreate.
     @SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { back(); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onPause() {
+        active = false;
+        cancelCheck();
+        web.onPause();
+        super.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        web.onResume();
+        active = true;
+        watch();
+    }
     @Override protected void onDestroy() {
+        cancelCheck();
         stage.removeView(web);
         web.destroy();
         super.onDestroy();

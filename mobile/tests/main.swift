@@ -7,3 +7,30 @@ while let row = readLine() {
     let expected = values[2] == "-" ? nil : "https://space.ekza.io" + values[2]
     precondition(SpaceLink.shareable(url)?.absoluteString == expected, row)
 }
+
+let production = "space.ekza.io"
+let testHost = "space-test.example.org"
+precondition(SpaceLink.buildHost(nil) == production)
+precondition(SpaceLink.buildHost("") == production)
+#if DEBUG
+precondition(SpaceLink.buildHost(testHost) == testHost)
+for value in ["https://\(testHost)", "\(testHost)/x", "\(testHost):444", "*.\(testHost)",
+              "a@\(testHost)", "\(testHost)?private", "example..org", "host", "-test.example.org"] {
+    precondition(SpaceLink.buildHost(value) == nil, value)
+}
+#else
+precondition(SpaceLink.buildHost(testHost) == production)
+#endif
+let id = SpaceLink.roomNumber(URL(string: "https://space.ekza.io/space/42?secret=abc#x"))
+precondition(id == "42" && SpaceLink.restored(id).absoluteString == "https://space.ekza.io/space/42")
+precondition(SpaceLink.roomNumber(URL(string: "https://example.org/space/42")) == nil)
+precondition(SpaceLink.roomNumber(URL(string: "https://space.ekza.io/cube")) == nil)
+for value in ["", "01", "12345678", "-1", "42?secret=abc", "https://space.ekza.io/space/42"] {
+    precondition(SpaceLink.restored(value) == SpaceLink.home)
+}
+precondition(SceneCheck.result("legacy", for: "42") == .ready)
+precondition(SceneCheck.result("ready:42", for: "42") == .ready)
+precondition(SceneCheck.result("error:42", for: "42") == .failed)
+for marker in [nil, "", "loading:42", "ready:41", "error:41", "ready:", "unexpected"] {
+    precondition(SceneCheck.result(marker, for: "42") == .waiting)
+}

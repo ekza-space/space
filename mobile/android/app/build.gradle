@@ -4,6 +4,17 @@ android {
     namespace 'com.wotori.ekzaspace'
     compileSdk 36
 
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        debug {
+            def host = providers.gradleProperty('EKZA_TEST_HOST').getOrElse('')
+            buildConfigField 'String', 'EKZA_TEST_HOST', groovy.json.JsonOutput.toJson(host)
+        }
+        release {
+            buildConfigField 'String', 'EKZA_TEST_HOST', '""'
+        }
+    }
+
     defaultConfig {
         applicationId 'com.wotori.ekzaspace'
         minSdk 26

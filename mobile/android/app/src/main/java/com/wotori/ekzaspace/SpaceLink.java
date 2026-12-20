@@ -1,31 +1,62 @@
 package com.wotori.ekzaspace;
 
 import java.net.URI;
+import java.util.Locale;
 
 final class SpaceLink {
-    private static final String ORIGIN = "https://space.ekza.io";
-    static final String HOME = ORIGIN + "/space/1";
+    final String home;
+    final String storageKey;
+    private final String host;
+    private final String origin;
 
-    static boolean trusted(String value) {
+    SpaceLink(boolean debug, String configuredHost) {
+        if (debug && configuredHost != null && !configuredHost.isEmpty()) {
+            if (configuredHost.length() > 253 || !configuredHost.matches(
+                    "(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}")) {
+                throw new IllegalArgumentException("EKZA_TEST_HOST must be a single DNS hostname");
+            }
+            host = configuredHost.toLowerCase(Locale.ROOT);
+        } else {
+            host = "space.ekza.io";
+        }
+        origin = "https://" + host;
+        home = origin + "/space/1";
+        storageKey = "lastRoom." + host;
+    }
+
+    boolean trusted(String value) {
         if (value == null) return false;
         try {
             URI url = URI.create(value);
             return "https".equalsIgnoreCase(url.getScheme())
-                    && ("space.ekza.io".equalsIgnoreCase(url.getRawAuthority())
-                    || "space.ekza.io:443".equalsIgnoreCase(url.getRawAuthority()));
+                    && (host.equalsIgnoreCase(url.getRawAuthority())
+                    || (host + ":443").equalsIgnoreCase(url.getRawAuthority()));
         } catch (IllegalArgumentException e) {
             return false;
         }
     }
 
-    static String room(String number) {
-        return number.matches("[1-9][0-9]{0,6}") ? ORIGIN + "/space/" + number : null;
+    String room(String number) {
+        return number != null && number.matches("[1-9][0-9]{0,6}") ? origin + "/space/" + number : null;
     }
 
-    static String shareable(String value) {
+    String restored(String number) {
+        String result = room(number);
+        return result == null ? home : result;
+    }
+
+    String roomNumber(String value) {
+        if (!trusted(value)) return null;
+        String path = URI.create(value).getRawPath();
+        if (!path.startsWith("/space/")) return null;
+        String number = path.substring(7);
+        return room(number) == null ? null : number;
+    }
+
+    String shareable(String value) {
         if (!trusted(value)) return null;
         String path = URI.create(value).getRawPath();
         if (path.startsWith("/space/")) return room(path.substring(7));
-        return path.matches("/(cosmos|cube|demo2?)") ? ORIGIN + path : null;
+        return path.matches("/(cosmos|cube|demo2?)") ? origin + path : null;
     }
 }

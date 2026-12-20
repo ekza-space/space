@@ -14,3 +14,8 @@ https://space.ekza.io:444/space/2	no	-
 http://space.ekza.io/space/1	no	-
 file:///space/1	no	-
 javascript:alert(1)	no	-
+https://space.ekza.io/space/1/	yes	-
+https://space.ekza.io/space/%32	yes	-
+https://space.ekza.io/space/2%2F3	yes	-
+https://space.ekza.io/space/2.5	yes	-
+https://space-test.example.org/space/42	no	-

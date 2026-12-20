@@ -5,15 +5,47 @@ import java.util.Objects;
 
 class LinksTest {
     public static void main(String[] args) throws IOException {
+        String host = "space-test.example.org";
+        SpaceLink links = new SpaceLink(false, host);
         BufferedReader input = new BufferedReader(new InputStreamReader(System.in));
         String row;
         while ((row = input.readLine()) != null) {
             String[] fields = row.split("\t");
             String expected = fields[2].equals("-") ? null : "https://space.ekza.io" + fields[2];
-            if (SpaceLink.trusted(fields[0]) != fields[1].equals("yes")
-                    || !Objects.equals(SpaceLink.shareable(fields[0]), expected)) {
+            if (links.trusted(fields[0]) != fields[1].equals("yes")
+                    || !Objects.equals(links.shareable(fields[0]), expected)) {
                 throw new AssertionError(row);
             }
+        }
+
+        SpaceLink debug = new SpaceLink(true, host);
+        assert debug.home.equals("https://" + host + "/space/1");
+        assert debug.trusted(debug.home);
+        assert !debug.trusted(links.home);
+        assert !links.trusted(debug.home);
+        assert !links.storageKey.equals(debug.storageKey);
+        assert links.home.equals(new SpaceLink(true, "").home);
+        assert links.home.equals(new SpaceLink(true, null).home);
+        for (String value : new String[]{"https://" + host, host + "/x", host + ":444", "*." + host,
+                "a@" + host, host + "?private", "example..org", "host", "-test.example.org"}) {
+            try {
+                new SpaceLink(true, value);
+                throw new AssertionError(value);
+            } catch (IllegalArgumentException expected) {}
+        }
+
+        String id = links.roomNumber("https://space.ekza.io/space/42?secret=abc#x");
+        assert "42".equals(id) && links.restored(id).equals("https://space.ekza.io/space/42");
+        assert links.roomNumber("https://example.org/space/42") == null;
+        assert links.roomNumber("https://space.ekza.io/cube") == null;
+        for (String value : new String[]{"", "01", "12345678", "-1", "42?secret=abc", links.room("42")}) {
+            assert links.restored(value).equals(links.home);
+        }
+        assert SceneCheck.result("\"legacy\"", "42") == SceneCheck.READY;
+        assert SceneCheck.result("\"ready:42\"", "42") == SceneCheck.READY;
+        assert SceneCheck.result("\"error:42\"", "42") == SceneCheck.FAILED;
+        for (String marker : new String[]{null, "", "loading:42", "ready:41", "error:41", "ready:", "unexpected"}) {
+            assert SceneCheck.result("\"" + marker + "\"", "42") == SceneCheck.WAITING;
         }
     }
 }

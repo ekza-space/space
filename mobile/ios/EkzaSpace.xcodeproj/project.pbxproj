@@ -8,11 +8,13 @@
 
 /* Begin PBXBuildFile section */
 		1B885053B3A0B0B99141AAA4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A23D23A11B5345E50F6411E /* Assets.xcassets */; };
+		470E78446E28D0186F340536 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 094DCC12803C1B532B9E95B8 /* PrivacyInfo.xcprivacy */; };
 		49FCA0A91C1E4F845D2CC41A /* EkzaSpaceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3947A3B5BDF5842BA2D39A7B /* EkzaSpaceApp.swift */; };
 		BB372D782111BEEA8E772F4D /* SpaceLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = D99ADF6EF38D339B4A68B642 /* SpaceLink.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		094DCC12803C1B532B9E95B8 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		1A23D23A11B5345E50F6411E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3947A3B5BDF5842BA2D39A7B /* EkzaSpaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EkzaSpaceApp.swift; sourceTree = "<group>"; };
 		819D4AF1B863DA1A8C927B42 /* EkzaSpace.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = EkzaSpace.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -33,6 +35,7 @@
 			children = (
 				1A23D23A11B5345E50F6411E /* Assets.xcassets */,
 				3947A3B5BDF5842BA2D39A7B /* EkzaSpaceApp.swift */,
+				094DCC12803C1B532B9E95B8 /* PrivacyInfo.xcprivacy */,
 				D99ADF6EF38D339B4A68B642 /* SpaceLink.swift */,
 			);
 			path = EkzaSpace;
@@ -106,6 +109,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1B885053B3A0B0B99141AAA4 /* Assets.xcassets in Resources */,
+				470E78446E28D0186F340536 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -158,7 +162,9 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				EKZA_TEST_HOST = "";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Debug.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Ekza Space";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
