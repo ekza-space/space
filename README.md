@@ -60,7 +60,7 @@ npm run preview
 
 Environment variables:
 
-- `VITE_SOCKET_URL` - optional Socket.IO server URL. Defaults to the Vite proxy in development and `https://wss.ekza.io` in production.
+- `VITE_SOCKET_URL` - optional Socket.IO server URL. The full site defaults to the Vite proxy in development and `https://wss.ekza.io` in production. Guest builds default to their own origin at `/guest/socket.io`.
 - Space currently runs on Solana `devnet` only. Stale `mainnet-beta`/`testnet` preferences and unsupported `VITE_SOLANA_NETWORK` values are reset to devnet before providers mount.
 - `VITE_SOLANA_RPC_URL_DEVNET` - optional custom Devnet RPC endpoint. The legacy generic `VITE_SOLANA_RPC_URL` is intentionally ignored, so an old Mainnet endpoint cannot sit behind a Devnet label.
 - `VITE_SPACE_PROGRAM_ID` - `solana_ekza_space` program id. Defaults to `2WtuXG6AX3erRp6eK5WiSTEEBec5zprQ7qLyLENfMQEH`.

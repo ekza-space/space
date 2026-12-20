@@ -7,7 +7,8 @@ import { withRoomServer } from "./room-server.mjs";
 // One reviewed route, fresh browser build and disposable Rust storage.
 export function withGuestCourse(run, guestRooms = "1@1") {
   return withRoomServer(async ({ dir, url }) => {
-    process.env.VITE_SOCKET_URL = url;
+    // Exercise relative same-origin hosting, ignoring the developer's .env.
+    process.env.VITE_SOCKET_URL = "";
     process.env.VITE_SPACE_GUEST_ROOMS = guestRooms;
     const outDir = join(dir, "static");
     await build({ mode: "guest", build: { outDir }, logLevel: "error" });

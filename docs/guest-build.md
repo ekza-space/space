@@ -20,7 +20,7 @@ To try an isolated local rehearsal, [launch First Jump](../README.md#try-first-j
 
 ## Start a separate guest server
 
-Use `ekza-rust-server` at `9f64946` or newer with its own static and data
+Use `ekza-rust-server` at `9b01036` or newer with its own static and data
 directories. Put only reviewed snapshots in the data copy. Give the server
 the same room list as the client. For the example below set
 `EKZA_GUEST_ROOMS='1@0,2@1'` for the guest process. Leave this variable
@@ -35,17 +35,25 @@ Never reuse a revision for different content after a restore.
 
 ## Build
 
-Use a fresh output directory. The following numbers and URL are examples
-for a local server with an empty first room and a saved second room.
+Use a fresh output directory. The example below assumes an empty first room
+and a saved second room. An empty socket URL uses the origin serving the page.
+Set it explicitly to avoid inheriting a full-site address from a local env file.
 
 ```sh
-VITE_SOCKET_URL=http://127.0.0.1:3001 \
+VITE_SOCKET_URL='' \
 VITE_SPACE_GUEST_ROOMS='1@0,2@1' \
 npm run build -- --mode guest --outDir dist-guest
 ```
 
 The list uses `room@serverRevision`. An invalid list stops the build.
+Keep the original files and generated `.gz` copies together when copying the
+output to the guest server. Requests negotiate compression for scripts,
+stylesheets and the ten built-in avatars. The guest build omits game releases,
+the game catalogue, editor sample models and the standalone game player.
+
 For a phone test, use the HTTPS endpoint of the matching test server.
+If the dedicated socket process is on another origin, set `VITE_SOCKET_URL`
+to its HTTPS origin and allow the exact site origin on the guest process.
 Use an isolated origin serving the guest files and SPA fallback. Preserve
 the short-link preview route if available. Do not overlay a full site with a
 guest build, since stale pages such as `play.html` could stay accessible.
@@ -68,6 +76,18 @@ Building guest assets locally leaves the installed apps unchanged.
   `node scripts/smoke-guest-server.mjs`. This mode does not identify
   testers or limit who can reach the server. Access to a private test
   environment and moderation on the full site remain separate concerns.
-- `node scripts/smoke-room-level.mjs --guest` exercises the guest build with
-  a local Rust server. The same command without the flag checks live edits
-  and a moving starting platform in the full client.
+- `node scripts/smoke-room-level.mjs --guest` checks both transfer encodings,
+  a delayed or denied room and a playable route. The same command without
+  the flag checks live edits and a moving starting platform in the full client.
+- `node scripts/smoke-guest-recovery.mjs` blocks the socket, reconnects and
+  checks movement with two missing models. The built-in backup is separate
+  from strict Studio previews, which never substitute a model.
+- `node scripts/smoke-guest-pair.mjs` runs Chromium and WebKit in one room,
+  checks movement both ways and verifies departure and return. Install both
+  browsers for Playwright or point `PLAYWRIGHT_WEBKIT_EXECUTABLE` at a local
+  WebKit launcher. See the [test setup](mobile-production-checklist.md#повтор-локальных-проверок).
+- `node scripts/benchmark-guest-startup.mjs 5` measures five fresh browser
+  contexts and a second page in each context with HTTP caching enabled.
+  Each JSON resource row lists path, transfer bytes, encoded body bytes,
+  request start and response end in milliseconds from navigation.
+  The WebGL renderer is software-based and the server runs on loopback.

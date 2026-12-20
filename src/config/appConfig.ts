@@ -15,5 +15,8 @@ export const appConfig = {
 
 export function getSocketUrl() {
   if (appConfig.realtime.socketUrl) return appConfig.realtime.socketUrl;
+  // A guest package can be moved with its dedicated room server. Never
+  // contact the full site's production host implicitly from that build.
+  if (import.meta.env.MODE === "guest") return window.location.origin;
   return import.meta.env.PROD ? appConfig.realtime.productionSocketUrl : "";
 }
