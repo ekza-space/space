@@ -43,13 +43,22 @@ const serverURL = getSocketUrl();
  * answers with `auth result` and, once in a room, `room access` which is the
  * authoritative "may this user edit" flag.
  */
-export function useRealtimeSession({
+export function useRealtimeSession(options: RealtimeSessionOptions) {
+  return useSession(options, useWallet());
+}
+
+export function useGuestSession(options: RealtimeSessionOptions) {
+  return useSession(options);
+}
+
+function useSession({
   nickname,
   avatar,
   avatarHeightScale,
   spaceId,
-}: RealtimeSessionOptions) {
-  const { publicKey, signMessage, connected } = useWallet();
+}: RealtimeSessionOptions, wallet?: ReturnType<typeof useWallet>) {
+  const { publicKey, signMessage, connected } = wallet ?? {};
+  const withAccount = !!wallet;
   const [socketClient, setSocketClient] = useState<RealtimeSocket | null>(null);
   const [clients, setClients] = useState<RemoteClients>({});
   const [localClientId, setLocalClientId] = useState<string | undefined>(undefined);
@@ -124,14 +133,16 @@ export function useRealtimeSession({
           })
         : io({ autoConnect: false })
     ) as RealtimeSocket;
-    const detachEkza = attachEkzaSocket(socketConnection as unknown as Socket, serverURL);
+    const detachEkza = withAccount
+      ? attachEkzaSocket(socketConnection as unknown as Socket, serverURL)
+      : undefined;
     setSocketClient(socketConnection);
 
     return () => {
-      detachEkza();
+      detachEkza?.();
       socketConnection.disconnect();
     };
-  }, []);
+  }, [withAccount]);
 
   // Sign the current nonce with the connected wallet and send it.
   const authenticate = useCallback(async () => {

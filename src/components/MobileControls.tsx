@@ -5,8 +5,8 @@ import { createMobileInput, KNOB_SIZE, PAD_SIZE } from "../utils/mobileInput";
 
 type MobileControlsProps = {
   controlsEnabled: boolean;
-  onOpenChat: () => void;
-  onFocusChatInput: () => void;
+  onOpenChat?: () => void;
+  onFocusChatInput?: () => void;
 };
 
 export default function MobileControls({
@@ -44,10 +44,11 @@ export default function MobileControls({
   if (!controlsEnabled) return null;
 
   const openChat = () => {
+    if (!onOpenChat) return;
     input.reset();
     // Focus while iOS still considers this a user gesture.
     flushSync(onOpenChat);
-    onFocusChatInput();
+    onFocusChatInput?.();
   };
 
   return (
@@ -89,7 +90,7 @@ export default function MobileControls({
 
       {/* Right buttons */}
       <div className="pointer-events-auto absolute bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-[calc(env(safe-area-inset-right)+1rem)] flex flex-col gap-2">
-        <button
+        {onOpenChat && <button
           type="button"
           onClick={openChat}
           onPointerUp={(event) => {
@@ -99,7 +100,7 @@ export default function MobileControls({
           className="rounded-xl border border-white/15 bg-black/55 px-4 py-3 text-sm font-semibold text-white/90 backdrop-blur backdrop-filter active:bg-black/70"
         >
           Chat
-        </button>
+        </button>}
         <button
           type="button"
           onPointerDown={(event) => {
