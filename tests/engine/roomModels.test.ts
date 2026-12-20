@@ -1,0 +1,197 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import * as THREE from "three";
+import { cloneRoomModel, inspectScene, loadRoomModel } from "../../src/features/world-builder/roomModel";
+import { fetchModelData, inspectModel } from "../../src/features/world-builder/roomModelData";
+import { MODEL_LIMITS, RoomModelPool, type ModelSource } from "../../src/features/world-builder/roomModelPool";
+
+const url = "https://example.test/models/car.gltf";
+const fakeModel = (): ModelSource<string> => ({
+  scene: "source", memory: 4096, triangles: 1000, draws: 2, dispose() {},
+});
+
+test("GLB metadata is bounded before parsing geometry", () => {
+  const bytes = readFileSync("public/avatars/defaults/witch.glb");
+  assert.equal(inspectModel(Uint8Array.from(bytes).buffer).size, 0);
+  assert.throws(() => inspectModel(new ArrayBuffer(1)));
+  for (const doc of [
+    { accessors: [{ count: 2_000_000, type: "VEC3" }] },
+    { buffers: [{ byteLength: MODEL_LIMITS.memory + 1 }] },
+    { images: Array(100).fill({ uri: "a.png" }) },
+    { bufferViews: [{ extensions: { EXT_meshopt_compression: { count: 999999, byteStride: 200 } } }] },
+  ]) {
+    assert.throws(() => inspectModel(new TextEncoder().encode(JSON.stringify(doc)).buffer));
+  }
+});
+
+test("glTF resolves relative dependencies once and revokes their temporary URLs", async (t) => {
+  const requests: string[] = [];
+  const realFetch = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", async (target: URL) => {
+    requests.push(String(target));
+    if (String(target) !== url) return new Response(new Uint8Array([1, 2]));
+    return Response.json({
+      buffers: [{ byteLength: 2, uri: "./model.bin" }],
+      images: [{ uri: "../albedo.png" }, { uri: "../albedo.png" }],
+    });
+  });
+  const data = await fetchModelData(url, new AbortController().signal);
+  assert.deepEqual(requests, [url, "https://example.test/models/model.bin", "https://example.test/albedo.png"]);
+  assert.throws(() => data.resolve("https://other.test/evil.png"));
+  const blob = data.resolve("./model.bin");
+  assert.equal((await realFetch(blob)).status, 200);
+  data.dispose();
+  await assert.rejects(realFetch(blob));
+});
+
+test("broken, oversized and unbounded chunked responses fail locally", async (t) => {
+  const replies = [
+    new Response(null, { status: 404 }),
+    new Response("{}", { headers: { "content-length": String(MODEL_LIMITS.download + 1) } }),
+    Response.json({ buffers: [{ byteLength: 10, uri: "data.bin" }] }),
+    new Response(new ReadableStream({
+      start(controller) {
+        const chunk = new Uint8Array(MODEL_LIMITS.download / 2);
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.close();
+      },
+    })),
+  ];
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  for (let i = 0; i < 3; ++i) {
+    await assert.rejects(fetchModelData(url, new AbortController().signal));
+  }
+  assert.equal(replies.length, 0);
+});
+
+test("room placements borrow a single source and release only after the last object", async () => {
+  const geometry = new THREE.BoxGeometry();
+  const texture = new THREE.Texture();
+  const material = new THREE.MeshBasicMaterial({ map: texture });
+  const source = new THREE.Group();
+  source.add(new THREE.Mesh(geometry, material), new THREE.Mesh(geometry, material));
+  const disposed: string[] = [];
+  geometry.addEventListener("dispose", () => disposed.push("geometry"));
+  texture.addEventListener("dispose", () => disposed.push("texture"));
+  material.addEventListener("dispose", () => disposed.push("material"));
+  let loads = 0;
+  const pool = new RoomModelPool(async () => { loads++; return inspectScene(source); });
+  const first = pool.acquire(url);
+  const second = pool.acquire(url);
+  const a = cloneRoomModel(await first.ready, "a");
+  const b = cloneRoomModel(await second.ready, "b");
+  assert.equal(loads, 1);
+  assert.equal(a.scene.children[0].userData.ekzaRoomObjectId, "a");
+  assert.equal(b.scene.children[0].userData.ekzaRoomObjectId, "b");
+  assert.equal((b.scene.children[0] as THREE.Mesh).geometry, geometry);
+  a.dispose();
+  first.release();
+  first.release();
+  assert.deepEqual(disposed, []);
+  b.dispose();
+  second.release();
+  assert.deepEqual(disposed.sort(), ["geometry", "material", "texture"]);
+});
+
+test("decoded limits charge instanced triangles and oversized textures", () => {
+  const material = new THREE.MeshBasicMaterial();
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), material, 10_000);
+  assert.throws(() => inspectScene(mesh), /budget/);
+  const texture = new THREE.Texture();
+  texture.image = { width: MODEL_LIMITS.textureSide + 1, height: 1 };
+  const textured = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ map: texture }));
+  assert.throws(() => inspectScene(textured), /budget/);
+});
+
+test("parallelism, abort, late parser results and failed requests remain isolated", async () => {
+  const signals: AbortSignal[] = [];
+  const finish: Array<(model: ModelSource<string>) => void> = [];
+  const pool = new RoomModelPool<string>((_, signal) =>
+    new Promise((resolve) => { signals.push(signal); finish.push(resolve); }));
+  const handles = Array.from({ length: MODEL_LIMITS.parallel + 1 }, (_, i) => pool.acquire(String(i)));
+  assert.equal(signals.length, MODEL_LIMITS.parallel);
+  handles[0].release();
+  assert.equal(signals[0].aborted, true);
+  await assert.rejects(handles[0].ready);
+  assert.equal(signals.length, handles.length);
+  let late = 0;
+  finish[0]({ ...fakeModel(), dispose() { late++; } });
+  for (const resolve of finish.slice(1)) resolve(fakeModel());
+  for (const handle of handles.slice(1)) {
+    assert.equal(await handle.ready, "source");
+    handle.release();
+  }
+  assert.equal(late, 1);
+});
+
+test("a stalled decoder times out even when it ignores AbortSignal", async () => {
+  const pool = new RoomModelPool<string>(() => new Promise(() => {}), 10);
+  const handle = pool.acquire(url);
+  await assert.rejects(handle.ready, /timed out/);
+  handle.release();
+});
+
+test("duplicate models share memory but each placement uses triangle budget", async () => {
+  const pool = new RoomModelPool(async () => ({ ...fakeModel(), triangles: MODEL_LIMITS.triangles, memory: MODEL_LIMITS.memory }));
+  const count = Math.floor(MODEL_LIMITS.roomTriangles / MODEL_LIMITS.triangles);
+  const handles = Array.from({ length: count }, () => pool.acquire(url));
+  await Promise.all(handles.map((handle) => handle.ready));
+  const extra = pool.acquire(url);
+  await assert.rejects(extra.ready, /geometry limit/);
+  extra.release();
+  handles.forEach((handle) => handle.release());
+  const next = pool.acquire(url);
+  assert.equal(await next.ready, "source");
+  next.release();
+});
+
+test("GLTFLoader can parse a fetched glTF with its relative binary resource", async (t) => {
+  const original = globalThis.fetch;
+  const triangle = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+  const document = {
+    asset: { version: "2.0" },
+    buffers: [{ uri: "triangle.bin", byteLength: triangle.byteLength }],
+    bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: triangle.byteLength }],
+    accessors: [{ bufferView: 0, componentType: 5126, type: "VEC3", count: 3, min: [0, 0, 0], max: [1, 1, 0] }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    nodes: [{ mesh: 0 }],
+    scenes: [{ nodes: [0] }],
+    scene: 0,
+  };
+  t.mock.method(globalThis, "fetch", async (request: URL | Request) => {
+    if (String(request) === url) return Response.json(document);
+    if (String(request) === "https://example.test/models/triangle.bin") return new Response(triangle.buffer);
+    assert.ok(request instanceof Request && request.url.startsWith("blob:"));
+    return original(request);
+  });
+  // Node does not expose the browser's ProgressEvent used by Three's FileLoader.
+  if (!globalThis.ProgressEvent) {
+    Object.defineProperty(globalThis, "ProgressEvent", { value: Event, configurable: true });
+    t.after(() => { Reflect.deleteProperty(globalThis, "ProgressEvent"); });
+  }
+  const model = await loadRoomModel(url, new AbortController().signal);
+  assert.equal(model.triangles, 1);
+  assert.equal(model.memory, triangle.byteLength);
+  assert.equal(model.scene.children.length, 1);
+  model.dispose();
+});
+
+test("room memory eviction handles repeated visits and oversized rooms", async () => {
+  let disposed = 0;
+  const pool = new RoomModelPool(async () => ({
+    ...fakeModel(), memory: MODEL_LIMITS.memory, dispose() { disposed++; },
+  }));
+  for (let i = 0; i < 20; i++) {
+    const a = pool.acquire("a");
+    const b = pool.acquire("b");
+    await Promise.all([a.ready, b.ready]);
+    const c = pool.acquire("c");
+    await assert.rejects(c.ready, /memory limit/);
+    c.release();
+    a.release();
+    b.release();
+    assert.equal(disposed, (i + 1) * 3);
+  }
+});

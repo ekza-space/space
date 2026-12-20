@@ -1,12 +1,20 @@
 import {
+  Component,
+  createContext,
+  useContext,
+  useState,
   useCallback,
   useEffect,
   useMemo,
   useRef,
+  type ReactNode,
+  type RefObject,
   type MutableRefObject,
 } from "react";
-import { Html, TransformControls, useGLTF } from "@react-three/drei";
+import { Html, TransformControls } from "@react-three/drei";
 import * as THREE from "three";
+import { RoomModelPool } from "./roomModelPool";
+import { cloneRoomModel, loadRoomModel } from "./roomModel";
 import { ipfsGatewayUrl } from "../../utils/ipfsGateway";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { TransformControls as TransformControlsImpl } from "three-stdlib";
@@ -77,6 +85,12 @@ const fixRedTranslateArrowDirection = (
   });
 };
 
+// Subscribe only the selected gizmo, rather than every placement in the room.
+function TranslateGizmo({ controls }: { controls: RefObject<TransformControlsImpl | null> }) {
+  useFrame(() => fixRedTranslateArrowDirection(controls.current));
+  return null;
+}
+
 function PrimitiveGeometry({ kind }: { kind: RoomAssetInstance["kind"] }) {
   if (kind === "cube") return <boxGeometry args={[1, 1, 1]} />;
   if (kind === "torus") return <torusGeometry args={[0.55, 0.18, 16, 48]} />;
@@ -85,34 +99,52 @@ function PrimitiveGeometry({ kind }: { kind: RoomAssetInstance["kind"] }) {
   return <sphereGeometry args={[0.6, 32, 16]} />;
 }
 
-function ImportedModel({
-  dataUrl,
-  objectId,
-}: {
-  dataUrl: string;
-  objectId: string;
-}) {
+const ModelPool = createContext<RoomModelPool<THREE.Object3D> | null>(null);
+
+function ModelPlaceholder({ failed = false }) {
+  return (
+    <mesh userData={{ ekzaModelError: failed }}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshBasicMaterial color={failed ? "#ef704c" : "#8edaf7"} wireframe />
+    </mesh>
+  );
+}
+
+class ModelBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? <ModelPlaceholder failed /> : this.props.children; }
+}
+
+function ImportedModel({ dataUrl, objectId }: { dataUrl: string; objectId: string }) {
+  const pool = useContext(ModelPool);
+  const [scene, setScene] = useState<THREE.Object3D | null>();
   const resolvedUrl = dataUrl.startsWith("ipfs://")
     ? ipfsGatewayUrl(dataUrl.slice("ipfs://".length))
     : dataUrl;
-  const gltf = useGLTF(resolvedUrl);
-  const scene = useMemo(() => {
-    const clonedScene = gltf.scene.clone(true);
-    clonedScene.traverse((node) => {
-      node.userData = {
-        ...node.userData,
-        ekzaRoomObject: true,
-        ekzaRoomObjectId: objectId,
-      };
-      if (node instanceof THREE.Mesh) {
-        node.castShadow = true;
-        node.receiveShadow = true;
-      }
-    });
-    return clonedScene;
-  }, [gltf.scene, objectId]);
 
-  return <primitive object={scene} />;
+  useEffect(() => {
+    if (!pool) throw new Error("Missing model pool");
+    let removed = false;
+    let instance: ReturnType<typeof cloneRoomModel> | undefined;
+    const handle = pool.acquire(resolvedUrl);
+    handle.ready.then((source) => {
+      if (removed) return;
+      instance = cloneRoomModel(source, objectId);
+      setScene(instance.scene);
+    }).catch(() => {
+      handle.release();
+      if (!removed) setScene(null);
+    });
+    return () => {
+      removed = true;
+      instance?.dispose();
+      handle.release();
+    };
+  }, [pool, resolvedUrl, objectId]);
+
+  if (!scene) return <ModelPlaceholder failed={scene === null} />;
+  return <primitive object={scene} dispose={null} />;
 }
 
 const LINK_COLLIDER_COLOR = "#06b6d4";
@@ -217,11 +249,6 @@ function RoomObject({
   const transformControlsRef = useRef<TransformControlsImpl>(null);
   const transformInteractionActiveRef = useRef(false);
 
-  useFrame(() => {
-    if (!selected || transformMode !== "translate") return;
-    fixRedTranslateArrowDirection(transformControlsRef.current);
-  });
-
   useEffect(() => {
     const group = groupRef.current;
     if (!group) return;
@@ -306,9 +333,8 @@ function RoomObject({
       rotation={object.rotation}
       scale={object.scale}
       userData={{ ekzaRoomObject: true, ekzaRoomObjectId: object.id }}
-      onClick={(event: ThreeEvent<MouseEvent>) => {
+      onClick={!editing && object.kind !== "experience" ? undefined : (event: ThreeEvent<MouseEvent>) => {
         if (isTransforming || experience.active) return;
-        if (!editing && object.kind !== "experience") return;
         event.stopPropagation();
         if (editing) onSelectObject(object.id);
         else openGame();
@@ -342,7 +368,9 @@ function RoomObject({
           )}
         </>
       ) : isModel ? (
-        <ImportedModel dataUrl={object.modelDataUrl!} objectId={object.id} />
+        <ModelBoundary key={object.modelDataUrl}>
+          <ImportedModel dataUrl={object.modelDataUrl!} objectId={object.id} />
+        </ModelBoundary>
       ) : (
         <mesh
           castShadow
@@ -386,6 +414,7 @@ function RoomObject({
         onMouseUp={finishTransform}
         onObjectChange={persistTransform}
       />
+      {transformMode === "translate" && <TranslateGizmo controls={transformControlsRef} />}
       <ScaleCenterHandle
         targetRef={groupRef}
         visible={transformMode === "scale"}
@@ -409,6 +438,7 @@ export default function RoomObjects({
   onTransformEnd,
   isTransforming = false,
 }: RoomObjectsProps) {
+  const pool = useMemo(() => new RoomModelPool(loadRoomModel), []);
   return (
     <group
       onPointerMissed={() => {
@@ -416,24 +446,26 @@ export default function RoomObjects({
         onSelectObject(null);
       }}
     >
-      {objects.map((object) => (
-        <RoomObject
-          key={object.id}
-          object={object}
-          editing={editing}
-          nearby={nearbyGameId === object.id}
-          selected={object.id === selectedObjectId}
-          transformMode={transformMode}
-          onSelectObject={onSelectObject}
-          onUpdateObject={onUpdateObject}
-          onTransformInteractionStart={onTransformInteractionStart}
-          onTransformInteractionEnd={onTransformInteractionEnd}
-          onTransformCommit={onTransformCommit}
-          onTransformStart={onTransformStart}
-          onTransformEnd={onTransformEnd}
-          isTransforming={isTransforming}
-        />
-      ))}
+      <ModelPool.Provider value={pool}>
+        {objects.map((object) => (
+          <RoomObject
+            key={object.id}
+            object={object}
+            editing={editing}
+            nearby={nearbyGameId === object.id}
+            selected={object.id === selectedObjectId}
+            transformMode={transformMode}
+            onSelectObject={onSelectObject}
+            onUpdateObject={onUpdateObject}
+            onTransformInteractionStart={onTransformInteractionStart}
+            onTransformInteractionEnd={onTransformInteractionEnd}
+            onTransformCommit={onTransformCommit}
+            onTransformStart={onTransformStart}
+            onTransformEnd={onTransformEnd}
+            isTransforming={isTransforming}
+          />
+        ))}
+      </ModelPool.Provider>
     </group>
   );
 }
