@@ -46,7 +46,7 @@ async function withBrowser(dir, run) {
   }
 }
 
-async function exercise(context, url, poses, peers) {
+async function exercise(context, url, poses, peers, appearances) {
   const other = context.pages()[0];
   const page = await context.newPage();
   const errors = [];
@@ -241,6 +241,22 @@ async function exercise(context, url, poses, peers) {
   await touch("touchEnd");
   await stationary();
   console.log("PASS shared canvas, separate chat, withdrawn game cleanup and fresh physics after return");
+  // Switch away from the fallback before choosing a local file. The other
+  // player must see a real change, not the same cached default as at spawn.
+  await button("Open menu").click();
+  await button("Avatar").click();
+  const dialog = page.getByRole("dialog", { name: "Choose your avatar" });
+  await dialog.getByRole("button", { name: /Astronaut/ }).click();
+  await until("bundled avatar on observer", () => appearances.at(-1) === "/avatars/defaults/astronaut.glb");
+  await button("Avatar").click();
+  await dialog.locator('input[type=file]').setInputFiles({
+    name: "local.vrm", mimeType: "model/gltf-binary", buffer: await readFile("public/avatars/defaults/robert.glb"),
+  });
+  await dialog.getByText(/this device\/session only/).waitFor();
+  await until("network fallback for private avatar", () => appearances.at(-1) === "/avatars/defaults/witch.glb");
+  assert.ok(appearances.every(url => !/^(blob|data):/i.test(url)));
+  assert.equal(peers.size, 1);
+  console.log("PASS observer sees bundled fallback for local file, no object URL");
   assert.deepEqual(errors, []);
 }
 
@@ -264,15 +280,20 @@ await withRoomServer(async ({ dir, url }) => {
   const observer = io(url, { transports: ["websocket"], extraHeaders: { Origin: url } });
   const poses = [];
   const peers = new Set();
+  const appearances = [];
   try {
     observer.on("connect", () => {
       observer.emit("set user data", { nickname: "Observer", avatar: "" });
       observer.emit("join-space", "2");
     });
-    observer.on("new user", ({ id }) => { if (id !== observer.id) peers.add(id); });
+    observer.on("new user", ({ id, userData }) => {
+      if (id === observer.id) return;
+      peers.add(id);
+      appearances.push(userData.avatar);
+    });
     observer.on("delete", id => peers.delete(id));
     observer.on("move", e => poses.push(e.position));
-    await withBrowser(dir, context => exercise(context, url, poses, peers));
+    await withBrowser(dir, context => exercise(context, url, poses, peers, appearances));
   } catch (e) {
     console.error("Last positions", poses.slice(-4));
     throw e;

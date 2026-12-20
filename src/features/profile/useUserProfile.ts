@@ -13,6 +13,7 @@ import { usePurchasedAvatar } from "../avatar/usePurchasedAvatar";
 import {
   getDefaultAvatarHeightScale,
   getDefaultAvatarUrl,
+  shareableAvatarUrl,
   getAvatarSourcePreference,
   subscribeAvatarChange,
 } from "../avatar/defaultAvatars";
@@ -240,5 +241,5 @@ export function useUserProfile() {
   if (passport.selected) return { ...state, charPath: passport.selected.objectUrl,
     networkAvatarUrl: passport.selected.support.rendition.url, avatarHeightScale: undefined,
     avatarSource, studio, passport };
-  return { ...state, charName: ekza.account?.account.username || state.charName, charPath, networkAvatarUrl: charPath, avatarHeightScale, avatarSource, studio, passport };
+  return { ...state, charName: ekza.account?.account.username || state.charName, charPath, networkAvatarUrl: shareableAvatarUrl(charPath), avatarHeightScale, avatarSource, studio, passport };
 }

@@ -149,6 +149,49 @@ async function exercise(context, origin) {
   console.log("PASS scene chunk failure and reload control");
 }
 
+async function checkAvatarPicker(context, origin, webView) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  const cdp = await context.newCDPSession(page);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await cdp.send("Emulation.setUserAgentOverride", {
+    userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7" + (webView ? "; wv" : "") +
+      ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
+  });
+  await page.goto(origin + "/space/2", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "Avatar", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Choose your avatar" });
+  await dialog.waitFor();
+  const files = dialog.locator('input[type=file]');
+  assert.equal(await files.count(), webView ? 0 : 1);
+  assert.equal((await dialog.innerText()).includes("pick a local file"), !webView);
+  const link = "https://avatar.example.org/test.vrm";
+  await page.route(link, route => route.fulfill({
+    path: "public/avatars/defaults/astronaut.glb", headers: { "Access-Control-Allow-Origin": "*" },
+  }));
+  if (!webView) {
+    const opened = page.waitForEvent("filechooser");
+    await files.click();
+    await (await opened).setFiles({
+      name: "local.vrm", mimeType: "model/gltf-binary", buffer: await readFile("public/avatars/defaults/witch.glb"),
+    });
+    await dialog.getByText(/this device\/session only/).waitFor();
+  }
+  await dialog.locator('input[type=url]').fill(link);
+  const requested = page.waitForRequest(link);
+  await dialog.getByRole("button", { name: "Use link" }).click();
+  await dialog.getByText("Custom avatar active (saved)").waitFor();
+  await requested;
+  await dialog.getByRole("button", { name: "Reset" }).click();
+  await dialog.getByText(/Custom avatar active/).waitFor({ state: "hidden" });
+  assert.equal(await page.evaluate(() => localStorage.getItem("ekza.avatar.customUrl")), null);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("PASS avatar picker", webView ? "Android WebView UA, link only" : "Android browser UA, file to link");
+}
+
 const outDir = await mkdtemp(join(tmpdir(), "ekza-web-"));
 let server;
 let browser;
@@ -163,7 +206,11 @@ try {
   const context = await browser.newContext({
     viewport: { width: 390, height: 810 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
   });
-  await exercise(context, "http://127.0.0.1:" + port);
+  const origin = "http://127.0.0.1:" + port;
+  await exercise(context, origin);
+  for (const page of context.pages()) await page.close();
+  await checkAvatarPicker(context, origin, false);
+  await checkAvatarPicker(context, origin, true);
 } finally {
   await browser?.close();
   await server?.close();

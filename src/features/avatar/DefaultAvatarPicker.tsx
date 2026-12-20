@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useWallet } from "@solana/wallet-adapter-react";
 import {
@@ -13,6 +13,7 @@ import {
   setCustomAvatarUrl,
   setAvatarSourcePreference,
   setSessionAvatarOverride,
+  subscribeAvatarChange,
 } from "./defaultAvatars";
 
 type DefaultAvatarPickerProps = {
@@ -46,17 +47,12 @@ const accentFor = (index: number) => ACCENTS[index % ACCENTS.length];
  */
 export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPickerProps) {
   const { connected, publicKey } = useWallet();
-  const [selectedId, setSelectedId] = useState(() => getSelectedDefaultAvatarId());
-  const [avatarSource, setAvatarSource] = useState(() =>
-    getAvatarSourcePreference()
-  );
+  const selectedId = useSyncExternalStore(subscribeAvatarChange, getSelectedDefaultAvatarId, getSelectedDefaultAvatarId);
+  const avatarSource = useSyncExternalStore(subscribeAvatarChange, getAvatarSourcePreference, getAvatarSourcePreference);
+  const activeCustomUrl = useSyncExternalStore(subscribeAvatarChange, getCustomAvatarUrl, getCustomAvatarUrl);
+  const activeSessionFile = useSyncExternalStore(subscribeAvatarChange, getSessionAvatarOverride, getSessionAvatarOverride);
   const [customUrlInput, setCustomUrlInput] = useState("");
   const [customUrlError, setCustomUrlError] = useState<string | null>(null);
-  const [activeCustomUrl, setActiveCustomUrl] = useState(() => getCustomAvatarUrl());
-  const [activeSessionFile, setActiveSessionFile] = useState<string | null>(
-    () => getSessionAvatarOverride()
-  );
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -71,16 +67,7 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
   if (!open || typeof document === "undefined") return null;
 
   const handlePick = (id: string) => {
-    // A bundled choice must win over an older custom URL/blob override.
-    // Clear those first; otherwise the card says "selected" while the world
-    // keeps rendering the previous custom model.
-    if (activeSessionFile) URL.revokeObjectURL(activeSessionFile);
-    setActiveSessionFile(null);
-    setActiveCustomUrl(null);
-    setSelectedId(id);
     selectDefaultAvatar(id);
-    setAvatarSource("local");
-    if (fileInputRef.current) fileInputRef.current.value = "";
     onClose();
   };
 
@@ -94,41 +81,25 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
     }
     setCustomUrlError(null);
     setCustomAvatarUrl(normalized);
-    setAvatarSource("local");
-    setActiveCustomUrl(normalized);
     setCustomUrlInput("");
   };
 
   const handleFileChosen = (file: File | null) => {
     if (!file) return;
-    if (activeSessionFile) {
-      URL.revokeObjectURL(activeSessionFile);
-    }
-    const blobUrl = URL.createObjectURL(file);
-    setSessionAvatarOverride(blobUrl);
-    setAvatarSource("local");
-    setActiveSessionFile(blobUrl);
-  };
-
-  const handleResetToDefaults = () => {
-    if (activeSessionFile) {
-      URL.revokeObjectURL(activeSessionFile);
-    }
-    setActiveSessionFile(null);
-    setActiveCustomUrl(null);
-    selectDefaultAvatar(selectedId);
-    setAvatarSource("local");
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    setCustomUrlError(null);
+    setSessionAvatarOverride(URL.createObjectURL(file));
   };
 
   const handleUseProfileAvatar = () => {
     // Switching sources is reversible: keep the user's local/custom choice so
     // choosing it again later does not destroy their saved preference.
     setAvatarSourcePreference("profile");
-    setAvatarSource("profile");
     onClose();
   };
 
+  // The Android wrapper does not implement WebChromeClient.onShowFileChooser.
+  // Keep the browser flow available in Chrome and on other platforms.
+  const filePickerAvailable = !(/Android/i.test(navigator.userAgent) && /;\s*wv\b/i.test(navigator.userAgent));
   const hasCustomAvatar = Boolean(activeSessionFile || activeCustomUrl);
 
   return createPortal(
@@ -210,7 +181,7 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {DEFAULT_AVATARS.map((avatar, index) => {
-                const isSelected = avatar.id === selectedId;
+                const isSelected = !hasCustomAvatar && avatar.id === selectedId;
                 return (
                   <button
                     key={avatar.id}
@@ -288,7 +259,7 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
                 >
                   VRoid Hub
                 </a>{" "}
-                or any other CC0 source, then paste a link or pick a local file.
+                or another source you have permission to use. Paste a link{filePickerAvailable ? " or pick a local file" : ""}.
               </p>
 
               {hasCustomAvatar && (
@@ -300,7 +271,7 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
                   </span>
                   <button
                     type="button"
-                    onClick={handleResetToDefaults}
+                    onClick={() => selectDefaultAvatar(selectedId)}
                     className="shrink-0 rounded-md border border-cyan-300/40 px-2 py-1 font-semibold hover:bg-cyan-400/20"
                   >
                     Reset
@@ -323,13 +294,13 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
                     }
                   }}
                   placeholder="https://… or ipfs://… (.vrm)"
-                  className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-cyan-300/50"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-cyan-300/50"
                 />
                 <button
                   type="button"
                   onClick={handleUseCustomUrl}
                   disabled={!customUrlInput.trim()}
-                  className="min-h-[40px] shrink-0 rounded-lg border border-cyan-300/35 px-3 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
+                  className="min-h-[44px] shrink-0 rounded-lg border border-cyan-300/35 px-3 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
                 >
                   Use link
                 </button>
@@ -338,28 +309,25 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
                 <p className="mt-1.5 text-xs text-rose-300">{customUrlError}</p>
               )}
 
-              <div className="mt-2 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[36px] rounded-lg border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  Choose a .vrm file…
-                </button>
-                <span className="text-[11px] text-white/45">
-                  Local file — only applies here, this session; not saved to
-                  your profile or synced to other devices.
-                </span>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".vrm"
-                  className="hidden"
-                  onChange={(event) =>
-                    handleFileChosen(event.target.files?.[0] ?? null)
-                  }
-                />
-              </div>
+              {filePickerAvailable && (
+                <div className="mt-2 flex items-center gap-2">
+                  <label className="relative flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-lg border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white/80 hover:bg-white/10 focus-within:ring-2 focus-within:ring-cyan-300">
+                    Choose a .vrm file…
+                    <input
+                      type="file"
+                      accept=".vrm"
+                      className="absolute inset-0 w-full cursor-pointer opacity-0"
+                      onChange={(event) => {
+                        handleFileChosen(event.target.files?.[0] ?? null);
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <span className="text-[11px] text-white/55">
+                    Only you see this file. Other players see a built-in avatar.
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>

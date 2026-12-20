@@ -8,6 +8,7 @@ import {
   DEFAULT_AVATARS,
   getDefaultAvatarUrl,
   selectDefaultAvatar,
+  shareableAvatarUrl,
   setCustomAvatarUrl,
   setSessionAvatarOverride,
   subscribeAvatarChange,
@@ -151,6 +152,40 @@ describe("avatar swapping", () => {
       } else {
         Reflect.deleteProperty(globalThis, "window");
       }
+    }
+  });
+
+  it("keeps files local and replaces the active file with a saved URL in one change", t => {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
+    const localStorage = new MemoryStorage();
+    Object.defineProperty(globalThis, "window", {
+      configurable: true, value: Object.assign(new EventTarget(), { localStorage }),
+    });
+    const released: string[] = [];
+    t.mock.method(URL, "revokeObjectURL", (url: string) => { released.push(url); });
+    const changes: string[] = [];
+    const unsubscribe = subscribeAvatarChange(() => changes.push(getDefaultAvatarUrl()));
+    try {
+      const link = "https://example.com/model.vrm";
+      setSessionAvatarOverride("blob:first");
+      setSessionAvatarOverride("blob:second");
+      assert.equal(getDefaultAvatarUrl(), "blob:second");
+      assert.equal(localStorage.getItem("ekza.avatar.customUrl"), null);
+      assert.equal(shareableAvatarUrl(getDefaultAvatarUrl()), DEFAULT_AVATARS[0].url);
+      assert.equal(shareableAvatarUrl("data:model/gltf-binary;base64,AAAA"), DEFAULT_AVATARS[0].url);
+      setCustomAvatarUrl(link);
+      assert.equal(getDefaultAvatarUrl(), link);
+      assert.equal(shareableAvatarUrl(link), link);
+      assert.deepEqual(changes, ["blob:first", "blob:second", link]);
+      assert.deepEqual(released, ["blob:first", "blob:second"]);
+      setSessionAvatarOverride("blob:third");
+      selectDefaultAvatar(DEFAULT_AVATARS[1].id);
+      assert.deepEqual(released, ["blob:first", "blob:second", "blob:third"]);
+    } finally {
+      unsubscribe();
+      setSessionAvatarOverride(null);
+      if (previous) Object.defineProperty(globalThis, "window", previous);
+      else Reflect.deleteProperty(globalThis, "window");
     }
   });
 

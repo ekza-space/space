@@ -12,7 +12,7 @@
 // actually needed — not just for these bundled files.
 //
 // This module also holds the "bring your own VRM" selection: a persisted
-// custom URL (https:// or ipfs://, works across reloads/devices) and a
+// custom URL (https:// or ipfs://, survives reloads on this device) and a
 // session-only override for a locally-picked .vrm file (a blob: URL, which
 // cannot survive a reload or be shared to another device — see
 // setSessionAvatarOverride).
@@ -136,6 +136,18 @@ const AVATAR_CHANGE_EVENT = "ekza:avatar-changed";
  */
 let sessionAvatarOverrideUrl: string | null = null;
 
+function replaceSessionAvatar(next: string | null) {
+  const previous = sessionAvatarOverrideUrl;
+  sessionAvatarOverrideUrl = next;
+  if (previous && previous !== next && previous.startsWith("blob:")) URL.revokeObjectURL(previous);
+}
+
+// Files only exist in the local browser. Other players should load a bundled
+// avatar instead of receiving an unusable object URL or an inline payload.
+export function shareableAvatarUrl(url: string) {
+  return /^(blob|data):/i.test(url.trim()) ? FALLBACK_DEFAULT_AVATAR.url : url;
+}
+
 function notifyAvatarChanged() {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event(AVATAR_CHANGE_EVENT));
@@ -153,7 +165,7 @@ export function selectDefaultAvatar(id: string) {
     DEFAULT_AVATARS.find((avatar) => avatar.id === id) ??
     FALLBACK_DEFAULT_AVATAR;
 
-  sessionAvatarOverrideUrl = null;
+  replaceSessionAvatar(null);
   try {
     window.localStorage.removeItem(CUSTOM_AVATAR_URL_KEY);
     window.localStorage.setItem(SELECTED_DEFAULT_AVATAR_KEY, selected.id);
@@ -230,8 +242,10 @@ export function setCustomAvatarUrl(url: string | null) {
   } catch {
     // localStorage can fail in private browsing or under quota pressure.
   }
-  if (url && url.trim()) setAvatarSourcePreference("local");
-  else notifyAvatarChanged();
+  if (url && url.trim()) {
+    replaceSessionAvatar(null);
+    setAvatarSourcePreference("local");
+  } else notifyAvatarChanged();
 }
 
 /**
@@ -241,7 +255,7 @@ export function setCustomAvatarUrl(url: string | null) {
  * localStorage (a blob: URL saved there would just 404 next session).
  */
 export function setSessionAvatarOverride(url: string | null) {
-  sessionAvatarOverrideUrl = url;
+  replaceSessionAvatar(url);
   if (url) setAvatarSourcePreference("local");
   else notifyAvatarChanged();
 }

@@ -9,6 +9,7 @@ import {
 } from "@ekza/stellar-sdk/catalog";
 import {
   getDefaultAvatarUrl,
+  shareableAvatarUrl,
   subscribeAvatarChange,
 } from "../avatar/defaultAvatars";
 
@@ -281,7 +282,7 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
     discardSelection();
     publish({ busy: false, pairing: null });
     if (hadSelection) {
-      void request({ op: "clear", avatar: getDefaultAvatarUrl() }).catch((error) => {
+      void request({ op: "clear", avatar: shareableAvatarUrl(getDefaultAvatarUrl()) }).catch((error) => {
         if (expected !== generation) return;
         fail(error);
         // A busy server or lost acknowledgement must not leave an old equip
