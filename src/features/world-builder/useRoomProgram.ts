@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buildRoomLevel, patchRoomObject } from "./level";
+import { modelLabelFromUrl, normalizeModelUrl, roomLabel, ROOM_OBJECT_LIMIT } from "./roomAssetInput";
 import { getAssetDefinition } from "./catalog";
 import {
   createDefaultRoomProgramState,
@@ -38,38 +39,6 @@ const nextPosition = (index: number): Vector3Tuple => {
   const column = index % 5;
   const row = Math.floor(index / 5);
   return [(column - 2) * 2, 1, -4 - row * 2];
-};
-
-/**
- * Models are referenced by URL (`https://` or `ipfs://`), never embedded. The
- * server refuses inline `data:` payloads and they would blow the room budget.
- */
-export const normalizeModelUrl = (value: string): string | null => {
-  const trimmed = value.trim();
-  if (!trimmed || trimmed.length > 512) return null;
-  if (trimmed.startsWith("ipfs://")) return trimmed;
-  try {
-    const url = new URL(trimmed);
-    return url.protocol === "https:" ? url.toString() : null;
-  } catch {
-    return null;
-  }
-};
-
-const modelLabelFromUrl = (url: string) => {
-  const last = url.split("/").filter(Boolean).pop() ?? "";
-  return last.replace(/\.(glb|gltf)$/i, "").slice(0, 64) || "Model";
-};
-
-/** The room server's 64-byte limit must also hold for Cyrillic and CJK titles. */
-const gameLabel = (title: string) => {
-  let label = "";
-  const encoder = new TextEncoder();
-  for (const character of title) {
-    if (encoder.encode(label + character).length > 64) break;
-    label += character;
-  }
-  return label;
 };
 
 const touchRoomState = (state: RoomProgramState): RoomProgramState => ({
@@ -210,7 +179,7 @@ export function useRoomProgram(
   const addObject = useCallback(
     (kind: RoomAssetKind) => {
       const definition = getAssetDefinition(kind);
-      if (!definition) return;
+      if (!definition || lastStateRef.current.objects.length >= ROOM_OBJECT_LIMIT) return;
 
       applyWithHistory((prev) => {
         const object: RoomAssetInstance = {
@@ -232,22 +201,24 @@ export function useRoomProgram(
 
   const addModelUrl = useCallback(
     (rawUrl: string) => {
+      if (lastStateRef.current.objects.length >= ROOM_OBJECT_LIMIT) return;
       const modelUrl = normalizeModelUrl(rawUrl);
       if (!modelUrl) {
-        throw new Error("Enter an https:// or ipfs:// link to a .glb/.gltf file.");
+        throw new Error("Use a public HTTPS or IPFS link without credentials, up to 512 bytes.");
       }
 
+      const label = modelLabelFromUrl(modelUrl);
       applyWithHistory((prev) => {
         const object: RoomAssetInstance = {
           id: createObjectId(),
           kind: "model",
-          label: modelLabelFromUrl(modelUrl),
+          label,
           position: nextPosition(prev.objects.length),
           rotation: [0, 0, 0],
           scale: [1, 1, 1],
           color: "#e2e8f0",
           modelDataUrl: modelUrl,
-          modelFileName: modelLabelFromUrl(modelUrl),
+          modelFileName: label,
         };
         setSelectedObjectId(object.id);
         return touchRoomState({ ...prev, objects: [...prev.objects, object] });
@@ -257,12 +228,12 @@ export function useRoomProgram(
   );
 
   const addExperience = useCallback((releaseId: string, label: string, manifestUrl?: string) => {
-    if (!/^[0-9a-f]{64}$/.test(releaseId)) return;
+    if (lastStateRef.current.objects.length >= ROOM_OBJECT_LIMIT || !/^[0-9a-f]{64}$/.test(releaseId)) return;
     const id = createObjectId();
     setSelectedObjectId(id);
     applyWithHistory((prev) => {
       const object: RoomAssetInstance = {
-        id, kind: "experience", releaseId, manifestUrl, label: gameLabel(label),
+        id, kind: "experience", releaseId, manifestUrl, label: roomLabel(label),
         position: nextPosition(prev.objects.length), rotation: [0, 0, 0],
         scale: [1, 1, 1], color: "#ffc478",
       };
@@ -274,7 +245,7 @@ export function useRoomProgram(
     (id: string) => {
       applyWithHistory((prev) => {
         const source = prev.objects.find((item) => item.id === id);
-        if (!source) return prev;
+        if (!source || prev.objects.length >= ROOM_OBJECT_LIMIT) return prev;
 
         const duplicated: RoomAssetInstance = {
           ...source,

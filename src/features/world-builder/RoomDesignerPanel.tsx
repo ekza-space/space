@@ -1,3 +1,4 @@
+import { ROOM_OBJECT_LIMIT } from "./roomAssetInput";
 import { useEffect, useRef, useState } from "react";
 import { ROOM_ASSET_CATALOG, ROOM_ENVIRONMENTS } from "./catalog";
 import { useExperienceCatalog } from "../../experiences/catalog";
@@ -199,6 +200,7 @@ export default function RoomDesignerPanel({
   locationPresets,
   onApplyPreset,
 }: RoomDesignerPanelProps) {
+  const full = objects.length >= ROOM_OBJECT_LIMIT;
   const canBuildLevel = persistenceMode === "local" || sync.supportsLevels;
   const saveLabel = persistenceMode === "local" ? "Local draft"
     : sync.status === "saved" ? "Saved on server"
@@ -233,6 +235,9 @@ export default function RoomDesignerPanel({
           >
             {saveLabel} · {objects.length} objects · v{version}
           </div>
+          {full && <p role="status" className="text-xs text-amber-200">
+            Limit of {ROOM_OBJECT_LIMIT} objects reached. Remove one to add more.
+          </p>}
         </div>
         <button
           type="button"
@@ -313,8 +318,9 @@ export default function RoomDesignerPanel({
               <div className="mt-2 flex w-full flex-col gap-2 sm:mt-0">
                 <button
                   type="button"
+                  disabled={full}
                   onClick={() => onDuplicateObject(selectedObject.id)}
-                  className="min-h-[36px] rounded-lg border border-cyan-300/40 px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/15"
+                  className="min-h-[36px] rounded-lg border border-cyan-300/40 px-3 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/15 disabled:opacity-50"
                 >
                   Duplicate
                 </button>
@@ -478,71 +484,73 @@ export default function RoomDesignerPanel({
           </div>
         </section>
 
-        <GameCatalog onAdd={onAddExperience} />
-        <section className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
-            Asset Browser
-          </h2>
-          <div className="grid grid-cols-2 gap-2">
-            {ROOM_ASSET_CATALOG.map((asset) => (
-              <button
-                key={asset.kind}
-                type="button"
-                onClick={() => onAddObject(asset.kind)}
-                className="min-h-[88px] rounded-xl border border-white/10 bg-white/5 p-3 text-left transition-colors hover:bg-white/10"
-              >
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-3 w-3 rounded-full"
-                    style={{ backgroundColor: asset.color }}
-                  />
-                  <span className="text-sm font-semibold">{asset.label}</span>
-                </div>
-                <div className="mt-2 text-xs leading-5 text-white/55">
-                  {asset.description}
-                </div>
-              </button>
-            ))}
-          </div>
-          <div className="rounded-xl border border-dashed border-white/15 bg-white/5 p-3">
-            <label className="text-xs font-semibold text-white/70" htmlFor="room-model-url">
-              Add a 3D model by link
-            </label>
-            <div className="mt-2 flex gap-2">
-              <input
-                id="room-model-url"
-                type="url"
-                value={modelUrl}
-                onChange={(event) => setModelUrl(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    addModelFromUrl();
-                  }
-                }}
-                placeholder="https://… or ipfs://… (.glb / .gltf)"
-                className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-cyan-300/50"
-              />
-              <button
-                type="button"
-                onClick={addModelFromUrl}
-                disabled={!modelUrl.trim()}
-                className="min-h-[40px] rounded-lg border border-cyan-300/35 px-3 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
-              >
-                Add
-              </button>
+        <fieldset disabled={full} className="min-w-0 space-y-5 disabled:opacity-50">
+          <GameCatalog onAdd={onAddExperience} />
+          <section className="space-y-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
+              Asset Browser
+            </h2>
+            <div className="grid grid-cols-2 gap-2">
+              {ROOM_ASSET_CATALOG.map((asset) => (
+                <button
+                  key={asset.kind}
+                  type="button"
+                  onClick={() => onAddObject(asset.kind)}
+                  className="min-h-[88px] rounded-xl border border-white/10 bg-white/5 p-3 text-left transition-colors hover:bg-white/10"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-3 w-3 rounded-full"
+                      style={{ backgroundColor: asset.color }}
+                    />
+                    <span className="text-sm font-semibold">{asset.label}</span>
+                  </div>
+                  <div className="mt-2 text-xs leading-5 text-white/55">
+                    {asset.description}
+                  </div>
+                </button>
+              ))}
             </div>
-            <p className="mt-2 text-xs leading-5 text-white/55">
-              Host the file on IPFS or any https server. Links are saved with
-              the space; files are never uploaded here.
-            </p>
-            {modelImportError ? (
-              <p className="mt-2 text-xs leading-5 text-red-200">
-                {modelImportError}
+            <div className="rounded-xl border border-dashed border-white/15 bg-white/5 p-3">
+              <label className="text-xs font-semibold text-white/70" htmlFor="room-model-url">
+                Add a 3D model by link
+              </label>
+              <div className="mt-2 flex gap-2">
+                <input
+                  id="room-model-url"
+                  type="url"
+                  value={modelUrl}
+                  onChange={(event) => setModelUrl(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      addModelFromUrl();
+                    }
+                  }}
+                  placeholder="https://… or ipfs://… (.glb / .gltf)"
+                  className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-cyan-300/50"
+                />
+                <button
+                  type="button"
+                  onClick={addModelFromUrl}
+                  disabled={!modelUrl.trim()}
+                  className="min-h-[40px] rounded-lg border border-cyan-300/35 px-3 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
+                >
+                  Add
+                </button>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-white/55">
+                Use a public GLB or glTF file up to 16 MiB including textures.
+                Everyone in the room receives the link. Files stay on the host.
               </p>
-            ) : null}
-          </div>
-        </section>
+              {modelImportError ? (
+                <p className="mt-2 text-xs leading-5 text-red-200">
+                  {modelImportError}
+                </p>
+              ) : null}
+            </div>
+          </section>
+        </fieldset>
 
         <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">

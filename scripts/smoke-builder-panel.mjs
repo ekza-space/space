@@ -11,6 +11,59 @@ import { withRoomServer } from "./testing/room-server.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 const wallet = testWallet();
+const model = "https://assets.example.test/platform.glb";
+
+async function checkModel(page, count) {
+  await page.waitForFunction(({ model, count }) => {
+    const objects = JSON.parse(localStorage.getItem("ekza.roomProgram.v1.1"))?.objects;
+    return objects?.length === count && objects.every(item => item.modelDataUrl === model)
+      && document.body.innerText.includes("models " + count + " · model errors 0");
+  }, { model, count });
+}
+
+async function editModel(browser, page, url, routeRequest, writes, errors) {
+  const viewer = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+  viewer.setDefaultTimeout(35_000);
+  viewer.on("pageerror", e => errors.push(e.message));
+  await viewer.route("**/*", routeRequest);
+  await viewer.routeWebSocket("**/*", socket => {
+    if (new URL(socket.url()).origin !== url.replace("http:", "ws:")) return socket.close();
+    socket.connectToServer();
+  });
+  const requests = [];
+  viewer.on("request", request => { if (request.url() === model) requests.push(request.url()); });
+  const panel = page.locator("aside");
+  const click = name => panel.getByRole("button", { name, exact: true }).click();
+  const saved = count => panel.getByText("Saved on server · " + count + " objects").waitFor();
+  try {
+    await viewer.goto(url + "/space/1?stats=1", { waitUntil: "domcontentloaded" });
+    await viewer.getByText("Online", { exact: true }).waitFor();
+    await viewer.waitForSelector('html[data-ekza-scene="ready"]');
+    assert.equal(await viewer.getByRole("button", { name: "Room Builder" }).count(), 0);
+    await panel.getByLabel("Add a 3D model by link").fill(model);
+    await click("Add");
+    await saved(1);
+    await checkModel(viewer, 1);
+    await click("Duplicate");
+    await saved(2);
+    await checkModel(viewer, 2);
+    assert.deepEqual(requests, [model], "placements must share the model");
+    await click("Delete");
+    await saved(1);
+    await checkModel(viewer, 1);
+    await viewer.evaluate(() => localStorage.clear());
+    await viewer.reload({ waitUntil: "domcontentloaded" });
+    await checkModel(viewer, 1);
+    assert.deepEqual(requests, [model, model]);
+    assert.equal(writes.length, 3);
+    await click("Close");
+  } catch (error) {
+    console.error("Observer", (await viewer.locator("body").innerText()).slice(0, 650), requests);
+    throw error;
+  } finally {
+    await viewer.close();
+  }
+}
 
 async function exercise(browser, url, mobile, scenario) {
   const held = Promise.withResolvers();
@@ -24,8 +77,12 @@ async function exercise(browser, url, mobile, scenario) {
   const chunks = [];
   const writes = [];
   page.on("pageerror", e => errors.push(e.message));
-  await context.route("**/*", async route => {
+  const routeRequest = async route => {
     const target = new URL(route.request().url());
+    if (target.href === model) return route.fulfill({
+      path: "public/models/platform.glb", contentType: "model/gltf-binary",
+      headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" },
+    });
     if (target.origin !== url && !["blob:", "data:"].includes(target.protocol)) return route.abort();
     if (target.pathname.startsWith("/_vercel/")) return route.fulfill({ status: 204 });
     if (/^\/assets\/RoomDesignerPanel-.*\.js$/.test(target.pathname)) {
@@ -34,7 +91,8 @@ async function exercise(browser, url, mobile, scenario) {
       if (scenario === "404") return route.fulfill({ status: 404, body: "" });
     }
     return route.continue();
-  });
+  };
+  await context.route("**/*", routeRequest);
   await context.routeWebSocket("**/*", socket => {
     if (new URL(socket.url()).origin !== url.replace("http:", "ws:")) return socket.close();
     const server = socket.connectToServer();
@@ -68,7 +126,9 @@ async function exercise(browser, url, mobile, scenario) {
     assert.deepEqual(chunks, [], "the panel loaded before the player opened it");
     const canvas = await page.locator("canvas[data-engine]").first().elementHandle();
     await open.click();
-    if (scenario === "cancel") {
+    if (scenario === "model") {
+      await editModel(browser, page, url, routeRequest, writes, errors);
+    } else if (scenario === "cancel") {
       const loaded = page.waitForResponse(response => response.url().includes("/assets/RoomDesignerPanel-"));
       await page.getByText("Loading Room Builder…", { exact: true }).waitFor();
       if (mobile) assert.equal(await button("Jump").count(), 0);
@@ -94,7 +154,7 @@ async function exercise(browser, url, mobile, scenario) {
     await page.waitForSelector(ready);
     assert.ok(await canvas.evaluate(element => element.isConnected));
     assert.equal(chunks.length, 1);
-    assert.deepEqual(writes, []);
+    if (scenario !== "model") assert.deepEqual(writes, []);
     assert.deepEqual(errors, []);
     console.log("PASS builder", mobile ? "mobile" : "desktop", scenario);
   } catch (error) {
@@ -114,6 +174,7 @@ await withRoomServer(async ({ dir, url }) => {
     for (const mobile of [false, true]) {
       for (const scenario of ["reopen", "404", "cancel"]) await exercise(browser, url, mobile, scenario);
     }
+    await exercise(browser, url, false, "model");
   } finally {
     await browser.close();
   }

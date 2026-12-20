@@ -52,6 +52,12 @@ function Editor() {
       room: session.roomStatus, allowed: session.canEdit, status: sync.status,
       auth: session.authState.status, revision: sync.revision, count: program.state.objects.length,
       x: program.state.objects[0]?.position[0], dragging: program.isTransforming,
+      addAtCapacity: () => {
+        program.addObject("cube");
+        program.duplicateObject("p0");
+        program.addModelUrl("https://example.test/cube.glb");
+        program.addExperience("a".repeat(64), "Game");
+      },
       begin: program.beginObjectTransform,
       preview: (x) => program.updateObject("p0", { position: [x, 1, 0] }, { pushHistory: false }),
       finish: program.commitTransform,

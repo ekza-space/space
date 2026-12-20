@@ -205,7 +205,7 @@ export function subscribeAvatarChange(callback: () => void, onStorageClear = cal
 /**
  * Accepts an `https://` or `ipfs://` link to a .vrm/.glb/.gltf file, same
  * validation as the room designer's "add a 3D model by link" field
- * (features/world-builder/useRoomProgram.ts `normalizeModelUrl`) — no
+ * (features/world-builder/roomAssetInput.ts `normalizeModelUrl`) — no
  * inline `data:` payloads, no bare/unrecognized protocols.
  */
 export function normalizeAvatarUrl(value: string): string | null {

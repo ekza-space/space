@@ -21,6 +21,7 @@ function disposeInstanceData(scene: THREE.Object3D) {
 
 export function cloneRoomModel(source: THREE.Object3D, objectId: string) {
   const scene = SkeletonUtils.clone(source);
+  scene.userData.ekzaModelRoot = true;
   scene.traverse((node) => {
     node.userData.ekzaRoomObject = true;
     node.userData.ekzaRoomObjectId = objectId;

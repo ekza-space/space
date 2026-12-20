@@ -50,7 +50,9 @@ function SceneMonitor({ paused, online, epoch, reconnects, hud, tier, locked, se
     const { render, memory } = gl.info;
     const avatars = getAvatarModelBufferCacheStats();
     let errors = 0;
+    let models = 0;
     scene.traverse((object) => {
+      if (object.userData.ekzaModelRoot === true) models++;
       if (object.userData.ekzaModelError === true) errors++;
     });
     hud.current.textContent = [
@@ -61,7 +63,7 @@ function SceneMonitor({ paused, online, epoch, reconnects, hud, tier, locked, se
       `textures ${memory.textures} · geometries ${memory.geometries}`,
       `VRM buffers ${avatars.successfulEntries} · ${(avatars.successfulBytes / 1048576).toFixed(2)} MiB · pending ${avatars.pendingEntries}`,
       `playable ${markTime("ekza:playable")} · online ${online ? markTime("ekza:online") : "–"} ms`,
-      `joins ${epoch} · reconnects ${reconnects.current} · model errors ${errors}`,
+      `joins ${epoch} · reconnects ${reconnects.current} · models ${models} · model errors ${errors}`,
     ].join("\n");
   });
   return null;

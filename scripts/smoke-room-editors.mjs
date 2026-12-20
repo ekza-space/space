@@ -15,7 +15,11 @@ const wallets = [testWallet(), testWallet()];
 async function exercise(a, b, path) {
   const both = (revision, x) => Promise.all([a.saved(revision, x), b.saved(revision, x)]);
   await both(1, 0);
+  await a.act("addAtCapacity");
+  await a.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.deepEqual(await a.page.evaluate(() => [window.editor.count, window.editor.canUndo]), [200, false]);
   assert.equal(a.writes.length + b.writes.length, 0);
+  console.log("PASS room at capacity rejects new shapes, duplicates, models and games without changing history");
   await a.act("begin");
   await a.wait({ dragging: true });
   await a.page.evaluate(async () => {
