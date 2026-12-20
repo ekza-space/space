@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { type ComponentProps, Suspense, lazy, useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import MobileControls from "../../components/MobileControls";
 import SceneErrorBoundary from "../../components/SceneErrorBoundary";
@@ -16,7 +16,20 @@ import { guestRoster, reviewedRoom } from "./policy";
 const SpaceScene = lazy(() => import("../../components/scenes/SpaceScene"));
 const rooms = guestRooms(import.meta.env.VITE_SPACE_GUEST_ROOMS ?? "");
 const noop = () => {};
-const picker = "min-h-[44px] max-w-[38vw] rounded-xl border border-white/20 bg-slate-950/90 px-2 text-sm font-semibold text-white";
+const control = "min-h-[44px] rounded-xl border border-white/20 bg-slate-950/90 font-semibold text-white";
+
+// The native WebKit menu can ignore min-height while it draws its own arrow.
+function Picker(props: ComponentProps<"select">) {
+  return (
+    <div className="relative">
+      <select {...props} className={control + " block h-11 max-w-[45vw] appearance-none truncate pl-3 pr-8 text-base"} />
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"
+        className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2">
+        <path d="m4 6 4 4 4-4" />
+      </svg>
+    </div>
+  );
+}
 
 export default function GuestApp() {
   const { pathname, search, hash } = useLocation();
@@ -103,18 +116,18 @@ function GuestWorld({ roomId }: { roomId: string }) {
           </Suspense>
         </SceneErrorBoundary>
         <header className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[9000] flex flex-wrap items-center justify-between gap-2 text-white">
-          <select className={picker} aria-label="Choose space" value={roomId}
+          <Picker aria-label="Choose space" value={roomId}
             onChange={event => navigate("/space/" + event.target.value)}>
             {Array.from(rooms.keys(), id => <option value={id} key={id}>Space #{id}</option>)}
-          </select>
-          <select className={picker} aria-label="Choose avatar" value={avatar.id}
+          </Picker>
+          <Picker aria-label="Choose avatar" value={avatar.id}
             onChange={event => setAvatar(DEFAULT_AVATARS.find(a => a.id === event.target.value) ?? DEFAULT_AVATARS[0])}>
             {DEFAULT_AVATARS.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
-          <div role="status" className="flex w-full items-center gap-2 text-xs font-semibold">
+          </Picker>
+          <div role="status" className="flex w-full flex-wrap items-center gap-2 text-xs font-semibold">
             <span className="rounded-full bg-black/75 px-3 py-2">{status}</span>
             {failedAvatar === avatar.url && <span className="rounded-full bg-black/75 px-3 py-2">Using a backup avatar</span>}
-            {retry && <button className={picker} onClick={session.retryRoom}>Reconnect</button>}
+            {retry && <button className={control + " px-3 text-sm"} onClick={session.retryRoom}>Reconnect</button>}
           </div>
         </header>
         {mobile && <MobileControls key={roomId} controlsEnabled={!!room} />}

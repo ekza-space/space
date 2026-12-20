@@ -5,8 +5,7 @@ import { STARTER_COURSE } from "../../src/features/world-builder/starterCourse.t
 import { withRoomServer } from "./room-server.mjs";
 
 // One reviewed route, fresh browser build and disposable Rust storage.
-export function withGuestCourse(run) {
-  const guestRooms = "1@1";
+export function withGuestCourse(run, guestRooms = "1@1") {
   return withRoomServer(async ({ dir, url }) => {
     process.env.VITE_SOCKET_URL = url;
     process.env.VITE_SPACE_GUEST_ROOMS = guestRooms;
