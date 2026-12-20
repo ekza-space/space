@@ -117,3 +117,29 @@ export function saveRoomBuilderSettings(settings: RoomBuilderSettings) {
     })
   );
 }
+
+// Keep unacknowledged edits across room switches and WebView reloads. Using
+// sessionStorage prevents one tab's acknowledgement from erasing another's work.
+const pendingKey = (roomId: string) => `ekza.roomProgram.pending.${roomId}`;
+
+export function loadPendingRoomEdit(roomId: string): RoomProgramState | null {
+  try {
+    const raw = window.sessionStorage.getItem(pendingKey(roomId));
+    if (!raw) return null;
+    const state = JSON.parse(raw) as RoomProgramState;
+    return (state.version === 1 || state.version === 2) && Array.isArray(state.objects)
+      ? state : null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePendingRoomEdit(roomId: string, state: RoomProgramState | null) {
+  try {
+    if (state) window.sessionStorage.setItem(pendingKey(roomId), JSON.stringify(state));
+    else window.sessionStorage.removeItem(pendingKey(roomId));
+    return true;
+  } catch {
+    return false;
+  }
+}

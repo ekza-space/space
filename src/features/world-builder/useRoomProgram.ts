@@ -4,6 +4,7 @@ import {
   createDefaultRoomProgramState,
   loadRoomBuilderSettings,
   loadRoomProgramState,
+  loadPendingRoomEdit,
   saveRoomProgramState,
 } from "./storage";
 import type { RoomLocationPreset } from "./locationPresets";
@@ -92,20 +93,32 @@ const normalizeUndoLimit = (value: number | undefined): number => {
   return Math.max(1, Math.min(200, Math.floor(value as number)));
 };
 
+function initialProgram(roomId: string) {
+  const pending = loadPendingRoomEdit(roomId);
+  return { roomId, state: pending ?? loadRoomProgramState(roomId), local: !!pending };
+}
+
 export function useRoomProgram(
   roomId?: string,
   options: UseRoomProgramOptions = {}
 ) {
   const storageRoomId = roomId || "default";
-  const [state, setState] = useState<RoomProgramState>(() =>
-    loadRoomProgramState(storageRoomId)
-  );
-  const [loadedRoomId, setLoadedRoomId] = useState(storageRoomId);
+  const [program, setProgram] = useState(() => initialProgram(storageRoomId));
+  const { state, roomId: loadedRoomId } = program;
   const [history, setHistory] = useState<RoomProgramState[]>([]);
   const [redoStack, setRedoStack] = useState<RoomProgramState[]>([]);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [isTransforming, setIsTransforming] = useState(false);
   const lastStateRef = useRef(state);
+  const preview = useRef<{ id: string; patch: Partial<RoomAssetInstance> } | null>(null);
+
+  const setLocalState = useCallback((update: RoomProgramState | ((prev: RoomProgramState) => RoomProgramState)) => {
+    const prev = lastStateRef.current;
+    const next = typeof update === "function" ? update(prev) : update;
+    if (next === prev) return;
+    lastStateRef.current = next;
+    setProgram({ roomId: storageRoomId, state: next, local: true });
+  }, [storageRoomId]);
   const historyRef = useRef<RoomProgramState[]>([]);
   const redoStackRef = useRef<RoomProgramState[]>([]);
   const [undoLimit, setUndoLimit] = useState(
@@ -129,29 +142,29 @@ export function useRoomProgram(
   }, [undoLimit]);
 
   useEffect(() => {
-    setState(loadRoomProgramState(storageRoomId));
-    setLoadedRoomId(storageRoomId);
+    if (storageRoomId === loadedRoomId) return;
+    const next = initialProgram(storageRoomId);
+    lastStateRef.current = next.state;
+    preview.current = null;
+    setIsTransforming(false);
+    setProgram(next);
     setSelectedObjectId(null);
     setHistory([]);
     setRedoStack([]);
     historyRef.current = [];
     redoStackRef.current = [];
-  }, [storageRoomId]);
+  }, [storageRoomId, loadedRoomId]);
 
   useEffect(() => {
     if (loadedRoomId === storageRoomId) saveRoomProgramState(storageRoomId, state);
   }, [state, storageRoomId, loadedRoomId]);
-
-  useEffect(() => {
-    lastStateRef.current = state;
-  }, [state]);
 
   const applyWithHistory = useCallback(
     (
       updater: (prev: RoomProgramState) => RoomProgramState,
       shouldPushHistory: boolean
     ) => {
-      setState((prev) => {
+      setLocalState((prev) => {
         const updated = updater(prev);
         // Reset, preset, and undo may remove the last placement, but the server
         // keeps upgraded rooms on v2 to protect them from older whole-room writers.
@@ -171,7 +184,7 @@ export function useRoomProgram(
         return next;
       });
     },
-    [undoLimit]
+    [undoLimit, setLocalState]
   );
 
   const selectedObject = useMemo(
@@ -285,7 +298,12 @@ export function useRoomProgram(
       patch: Partial<RoomAssetInstance>,
       options: RoomObjectUpdateOptions = {}
     ) => {
-      const shouldPushHistory = options.pushHistory !== false;
+      // Drei already moves the live Three.js group. Keep only the last patch
+      // until mouseup/pointercancel/blur, without cloning or saving the room.
+      if (options.pushHistory === false) {
+        preview.current = { id, patch };
+        return;
+      }
       applyWithHistory(
         (prev) => ({
           ...touchRoomState(prev),
@@ -293,7 +311,7 @@ export function useRoomProgram(
             object.id === id ? { ...object, ...patch } : object
           ),
         }),
-        shouldPushHistory
+        true
       );
     },
     [applyWithHistory]
@@ -341,30 +359,20 @@ export function useRoomProgram(
   );
 
   const saveLocation = useCallback(() => {
-    setState((prev) => touchRoomState(prev));
-  }, []);
+    setLocalState((prev) => touchRoomState(prev));
+  }, [setLocalState]);
 
   const beginObjectTransform = useCallback(() => {
-    if (isTransforming) return;
-
+    preview.current = null;
     setIsTransforming(true);
-    const nextHistory = [
-      cloneRoomState(lastStateRef.current),
-      ...historyRef.current,
-    ].slice(0, undoLimit);
-    historyRef.current = nextHistory;
-    setHistory(nextHistory);
-    redoStackRef.current = [];
-    setRedoStack([]);
-  }, [isTransforming, undoLimit]);
-
-  const endObjectTransform = useCallback(() => {
-    setIsTransforming(false);
   }, []);
 
   const commitTransform = useCallback(() => {
-    endObjectTransform();
-  }, [endObjectTransform]);
+    const final = preview.current;
+    preview.current = null;
+    setIsTransforming(false);
+    if (final) updateObject(final.id, final.patch);
+  }, [updateObject]);
 
   const canUndo = history.length > 0;
   const canRedo = redoStack.length > 0;
@@ -389,8 +397,8 @@ export function useRoomProgram(
         ? currentSelected
         : null
     );
-    setState(touchRoomState({ ...previousState, version: lastStateRef.current.version }));
-  }, [isTransforming, undoLimit]);
+    setLocalState(touchRoomState({ ...previousState, version: lastStateRef.current.version }));
+  }, [isTransforming, undoLimit, setLocalState]);
 
   const redo = useCallback(() => {
     if (isTransforming) return;
@@ -413,16 +421,13 @@ export function useRoomProgram(
         ? currentSelected
         : null
     );
-    setState(touchRoomState({ ...nextState, version: lastStateRef.current.version }));
-  }, [isTransforming, undoLimit]);
+    setLocalState(touchRoomState({ ...nextState, version: lastStateRef.current.version }));
+  }, [isTransforming, undoLimit, setLocalState]);
 
   const replaceState = useCallback((nextState: RoomProgramState) => {
     const normalized = normalizeRoomState(nextState);
-    if (JSON.stringify(normalized) === JSON.stringify(lastStateRef.current)) {
-      return;
-    }
-
-    setState(normalized);
+    lastStateRef.current = normalized;
+    setProgram({ roomId: storageRoomId, state: normalized, local: false });
     setHistory([]);
     setRedoStack([]);
     historyRef.current = [];
@@ -432,7 +437,7 @@ export function useRoomProgram(
         ? current
         : null
     );
-  }, []);
+  }, [storageRoomId]);
 
   return {
     duplicateObject,
@@ -441,7 +446,9 @@ export function useRoomProgram(
     addObject,
     removeObject,
     resetRoom,
-    roomId: storageRoomId,
+    roomId: loadedRoomId,
+    localEdit: program.local ? state : null,
+    isTransforming,
     saveLocation,
     selectedObject,
     selectedObjectId,
@@ -457,7 +464,7 @@ export function useRoomProgram(
     undoLimit,
     updateObject,
     beginObjectTransform,
-    endObjectTransform,
+    endObjectTransform: commitTransform,
     commitTransform,
   };
 }
