@@ -69,7 +69,18 @@ async function play(browser, url, poses, mobile, moveStart) {
     else await page.keyboard.up("w");
     const landing = last();
     if (mobile) await restart.tap();
-    else await restart.click();
+    else {
+      await page.keyboard.down("a");
+      await until("left edge of the step", () => last()[0] < -1.3);
+      await page.keyboard.press("Space", { delay: 110 });
+      await until("crossing the gap", () => last()[0] < -7);
+      await page.keyboard.up("a");
+      await until("landing on the gold platform", () => Math.abs(last()[1] - 3.55) < 0.12);
+      await delay(450);
+      assert.ok(last()[0] < -5 && last()[0] > -11 && Math.abs(last()[1] - 3.55) < 0.12);
+      console.log("PASS gold finish", last());
+      await restart.click();
+    }
     await until("return to start", atStart);
     if (!mobile) {
       await page.keyboard.down("s");

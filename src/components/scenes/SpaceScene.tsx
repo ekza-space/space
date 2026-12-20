@@ -150,7 +150,7 @@ export default function SpaceScene({
   const nearbyGameRef = useRef<string | null>(null);
   const [labelTune, setLabelTune] = useState<LabelTune>(DEFAULT_LABEL_TUNE);
   const virtualControls = useEngineInputStore();
-  const orbit = useRef<OrbitControlsImpl>(null);
+  const orbit = useRef<OrbitControlsImpl | null>(null);
   const playingLevel = Boolean(level?.blocks.length);
   // The social scene uses oversized avatars. In a level the default 2.5-unit
   // body should match the height of the Rapier capsule.
@@ -167,12 +167,22 @@ export default function SpaceScene({
     placed.current = true;
     if (playingLevel) setRespawnRequest(value => value + 1);
   }, [hasRoomSnapshot, level, playingLevel]);
-  useLayoutEffect(() => {
-    const controls = orbit.current;
-    if (!controls || playingLevel) return;
-    controls.object.position.sub(controls.target);
-    controls.target.set(0, 0, 0);
-  }, [roomId, playingLevel]);
+  const socialOffset = useRef<Vector3Tuple | null>(null);
+  const attachOrbit = useCallback((controls: OrbitControlsImpl | null) => {
+    orbit.current = controls;
+    if (!controls) return;
+    const camera = controls.object;
+    if (playingLevel && !socialOffset.current) {
+      socialOffset.current = camera.position.clone().sub(controls.target).toArray();
+      // Look down far enough to read the landing area beyond a ledge.
+      camera.position.set(3.5, 7, 9.8).add(controls.target);
+    } else if (!playingLevel && socialOffset.current) {
+      controls.target.set(0, 0, 0);
+      camera.position.fromArray(socialOffset.current);
+      socialOffset.current = null;
+    }
+    controls.update();
+  }, [playingLevel]);
   const [hidden, setHidden] = useState(() => document.hidden);
   useEffect(() => {
     const visibility = () => setHidden(document.hidden);
@@ -405,7 +415,7 @@ export default function SpaceScene({
               color="white"
               position={[0, 1, 0]}
             />
-            <OrbitControls ref={orbit} makeDefault enablePan={!playingLevel || editingRoom} enabled={!active && !portal && (controlsEnabled || editingRoom) && !isTransformingObject} />
+            <OrbitControls ref={attachOrbit} makeDefault enablePan={!playingLevel || editingRoom} enabled={!active && !portal && (controlsEnabled || editingRoom) && !isTransformingObject} />
           </>
         }
       >
@@ -445,7 +455,13 @@ export default function SpaceScene({
 
         {roomEnvironmentId === "studio-grid" && (
           <>
-            <gridHelper args={[80, 80, "#38bdf8", "#1e293b"]} />
+            {playingLevel && (
+              <>
+                <color attach="background" args={["#0b1021"]} />
+                <hemisphereLight args={["#e0f2fe", "#adbffc", 1.2]} />
+              </>
+            )}
+            <gridHelper position={[0, playingLevel ? -1.68 : 0, 0]} args={[80, 80, "#38bdf8", "#1e293b"]} />
             <mesh
               rotation={[-Math.PI / 2, 0, 0]}
               position={[0, -1.69, 0]}
