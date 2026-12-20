@@ -93,10 +93,11 @@ export default function ChatPanel({
   if (layout === "mobile") {
     return (
       <div
-        className="fixed inset-0"
+        className="fixed inset-x-0"
         style={{
           zIndex: 9200,
-          paddingTop: "env(safe-area-inset-top)",
+          top: "var(--app-top, 0px)",
+          height: "var(--app-height, 100dvh)",
         }}
       >
         <button
@@ -175,7 +176,7 @@ export default function ChatPanel({
                 onFocus={() => onInputFocusChange?.(true)}
                 onBlur={() => onInputFocusChange?.(false)}
                 placeholder={hasConnection ? "Type a message..." : "Connecting..."}
-                className="flex-1 rounded-lg border border-gray-700 bg-black/50 px-3 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
+                className="min-w-0 flex-1 rounded-lg border border-gray-700 bg-black/50 px-3 py-3 text-base text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
                 maxLength={200}
                 disabled={!hasConnection}
                 readOnly={sending}

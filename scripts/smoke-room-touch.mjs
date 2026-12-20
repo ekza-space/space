@@ -73,6 +73,30 @@ async function exercise(context, url, poses) {
   await input.waitFor();
   await stationary();
   assert.equal(await input.evaluate(node => node === document.activeElement), true);
+  // Emulate a virtual keyboard shrinking and panning only the visual
+  // viewport. The layout viewport and the canvas stay phone-sized.
+  const keyboard = (height, offsetTop) => page.evaluate(([height, offsetTop]) => {
+    const viewport = window.visualViewport;
+    for (const [key, value] of Object.entries({ height, offsetTop })) {
+      if (value === null) delete viewport[key];
+      else Object.defineProperty(viewport, key, { value, configurable: true });
+    }
+    viewport.dispatchEvent(new Event("resize"));
+    viewport.dispatchEvent(new Event("scroll"));
+  }, [height, offsetTop]);
+  await input.fill("Touch test");
+  for (const offset of [0, 105]) {
+    await keyboard(315, offset);
+    for (const control of [button("Close"), input, button("Send")]) {
+      const { x, y, width, height } = await control.boundingBox();
+      assert.ok(x >= 0 && x + width <= 390 && y >= offset && y + height <= offset + 315,
+        "chat control outside the visible area " + JSON.stringify({ x, y, width, height, offset }));
+    }
+  }
+  await button("Send").tap();
+  await page.getByText(/: Touch test$/).first().waitFor();
+  assert.equal(await input.inputValue(), "");
+  await keyboard(null, null);
   await button("Close").tap();
   await button("Jump").waitFor();
   await stationary();
