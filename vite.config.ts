@@ -1,8 +1,9 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+import { guestRooms } from './src/features/guest/rooms';
 import react from '@vitejs/plugin-react';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
     resolve: {
         // Linked workspace SDKs must resolve injected shims and shared runtime
         // packages from this host app, including during a production build.
@@ -10,6 +11,23 @@ export default defineConfig({
     },
     plugins: [
         react(),
+        {
+            name: 'ekza-guest-entry',
+            apply: (_, { mode }) => mode === 'guest',
+            config(_, { mode }) {
+                const env = loadEnv(mode, process.cwd(), 'VITE_SPACE_GUEST_ROOMS');
+                if (!guestRooms(env.VITE_SPACE_GUEST_ROOMS ?? '').size) {
+                    throw new Error('Guest builds require VITE_SPACE_GUEST_ROOMS with approved revisions including room 1');
+                }
+            },
+            transformIndexHtml: {
+                order: 'pre',
+                handler(html) {
+                    if (!html.includes('./src/index.tsx')) throw new Error('Unknown Ekza Space entry point');
+                    return html.replace('./src/index.tsx', './src/guest.tsx');
+                },
+            },
+        },
         nodePolyfills({
             include: ['path', 'stream', 'util'],
             globals: {
@@ -35,7 +53,7 @@ export default defineConfig({
     build: {
         target: 'esnext',
         rollupOptions: {
-            input: ["index.html", "play.html"],
+            input: mode === "guest" ? ["index.html"] : ["index.html", "play.html"],
             output: {
                 manualChunks(id) {
                     if (id.includes('/node_modules/')) {
@@ -56,4 +74,4 @@ export default defineConfig({
             },
         },
     },
-});
+}));

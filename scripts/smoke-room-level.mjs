@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import bs58 from "bs58";
-import { mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -11,6 +11,9 @@ import { io } from "socket.io-client";
 import { STARTER_COURSE } from "../src/features/world-builder/starterCourse.ts";
 import { until, withRoomServer } from "./testing/room-server.mjs";
 
+const guest = process.argv.includes("--guest");
+if (guest) process.env.VITE_SPACE_GUEST_ROOMS = "1@0,2@1";
+else delete process.env.VITE_SPACE_GUEST_ROOMS;
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 async function play(browser, url, poses, mobile, moveStart) {
   const context = await browser.newContext({
@@ -19,17 +22,27 @@ async function play(browser, url, poses, mobile, moveStart) {
   });
   const page = await context.newPage();
   const errors = [];
+  const unapproved = [];
+  page.on("websocket", ws => ws.on("framesent", ({ payload }) => {
+    if (typeof payload !== "string" || !payload.startsWith("42")) return;
+    const [event] = JSON.parse(payload.slice(payload.indexOf("[")));
+    if (!["set user data", "join-space", "leave-space", "move"].includes(event)) unapproved.push(event);
+  }));
   page.on("pageerror", e => errors.push(e.stack || e.message));
   page.setDefaultTimeout(10_000);
   await context.route("**/*", route => {
     const request = new URL(route.request().url());
+    if (guest && (request.pathname.startsWith("/_vercel/") ||
+        (request.origin !== url && !["blob:", "data:"].includes(request.protocol)))) {
+      unapproved.push(request.origin + request.pathname);
+    }
     if (request.pathname.startsWith("/_vercel/")) return route.fulfill({ status: 204 });
     return request.origin === url || ["blob:", "data:"].includes(request.protocol)
       ? route.continue() : route.abort();
   });
   await context.routeWebSocket("**/*", socket => {
     if (new URL(socket.url()).origin === url.replace("http:", "ws:")) socket.connectToServer();
-    else socket.close();
+    else { unapproved.push("external WebSocket"); socket.close(); }
   });
   const last = () => poses.at(-1);
   const atStart = () => last() && Math.hypot(last()[0] - 8, last()[1] - 1.75, last()[2] + 4) < 0.15;
@@ -47,6 +60,11 @@ async function play(browser, url, poses, mobile, moveStart) {
     if (mobile) assert.equal(page.url(), url + "/space/2", "invitation parameters must not survive");
     const restart = page.getByRole("button", { name: "Return to start" });
     await restart.waitFor();
+    if (guest) {
+      assert.equal(page.url(), url + "/space/2");
+      await page.getByText("Online", { exact: true }).waitFor();
+      assert.equal(await page.getByText(/wallet|chat|purchased avatars|room builder|devnet/i).count(), 0);
+    }
     await until("landing on the starting platform", atStart);
     await delay(350);
     assert.ok(atStart());
@@ -89,7 +107,20 @@ async function play(browser, url, poses, mobile, moveStart) {
       await until("automatic respawn", atStart);
     }
     const respawn = last();
-    if (moveStart) {
+    if (moveStart && guest) {
+      await page.getByLabel("Choose avatar").selectOption("astronaut");
+      await moveStart();
+      await page.getByText("Room awaiting review").waitFor();
+      assert.equal(await restart.count(), 0);
+      assert.equal(await page.getByRole("button", { name: "Jump" }).count(), 0);
+      for (const target of ["/mint?space=2", "/space/3?studioAvatar=unsafe#private"]) {
+        await page.goto(url + target, { waitUntil: "domcontentloaded" });
+        await page.waitForURL(url + "/space/1");
+        await page.getByText("Online", { exact: true }).waitFor();
+        assert.equal(await page.getByText(/wallet|chat|purchased avatars|room builder|devnet/i).count(), 0);
+      }
+      console.log("PASS guest controls, changed review, unlisted room and mint redirects");
+    } else if (moveStart) {
       await moveStart();
       // Moving a platform must update both the mesh and its collider, but
       // leave the player in place until they explicitly request the new start.
@@ -102,6 +133,7 @@ async function play(browser, url, poses, mobile, moveStart) {
       assert.ok(atNewStart(), "edited collider must hold the player");
       console.log("PASS live movement of the start platform", last());
     }
+    if (guest) assert.deepEqual(unapproved, []);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ mobile, landing, respawn, samples: poses.length }));
   } catch (error) {
@@ -116,7 +148,8 @@ const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const pubkey = bs58.encode(Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url"));
 await withRoomServer(async ({ dir, url }) => {
   process.env.VITE_SOCKET_URL = url;
-  await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
+  await build({ mode: guest ? "guest" : "production", build: { outDir: join(dir, "static") }, logLevel: "error" });
+  if (guest) await assert.rejects(access(join(dir, "static/play.html")), { code: "ENOENT" });
   await mkdir(join(dir, "data/rooms"), { recursive: true });
   const state = structuredClone(STARTER_COURSE.state);
   state.objects.push({
@@ -137,7 +170,7 @@ await withRoomServer(async ({ dir, url }) => {
     observer.on("room access", access => { editable = access.canEdit; });
     observer.on("room program state", payload => { saved = payload; });
     observer.on("connect", () => {
-      observer.emit("set user data", { nickname: "Observer", avatar: "" });
+      observer.emit("set user data", { nickname: "Observer", avatar: guest ? "https://example.invalid/unreviewed.glb" : "" });
       observer.emit("join-space", "2");
     });
     observer.on("move", event => poses.push(event.position));

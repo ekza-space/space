@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { guestDestination, guestRooms, guestRoster, reviewedRoom } from "../../src/features/guest/policy";
+import { guestDestination, guestRooms } from "../../src/features/guest/rooms";
+import { guestRoster, reviewedRoom } from "../../src/features/guest/policy";
 import { STARTER_COURSE } from "../../src/features/world-builder/starterCourse";
 import type { RoomProgramSyncPayload } from "../../src/realtime/protocol";
 

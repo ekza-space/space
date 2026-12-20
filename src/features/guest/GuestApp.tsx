@@ -1,0 +1,110 @@
+import { Suspense, lazy, useLayoutEffect, useMemo, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import MobileControls from "../../components/MobileControls";
+import SceneErrorBoundary from "../../components/SceneErrorBoundary";
+import { SceneProgress, useScenePhase } from "../../components/scenes/useScenePhase";
+import { EngineInputProvider } from "../../engine/input";
+import { ExperienceProvider } from "../../experiences/ExperienceHost";
+import { REALTIME_EVENTS, type RoomProgramSyncPayload } from "../../realtime/protocol";
+import { useIsMobileUi } from "../../utils/useIsMobileUi";
+import { DEFAULT_AVATARS } from "../avatar/defaultAvatars";
+import { useGuestSession } from "../realtime/useRealtimeSession";
+import { SCENE_CONFIG } from "../scenes/sceneConfig";
+import { guestDestination, guestRooms } from "./rooms";
+import { guestRoster, reviewedRoom } from "./policy";
+
+const SpaceScene = lazy(() => import("../../components/scenes/SpaceScene"));
+const rooms = guestRooms(import.meta.env.VITE_SPACE_GUEST_ROOMS ?? "");
+const noop = () => {};
+const picker = "min-h-[44px] max-w-[38vw] rounded-xl border border-white/20 bg-slate-950/90 px-2 text-sm font-semibold text-white";
+
+export default function GuestApp() {
+  const { pathname, search, hash } = useLocation();
+  if (!rooms.size) {
+    return <main role="alert" className="p-8 text-white">Guest rooms are unavailable in this build.</main>;
+  }
+  const roomId = guestDestination(pathname, rooms);
+  const path = "/space/" + roomId;
+  if (pathname !== path || search || hash) return <Navigate to={path} replace />;
+  return <GuestWorld roomId={roomId} />;
+}
+
+function GuestWorld({ roomId }: { roomId: string }) {
+  const mobile = useIsMobileUi();
+  const navigate = useNavigate();
+  const scene = useScenePhase(roomId);
+  const [avatar, setAvatar] = useState(DEFAULT_AVATARS[0]);
+  const session = useGuestSession({
+    spaceId: roomId, nickname: "Guest", avatar: avatar.url, avatarHeightScale: avatar.heightScale,
+  });
+  const { socketClient, roomStatus, presenceActive } = session;
+  const clients = useMemo(() => guestRoster(session.clients), [session.clients]);
+  // Never restore editor storage or present an unapproved snapshot for one frame.
+  const [review, setReview] = useState<{ id: string; room: ReturnType<typeof reviewedRoom> }>();
+  useLayoutEffect(() => {
+    setReview(undefined);
+    if (!socketClient) return;
+    const receive = (payload: RoomProgramSyncPayload) => {
+      if (payload.roomId === roomId) setReview({ id: roomId, room: reviewedRoom(rooms, payload) });
+    };
+    socketClient.on(REALTIME_EVENTS.roomProgramState, receive);
+    return () => { socketClient.off(REALTIME_EVENTS.roomProgramState, receive); };
+  }, [roomId, socketClient]);
+  const room = review?.id === roomId ? review.room : undefined;
+  const online = presenceActive && !!room;
+  const retry = ["offline", "failed", "superseded"].includes(roomStatus);
+  const status = room === null ? "Room awaiting review" : online ? "Online"
+    : retry ? "Offline" : "Connecting…";
+
+  return (
+    <EngineInputProvider>
+      <ExperienceProvider scope={"guest/" + roomId}>
+        <SceneProgress phase={scene.phase} />
+        <SceneErrorBoundary resetKey={roomId} onFailed={() => scene.report("error")} studioReturnUrl={null}>
+          <Suspense fallback={null}>
+            <SpaceScene
+              roomId={roomId}
+              level={room?.level}
+              hasRoomSnapshot={!!room}
+              reportScene={scene.report}
+              sceneConfig={SCENE_CONFIG.space}
+              charName=""
+              charPath={avatar.url}
+              avatarHeightScale={avatar.heightScale}
+              socketClient={socketClient}
+              clients={online ? clients : {}}
+              chatBubbles={{}}
+              localClientId={session.localClientId}
+              presenceActive={online}
+              presenceEpoch={session.presenceEpoch}
+              controlsEnabled={!!room}
+              roomEnvironmentId={room?.state.environmentId ?? "studio-grid"}
+              roomObjects={room?.state.objects ?? []}
+              editingRoom={false}
+              selectedRoomObjectId={null}
+              roomTransformMode="translate"
+              onSelectRoomObject={noop}
+              onUpdateRoomObject={noop}
+              onAvatarLoadingChange={noop}
+            />
+          </Suspense>
+        </SceneErrorBoundary>
+        <header className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[9000] flex flex-wrap items-center justify-between gap-2 text-white">
+          <select className={picker} aria-label="Choose space" value={roomId}
+            onChange={event => navigate("/space/" + event.target.value)}>
+            {Array.from(rooms.keys(), id => <option value={id} key={id}>Space #{id}</option>)}
+          </select>
+          <select className={picker} aria-label="Choose avatar" value={avatar.id}
+            onChange={event => setAvatar(DEFAULT_AVATARS.find(a => a.id === event.target.value) ?? DEFAULT_AVATARS[0])}>
+            {DEFAULT_AVATARS.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <div role="status" className="flex w-full items-center gap-2 text-xs font-semibold">
+            <span className="rounded-full bg-black/75 px-3 py-2">{status}</span>
+            {retry && <button className={picker} onClick={session.retryRoom}>Reconnect</button>}
+          </div>
+        </header>
+        {mobile && <MobileControls key={roomId} controlsEnabled={!!room} />}
+      </ExperienceProvider>
+    </EngineInputProvider>
+  );
+}
