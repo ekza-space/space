@@ -30,6 +30,8 @@ function Editor() {
   useEffect(() => {
     window.editor = {
       peers: Object.keys(session.clients).length,
+      messages: chat.chatLog.map(entry => ({ id: entry.messageKey, text: entry.message })),
+      sending: chat.sending, failure: chat.chatFailure, input: chat.chatInput,
       positions: () => Object.values(session.clients).map(client => client.motion?.position[0]),
       move: (x) => session.socketClient.emit("move", { position: [x, 1, 0], rotation: 0 }),
 
@@ -41,6 +43,9 @@ function Editor() {
       finish: program.commitTransform,
       edit: (x) => program.updateObject("p0", { position: [x, 1, 0] }),
       undo: program.undo, redo: program.redo,
+      wrongRoom: () => session.socketClient.timeout(3_000).emitWithAck("chat message", {
+        message: "Must stay private", roomId: "2",
+      }),
       disconnect: () => session.socketClient.disconnect(),
       reconnect: () => session.socketClient.connect(),
     };
@@ -49,7 +54,7 @@ function Editor() {
     <RoomSyncNotice sync={sync} />
     <ChatPanel open log={chat.chatLog} input={chat.chatInput}
       onToggle={() => {}} onInputChange={chat.setChatInput} onSend={chat.handleSendChat}
-      hasConnection={session.presenceActive} inputRef={chat.chatInputRef} />
+      sending={chat.sending} chatFailure={chat.chatFailure} hasConnection={session.presenceActive} inputRef={chat.chatInputRef} />
   </>;
 }
 

@@ -35,7 +35,7 @@ async function editor(context, url, wallet, errors) {
   await page.addInitScript(address => { window.testAddress = address; }, wallet.address);
   await page.exposeFunction("signNonce", data => {
     const nonce = Buffer.from(data);
-    assert.match(nonce.toString(), /^ekza-space:auth:[A-Za-z0-9]{30,34}$/);
+    assert.match(nonce.toString(), /^ekza-space:auth:[1-9A-HJ-NP-Za-km-z]{24,33}$/);
     return [...sign(null, nonce, wallet.privateKey)];
   });
   page.on("console", message => {
@@ -44,6 +44,7 @@ async function editor(context, url, wallet, errors) {
   page.on("pageerror", e => errors.push(e.message));
   const writes = [];
   let dropNextState = false;
+  let dropNextChatAck = false;
   await page.routeWebSocket("**/*", socket => {
     if (new URL(socket.url()).origin !== url.replace("http:", "ws:")) return socket.close();
     const server = socket.connectToServer();
@@ -61,6 +62,10 @@ async function editor(context, url, wallet, errors) {
         dropNextState = false;
         return;
       }
+      if (dropNextChatAck && typeof data === "string" && data.startsWith("43") && data.includes('"messageId"')) {
+        dropNextChatAck = false;
+        return;
+      }
       transmit(socket, data);
     });
   });
@@ -76,6 +81,7 @@ async function editor(context, url, wallet, errors) {
   };
   return {
     page, wait, writes,
+    loseChatAck: () => { dropNextChatAck = true; },
     loseAck: () => { dropNextState = true; },
     saved: (revision, x) => wait({ allowed: true, status: "saved", count: 200, revision, x }),
     act: (method, arg) => page.evaluate(([name, x]) => { window.editor[name](x); }, [method, arg]),
@@ -198,6 +204,54 @@ async function profileMotion(editors, url) {
   }
 }
 
+async function exerciseChat(a, b) {
+  const input = a.page.getByRole("textbox");
+  const send = a.page.getByRole("button", { name: "Send", exact: true });
+  const invalid = await a.page.evaluate(() => window.editor.wrongRoom());
+  assert.deepEqual(invalid, { ok: false, error: "wrong_room" });
+  let delivered = 0;
+  for (let i = 0; i < 10; i++) {
+    const text = "Message " + i;
+    await input.fill(text);
+    await send.click();
+    await a.wait({ sending: true, input: text });
+    await a.wait({ sending: false });
+    if (await a.page.evaluate(() => window.editor.failure)) break;
+    await a.wait({ input: "" });
+    delivered++;
+  }
+  assert.ok(delivered >= 5 && delivered < 10);
+  await a.page.getByText(/Sending too quickly/).waitFor({ timeout: 5_000 });
+  assert.equal(await input.inputValue(), "Message " + delivered);
+  const log = editor => editor.page.evaluate(() => window.editor.messages);
+  const received = await log(b);
+  assert.equal(received.length, delivered);
+  assert.ok(received.every(({ id, text }, i) => /^[0-9a-f]{32}$/.test(id) && text === "Message " + i));
+  assert.equal(new Set(received.map(e => e.id)).size, delivered);
+  assert.deepEqual(await log(a), received);
+  await delay(2100);
+  assert.equal((await log(b)).length, delivered, "never automatically replay rejected messages");
+  await send.click();
+  await a.wait({ input: "", sending: false, failure: "" });
+  await b.page.waitForFunction(n => window.editor.messages.length === n, delivered + 1);
+  assert.deepEqual(await log(a), await log(b));
+  console.log("PASS chat room binding, message IDs, rate limit, retained draft and explicit retry");
+
+  // Suppress only the acknowledgement. The sender sees their own echo and
+  // must never blindly replay a possibly delivered message on timeout.
+  b.loseChatAck();
+  const text = "Receipt lost";
+  await b.page.getByRole("textbox").fill(text);
+  await b.page.getByRole("button", { name: "Send", exact: true }).click();
+  await b.wait({ sending: true, input: text });
+  await b.page.getByText(/Delivery unconfirmed/).waitFor({ timeout: 12_000 });
+  await b.wait({ sending: false, input: text });
+  for (const editor of [a, b]) {
+    assert.equal((await log(editor)).filter(e => e.text === text).length, 1);
+  }
+  console.log("PASS missing chat acknowledgement, retained input and no automatic duplicate");
+}
+
 await withRoomServer(async ({ dir, url }) => {
   const path = join(dir, "data/rooms/1.json");
   await mkdir(join(dir, "data/rooms"), { recursive: true });
@@ -217,6 +271,7 @@ await withRoomServer(async ({ dir, url }) => {
     }));
     await exercise(editors[0], editors[1], path);
     await profileMotion(editors, url);
+    await exerciseChat(...editors);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

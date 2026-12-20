@@ -128,6 +128,8 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const canUseRoomDesigner = !studio.active && (canEdit || import.meta.env.DEV);
   const {
     chatBubbles,
+    chatFailure,
+    sending,
     chatInput,
     chatInputRef,
     chatLog,
@@ -320,6 +322,8 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       input={chatInput}
       onInputChange={setChatInput}
       onSend={handleSendChat}
+      chatFailure={chatFailure}
+      sending={sending}
       hasConnection={Boolean(socketClient?.connected && presenceActive)}
       onInputFocusChange={setChatTyping}
       inputRef={chatInputRef}

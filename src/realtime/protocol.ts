@@ -71,8 +71,14 @@ export type PresenceReadyPayload = {
   claimId?: number;
 };
 
-/** Server always sends `{ id, nickname, message, wallet? }`. */
+export type ChatReceipt =
+  | { ok: true; messageId: string }
+  | { ok: false; error: "rate_limited" | "wrong_room" | "invalid_message" | "unconfirmed" };
+
+/** Earlier servers sent only the sender ID and message content. */
 export type ChatMessagePayload = {
+  messageId?: string;
+  roomId?: string;
   id: string;
   nickname: string;
   message: string;
@@ -163,7 +169,10 @@ export type ServerToClientEvents = {
 export type ClientToServerEvents = {
   [REALTIME_EVENTS.setUserData]: (payload: SetUserDataPayload) => void;
   [REALTIME_EVENTS.move]: (payload: MovePayload) => void;
-  [REALTIME_EVENTS.chatMessage]: (payload: { message: string; nickname: string }) => void;
+  [REALTIME_EVENTS.chatMessage]: (
+    payload: { message: string; nickname: string; roomId?: string },
+    acknowledge: (result: ChatReceipt) => void
+  ) => void;
   [REALTIME_EVENTS.joinSpace]: (payload: JoinSpacePayload) => void;
   [REALTIME_EVENTS.leaveSpace]: (payload: LeaveSpacePayload) => void;
   [REALTIME_EVENTS.requestRoomProgram]: (payload: RoomProgramRequestPayload) => void;

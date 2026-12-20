@@ -73,6 +73,16 @@ async function exercise(client, url, origin, transport, dir) {
     const b = guest("Beta");
     await paired(a, b);
     for (const user of [a, b]) assert.equal(user.socket.io.engine.transport.name, transport);
+    const chat = [];
+    b.socket.on(events.chatMessage, message => chat.push(message));
+    a.socket.emit(events.chatMessage, "Hello from an earlier client");
+    a.socket.emit(events.chatMessage, { message: "Hello again", nickname: "Spoof" });
+    await until("legacy chat with no callback", () => chat.length === 2);
+    assert.deepEqual(chat.map(e => e.message).sort(), ["Hello again", "Hello from an earlier client"]);
+    assert.ok(chat.every(e => e.nickname === a.name && e.id === a.socket.id && e.roomId === "1"));
+    assert.notEqual(chat[0].messageId, chat[1].messageId);
+    const rejection = await a.socket.timeout(3_000).emitWithAck(events.chatMessage, { message: "   " });
+    assert.deepEqual(rejection, { ok: false, error: "invalid_message" });
     await move(a, b, 2);
     await move(b, a, 5);
     await delay(60);
@@ -127,7 +137,7 @@ async function exercise(client, url, origin, transport, dir) {
     const restored = tab.snapshots.find(s => s.roomId === badRoom && s.serverRevision === 42);
     assert.equal(restored.state.objects[0].id, saved.id);
     assert.deepEqual(restored.state.objects[0].position, saved.position);
-    console.log("PASS", transport, "presence, movement, switch, reconnect, tab eviction, storage recovery");
+    console.log("PASS", transport, "presence, legacy chat, movement, switch, reconnect, tab eviction, storage recovery");
   } catch (error) {
     console.error(transport, guests.map(({ name, status, clients, error }) => ({
       name, status, peers: Object.keys(clients), error,

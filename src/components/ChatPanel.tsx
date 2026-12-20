@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 
 export type ChatEntry = {
-  messageKey: number;
+  messageKey: string | number;
   id: string;
   nickname: string;
   message: string;
@@ -17,6 +17,8 @@ type ChatPanelProps = {
   onInputChange: (value: string) => void;
   onSend: () => void;
   hasConnection: boolean;
+  sending: boolean;
+  chatFailure: string;
   onInputFocusChange?: (focused: boolean) => void;
   inputRef?: RefObject<HTMLInputElement | null>;
   layout?: "default" | "mobile";
@@ -36,12 +38,17 @@ export default function ChatPanel({
   onInputChange,
   onSend,
   hasConnection,
+  sending,
+  chatFailure,
   onInputFocusChange,
   inputRef,
   layout = "default",
   embedded = false,
 }: ChatPanelProps) {
-  const hasMessage = input.trim().length > 0;
+  const canSend = hasConnection && !sending && input.trim().length > 0;
+  const notice = chatFailure && (
+    <div role="status" className="px-3 py-2 text-xs text-amber-200">{chatFailure}</div>
+  );
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
   const shouldAutoScrollRef = useRef(true);
@@ -150,11 +157,12 @@ export default function ChatPanel({
               <div ref={bottomAnchorRef} />
             </div>
 
+            {notice}
             <form
               className="flex items-center gap-2 border-t border-gray-800 px-3 py-3"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (hasConnection && hasMessage) {
+                if (canSend) {
                   onSend();
                 }
               }}
@@ -170,13 +178,14 @@ export default function ChatPanel({
                 className="flex-1 rounded-lg border border-gray-700 bg-black/50 px-3 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
                 maxLength={200}
                 disabled={!hasConnection}
+                readOnly={sending}
               />
               <button
                 type="submit"
-                disabled={!hasConnection || !hasMessage}
+                disabled={!canSend}
                 className="rounded-lg border border-gray-700 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Send
+                {sending ? "Sending…" : "Send"}
               </button>
             </form>
           </div>
@@ -232,11 +241,12 @@ export default function ChatPanel({
               <div ref={bottomAnchorRef} />
             </div>
 
+            {notice}
             <form
               className="mt-3 flex items-center gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (hasConnection && hasMessage) {
+                if (canSend) {
                   onSend();
                 }
               }}
@@ -252,13 +262,14 @@ export default function ChatPanel({
                 className="flex-1 rounded-lg border border-gray-700 bg-black/50 px-3 py-2 text-xs text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
                 maxLength={200}
                 disabled={!hasConnection}
+                readOnly={sending}
               />
               <button
                 type="submit"
-                disabled={!hasConnection || !hasMessage}
+                disabled={!canSend}
                 className="rounded-lg border border-gray-700 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Send
+                {sending ? "Sending…" : "Send"}
               </button>
             </form>
           </div>
