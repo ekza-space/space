@@ -1,5 +1,7 @@
 // Real WebGL physics and network poses, without instrumenting the game.
 import assert from "node:assert/strict";
+import { generateKeyPairSync, sign } from "node:crypto";
+import bs58 from "bs58";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -10,7 +12,7 @@ import { STARTER_COURSE } from "../src/features/world-builder/starterCourse.ts";
 import { until, withRoomServer } from "./testing/room-server.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
-async function play(browser, url, poses, mobile) {
+async function play(browser, url, poses, mobile, moveStart) {
   const context = await browser.newContext({
     viewport: mobile ? { width: 390, height: 810 } : { width: 900, height: 750 },
     isMobile: mobile, hasTouch: mobile,
@@ -75,8 +77,22 @@ async function play(browser, url, poses, mobile) {
       await page.keyboard.up("s");
       await until("automatic respawn", atStart);
     }
+    const respawn = last();
+    if (moveStart) {
+      await moveStart();
+      // Moving a platform must update both the mesh and its collider, but
+      // leave the player in place until they explicitly request the new start.
+      await until("fall onto the ground at the old start", () =>
+        Math.hypot(last()[0] - 8, last()[1] + 0.5, last()[2] + 4) < 0.15);
+      await restart.tap();
+      const atNewStart = () => Math.hypot(last()[0] - 20, last()[1] - 5.75, last()[2] + 4) < 0.15;
+      await until("landing on the edited platform", atNewStart);
+      await delay(500);
+      assert.ok(atNewStart(), "edited collider must hold the player");
+      console.log("PASS live movement of the start platform", last());
+    }
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ mobile, landing, respawn: last(), samples: poses.length }));
+    console.log(JSON.stringify({ mobile, landing, respawn, samples: poses.length }));
   } catch (error) {
     console.error(errors, poses.slice(-6), poses.length, Math.max(...poses.map(p => p[1])));
     throw error;
@@ -85,6 +101,8 @@ async function play(browser, url, poses, mobile) {
   }
 }
 
+const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+const pubkey = bs58.encode(Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url"));
 await withRoomServer(async ({ dir, url }) => {
   process.env.VITE_SOCKET_URL = url;
   await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
@@ -98,7 +116,15 @@ await withRoomServer(async ({ dir, url }) => {
   const observer = io(url, { transports: ["websocket"], extraHeaders: { Origin: url } });
   const poses = [];
   let browser;
+  let editable = false;
+  let saved;
   try {
+    observer.on("auth nonce", ({ message }) => {
+      assert.match(message, /^ekza-space:auth:[1-9A-HJ-NP-Za-km-z]{24,33}$/);
+      observer.emit("auth", { pubkey, signature: bs58.encode(sign(null, Buffer.from(message), privateKey)) });
+    });
+    observer.on("room access", access => { editable = access.canEdit; });
+    observer.on("room program state", payload => { saved = payload; });
     observer.on("connect", () => {
       observer.emit("set user data", { nickname: "Observer", avatar: "" });
       observer.emit("join-space", "2");
@@ -106,9 +132,16 @@ await withRoomServer(async ({ dir, url }) => {
     observer.on("move", event => poses.push(event.position));
     browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"] });
     await play(browser, url, poses, false);
-    await play(browser, url, poses, true);
+    await play(browser, url, poses, true, async () => {
+      assert.ok(editable);
+      assert.equal(saved.serverRevision, 1);
+      const next = structuredClone(saved.state);
+      next.objects.find(o => o.physics === "spawn").position = [20, 4, -4];
+      observer.emit("room program update", { state: next, roomId: "2", writerVersion: 3, serverRevision: 1 });
+      await until("server acknowledgement of changed start", () => saved.serverRevision === 2);
+    });
   } finally {
     observer.disconnect();
     await browser?.close();
   }
-});
+}, { moderators: [pubkey] });
