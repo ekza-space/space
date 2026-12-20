@@ -52,9 +52,6 @@ export default defineConfig({
                             return 'analytics';
                         }
                     }
-                    if (id.includes('/src/components/scenes/')) {
-                        return 'scenes';
-                    }
                 },
             },
         },

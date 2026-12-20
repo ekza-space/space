@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 
 export type ChatEntry = {
+  messageKey: number;
   id: string;
   nickname: string;
   message: string;
@@ -134,9 +135,9 @@ export default function ChatPanel({
               {renderedLog.length === 0 ? (
                 <div className="text-white/60">No messages yet.</div>
               ) : (
-                renderedLog.map((entry, index) => (
+                renderedLog.map((entry) => (
                   <div
-                    key={entry.id ?? `${entry.receivedAt}-${index}`}
+                    key={entry.messageKey}
                     className="mb-2"
                   >
                     <div className="text-white/70">{entry.timeLabel}</div>
@@ -217,8 +218,8 @@ export default function ChatPanel({
               {renderedLog.length === 0 ? (
                 <div className="text-white/60">No messages yet.</div>
               ) : (
-                renderedLog.map((entry, index) => (
-                  <div key={entry.id ?? `${entry.receivedAt}-${index}`} className="mb-2">
+                renderedLog.map((entry) => (
+                  <div key={entry.messageKey} className="mb-2">
                     <div className="text-white/70">
                       {entry.timeLabel}
                     </div>

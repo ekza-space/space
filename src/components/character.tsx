@@ -1,3 +1,4 @@
+import type { RemoteMotion } from "../world/types";
 import { useVerifiedAvatar } from "../features/ekza/useVerifiedAvatar";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -58,6 +59,7 @@ type ChatBubbleProps = {
 };
 
 type UserWrapperProps = {
+  motion?: RemoteMotion;
   position?: Vector3Tuple | false;
   name?: string;
   radius?: number;
@@ -67,6 +69,8 @@ type UserWrapperProps = {
 type CharacterProps = {
   charPath: string;
   rotationY?: number;
+  rotationRef?: { readonly current: number };
+  motion?: RemoteMotion;
   position?: Vector3Tuple | null;
   isLocalPlayer?: boolean;
   animationState?: PlayerAnimationState;
@@ -231,6 +235,7 @@ function ChatBubble({
 
 export function UserWrapper({
   position = false,
+  motion,
   name = "Undefined",
   radius = 2,
   chatMessage = "",
@@ -255,6 +260,7 @@ export function UserWrapper({
     ref.current?.quaternion.copy(camera.quaternion);
     if (hasRemotePosition && remoteGroupRef.current) {
       const alpha = 1 - Math.exp(-REMOTE_POSITION_LERP_SPEED * delta);
+      if (motion) remoteTargetPositionRef.current.fromArray(motion.position);
       remoteGroupRef.current.position.lerp(remoteTargetPositionRef.current, alpha);
     }
   });
@@ -388,6 +394,8 @@ class AvatarLoadBoundary extends Component<
 export function Character({
   charPath,
   rotationY = 0,
+  rotationRef,
+  motion,
   position = null,
   isLocalPlayer = true,
   animationState = "idle",
@@ -420,7 +428,9 @@ export function Character({
     setFailedAvatarUrl(failedUrl);
     if (isLocalPlayer) onAvatarRenderError?.(failedUrl);
   }, [isLocalPlayer, onAvatarRenderError]);
+  const facing = useRef<Group>(null);
   const previousPositionRef = useRef(position);
+  const walkingUntil = useRef(0);
   const lastRemoteMovementCheck = useRef(Date.now());
   const remoteGroupRef = useRef<Group>(null);
   const remoteTargetPositionRef = useRef(new Vector3());
@@ -484,10 +494,12 @@ export function Character({
   }, [hasRemotePosition, position]);
 
   useFrame((_, frameDelta) => {
+    if (facing.current) facing.current.rotation.y = rotationRef?.current ?? motion?.rotation ?? rotationY;
     if (isLocalPlayer) return;
 
     if (hasRemotePosition && remoteGroupRef.current) {
       const alpha = 1 - Math.exp(-REMOTE_POSITION_LERP_SPEED * frameDelta);
+      if (motion) remoteTargetPositionRef.current.fromArray(motion.position);
       remoteGroupRef.current.position.lerp(remoteTargetPositionRef.current, alpha);
     }
 
@@ -495,16 +507,18 @@ export function Character({
     // local presentation receives it directly from PlayerController.
     const movementCheckDelta = Date.now() - lastRemoteMovementCheck.current;
     if (movementCheckDelta > 50) {
+      const current = motion?.position ?? position;
       const previousPosition = previousPositionRef.current;
       const characterMoving =
-        Array.isArray(position) &&
+        Array.isArray(current) &&
         Array.isArray(previousPosition) &&
-        position.some((value, index) => value !== previousPosition[index]);
-      const nextState: PlayerAnimationState = characterMoving ? "walk" : "idle";
+        current.some((value, index) => value !== previousPosition[index]);
+      if (characterMoving) walkingUntil.current = Date.now() + 140;
+      const nextState: PlayerAnimationState = Date.now() < walkingUntil.current ? "walk" : "idle";
       if (nextState !== remoteAnimationState) {
         setRemoteAnimationState(nextState);
       }
-      previousPositionRef.current = position;
+      previousPositionRef.current = current;
       lastRemoteMovementCheck.current = Date.now();
     }
   });
@@ -529,13 +543,13 @@ export function Character({
             offset={chatY}
             font={chatFont}
           />
+          <group ref={facing}>
           <Suspense fallback={null}>
             <AvatarLoadBoundary
               key={url}
               strictAvatar={strictLocalAvatar}
               onRenderError={handleAvatarRenderError}
               url={url}
-              rotationY={rotationY}
               avatarScale={normalizedInstanceScale}
               avatarHeightScale={normalizedHeightScale}
               groundOffset={groundOffset}
@@ -545,6 +559,7 @@ export function Character({
               <AvatarReadyReporter url={url} onReady={handleAvatarReady} />
             </AvatarLoadBoundary>
           </Suspense>
+          </group>
         </>
       ) : (
         <group ref={remoteGroupRef}>
@@ -560,13 +575,13 @@ export function Character({
             offset={chatY}
             font={chatFont}
           />
+          <group ref={facing}>
           <Suspense fallback={null}>
             <AvatarLoadBoundary
               key={url}
               strictAvatar={strictLocalAvatar}
               onRenderError={handleAvatarRenderError}
               url={url}
-              rotationY={rotationY}
               avatarScale={normalizedInstanceScale}
               avatarHeightScale={normalizedHeightScale}
               groundOffset={groundOffset}
@@ -576,6 +591,7 @@ export function Character({
               <AvatarReadyReporter url={url} onReady={handleAvatarReady} />
             </AvatarLoadBoundary>
           </Suspense>
+          </group>
         </group>
       )}
     </>

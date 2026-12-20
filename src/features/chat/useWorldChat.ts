@@ -13,6 +13,7 @@ type UseWorldChatOptions = {
   charName: string;
   clients: RemoteClients;
   enabled?: boolean;
+  roomId?: string;
 };
 
 export function useWorldChat({
@@ -20,6 +21,7 @@ export function useWorldChat({
   charName,
   clients,
   enabled = true,
+  roomId,
 }: UseWorldChatOptions) {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
@@ -30,6 +32,7 @@ export function useWorldChat({
   );
   const chatInputRef = useRef<HTMLInputElement | null>(null);
   const chatTimeouts = useRef<Record<string, number>>({});
+  const messageCounter = useRef(0);
   const clientsRef = useRef<RemoteClients>({});
 
   useEffect(() => {
@@ -37,7 +40,7 @@ export function useWorldChat({
   }, [clients]);
 
   const handleSendChat = () => {
-    if (!socketClient || !enabled) return;
+    if (!socketClient?.connected || !enabled) return;
     const message = chatInput.trim();
     if (!message) return;
 
@@ -48,7 +51,17 @@ export function useWorldChat({
   };
 
   useEffect(() => {
-    if (!socketClient) return;
+    setChatInput("");
+    setChatLog([]);
+    setChatBubbles({});
+    return () => {
+      Object.values(chatTimeouts.current).forEach((timer) => window.clearTimeout(timer));
+      chatTimeouts.current = {};
+    };
+  }, [roomId]);
+
+  useEffect(() => {
+    if (!socketClient || !enabled) return;
 
     // Server payload is always `{ id, nickname, message }` where `id` is the
     // sender's socket id assigned by the server — never client-supplied.
@@ -65,8 +78,9 @@ export function useWorldChat({
       if (!nickname) nickname = "Unknown";
 
       const receivedAt = Date.now();
+      const messageKey = ++messageCounter.current;
       setChatLog((prev) =>
-        [...prev, { id, nickname, message, receivedAt }].slice(-MAX_CHAT_LOG)
+        [...prev, { messageKey, id, nickname, message, receivedAt }].slice(-MAX_CHAT_LOG)
       );
 
       if (!id) return;
@@ -82,6 +96,7 @@ export function useWorldChat({
       }
 
       chatTimeouts.current[id] = window.setTimeout(() => {
+        delete chatTimeouts.current[id];
         setChatBubbles((prev) => {
           const entry = prev[id];
           if (!entry || entry.expiresAt !== expiresAt) return prev;
@@ -94,12 +109,8 @@ export function useWorldChat({
     socketClient.on(REALTIME_EVENTS.chatMessage, handleChatMessage);
     return () => {
       socketClient.off(REALTIME_EVENTS.chatMessage, handleChatMessage);
-      Object.values(chatTimeouts.current).forEach((timeoutId) => {
-        window.clearTimeout(timeoutId);
-      });
-      chatTimeouts.current = {};
     };
-  }, [charName, socketClient]);
+  }, [charName, socketClient, enabled, roomId]);
 
   return {
     chatBubbles,

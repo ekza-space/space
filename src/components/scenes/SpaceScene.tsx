@@ -26,6 +26,7 @@ import type {
   Vector3Tuple,
 } from "../../world/types";
 import CosmoDust from "../3d/CosmoDust";
+import { useSceneQuality } from "./SceneQuality";
 import GrassField from "../3d/GrassField";
 import { Player } from "../player";
 import { Character, UserWrapper } from "../character";
@@ -33,6 +34,7 @@ import LabelTunePanel, {
   DEFAULT_LABEL_TUNE,
   type LabelTune,
 } from "../dev/LabelTunePanel";
+import { SceneFrame, type ReportScene } from "./SceneFrame";
 import { PhysicsWorldViewport } from "../../engine/runtime";
 
 const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
@@ -42,6 +44,7 @@ const LINK_EXIT_STABILITY_FRAMES = 2;
 const GAME_LABEL_RADIUS = 12;
 
 type SpaceSceneProps = {
+  reportScene: ReportScene;
   sceneConfig: SceneConfig;
   charName: string;
   charPath: string;
@@ -127,6 +130,7 @@ export const resolveLinkUrl = (value: string) => {
 };
 
 export default function SpaceScene({
+  reportScene,
   sceneConfig,
   charName,
   charPath,
@@ -157,6 +161,15 @@ export default function SpaceScene({
   const nearbyGameRef = useRef<string | null>(null);
   const [labelTune, setLabelTune] = useState<LabelTune>(DEFAULT_LABEL_TUNE);
   const virtualControls = useEngineInputStore();
+  const [hidden, setHidden] = useState(() => document.hidden);
+  useEffect(() => {
+    const visibility = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", visibility);
+    return () => document.removeEventListener("visibilitychange", visibility);
+  }, []);
+  useEffect(() => {
+    if (!controlsEnabled) releaseMovementInput(virtualControls);
+  }, [controlsEnabled, virtualControls]);
   const { active, instanceId, releaseId, close, run } = useExperience();
   const isolatedGame = run.status === "ready" && run.mode === "frame";
   useEffect(() => {
@@ -172,6 +185,14 @@ export default function SpaceScene({
   const mobileUi = useIsMobileUi();
   useReleaseMovementInputOnHidden(virtualControls);
   const grassInstances = getGrassInstanceBudget(mobileUi);
+  const quality = useSceneQuality({
+    mobileUi,
+    grassLimit: roomEnvironmentId === "cosmic-grass" ? grassInstances : 0,
+    paused: active,
+    socket: socketClient,
+    epoch: presenceEpoch,
+    online: Boolean(presenceActive),
+  });
   const publishMovement = useRealtimeMovementPublisher(
     presenceActive ? socketClient : null,
     presenceEpoch
@@ -308,9 +329,11 @@ export default function SpaceScene({
   return (
     <>
       {!active && <LabelTunePanel tune={labelTune} setTune={setLabelTune} />}
+      {quality.overlay}
       <PhysicsWorldViewport
         keyboardMap={SPACE_KEYBOARD_MAP}
         canvasProps={{
+          dpr: [1, quality.dpr],
           camera: {
             position: SPACE_CAMERA_POSITION,
             near: 0.1,
@@ -318,12 +341,12 @@ export default function SpaceScene({
             fov: 75,
           },
           style: { backgroundColor: sceneConfig.background, visibility: isolatedGame ? "hidden" : "visible" },
-          frameloop: isolatedGame ? "never" : "always",
+          frameloop: hidden || isolatedGame ? "never" : "always",
         }}
-        physicsProps={{ gravity: [0, -15, 0] }}
+        physicsProps={{ gravity: [0, -15, 0], paused: hidden || isolatedGame }}
         canvasChildren={
           <>
-            {roomEnvironmentId !== "studio-grid" && <CosmoDust />}
+            {roomEnvironmentId !== "studio-grid" && <CosmoDust count={quality.stars} />}
             <ambientLight castShadow intensity={0.5} />
             <directionalLight
               castShadow
@@ -358,6 +381,7 @@ export default function SpaceScene({
         {roomEnvironmentId === "cosmic-grass" && (
           <GrassField
             instances={grassInstances}
+            visibleInstances={quality.grass}
             patchWidth={SPACE_GRASS_CONFIG.patchWidth}
             terrainAmplitude={SPACE_GRASS_CONFIG.terrainAmplitude}
             terrainMinY={SPACE_GRASS_CONFIG.terrainMinY}
@@ -398,6 +422,7 @@ export default function SpaceScene({
           onTransformCommit={onTransformObjectCommit}
         />
 
+        {quality.monitor}
         <Player
           charName={charName}
           charPath={charPath}
@@ -417,6 +442,8 @@ export default function SpaceScene({
           onAvatarRenderError={onAvatarRenderError}
         />
 
+        <SceneFrame report={reportScene} />
+
         {clients &&
           Object.keys(clients)
             .filter((clientKey) => clientKey !== localClientId)
@@ -426,7 +453,7 @@ export default function SpaceScene({
                 avatar,
                 avatarHeightScale: remoteAvatarHeightScale,
                 nickname,
-                rotation,
+                motion,
               } = clients[client];
               if (!position) return null;
               const chatMessage = chatBubbles[client]?.message;
@@ -436,7 +463,7 @@ export default function SpaceScene({
                   charPath={avatar}
                   avatarHeightScale={remoteAvatarHeightScale}
                   avatarScale={labelTune.avatarScale}
-                  rotationY={rotation}
+                  motion={motion}
                   position={position}
                   playerName={nickname}
                   isLocalPlayer={false}
@@ -451,6 +478,7 @@ export default function SpaceScene({
                 <UserWrapper
                   key={client}
                   position={position}
+                  motion={motion}
                   name={nickname || "Undefined"}
                   chatMessage={chatMessage}
                 />

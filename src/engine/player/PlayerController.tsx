@@ -51,7 +51,7 @@ export function playerBodyGroundDistance(shape: PlayerBodyShape): number {
 }
 
 export type PlayerControllerRenderState = {
-  rotationY: number;
+  rotationRef: { readonly current: number };
   animationState: PlayerAnimationState;
 };
 
@@ -92,7 +92,6 @@ export function PlayerController({
   const { world: rapierWorld, rapier: rapier3d } = useRapier();
   const [, getKeyboard] = useKeyboardControls();
   const virtualControls = useEngineInputStore();
-  const [rotationY, setRotationY] = useState(0);
   const rotationRef = useRef(0);
   const [animationState, setAnimationState] =
     useState<PlayerAnimationState>("idle");
@@ -161,7 +160,6 @@ export function PlayerController({
         rotationRef.current + angleDelta * smoothing
       );
       rotationRef.current = nextRotation;
-      setRotationY(nextRotation);
     }
 
     const groundDistance = playerBodyGroundDistance(bodyShape);
@@ -199,7 +197,7 @@ export function PlayerController({
       enabledRotations={[false, false, false]}
       angularDamping={8}
     >
-      {children({ rotationY, animationState })}
+      {children({ rotationRef, animationState })}
       {bodyShape.kind === "capsule" ? (
         <CapsuleCollider args={[bodyShape.halfHeight, bodyShape.radius]} />
       ) : (

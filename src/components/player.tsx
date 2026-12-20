@@ -69,11 +69,11 @@ export function Player({
         onMovement?.(pose);
       }}
     >
-      {({ rotationY, animationState }) => (
+      {({ rotationRef, animationState }) => (
         <>
           {hasAvatar ? (
             <Character
-              rotationY={rotationY}
+              rotationRef={rotationRef}
               charPath={charPath}
               playerName={charName}
               chatMessage={chatMessage}

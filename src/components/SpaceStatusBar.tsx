@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { SpaceView } from "../chain/space/useSpaceProgram";
+import type { RoomStatus } from "../features/realtime/roomPresence";
 import type { RealtimeAuthState } from "../features/realtime/useRealtimeSession";
 import type { RoomAccessPayload, RoomErrorPayload } from "../realtime/protocol";
 
@@ -14,6 +15,8 @@ type SpaceStatusBarProps = {
   spaceId: string;
   space: SpaceView | null;
   minted: boolean | null;
+  roomStatus: RoomStatus;
+  onRetryRoom: () => void;
   authState: RealtimeAuthState;
   roomAccess: RoomAccessPayload | null;
   canEdit: boolean;
@@ -30,6 +33,15 @@ type SpaceStatusBarProps = {
   placement?: "fixed" | "stack" | "mobile";
 };
 
+const CONNECTION: Record<RoomStatus, string> = {
+  connecting: "Connecting…",
+  joining: "Joining space…",
+  online: "Online",
+  offline: "Offline · exploring locally",
+  failed: "Could not join · exploring locally",
+  superseded: "Active in another tab",
+};
+
 const short = (value: string) => `${value.slice(0, 4)}…${value.slice(-4)}`;
 
 const ROOM_ERROR_TEXT: Record<RoomErrorPayload["code"], string> = {
@@ -37,10 +49,10 @@ const ROOM_ERROR_TEXT: Record<RoomErrorPayload["code"], string> = {
   chain_unavailable: "Solana RPC is unreachable — ownership can't be verified right now.",
   auth_required: "Sign in with your wallet to edit.",
   forbidden: "Only the holder of this space's NFT (or an editor) can change it.",
-  stale_revision: "Someone else changed this space — synced to the latest version.",
+  stale_revision: "Someone else changed this space. Check your edits.",
   invalid_state: "The server refused that change.",
   rate_limited: "Slow down — too many changes per second.",
-  storage_failed: "The server could not save. Try again.",
+  storage_failed: "Room storage is unavailable. Try again.",
 };
 
 /**
@@ -51,6 +63,8 @@ export default function SpaceStatusBar({
   spaceId,
   space,
   minted,
+  roomStatus,
+  onRetryRoom,
   authState,
   roomAccess,
   canEdit,
@@ -121,7 +135,7 @@ export default function SpaceStatusBar({
     onSignIn,
   ]);
 
-  if (editorOpen && !lastRoomError) return null;
+  if (editorOpen && !lastRoomError && roomStatus === "online") return null;
 
   return (
     <div
@@ -143,6 +157,16 @@ export default function SpaceStatusBar({
             Current space
           </div>
           <div className="truncate text-sm font-semibold">{title}</div>
+          <div role="status" className="flex flex-wrap items-center gap-x-2 text-xs">
+            <span className={roomStatus === "online" ? "text-emerald-300" : "text-amber-100"}>
+              {CONNECTION[roomStatus]}
+            </span>
+            {["offline", "failed", "superseded"].includes(roomStatus) && (
+              <button type="button" onClick={onRetryRoom} className="py-2 font-semibold underline">
+                Retry
+              </button>
+            )}
+          </div>
           <div className="mt-0.5 text-xs text-white/60">
             {minted === null && "Checking ownership…"}
             {minted === false && "Unclaimed — no owner yet."}

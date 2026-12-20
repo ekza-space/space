@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 
 type Props = {
   children: ReactNode;
+  onFailed?: () => void;
   /** Undefined is legacy mode; null is Studio without a configured return URL. */
   studioReturnUrl?: string | null;
 };
@@ -20,6 +21,7 @@ export default class SceneErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    this.props.onFailed?.();
     console.error("[scene] render failed", error, info.componentStack);
   }
 
@@ -30,7 +32,7 @@ export default class SceneErrorBoundary extends Component<Props, State> {
     const webgl = /webgl/i.test(error.message);
     const studioPreview = this.props.studioReturnUrl !== undefined;
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-[#05060a] px-6 text-center text-white">
+      <div className="fixed inset-0 z-[9450] flex items-center justify-center bg-[#05060a] px-6 text-center text-white">
         <div className="max-w-md">
           <div className="text-lg font-semibold">
             {webgl ? "3D is unavailable in this browser" : "The scene could not start"}

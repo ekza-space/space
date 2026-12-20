@@ -8,19 +8,15 @@ import {
   REALTIME_EVENTS,
   type AuthNoncePayload,
   type AuthResultPayload,
-  type MoveServerPayload,
-  type NewUserPayload,
-  type PresenceReadyPayload,
-  type PresenceSupersededPayload,
   type RealtimeSocket,
   type RoomAccessPayload,
   type RoomErrorPayload,
 } from "../../realtime/protocol";
-import type { RemoteClients, Vector3Tuple } from "../../world/types";
+import { bindRoomPresence, type RoomStatus } from "./roomPresence";
+import type { RemoteClients } from "../../world/types";
 import {
   BROWSER_PRESENCE_STORAGE_KEY,
   getOrCreateBrowserPresenceToken,
-  withoutOwnSocket,
 } from "./presence";
 
 type RealtimeSessionOptions = {
@@ -38,13 +34,6 @@ export type RealtimeAuthState =
   | { status: "unavailable" };
 
 const serverURL = getSocketUrl();
-
-const toVector3Tuple = (position: unknown): Vector3Tuple | undefined => {
-  if (!Array.isArray(position) || position.length < 3) return undefined;
-  const [x, y, z] = position.map(Number);
-  if (![x, y, z].every(Number.isFinite)) return undefined;
-  return [x, y, z];
-};
 
 /**
  * Socket session + wallet authentication.
@@ -64,7 +53,11 @@ export function useRealtimeSession({
   const [socketClient, setSocketClient] = useState<RealtimeSocket | null>(null);
   const [clients, setClients] = useState<RemoteClients>({});
   const [localClientId, setLocalClientId] = useState<string | undefined>(undefined);
-  const [presenceActive, setPresenceActive] = useState(false);
+  const [presence, setPresence] = useState<{ roomId?: string; status: RoomStatus }>({ status: "connecting" });
+  const roomStatus = presence.roomId === spaceId ? presence.status : "connecting";
+  const presenceActive = roomStatus === "online";
+  const roomBinding = useRef<ReturnType<typeof bindRoomPresence> | null>(null);
+  const retryRoom = useCallback(() => roomBinding.current?.retry(), []);
   const [presenceEpoch, setPresenceEpoch] = useState(0);
   const [browserPresenceToken, setBrowserPresenceToken] = useState(
     getOrCreateBrowserPresenceToken
@@ -74,7 +67,6 @@ export function useRealtimeSession({
   const [roomAccess, setRoomAccess] = useState<RoomAccessPayload | null>(null);
   const [lastRoomError, setLastRoomError] = useState<RoomErrorPayload | null>(null);
   const walletAddress = connected && publicKey ? publicKey.toBase58() : null;
-  const lastMoveServerSeqRef = useRef<Record<string, number>>({});
   const pendingNonceRef = useRef<AuthNoncePayload | null>(null);
   const signingRef = useRef(false);
   const authAttemptRef = useRef(0);
@@ -82,12 +74,7 @@ export function useRealtimeSession({
   const authenticatedWalletRef = useRef<string | null>(null);
   const currentWalletRef = useRef<string | null>(walletAddress);
   const previousWalletRef = useRef<string | null>(walletAddress);
-  const joinedSpaceRef = useRef<string | undefined>(undefined);
   const claimCounterRef = useRef(0);
-  const pendingClaimRef = useRef<{ roomId: string; claimId: number } | null>(null);
-  const pendingSnapshotRef = useRef<RemoteClients | null>(null);
-  const pendingReadyRef = useRef<PresenceReadyPayload | null>(null);
-  const presenceActiveRef = useRef(false);
   const currentSessionRef = useRef({
     nickname,
     avatar,
@@ -103,11 +90,6 @@ export function useRealtimeSession({
     spaceId,
   };
   currentWalletRef.current = walletAddress;
-
-  const setPresenceStatus = useCallback((active: boolean) => {
-    presenceActiveRef.current = active;
-    setPresenceActive(active);
-  }, []);
 
   const invalidateAuthAttempt = useCallback(() => {
     authAttemptRef.current += 1;
@@ -150,56 +132,6 @@ export function useRealtimeSession({
       socketConnection.disconnect();
     };
   }, []);
-
-  const beginRoomClaim = useCallback(
-    (roomId: string) => {
-      const socket = socketClient;
-      if (!socket?.connected || joinedSpaceRef.current === roomId) return;
-
-      const claimId = claimCounterRef.current + 1;
-      claimCounterRef.current = claimId;
-      joinedSpaceRef.current = roomId;
-      pendingClaimRef.current = { roomId, claimId };
-      pendingSnapshotRef.current = null;
-      pendingReadyRef.current = null;
-      lastMoveServerSeqRef.current = {};
-      setRoomAccess(null);
-      setClients({});
-      setPresenceStatus(false);
-      socket.emit(REALTIME_EVENTS.joinSpace, {
-        roomId,
-        presenceToken: currentSessionRef.current.presenceToken,
-        claimId,
-      });
-    },
-    [setPresenceStatus, socketClient]
-  );
-
-  const cancelRoomClaim = useCallback(
-    (roomId: string) => {
-      // A stale React effect cleanup must never invalidate a newer claim for
-      // another route that focus/visibility handling already started.
-      if (
-        joinedSpaceRef.current !== roomId &&
-        pendingClaimRef.current?.roomId !== roomId
-      ) {
-        return;
-      }
-      const claimId = claimCounterRef.current + 1;
-      claimCounterRef.current = claimId;
-      pendingClaimRef.current = null;
-      pendingSnapshotRef.current = null;
-      pendingReadyRef.current = null;
-      lastMoveServerSeqRef.current = {};
-      if (joinedSpaceRef.current === roomId) joinedSpaceRef.current = undefined;
-      setClients({});
-      setPresenceStatus(false);
-      if (socketClient?.connected) {
-        socketClient.emit(REALTIME_EVENTS.leaveSpace, { roomId, claimId });
-      }
-    },
-    [setPresenceStatus, socketClient]
-  );
 
   // Sign the current nonce with the connected wallet and send it.
   const authenticate = useCallback(async () => {
@@ -251,7 +183,6 @@ export function useRealtimeSession({
 
   useEffect(() => {
     if (!socketClient) return;
-    let reclaimTimer: number | undefined;
 
     const emitCurrentUserData = () => {
       const current = currentSessionRef.current;
@@ -265,20 +196,8 @@ export function useRealtimeSession({
     };
 
     const handleConnect = () => {
-      const current = currentSessionRef.current;
-      joinedSpaceRef.current = undefined;
-      pendingClaimRef.current = null;
-      pendingSnapshotRef.current = null;
-      pendingReadyRef.current = null;
-      lastMoveServerSeqRef.current = {};
-      setClients({});
-      setPresenceStatus(false);
       setLocalClientId(socketClient.id);
-
       emitCurrentUserData();
-      if (current.spaceId) {
-        beginRoomClaim(current.spaceId);
-      }
     };
 
     const handleNonce = (payload: AuthNoncePayload) => {
@@ -317,30 +236,6 @@ export function useRealtimeSession({
       if (payload.roomId !== currentSessionRef.current.spaceId) return;
       setRoomAccess(payload);
     };
-    const handleRoomError = (payload: RoomErrorPayload) => {
-      if (payload.roomId !== currentSessionRef.current.spaceId) return;
-      const pendingClaim = pendingClaimRef.current;
-      if (
-        payload.claimId !== undefined &&
-        (!pendingClaim || payload.claimId !== pendingClaim.claimId)
-      ) {
-        return;
-      }
-      setLastRoomError(payload);
-      if (
-        payload.claimId !== undefined &&
-        pendingClaim?.roomId === payload.roomId &&
-        pendingClaim.claimId === payload.claimId
-      ) {
-        pendingClaimRef.current = null;
-        pendingSnapshotRef.current = null;
-        pendingReadyRef.current = null;
-        joinedSpaceRef.current = undefined;
-        setClients({});
-        setPresenceStatus(false);
-      }
-      console.warn("[realtime] room error", payload);
-    };
     const handleConnectError = (error: Error) => {
       invalidateAuthAttempt();
       authenticatedWalletRef.current = null;
@@ -353,69 +248,25 @@ export function useRealtimeSession({
       invalidateAuthAttempt();
       authenticatedWalletRef.current = null;
       pendingNonceRef.current = null;
-      joinedSpaceRef.current = undefined;
-      pendingClaimRef.current = null;
-      pendingSnapshotRef.current = null;
-      pendingReadyRef.current = null;
-      lastMoveServerSeqRef.current = {};
-      setClients({});
-      setPresenceStatus(false);
       setLocalClientId(undefined);
       setRoomAccess(null);
       setAuthState({ status: "unavailable" });
     };
-    const handlePresenceSuperseded = (payload: PresenceSupersededPayload) => {
-      if (payload.roomId !== currentSessionRef.current.spaceId) return;
-      joinedSpaceRef.current = undefined;
-      pendingClaimRef.current = null;
-      pendingSnapshotRef.current = null;
-      pendingReadyRef.current = null;
-      lastMoveServerSeqRef.current = {};
-      setClients({});
-      setPresenceStatus(false);
-      setRoomAccess(null);
-
-      // If a background tab raced the one the user is actively looking at,
-      // immediately let the focused tab reclaim the single browser presence.
-      if (document.visibilityState === "visible" && document.hasFocus()) {
-        reclaimTimer = window.setTimeout(() => {
-          const currentSpace = currentSessionRef.current.spaceId;
-          if (currentSpace) beginRoomClaim(currentSpace);
-        }, 0);
-      }
-    };
-    const handleFocus = () => {
-      const currentSpace = currentSessionRef.current.spaceId;
-      if (currentSpace) beginRoomClaim(currentSpace);
-    };
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") handleFocus();
-    };
-
     socketClient.on("connect", handleConnect);
     socketClient.on(REALTIME_EVENTS.authNonce, handleNonce);
     socketClient.on(REALTIME_EVENTS.authResult, handleAuthResult);
     socketClient.on(REALTIME_EVENTS.roomAccess, handleRoomAccess);
-    socketClient.on(REALTIME_EVENTS.roomError, handleRoomError);
-    socketClient.on(REALTIME_EVENTS.presenceSuperseded, handlePresenceSuperseded);
     socketClient.on("connect_error", handleConnectError);
     socketClient.on("disconnect", handleDisconnect);
-    window.addEventListener("focus", handleFocus);
-    document.addEventListener("visibilitychange", handleVisibility);
     return () => {
-      if (reclaimTimer !== undefined) window.clearTimeout(reclaimTimer);
       socketClient.off("connect", handleConnect);
       socketClient.off(REALTIME_EVENTS.authNonce, handleNonce);
       socketClient.off(REALTIME_EVENTS.authResult, handleAuthResult);
       socketClient.off(REALTIME_EVENTS.roomAccess, handleRoomAccess);
-      socketClient.off(REALTIME_EVENTS.roomError, handleRoomError);
-      socketClient.off(REALTIME_EVENTS.presenceSuperseded, handlePresenceSuperseded);
       socketClient.off("connect_error", handleConnectError);
       socketClient.off("disconnect", handleDisconnect);
-      window.removeEventListener("focus", handleFocus);
-      document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [beginRoomClaim, invalidateAuthAttempt, setPresenceStatus, socketClient]);
+  }, [invalidateAuthAttempt, socketClient]);
 
   // A Socket.IO connection owns exactly one authenticated wallet identity.
   // If Phantom switches or disconnects, invalidate any pending signature and
@@ -448,13 +299,14 @@ export function useRealtimeSession({
     if (authState.status !== "idle") return;
     if (!pendingNonceRef.current) return;
     void authenticate();
-  }, [authState.status, authenticate, connected, publicKey]);
+  }, [authState, authenticate, connected, publicKey]);
 
   useEffect(() => {
     if (!socketClient?.connected) return;
     if (!nickname && !avatar) return;
 
     const timer = window.setTimeout(() => {
+      if (!socketClient.connected) return;
       socketClient.emit(REALTIME_EVENTS.setUserData, {
         nickname: nickname || "Unknown",
         avatar,
@@ -469,132 +321,32 @@ export function useRealtimeSession({
     setRoomAccess(null);
     setLastRoomError(null);
     setClients({});
-    setPresenceStatus(false);
-    lastMoveServerSeqRef.current = {};
-
-    if (!socketClient || !spaceId) return;
-    if (socketClient.connected && joinedSpaceRef.current !== spaceId) {
-      beginRoomClaim(spaceId);
+    if (!socketClient || !spaceId) {
+      setPresence({ status: "connecting" });
+      return;
     }
-
+    const binding = bindRoomPresence({
+      socket: socketClient, roomId: spaceId, presenceToken,
+      nextClaim: () => ++claimCounterRef.current,
+      clients: setClients,
+      error: setLastRoomError,
+      status(status) {
+        setPresence({ roomId: spaceId, status });
+        if (status === "online") {
+          performance.clearMarks("ekza:online");
+          performance.mark("ekza:online");
+          setPresenceEpoch((epoch) => epoch + 1);
+        } else {
+          setRoomAccess(null);
+        }
+      },
+    });
+    roomBinding.current = binding;
     return () => {
-      cancelRoomClaim(spaceId);
+      roomBinding.current = null;
+      binding.dispose();
     };
-  }, [beginRoomClaim, cancelRoomClaim, setPresenceStatus, socketClient, spaceId]);
-
-  useEffect(() => {
-    if (!socketClient) return;
-
-    const activateConfirmedPresence = () => {
-      const claim = pendingClaimRef.current;
-      const ready = pendingReadyRef.current;
-      const snapshot = pendingSnapshotRef.current;
-      if (
-        !claim ||
-        !ready ||
-        snapshot === null ||
-        ready.roomId !== claim.roomId ||
-        ready.claimId !== claim.claimId ||
-        currentSessionRef.current.spaceId !== claim.roomId
-      ) {
-        return;
-      }
-
-      pendingClaimRef.current = null;
-      pendingSnapshotRef.current = null;
-      pendingReadyRef.current = null;
-      lastMoveServerSeqRef.current = {};
-      setClients(snapshot);
-      setPresenceStatus(true);
-      setPresenceEpoch((epoch) => epoch + 1);
-    };
-
-    const handleExistingClients = (existingClients: RemoteClients) => {
-      if (!pendingClaimRef.current) return;
-      lastMoveServerSeqRef.current = {};
-      pendingSnapshotRef.current = withoutOwnSocket(existingClients, socketClient.id);
-      activateConfirmedPresence();
-    };
-
-    const handlePresenceReady = (payload: PresenceReadyPayload) => {
-      const claim = pendingClaimRef.current;
-      if (
-        !claim ||
-        payload.roomId !== claim.roomId ||
-        payload.claimId !== claim.claimId
-      ) {
-        return;
-      }
-      pendingReadyRef.current = payload;
-      activateConfirmedPresence();
-    };
-
-    const handleNewUser = ({ id, userData }: NewUserPayload) => {
-      if (!presenceActiveRef.current || socketClient.id === id) return;
-      setClients((prev) => ({
-        ...prev,
-        [id]: {
-          ...(prev[id] ?? {}),
-          ...userData,
-        },
-      }));
-    };
-
-    const handleDelete = (id: string) => {
-      if (!presenceActiveRef.current) return;
-      delete lastMoveServerSeqRef.current[id];
-      setClients((prev) => {
-        const updated = { ...prev };
-        delete updated[id];
-        return updated;
-      });
-    };
-
-    const handleMove = ({
-      id,
-      position,
-      rotation,
-      avatar,
-      avatarHeightScale,
-      nickname,
-      serverSeq,
-    }: MoveServerPayload) => {
-      if (!presenceActiveRef.current || !id || socketClient.id === id) return;
-      const nextPosition = toVector3Tuple(position);
-      if (!nextPosition) return;
-      if (typeof serverSeq === "number") {
-        const previousSeq = lastMoveServerSeqRef.current[id] ?? 0;
-        if (serverSeq <= previousSeq) return;
-        lastMoveServerSeqRef.current[id] = serverSeq;
-      }
-
-      setClients((prev) => ({
-        ...prev,
-        [id]: {
-          ...(prev[id] ?? {}),
-          position: nextPosition,
-          rotation,
-          avatar,
-          avatarHeightScale,
-          nickname,
-        },
-      }));
-    };
-
-    socketClient.on(REALTIME_EVENTS.existingClients, handleExistingClients);
-    socketClient.on(REALTIME_EVENTS.presenceReady, handlePresenceReady);
-    socketClient.on(REALTIME_EVENTS.newUser, handleNewUser);
-    socketClient.on(REALTIME_EVENTS.deleteClient, handleDelete);
-    socketClient.on(REALTIME_EVENTS.move, handleMove);
-
-    return () => {
-      socketClient.off(REALTIME_EVENTS.existingClients, handleExistingClients);
-      socketClient.off(REALTIME_EVENTS.presenceReady, handlePresenceReady);
-      socketClient.off(REALTIME_EVENTS.newUser, handleNewUser);
-      socketClient.off(REALTIME_EVENTS.deleteClient, handleDelete);
-      socketClient.off(REALTIME_EVENTS.move, handleMove);
-    };
-  }, [setPresenceStatus, socketClient]);
+  }, [socketClient, spaceId, presenceToken]);
 
   // Connect only after both auth and presence listeners above are installed.
   // A localhost server can answer quickly enough to beat a later React effect.
@@ -610,7 +362,9 @@ export function useRealtimeSession({
   );
 
   return {
-    clients,
+    clients: presenceActive ? clients : {},
+    roomStatus,
+    retryRoom,
     socketClient,
     localClientId,
     presenceActive,
