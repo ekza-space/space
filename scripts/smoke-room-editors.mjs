@@ -1,0 +1,185 @@
+// Real room saves with two React editors. Nothing here talks to a live wallet,
+// RPC or website. The server fixture trusts the two in-memory keys only.
+import assert from "node:assert/strict";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { build } from "vite";
+import bs58 from "bs58";
+import { withRoomServer } from "./testing/room-server.mjs";
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
+const wallets = Array.from({ length: 2 }, () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const address = bs58.encode(Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url"));
+  return { address, privateKey };
+});
+
+async function prepareClient(outDir, url) {
+  process.env.VITE_SOCKET_URL = url;
+  const bundle = await build({
+    build: { outDir, copyPublicDir: false, rollupOptions: { input: "scripts/testing/editor.jsx" } },
+    logLevel: "error",
+  });
+  const entry = bundle.output.find(item => item.isEntry && item.facadeModuleId.endsWith("/editor.jsx"));
+  assert.ok(entry);
+  await writeFile(join(outDir, "editor.html"),
+    '<div id="app"></div><script type="module" src="/' + entry.fileName + '"></script>');
+}
+
+async function editor(context, url, wallet, errors) {
+  const page = await context.newPage();
+  await page.addInitScript(address => { window.testAddress = address; }, wallet.address);
+  await page.exposeFunction("signNonce", data => {
+    const nonce = Buffer.from(data);
+    assert.match(nonce.toString(), /^ekza-space:auth:[A-Za-z0-9]{30,34}$/);
+    return [...sign(null, nonce, wallet.privateKey)];
+  });
+  page.on("console", message => {
+    if (["error", "warning"].includes(message.type())) console.log(message.text().slice(0,160));
+  });
+  page.on("pageerror", e => errors.push(e.message));
+  const writes = [];
+  let dropNextState = false;
+  await page.routeWebSocket("**/*", socket => {
+    if (new URL(socket.url()).origin !== url.replace("http:", "ws:")) return socket.close();
+    const server = socket.connectToServer();
+    function transmit(to, data) {
+      setTimeout(() => to.send(data), 150);
+    }
+    socket.onMessage(data => {
+      if (typeof data === "string" && data.startsWith('42["room program update"')) {
+        writes.push(JSON.parse(data.slice(2))[1]);
+      }
+      transmit(server, data);
+    });
+    server.onMessage(data => {
+      if (dropNextState && typeof data === "string" && data.startsWith('42["room program state"')) {
+        dropNextState = false;
+        return;
+      }
+      transmit(socket, data);
+    });
+  });
+  await page.goto(url + "/editor.html", { waitUntil: "domcontentloaded" });
+  const wait = async (expected) => {
+    try {
+      await page.waitForFunction(want => window.editor && Object.entries(want)
+        .every(([key, value]) => window.editor[key] === value), expected, { timeout: 8_000 });
+    } catch (e) {
+      console.error("Expected", expected, "got", await page.evaluate(() => window.editor), errors);
+      throw e;
+    }
+  };
+  return {
+    page, wait, writes,
+    loseAck: () => { dropNextState = true; },
+    saved: (revision, x) => wait({ allowed: true, status: "saved", count: 200, revision, x }),
+    act: (method, arg) => page.evaluate(([name, x]) => { window.editor[name](x); }, [method, arg]),
+  };
+}
+
+async function exercise(a, b, path) {
+  const both = (revision, x) => Promise.all([a.saved(revision, x), b.saved(revision, x)]);
+  await both(1, 0);
+  assert.equal(a.writes.length + b.writes.length, 0);
+  await a.act("begin");
+  await a.wait({ dragging: true });
+  await a.page.evaluate(async () => {
+    const start = performance.now();
+    while (performance.now() - start < 10_000) {
+      window.editor.preview((performance.now() - start) / 100);
+      await new Promise(resolve => setTimeout(resolve, 16));
+    }
+    window.editor.preview(101);
+  });
+  assert.equal(a.writes.length, 0);
+  await a.act("finish");
+  await both(2, 101);
+  assert.equal(a.writes.length, 1);
+  assert.equal(a.writes[0].state.objects.length, 200);
+  await a.act("undo");
+  await both(3, 0);
+  await a.act("redo");
+  await both(4, 101);
+  console.log("PASS two authenticated editors, 200 objects, 300 ms RTT, 10 s drag, one write, undo and redo");
+
+  // Commit two changes from revision 4. The winner depends on arrival order.
+  await delay(600);
+  await Promise.all([a.act("edit", 102), b.act("edit", 103)]);
+  await Promise.all([a.wait({ revision: 5 }), b.wait({ revision: 5 })]);
+  const first = await a.page.evaluate(() => window.editor.status);
+  const [winner, other, won, draft] = first === "saved" ? [a, b, 102, 103] : [b, a, 103, 102];
+  await winner.saved(5, won);
+  await other.wait({ status: "stale_revision", revision: 5, x: draft });
+  assert.equal(a.writes.length + b.writes.length, 5);
+  await other.page.getByRole("button", { name: "Discard my edits" }).click();
+  await both(5, won);
+
+  // Staged local work must survive another author's update and network loss.
+  await other.act("begin");
+  await other.wait({ dragging: true });
+  await other.act("preview", 104);
+  await winner.act("edit", 105);
+  await winner.saved(6, 105);
+  await other.wait({ revision: 6 });
+  await other.act("finish");
+  await other.wait({ status: "stale_revision", x: 104 });
+  await other.page.getByRole("button", { name: "Replace server version" }).click();
+  await both(7, 104);
+  console.log("PASS simultaneous writes, discard conflict, keep unsaved drag and explicitly replace");
+
+  // Disconnect after persistence but before the delayed acknowledgement.
+  await delay(600);
+  other.loseAck();
+  await other.act("edit", 106);
+  await other.wait({ status: "saving" });
+  await winner.saved(8, 106);
+  await other.act("disconnect");
+  await other.wait({ room: "offline", x: 106, allowed: false });
+  const before = other.writes.length;
+  await other.act("reconnect");
+  await other.wait({ revision: 8, allowed: true, x: 106 });
+  await other.page.getByRole("button", { name: "Discard my edits" }).click();
+  await both(8, 106);
+  assert.equal(other.writes.length, before);
+  await other.act("begin");
+  await other.wait({ dragging: true });
+  await winner.act("edit", 107);
+  await winner.saved(9, 107);
+  await other.wait({ revision: 9 });
+  await other.act("finish");
+  await both(9, 107);
+  assert.equal(other.writes.length, before);
+  const data = JSON.parse(await readFile(path, "utf8"));
+  assert.equal(data.revision, 9);
+  assert.equal(data.state.objects.length, 200);
+  assert.deepEqual(data.state.objects[0].position, [107, 1, 0]);
+  console.log("PASS interrupted acknowledgement, renewed wallet session, no duplicate write, empty gesture, durable revision 9");
+}
+
+await withRoomServer(async ({ dir, url }) => {
+  const path = join(dir, "data/rooms/1.json");
+  await mkdir(join(dir, "data/rooms"), { recursive: true });
+  const objects = Array.from({ length: 200 }, (_, i) => ({
+    id: "p" + i, kind: "cube", label: "Platform", color: "#ffaaaa",
+    position: [i, 1, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
+  }));
+  await writeFile(path, JSON.stringify({ revision: 1, state: { version: 2, environmentId: "studio-grid", objects, updatedAt: 1 } }));
+  const browser = await chromium.launch();
+  const errors = [];
+  try {
+    await prepareClient(join(dir, "static"), url);
+    const editors = await Promise.all(wallets.map(async wallet => {
+      const context = await browser.newContext();
+      await context.route("**/*", route => new URL(route.request().url()).origin === url ? route.continue() : route.abort());
+      return editor(context, url, wallet, errors);
+    }));
+    await exercise(editors[0], editors[1], path);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+}, { moderators: wallets.map(wallet => wallet.address) });
