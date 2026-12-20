@@ -53,14 +53,20 @@ private struct World: View {
                 }
             }.padding(.horizontal, 8).tint(.white).background(Color(red: 0.07, green: 0.06, blue: 0.15))
         }
+        .onOpenURL { url in
+            guard let destination = SpaceLink.invitation(url) else { return }
+            choosingRoom = false
+            browser.open(destination)
+        }
         .onChange(of: phase) { browser.setActive($0 == .active) }
         .alert("Go to space", isPresented: $choosingRoom) {
-            TextField("Space number", text: $room).keyboardType(.numberPad)
+            TextField("Number or invitation link", text: $room)
+                .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
             Button("Join") {
-                if let url = SpaceLink.room(room) { browser.open(url) }
-            }.disabled(SpaceLink.room(room) == nil)
+                if let url = SpaceLink.destination(room) { browser.open(url) }
+            }.disabled(SpaceLink.destination(room) == nil)
             Button("Cancel", role: .cancel) {}
-        } message: { Text("Enter a number from 1 to 9999999.") }
+        } message: { Text("Enter a space number or paste a link from \(SpaceLink.host).") }
     }
 }
 

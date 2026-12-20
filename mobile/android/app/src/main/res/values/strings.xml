@@ -7,8 +7,8 @@
     <string name="room_title">Space %1$s</string>
     <string name="no_browser">No browser available</string>
     <string name="join">Join</string>
-    <string name="room_hint">Space number</string>
-    <string name="room_error">Enter a number from 1 to 9999999</string>
+    <string name="room_hint">Space number or invitation link</string>
+    <string name="room_error">Enter a space number or a valid Ekza Space link</string>
     <string name="room_prompt">Go to space</string>
     <string-array name="room_menu">
         <item>Go to space…</item>

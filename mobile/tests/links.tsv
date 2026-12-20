@@ -19,3 +19,14 @@ https://space.ekza.io/space/%32	yes	-
 https://space.ekza.io/space/2%2F3	yes	-
 https://space.ekza.io/space/2.5	yes	-
 https://space-test.example.org/space/42	no	-
+https://space.ekza.io/s/42?ticket=private#state	yes	-	/space/42
+https://SPACE.EKZA.IO:443/s/9999999	yes	-	/space/9999999
+https://space.ekza.io/s/0	yes	-
+https://space.ekza.io/s/01	yes	-
+https://space.ekza.io/s/%32	yes	-
+https://space.ekza.io/s/2.5	yes	-
+https://space.ekza.io/s/2/other	yes	-
+https://space.ekza.io/s/10000000	yes	-
+https://space.ekza.io.evil.invalid/s/2	no	-
+https://evil.invalid@space.ekza.io/s/2	no	-
+http://space.ekza.io/s/2	no	-

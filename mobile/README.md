@@ -6,6 +6,9 @@ web client. A change to Core on your laptop only reaches these apps after
 the website is deployed. The apps need internet access and WebGL 2.
 
 Tap the room name at the bottom to jump to a room, go home or reload.
+In **Go to space**, enter a number or paste a full HTTPS invitation to
+`/s/42` or `/space/42` on the configured host. Both formats open `/space/42`.
+The apps discard the query and fragment before loading the invited room.
 The share button sends a canonical public URL without a query or fragment.
 Main-frame browsing stays on space.ekza.io. User-initiated external HTTPS
 links open outside the app. There is no native wallet or JavaScript bridge.
@@ -28,6 +31,29 @@ port, path and wildcard. An invalid nonempty override fails at launch. Both
 apps use HTTPS on port 443 and scope the saved room number to the selected
 host. The setting does not provision a site or change its backend. Check
 that the selected site uses the intended realtime server before testing.
+
+## Opening links from another app
+
+Pasting works without any domain setup. Automatic handoff from another app
+requires the signed application and the site to agree. These steps are for a
+coordinated release. The repository does not deploy association files.
+
+- For [iOS Universal Links](https://developer.apple.com/documentation/xcode/supporting-associated-domains),
+  enable Associated Domains for the explicit app ID. Sign the archive with
+  `CODE_SIGN_ENTITLEMENTS=Invitations.entitlements` once the team has a matching
+  profile. The default archive omits the entitlement. Publish
+  `/.well-known/apple-app-site-association` on the production host using the
+  signed app's application identifier and components for `/s/*` and `/space/*`.
+- For [Android App Links](https://developer.android.com/training/app-links/add-applinks),
+  the release manifest requests verification for these two HTTPS paths. Publish
+  [assetlinks.json](https://developer.android.com/training/app-links/configure-assetlinks)
+  at `/.well-known/assetlinks.json` with package `com.wotori.ekzaspace` and the
+  SHA-256 fingerprint of the signing certificate for the distributed app.
+  Debug builds leave links in the browser.
+- Check that both requests serve JSON directly over HTTPS, outside the site's
+  SPA fallback. Keep existing app associations. Test links from a message on
+  cold start and with another room already open. Check Back, offline recovery,
+  an invalid number, a different host, and the browser path without the app.
 
 ## First frame and recovery
 
@@ -67,7 +93,7 @@ Use JDK 17, Android SDK 36 and Gradle 8.14.3. Open android/ in Android Studio
 or run the following from mobile/ with ANDROID_HOME set.
 
 ```sh
-./android/gradlew -p android :app:assembleDebug :app:bundleRelease :app:lintDebug
+./android/gradlew -p android :app:assembleDebug :app:bundleRelease :app:lintDebug :app:lintRelease
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 

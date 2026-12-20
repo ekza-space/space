@@ -6,6 +6,15 @@ while let row = readLine() {
     precondition(SpaceLink.trusted(url) == (values[1] == "yes"), row)
     let expected = values[2] == "-" ? nil : "https://space.ekza.io" + values[2]
     precondition(SpaceLink.shareable(url)?.absoluteString == expected, row)
+    let invitation = values.count == 4 ? "https://space.ekza.io" + values[3]
+        : (values[2].hasPrefix("/space/") ? expected : nil)
+    precondition(SpaceLink.invitation(url)?.absoluteString == invitation, row)
+    precondition(SpaceLink.destination("  " + values[0] + "  ")?.absoluteString == invitation, row)
+}
+
+precondition(SpaceLink.destination(" 42 ") == SpaceLink.room("42"))
+for input in ["01", "0", "42?token=test", "https://space.ekza.io/s/1/../2", "s/2", "/space/3"] {
+    precondition(SpaceLink.destination(input) == nil, input)
 }
 
 let production = "space.ekza.io"

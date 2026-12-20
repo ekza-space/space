@@ -69,7 +69,19 @@ public final class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         }
         createWebView();
-        load(recovery());
+        String destination = state == null ? invitation(getIntent()) : null;
+        load(destination != null ? destination : recovery());
+    }
+
+    private String invitation(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return null;
+        return links.invitation(intent.getDataString());
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String destination = invitation(intent);
+        if (destination != null) load(destination);
     }
 
     private FrameLayout.LayoutParams centered() {
@@ -241,11 +253,12 @@ public final class MainActivity extends Activity {
     private void chooseRoom() {
         EditText input = new EditText(this);
         input.setHint(getString(R.string.room_hint));
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(getString(R.string.room_prompt))
                 .setView(input).setPositiveButton(getString(R.string.join), null).setNegativeButton(android.R.string.cancel, null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String next = links.room(input.getText().toString());
+            String next = links.destination(input.getText().toString());
             if (next == null) input.setError(getString(R.string.room_error));
             else {
                 dialog.dismiss();

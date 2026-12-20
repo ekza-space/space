@@ -40,6 +40,22 @@ final class SpaceLink {
         return number != null && number.matches("[1-9][0-9]{0,6}") ? origin + "/space/" + number : null;
     }
 
+    // Never navigate to the raw data received from an external intent.
+    String invitation(String value) {
+        if (!trusted(value)) return null;
+        String path = URI.create(value).getRawPath();
+        if (path.startsWith("/space/")) return room(path.substring(7));
+        if (path.startsWith("/s/")) return room(path.substring(3));
+        return null;
+    }
+
+    String destination(String input) {
+        String value = input.trim();
+        if (value.length() > 4096) return null;
+        String direct = room(value);
+        return direct != null ? direct : invitation(value);
+    }
+
     String restored(String number) {
         String result = room(number);
         return result == null ? home : result;

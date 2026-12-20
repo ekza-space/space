@@ -34,6 +34,24 @@ enum SpaceLink {
         return home.deletingLastPathComponent().appendingPathComponent(number)
     }
 
+    // Map both preview and direct links to a clean room URL. Never forward
+    // query parameters, fragments or credentials from another application.
+    static func invitation(_ url: URL) -> URL? {
+        guard trusted(url) else { return nil }
+        let path = url.path(percentEncoded: true)
+        for prefix in ["/space/", "/s/"] where path.hasPrefix(prefix) {
+            return room(String(path.dropFirst(prefix.count)))
+        }
+        return nil
+    }
+
+    static func destination(_ input: String) -> URL? {
+        let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let direct = room(value) { return direct }
+        guard value.utf8.count <= 4096, let url = URL(string: value) else { return nil }
+        return invitation(url)
+    }
+
     static func restored(_ number: String?) -> URL {
         number.flatMap(room) ?? home
     }

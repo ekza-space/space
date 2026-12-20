@@ -12,6 +12,10 @@ class LinksTest {
         while ((row = input.readLine()) != null) {
             String[] fields = row.split("\t");
             String expected = fields[2].equals("-") ? null : "https://space.ekza.io" + fields[2];
+            String invitation = fields.length == 4 ? "https://space.ekza.io" + fields[3]
+                    : fields[2].startsWith("/space/") ? expected : null;
+            assert Objects.equals(links.invitation(fields[0]), invitation) : row;
+            assert Objects.equals(links.destination("  " + fields[0] + "  "), invitation) : row;
             if (links.trusted(fields[0]) != fields[1].equals("yes")
                     || !Objects.equals(links.shareable(fields[0]), expected)) {
                 throw new AssertionError(row);
@@ -21,6 +25,12 @@ class LinksTest {
         SpaceLink debug = new SpaceLink(true, host);
         assert debug.home.equals("https://" + host + "/space/1");
         assert debug.trusted(debug.home);
+        assert debug.room("42").equals(debug.invitation("https://" + host + "/s/42?ticket=x"));
+        assert debug.invitation(links.home) == null;
+        assert links.room("42").equals(links.destination(" 42 "));
+        for (String value : new String[]{"01", "0", "42?token=test", "https://space.ekza.io/s/1/../2", "s/2", "/space/3"}) {
+            assert links.destination(value) == null : value;
+        }
         assert !debug.trusted(links.home);
         assert !links.trusted(debug.home);
         assert !links.storageKey.equals(debug.storageKey);
