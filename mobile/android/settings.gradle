@@ -1,0 +1,8 @@
+rootProject.name = 'EkzaSpace'
+include ':app'
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}

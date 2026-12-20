@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Ekza Space</string>
+    <string name="retry">Couldn’t open Ekza Space · Retry</string>
+    <string name="back">Back</string>
+    <string name="share">Share</string>
+    <string name="share_space">Share space</string>
+    <string name="room_title">Space %1$s</string>
+    <string name="no_browser">No browser available</string>
+    <string name="join">Join</string>
+    <string name="room_hint">Space number</string>
+    <string name="room_error">Enter a number from 1 to 9999999</string>
+    <string name="room_prompt">Go to space</string>
+    <string-array name="room_menu">
+        <item>Go to space…</item>
+        <item>Home</item>
+        <item>Reload</item>
+    </string-array>
+</resources>

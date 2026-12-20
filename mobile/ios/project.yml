@@ -1,0 +1,33 @@
+name: EkzaSpace
+options:
+  deploymentTarget:
+    iOS: '16.0'
+targets:
+  EkzaSpace:
+    type: application
+    platform: iOS
+    sources: [EkzaSpace]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.wotori.ekzaspace
+        SWIFT_VERSION: '5.0'
+        TARGETED_DEVICE_FAMILY: '1'
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: '1'
+        MARKETING_VERSION: '0.1.0'
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Ekza Space
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+schemes:
+  EkzaSpace:
+    build:
+      targets:
+        EkzaSpace: all
+    archive:
+      config: Release

@@ -25,6 +25,10 @@ See [migration, trust boundaries, verification and rollout](docs/space-account-m
 The SDK is pinned to an exact Git commit; a sibling checkout is not required.
 Production rollout is still pending.
 
+## Mobile apps
+
+See [iPhone and Android builds](mobile/README.md) for packaging, signing and device checks. Both apps load the deployed web client.
+
 ## Configure
 
 ```bash

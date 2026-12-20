@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="night" cx=".36" cy=".23" r=".88">
+      <stop stop-color="#4f37b5"/><stop offset="1" stop-color="#090921"/>
+    </radialGradient>
+    <linearGradient id="ice" x2=".6" y2="1">
+      <stop stop-color="#c9fff9"/><stop offset="1" stop-color="#41c8ff"/>
+    </linearGradient>
+    <linearGradient id="iris" x2=".2" y2="1">
+      <stop stop-color="#9f99ff"/><stop offset="1" stop-color="#6f3efa"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#night)"/>
+  <g stroke-linejoin="round" stroke-width="24">
+    <path d="M512 196 779 350 512 504 245 350Z" fill="#fff" stroke="#fff"/>
+    <path d="M237 390 492 537V834L237 686Z" fill="url(#ice)" stroke="url(#ice)"/>
+    <path d="M532 537 787 390V686L532 834Z" fill="url(#iris)" stroke="url(#iris)"/>
+  </g>
+  <path d="M219 499C-133 831 283 830 691 605Q1100 372 805 324" fill="none" stroke="#161039" stroke-width="56"/>
+  <path d="M219 499C-133 831 283 830 691 605Q1100 372 805 324" fill="none" stroke="white" stroke-width="24"/>
+  <path d="M769 97Q779 178 856 184Q779 193 769 271Q760 193 682 184Q760 178 769 97" fill="#b8fff7"/>
+</svg>

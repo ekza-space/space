@@ -1,0 +1,12 @@
+android/.gradle/
+android/local.properties
+.idea/
+*.iml
+*.keystore
+*.jks
+*.p8
+*.mobileprovision
+*.xcarchive/
+*.ipa
+xcuserdata/
+*.xcuserstate
