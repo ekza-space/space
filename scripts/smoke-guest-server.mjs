@@ -64,12 +64,22 @@ await withRoomServer(async ({ dir, url }) => {
       assert.equal(program.state.objects[0].physics, "spawn");
       assert.equal(program.state.objects[0].linkUrl, undefined);
     }
-    const existing = b.all("existing clients")[0][a.socket.id];
+    // Client B deliberately joined without sending any profile.
+    const newcomer = b.all("existing clients")[0][b.socket.id];
+    assert.equal(newcomer.nickname, "Guest");
+    assert.equal(newcomer.avatar, "/avatars/defaults/witch.glb");
+    await until("immediate peer visibility", () => a.all("new user").some(u => u.id === b.socket.id));
+    // The first profile and join can run in either order. The chosen
+    // avatar may arrive immediately or as an update after the snapshot.
+    const appearance = () => b.all("new user").findLast(u => u.id === a.socket.id)?.userData
+      ?? b.all("existing clients")[0][a.socket.id];
+    await until("selected profile", () => appearance().avatar === avatar);
+    const existing = appearance();
     assert.equal(existing.nickname, "Guest");
     assert.equal(existing.avatar, avatar);
     assert.equal(existing.avatarHeightScale, undefined);
     a.socket.emit("set user data", { nickname: marker, avatar: "https://example.invalid/" + marker });
-    await until("profile projection", () => b.all("new user").length);
+    await until("profile projection", () => appearance().avatar === "/avatars/defaults/witch.glb");
     const changed = b.all("new user").at(-1).userData;
     assert.equal(changed.avatar, "/avatars/defaults/witch.glb");
     assert.equal(changed.nickname, "Guest");

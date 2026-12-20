@@ -62,7 +62,7 @@ await withGuestCourse(async ({ url }) => {
     const localId = Object.keys(a.packets("existing clients")[0])[0];
     assert.deepEqual(Object.keys(roster()).sort(), [localId, remoteId].sort());
     assert.equal(roster()[localId].nickname, "Guest");
-    console.log("First roster", Object.values(roster()).map(p => p.nickname));
+    assert.equal(roster()[remoteId].nickname, "Guest");
     await b.page.getByLabel("Choose avatar").selectOption("astronaut");
     await until("avatar reaches Chromium", () => a.packets("new user").some(p => p.userData?.avatar?.endsWith("/astronaut.glb")));
     await delay(600);
