@@ -1,7 +1,9 @@
 // Drive the production 3D scene with simultaneous Chromium touch contacts.
 // A second socket measures server-broadcast poses, without instrumenting React.
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -11,7 +13,41 @@ import { until, withRoomServer } from "./testing/room-server.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 
-async function exercise(context, url, poses) {
+// The normal Playwright context forces document.visibilityState to visible.
+// Use an isolated profile under the disposable test directory, with focus
+// emulation disabled so Chromium can background and freeze the actual page.
+async function withBrowser(dir, run) {
+  const profile = join(dir, "chromium");
+  const chrome = spawn(chromium.executablePath(), [
+    "--headless", "--disable-background-networking", "--no-first-run", "--no-default-browser-check",
+    "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader",
+    "--user-data-dir=" + profile, "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0",
+    "about:blank",
+  ], { stdio: "ignore" });
+  const exited = once(chrome, "exit");
+  let browser;
+  try {
+    let port;
+    for (let i = 0; !port && i < 100 && chrome.exitCode === null; i++) {
+      await delay(100);
+      const config = await readFile(join(profile, "DevToolsActivePort"), "utf8")
+        .catch(e => { if (e.code === "ENOENT") return ""; throw e; });
+      port = Number(config.split("\n")[0]);
+    }
+    assert.ok(port, "Chromium did not start");
+    browser = await chromium.connectOverCDP("http://127.0.0.1:" + port, { noDefaults: true });
+    await run(browser.contexts()[0]);
+  } finally {
+    await browser?.close().catch(() => {});
+    chrome.kill("SIGTERM");
+    const timer = setTimeout(() => chrome.kill("SIGKILL"), 3000);
+    await exited;
+    clearTimeout(timer);
+  }
+}
+
+async function exercise(context, url, poses, peers) {
+  const other = context.pages()[0];
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(e.stack || e.message));
@@ -28,15 +64,26 @@ async function exercise(context, url, poses) {
     else socket.close();
   });
   const cdp = await context.newCDPSession(page);
+  const rotate = landscape => cdp.send("Emulation.setDeviceMetricsOverride", {
+    mobile: true, deviceScaleFactor: 1,
+    width: landscape ? 810 : 390, height: landscape ? 390 : 810,
+    screenOrientation: landscape ? { angle: 90, type: "landscapePrimary" } : { angle: 0, type: "portraitPrimary" },
+  });
+  await rotate(false);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
   const touch = (type, ...touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
   const button = name => page.getByRole("button", { name, exact: true });
   const center = async locator => {
     const { x, y, width, height } = await locator.boundingBox();
     return { id: 2, x: x + width / 2, y: y + height / 2 };
   };
+  const tap = async locator => {
+    await touch("touchStart", await center(locator));
+    await touch("touchEnd");
+  };
   const last = () => poses.at(-1);
   const distance = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-  await page.goto(url + "/space/1?stats=1&grass=0&stars=0", { waitUntil: "domcontentloaded" });
+  await page.goto(url + "/space/2?stats=1&grass=0&stars=0", { waitUntil: "domcontentloaded" });
   await page.waitForSelector('html[data-ekza-scene="ready"]', { timeout: 25_000 });
   await until("player on the ground", () => last()?.[1] < 0.4);
   await delay(450);
@@ -93,11 +140,11 @@ async function exercise(context, url, poses) {
         "chat control outside the visible area " + JSON.stringify({ x, y, width, height, offset }));
     }
   }
-  await button("Send").tap();
+  await tap(button("Send"));
   await page.getByText(/: Touch test$/).first().waitFor();
   assert.equal(await input.inputValue(), "");
   await keyboard(null, null);
-  await button("Close").tap();
+  await tap(button("Close"));
   await button("Jump").waitFor();
   await stationary();
   console.log("PASS chat while walking, keyboard focus and no stuck controls");
@@ -118,6 +165,43 @@ async function exercise(context, url, poses) {
   assert.ok(Math.cos(angle) < 0.95, "swiping while walking should rotate the camera");
   await stationary();
   console.log("PASS simultaneous camera orbit, movement and touch cancellation");
+  await start();
+  await rotate(true);
+  await stationary();
+  await touch("touchEnd");
+  await rotate(false);
+  await button("Jump").waitFor();
+  console.log("PASS orientation change while holding joystick");
+
+  await page.evaluate(() => {
+    window.lifecycle = [];
+    for (const event of ["freeze", "resume"]) {
+      document.addEventListener(event, () => window.lifecycle.push(event));
+    }
+    document.addEventListener("visibilitychange", () => window.lifecycle.push(document.visibilityState));
+  });
+  await start();
+  for (let i = 0; i < 10; i++) {
+    await other.bringToFront();
+    await cdp.send("Page.setWebLifecycleState", { state: "frozen" });
+    await delay(150);
+    await cdp.send("Page.setWebLifecycleState", { state: "active" });
+    await page.bringToFront();
+    await page.waitForFunction(() => !document.hidden);
+    if (i === 0) {
+      await stationary();
+      await touch("touchEnd");
+    }
+    await page.waitForSelector('html[data-ekza-room="2"][data-ekza-scene="ready"]');
+    await page.getByText("Online", { exact: true }).first().waitFor();
+    assert.equal(peers.size, 1);
+  }
+  const events = await page.evaluate(() => window.lifecycle);
+  assert.deepEqual(events, Array(10).fill(["hidden", "freeze", "resume", "visible"]).flat());
+  await start();
+  await touch("touchEnd");
+  await stationary();
+  console.log("PASS 10 background and resume cycles in room 2, movement recovered");
   assert.deepEqual(errors, []);
 }
 
@@ -125,27 +209,25 @@ await withRoomServer(async ({ dir, url }) => {
   process.env.VITE_SOCKET_URL = url;
   await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
   await mkdir(join(dir, "data/rooms"), { recursive: true });
-  await writeFile(join(dir, "data/rooms/1.json"), JSON.stringify({
+  await writeFile(join(dir, "data/rooms/2.json"), JSON.stringify({
     revision: 1, state: { version: 2, environmentId: "studio-grid", objects: [], updatedAt: 1 },
   }));
-  const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"] });
   const observer = io(url, { transports: ["websocket"], extraHeaders: { Origin: url } });
   const poses = [];
+  const peers = new Set();
   try {
     observer.on("connect", () => {
       observer.emit("set user data", { nickname: "Observer", avatar: "" });
-      observer.emit("join-space", "1");
+      observer.emit("join-space", "2");
     });
+    observer.on("new user", ({ id }) => { if (id !== observer.id) peers.add(id); });
+    observer.on("delete", id => peers.delete(id));
     observer.on("move", e => poses.push(e.position));
-    const context = await browser.newContext({
-      viewport: { width: 390, height: 810 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
-    });
-    await exercise(context, url, poses);
+    await withBrowser(dir, context => exercise(context, url, poses, peers));
   } catch (e) {
     console.error("Last positions", poses.slice(-4));
     throw e;
   } finally {
     observer.disconnect();
-    await browser.close();
   }
 });
