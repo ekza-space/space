@@ -1,9 +1,11 @@
 // Browser entry for smoke-room-editors.mjs only. Exercise the real hooks with
 // a disposable wallet. Skip WebGL so a background tab can also drive a drag.
-import { useEffect } from "react";
-import { createRoot } from "react-dom/client";
+import { Profiler, useEffect } from "react";
+import { createRoot } from "react-dom/profiling";
 import { WalletContext } from "@solana/wallet-adapter-react";
 import { useRealtimeSession } from "../../src/features/realtime/useRealtimeSession";
+import { useWorldChat } from "../../src/features/chat/useWorldChat";
+import ChatPanel from "../../src/components/ChatPanel";
 import { useRoomProgram } from "../../src/features/world-builder/useRoomProgram";
 import { RoomSyncNotice, useRoomSync } from "../../src/features/world-builder/useRoomSync";
 
@@ -16,6 +18,10 @@ const wallet = {
 function Editor() {
   const roomId = "1";
   const session = useRealtimeSession({ nickname: "Editor", avatar: "", spaceId: roomId });
+  const chat = useWorldChat({
+    roomId, socketClient: session.socketClient, enabled: session.presenceActive,
+    clients: session.clients, charName: "Editor",
+  });
   const program = useRoomProgram(roomId);
   const sync = useRoomSync({
     roomId, socket: session.socketClient, program,
@@ -23,6 +29,10 @@ function Editor() {
   });
   useEffect(() => {
     window.editor = {
+      peers: Object.keys(session.clients).length,
+      positions: () => Object.values(session.clients).map(client => client.motion?.position[0]),
+      move: (x) => session.socketClient.emit("move", { position: [x, 1, 0], rotation: 0 }),
+
       room: session.roomStatus, allowed: session.canEdit, status: sync.status,
       auth: session.authState.status, revision: sync.revision, count: program.state.objects.length,
       x: program.state.objects[0]?.position[0], dragging: program.isTransforming,
@@ -35,9 +45,17 @@ function Editor() {
       reconnect: () => session.socketClient.connect(),
     };
   });
-  return <RoomSyncNotice sync={sync} />;
+  return <>
+    <RoomSyncNotice sync={sync} />
+    <ChatPanel open log={chat.chatLog} input={chat.chatInput}
+      onToggle={() => {}} onInputChange={chat.setChatInput} onSend={chat.handleSendChat}
+      hasConnection={session.presenceActive} inputRef={chat.chatInputRef} />
+  </>;
 }
 
+window.commits = 0;
 createRoot(document.querySelector("#app")).render(
-  <WalletContext.Provider value={wallet}><Editor /></WalletContext.Provider>
+  <Profiler id="room" onRender={() => { window.commits++; }}>
+    <WalletContext.Provider value={wallet}><Editor /></WalletContext.Provider>
+  </Profiler>
 );

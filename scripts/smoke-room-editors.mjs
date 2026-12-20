@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { build } from "vite";
+import { io } from "socket.io-client";
 import bs58 from "bs58";
 import { withRoomServer } from "./testing/room-server.mjs";
 
@@ -160,6 +161,43 @@ async function exercise(a, b, path) {
   console.log("PASS interrupted acknowledgement, renewed wallet session, no duplicate write, empty gesture, durable revision 9");
 }
 
+// Profile React only. The two editor pages also emit poses, so the total
+// population (including the browser clients) is exactly 10 and then 20.
+async function profileMotion(editors, url) {
+  const guests = [];
+  try {
+    for (const total of [10, 20]) {
+      while (guests.length < total - editors.length) {
+        const name = "Guest" + guests.length;
+        const socket = io(url, { forceNew: true, transports: ["websocket"], extraHeaders: { Origin: url } });
+        socket.on("connect", () => {
+          socket.emit("set user data", { nickname: name, avatar: "" });
+          socket.emit("join-space", "1");
+        });
+        guests.push(socket);
+      }
+      await Promise.all(editors.map(e => e.wait({ peers: total - 1 })));
+      const sample = async () => Promise.all(editors.map(e => e.page.evaluate(() => window.commits)));
+      await delay(400);
+      const before = await sample();
+      assert.ok(before.every(n => n > 0), "React profiling must be enabled");
+      for (let x = 1; x <= 15; x++) {
+        for (const socket of guests) socket.emit("move", { position: [x, 1, 0], rotation: 0 });
+        await Promise.all(editors.map(e => e.act("move", x)));
+        await delay(55);
+      }
+      await Promise.all(editors.map(e => e.page.waitForFunction(count => {
+        const positions = window.editor.positions();
+        return positions.length === count && positions.every(x => x === 15);
+      }, total - 1, { timeout: 5_000 })));
+      assert.deepEqual(await sample(), before, "motion triggered a React commit");
+      console.log("PASS React Profiler", total, "moving players, no editor or chat commits");
+    }
+  } finally {
+    for (const socket of guests) socket.disconnect();
+  }
+}
+
 await withRoomServer(async ({ dir, url }) => {
   const path = join(dir, "data/rooms/1.json");
   await mkdir(join(dir, "data/rooms"), { recursive: true });
@@ -178,6 +216,7 @@ await withRoomServer(async ({ dir, url }) => {
       return editor(context, url, wallet, errors);
     }));
     await exercise(editors[0], editors[1], path);
+    await profileMotion(editors, url);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
