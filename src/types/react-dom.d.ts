@@ -1,6 +1,8 @@
 declare module "react-dom" {
   import type { ReactNode, ReactPortal } from "react";
 
+  export function flushSync<T>(callback: () => T): T;
+
   export function createPortal(
     children: ReactNode,
     container: Element | DocumentFragment,
