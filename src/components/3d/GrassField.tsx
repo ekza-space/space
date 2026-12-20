@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import { MeshCollider, RigidBody } from "@react-three/rapier";
 import { createNoise2D } from "simplex-noise";
@@ -10,8 +10,9 @@ import {
   PlaneGeometry,
   TextureLoader,
   Vector3,
-  Vector4,
+  Quaternion,
 } from "three";
+import { setGrassBounds, setGrassCount } from "../../features/scenes/grassDraw";
 
 const noise2D = createNoise2D(() => Math.random());
 
@@ -27,6 +28,7 @@ type GrassFieldProps = {
   bladeOptions?: BladeOptions;
   patchWidth?: number;
   instances?: number;
+  visibleInstances?: number;
   position?: [number, number, number];
   shape?: "circle" | "square";
   terrainAmplitude?: number;
@@ -39,14 +41,6 @@ type GrassFieldProps = {
   onReady?: () => void;
 };
 
-type AttributeData = {
-  offsets: number[];
-  orientations: number[];
-  stretches: number[];
-  halfRootAngleSin: number[];
-  halfRootAngleCos: number[];
-};
-
 const diffusePath = "/textures/grass/blade_diffuse.jpg";
 const alphaPath = "/textures/grass/blade_alpha.jpg";
 
@@ -54,6 +48,7 @@ export default function GrassField({
   bladeOptions = defaultBladeOptions,
   patchWidth = 80,
   instances = 50000,
+  visibleInstances = instances,
   position = [0, -1.7, 0],
   shape = "circle",
   terrainAmplitude = 1,
@@ -96,38 +91,19 @@ export default function GrassField({
     geometry.attributes.position = baseGeometry.attributes.position;
     geometry.attributes.uv = baseGeometry.attributes.uv;
 
-    geometry.setAttribute(
-      "offset",
-      new InstancedBufferAttribute(new Float32Array(attributeData.offsets), 3)
-    );
-    geometry.setAttribute(
-      "orientation",
-      new InstancedBufferAttribute(
-        new Float32Array(attributeData.orientations),
-        4
-      )
-    );
-    geometry.setAttribute(
-      "stretch",
-      new InstancedBufferAttribute(new Float32Array(attributeData.stretches), 1)
-    );
-    geometry.setAttribute(
-      "halfRootAngleSin",
-      new InstancedBufferAttribute(
-        new Float32Array(attributeData.halfRootAngleSin),
-        1
-      )
-    );
-    geometry.setAttribute(
-      "halfRootAngleCos",
-      new InstancedBufferAttribute(
-        new Float32Array(attributeData.halfRootAngleCos),
-        1
-      )
-    );
+    geometry.setAttribute("offset", new InstancedBufferAttribute(attributeData.offsets, 3));
+    geometry.setAttribute("orientation", new InstancedBufferAttribute(attributeData.orientations, 4));
+    geometry.setAttribute("stretch", new InstancedBufferAttribute(attributeData.stretches, 1));
+    geometry.setAttribute("halfRootAngleSin", new InstancedBufferAttribute(attributeData.halfRootAngleSin, 1));
+    geometry.setAttribute("halfRootAngleCos", new InstancedBufferAttribute(attributeData.halfRootAngleCos, 1));
 
+    setGrassBounds(geometry, bladeOptions.height, bladeOptions.width);
     return geometry;
-  }, [attributeData, baseGeometry]);
+  }, [attributeData, baseGeometry, bladeOptions.height, bladeOptions.width]);
+
+  useLayoutEffect(() => {
+    setGrassCount(instancedGeometry, visibleInstances);
+  }, [instancedGeometry, visibleInstances]);
 
   useEffect(
     () => () => {
@@ -171,7 +147,7 @@ export default function GrassField({
     <>
       {/* visuals can be safely parent-transformed */}
       <group position={position}>
-        <mesh geometry={instancedGeometry}>
+        <mesh geometry={instancedGeometry} visible={visibleInstances > 0}>
           <rawShaderMaterial
             ref={materialRef}
             uniforms={{
@@ -258,21 +234,24 @@ function getAttributeData(
   terrainAmplitude: number,
   terrainOffsetY: number,
   terrainMinY: number | null
-): AttributeData {
-  const offsets: number[] = [];
-  const orientations: number[] = [];
-  const stretches: number[] = [];
-  const halfRootAngleSin: number[] = [];
-  const halfRootAngleCos: number[] = [];
+) {
+  // Fill the final GPU attributes directly and reuse the rotation scratch space.
+  const count = Number.isFinite(instances) ? Math.max(0, Math.floor(instances)) : 0;
+  const offsets = new Float32Array(count * 3);
+  const orientations = new Float32Array(count * 4);
+  const stretches = new Float32Array(count);
+  const halfRootAngleSin = new Float32Array(count);
+  const halfRootAngleCos = new Float32Array(count);
 
-  let quaternion0 = new Vector4();
-  let quaternion1 = new Vector4();
-
+  const root = new Quaternion();
+  const tilt = new Quaternion();
+  const axisX = new Vector3(1, 0, 0);
+  const axisZ = new Vector3(0, 0, 1);
   const min = -0.25;
   const max = 0.25;
   const radius = patchWidth / 2;
 
-  for (let i = 0; i < instances; i++) {
+  for (let i = 0; i < count; i++) {
     let offsetX: number;
     let offsetZ: number;
 
@@ -294,51 +273,22 @@ function getAttributeData(
       terrainOffsetY,
       terrainMinY
     );
-    offsets.push(offsetX, offsetY, offsetZ);
+    offsets[3 * i] = offsetX;
+    offsets[3 * i + 1] = offsetY;
+    offsets[3 * i + 2] = offsetZ;
 
-    let angle = Math.PI - Math.random() * (2 * Math.PI);
-    halfRootAngleSin.push(Math.sin(0.5 * angle));
-    halfRootAngleCos.push(Math.cos(0.5 * angle));
+    const halfAngle = Math.PI * (0.5 - Math.random());
+    const sin = Math.sin(halfAngle);
+    const cos = Math.cos(halfAngle);
+    halfRootAngleSin[i] = sin;
+    halfRootAngleCos[i] = cos;
+    root.set(0, sin, 0, cos);
+    root.multiply(tilt.setFromAxisAngle(axisX, Math.random() * (max - min) + min));
+    root.multiply(tilt.setFromAxisAngle(axisZ, Math.random() * (max - min) + min));
+    root.toArray(orientations, 4 * i);
 
-    let rotationAxis = new Vector3(0, 1, 0);
-    let x = rotationAxis.x * Math.sin(angle / 2.0);
-    let y = rotationAxis.y * Math.sin(angle / 2.0);
-    let z = rotationAxis.z * Math.sin(angle / 2.0);
-    let w = Math.cos(angle / 2.0);
-    quaternion0.set(x, y, z, w).normalize();
-
-    angle = Math.random() * (max - min) + min;
-    rotationAxis = new Vector3(1, 0, 0);
-    x = rotationAxis.x * Math.sin(angle / 2.0);
-    y = rotationAxis.y * Math.sin(angle / 2.0);
-    z = rotationAxis.z * Math.sin(angle / 2.0);
-    w = Math.cos(angle / 2.0);
-    quaternion1.set(x, y, z, w).normalize();
-
-    quaternion0 = multiplyQuaternions(quaternion0, quaternion1);
-
-    angle = Math.random() * (max - min) + min;
-    rotationAxis = new Vector3(0, 0, 1);
-    x = rotationAxis.x * Math.sin(angle / 2.0);
-    y = rotationAxis.y * Math.sin(angle / 2.0);
-    z = rotationAxis.z * Math.sin(angle / 2.0);
-    w = Math.cos(angle / 2.0);
-    quaternion1.set(x, y, z, w).normalize();
-
-    quaternion0 = multiplyQuaternions(quaternion0, quaternion1);
-
-    orientations.push(
-      quaternion0.x,
-      quaternion0.y,
-      quaternion0.z,
-      quaternion0.w
-    );
-
-    if (i < instances / 3) {
-      stretches.push(Math.random() * 1.8);
-    } else {
-      stretches.push(Math.random());
-    }
+    // Keep the same mix of tall and short blades at every draw count.
+    stretches[i] = Math.random() * (i % 3 === 0 ? 1.8 : 1);
   }
 
   return {
@@ -350,14 +300,6 @@ function getAttributeData(
   };
 }
 
-function multiplyQuaternions(q1: Vector4, q2: Vector4) {
-  const x = q1.x * q2.w + q1.y * q2.z - q1.z * q2.y + q1.w * q2.x;
-  const y = -q1.x * q2.z + q1.y * q2.w + q1.z * q2.x + q1.w * q2.y;
-  const z = q1.x * q2.y - q1.y * q2.x + q1.z * q2.w + q1.w * q2.z;
-  const w = -q1.x * q2.x - q1.y * q2.y - q1.z * q2.z + q1.w * q2.w;
-  return new Vector4(x, y, z, w);
-}
-
 function getYPosition(
   x: number,
   z: number,
@@ -365,6 +307,9 @@ function getYPosition(
   terrainOffsetY: number,
   terrainMinY: number | null
 ) {
+  if (terrainAmplitude === 0) {
+    return terrainMinY === null ? terrainOffsetY : Math.max(terrainMinY, terrainOffsetY);
+  }
   let y = 2 * noise2D(x / 50, z / 50);
   y += 4 * noise2D(x / 100, z / 100);
   y += 0.2 * noise2D(x / 10, z / 10);

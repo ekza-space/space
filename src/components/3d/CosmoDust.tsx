@@ -1,13 +1,14 @@
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-function CosmoDust() {
+const particlesCount = 100_000;
+
+function CosmoDust({ count = particlesCount }: { count?: number }) {
   const groupRef = useRef<THREE.Group>(null);
 
   const particles = useMemo(() => {
     const geometry = new THREE.BufferGeometry();
-    const particlesCount = 100_000;
     const positions = new Float32Array(particlesCount * 3);
 
     const delta = 2000;
@@ -20,6 +21,10 @@ function CosmoDust() {
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     return geometry;
   }, []);
+
+  useLayoutEffect(() => {
+    particles.setDrawRange(0, Math.max(0, Math.min(count, particlesCount)));
+  }, [particles, count]);
 
   useEffect(() => {
     return () => {
@@ -36,7 +41,7 @@ function CosmoDust() {
 
   return (
     <group ref={groupRef}>
-      <points geometry={particles}>
+      <points geometry={particles} visible={count > 0}>
         <pointsMaterial size={1} color="white" transparent opacity={1} />
       </points>
     </group>

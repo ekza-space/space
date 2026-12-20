@@ -1,0 +1,117 @@
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { version } from "../../../package.json";
+import { AdaptiveQuality, FrameSampler, readQualityOptions, renderBudget, type Quality } from "../../features/scenes/sceneQuality";
+import type { RealtimeSocket } from "../../realtime/protocol";
+
+// Only a bundled chunk's hash, never the page URL, query or native user agent.
+const build = new URL(import.meta.url).pathname.match(/-([\w-]{8})\.js$/)?.[1] ?? "dev";
+
+function markTime(name: string) {
+  const marks = performance.getEntriesByName(name, "mark");
+  return marks.length ? Math.round(marks[marks.length - 1].startTime) : "–";
+}
+
+type MonitorProps = {
+  paused: boolean;
+  online: boolean;
+  epoch: number;
+  reconnects: RefObject<number>;
+  hud: RefObject<HTMLPreElement | null>;
+  tier: Quality;
+  locked: boolean;
+  setTier: (next: Quality) => void;
+  grass: number;
+};
+
+function SceneMonitor({ paused, online, epoch, reconnects, hud, tier, locked, setTier, grass }: MonitorProps) {
+  const [frames] = useState(() => new FrameSampler());
+  const [quality] = useState(() => new AdaptiveQuality(tier));
+  useEffect(() => {
+    const reset = () => {
+      frames.reset();
+      quality.resetWindow();
+    };
+    reset();
+    document.addEventListener("visibilitychange", reset);
+    return () => document.removeEventListener("visibilitychange", reset);
+  }, [frames, paused, quality]);
+
+  useFrame(({ gl, scene }) => {
+    if (paused || document.hidden) return;
+    const report = frames.sample(performance.now());
+    if (!report) return;
+    const next = locked ? tier : quality.observe(report.p95);
+    if (next !== tier) setTier(next);
+
+    // useFrame runs before render. Read counters for the last complete frame.
+    if (!hud.current) return;
+    const { render, memory } = gl.info;
+    let errors = 0;
+    scene.traverse((object) => {
+      if (object.userData.ekzaModelError === true) errors++;
+    });
+    hud.current.textContent = [
+      `Web ${version} ${build} · ${tier}${locked ? " fixed" : ""} · DPR ${gl.getPixelRatio()}`,
+      `p50 ${report.p50.toFixed(1)} / p95 ${report.p95.toFixed(1)} ms · >100 ms ${report.pauses}`,
+      `calls ${render.calls} · tris ${render.triangles}`,
+      `grass ${grass} · points ${render.points}`,
+      `textures ${memory.textures} · geometries ${memory.geometries}`,
+      `playable ${markTime("ekza:playable")} · online ${online ? markTime("ekza:online") : "–"} ms`,
+      `joins ${epoch} · reconnects ${reconnects.current} · model errors ${errors}`,
+    ].join("\n");
+  });
+  return null;
+}
+
+export function useSceneQuality({
+  mobileUi, grassLimit, paused, socket, epoch, online,
+}: {
+  mobileUi: boolean;
+  grassLimit: number;
+  paused: boolean;
+  socket: RealtimeSocket | null;
+  epoch: number;
+  online: boolean;
+}) {
+  const [options] = useState(() => readQualityOptions(window.location.search));
+  const [tier, setTier] = useState<Quality>(options.locked ?? (mobileUi ? "balanced" : "high"));
+  const hud = useRef<HTMLPreElement>(null);
+  const reconnects = useRef(0);
+  useEffect(() => {
+    if (!options.stats || !socket?.io) return;
+    const countReconnect = () => { reconnects.current++; };
+    socket.io.on("reconnect", countReconnect);
+    return () => { socket.io.off("reconnect", countReconnect); };
+  }, [options.stats, socket]);
+
+  const budget = renderBudget(tier, grassLimit, options);
+  return {
+    ...budget,
+    overlay: options.stats && !paused && (
+      <pre
+        ref={hud}
+        style={{
+          position: "fixed", top: "max(8px, env(safe-area-inset-top))", right: "max(8px, env(safe-area-inset-right))",
+          background: "rgba(0,0,0,0.75)", color: "white", font: "11px/1.4 monospace",
+          pointerEvents: "none", zIndex: 1000, margin: 0, padding: 8,
+        }}
+      >
+        Sampling frames…
+      </pre>
+    ),
+    monitor: (
+      <SceneMonitor
+        paused={paused}
+        epoch={epoch}
+        online={online}
+        reconnects={reconnects}
+        hud={hud}
+        tier={tier}
+        locked={Boolean(options.locked)}
+        setTier={setTier}
+        grass={budget.grass}
+      />
+    ),
+  };
+}

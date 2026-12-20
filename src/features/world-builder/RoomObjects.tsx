@@ -441,10 +441,9 @@ export default function RoomObjects({
   const pool = useMemo(() => new RoomModelPool(loadRoomModel), []);
   return (
     <group
-      onPointerMissed={() => {
-        if (isTransforming || !editing) return;
-        onSelectObject(null);
-      }}
+      onPointerMissed={editing ? () => {
+        if (!isTransforming) onSelectObject(null);
+      } : undefined}
     >
       <ModelPool.Provider value={pool}>
         {objects.map((object) => (
