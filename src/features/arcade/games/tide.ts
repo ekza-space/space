@@ -37,6 +37,7 @@ export function create(): Round {
   return {
     width,
     depth,
+    scenery: ["coral", "#fc787a", "coral", "#ffd154"],
     controls: "grid",
     input(input, time) {
       const next = plus(player, vector(player, input));

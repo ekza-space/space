@@ -11,6 +11,7 @@ export function create(): Round {
   return {
     width,
     depth,
+    scenery: ["pylon", "#6dedff", "planet", "#6cffd7"],
     controls: "grid",
     action: "Undo",
     input(input) {

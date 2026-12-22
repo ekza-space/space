@@ -19,6 +19,7 @@ export function create(random = Math.random): Round {
   return {
     width: 3,
     depth: 3,
+    scenery: ["tree", "#6bd78f", "tree", "#c4f78f"],
     controls: "pads",
     tick(time) {
       if (!watch) {

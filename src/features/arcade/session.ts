@@ -1,5 +1,6 @@
 import { catalog, type GameId } from "./catalog";
 import type { Input, Round, Scene, Status } from "./contract";
+import { readRecord, saveRecord } from "./records";
 import { inside } from "./grid";
 
 export type Phase = "loading" | "unavailable" | "ready" | "playing" | "paused" | "won" | "lost";
@@ -14,7 +15,6 @@ type Snapshot = {
 
 export class ArcadeSession {
   readonly game;
-  private readonly key;
   private state: Snapshot = { phase: "loading", attempt: 0, local: true };
   private listeners = new Set<() => void>();
   private factory?: () => Round;
@@ -25,14 +25,7 @@ export class ArcadeSession {
   viewport?: DOMRect;
   constructor(readonly id: GameId) {
     this.game = catalog[id];
-    this.key = "ekza.arcade.v1." + id;
-    try {
-      const raw = localStorage.getItem(this.key);
-      const n = Number(raw);
-      if (raw?.trim() && Number.isFinite(n) && n >= 0) this.state.best = n;
-    } catch {
-      this.state.local = false;
-    }
+    this.state = { ...this.state, ...readRecord(id) };
   }
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -106,13 +99,10 @@ export class ArcadeSession {
       value >= 0 &&
       (best === undefined || value < best)
     ) {
-      best = value;
-      try {
-        localStorage.setItem(this.key, String(best));
-        local = true;
-      } catch {
-        local = false;
-      }
+      // A second tab may have finished a faster round since this one opened.
+      const current = readRecord(this.id).best;
+      best = Math.min(current ?? value, value);
+      local = best === current || saveRecord(this.id, best);
     }
     this.update({ scene: round.scene(), status, phase: status.outcome ?? "playing", best, local });
   }

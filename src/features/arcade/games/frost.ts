@@ -11,6 +11,7 @@ export function create(): Round {
   return {
     width,
     depth,
+    scenery: ["crystal", "#92faff", "tree", "#d1f0ff"],
     controls: "grid",
     input(input) {
       const d = vector(player, input);

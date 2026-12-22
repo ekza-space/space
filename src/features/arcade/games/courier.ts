@@ -18,6 +18,7 @@ export function create(): Round {
   return {
     width,
     depth,
+    scenery: ["pylon", "#68ddfa", "pylon", "#ff6faf"],
     controls: "grid",
     input(input) {
       const to = plus(player, vector(player, input));

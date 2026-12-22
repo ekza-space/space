@@ -3,7 +3,7 @@ import { cell, floor, lane } from "../grid";
 
 export function create(random = Math.random): Round {
   const width = 5,
-    depth = 1,
+    depth = 5,
     goal = 7;
   let x = 2,
     caught = 0,
@@ -14,6 +14,7 @@ export function create(random = Math.random): Round {
   return {
     width,
     depth,
+    scenery: ["planet", "#f9ad60", "planet", "#81d9ff"],
     controls: "lanes",
     input(input) {
       x = lane(input, x, width);
@@ -37,9 +38,13 @@ export function create(random = Math.random): Round {
         begin = start,
         span = duration();
       return {
-        player: cell(x, 0),
+        player: cell(x, 4),
         tiles: floor(width, depth, (p) =>
-          p.x === target ? { color: "#fb9851", inset: "#fff68a" } : { color: "#6452aa", inset: "#997aea" },
+          p.z < 4
+            ? { color: p.x === target ? "#885ab3" : "#423780", depth: 0.08 }
+            : p.x === target
+              ? { color: "#fb9851", inset: "#fff68a" }
+              : { color: "#6452aa", inset: "#997aea" },
         ),
         pieces: [
           {
@@ -49,8 +54,8 @@ export function create(random = Math.random): Round {
             scale: 1.18,
             at: (t) => ({
               x: column,
-              z: -3.75 * (1 - (t - begin) / span),
-              y: 0.25 + 1.2 * (1 - (t - begin) / span),
+              z: 4 - 3.75 * (1 - (t - begin) / span),
+              y: 0.18 + 0.33 * (1 - (t - begin) / span),
             }),
           },
         ],

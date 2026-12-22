@@ -15,6 +15,7 @@ export function create(): Round {
   return {
     width,
     depth,
+    scenery: ["cactus", "#f99c45", "crystal", "#ffbd56"],
     controls: "lanes",
     action: "Jump",
     input(input, time) {

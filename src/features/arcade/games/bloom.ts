@@ -18,6 +18,7 @@ export function create(): Round {
   return {
     width,
     depth,
+    scenery: ["tree", "#ff99d0", "flower", "#ff72bc"],
     controls: "grid",
     action: "Bloom",
     input(input) {

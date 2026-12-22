@@ -59,7 +59,7 @@ export const catalog = {
   },
   tide: {
     name: "Tide Hop",
-    description: "Cross the crab lanes and reach the lighthouse. Rest on the sandbars.",
+    description: "Cross the crab lanes and reach the flag. Rest on the sandbars.",
     accent: "#7effed",
     background: "#006580",
     unit: "s",

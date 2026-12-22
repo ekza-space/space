@@ -14,6 +14,7 @@ export function create(): Round {
   return {
     width,
     depth,
+    scenery: ["cactus", "#48db9a", "rock", "#e17a42"],
     controls: "grid",
     action: "Undo",
     input(input) {

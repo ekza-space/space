@@ -13,7 +13,6 @@ export type Prop =
   | "flower"
   | "parcel"
   | "flag"
-  | "gate"
   | "fly"
   | "crab"
   | "cone"
@@ -47,6 +46,7 @@ export type Scene = {
 export type Round = {
   width: number;
   depth: number;
+  scenery: [Prop, string, Prop, string];
   controls: "grid" | "lanes" | "pads";
   action?: string;
   input: (input: Input, time: number) => void;
