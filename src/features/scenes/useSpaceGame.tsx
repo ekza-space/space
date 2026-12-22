@@ -1,0 +1,86 @@
+import { lazy, useEffect, useMemo, useLayoutEffect } from "react";
+import { parseGame } from "../arcade/catalog";
+import { ArcadeSession } from "../arcade/session";
+import { ForestSession } from "../mushroom-forest/session";
+import { parseWorld, WorldSession } from "../orbit-isles/session";
+import { courses, startCourse } from "../sky-trail/courses";
+import { TrailSession } from "../sky-trail/session";
+
+const ArcadeWorld = lazy(() => import("../arcade/ArcadeWorld"));
+const ArcadeHud = lazy(() => import("../arcade/ArcadeHud"));
+const TrailWorld = lazy(() => import("../sky-trail/TrailWorld"));
+const TrailHud = lazy(() => import("../sky-trail/TrailHud"));
+const CourseHud = lazy(() => import("../sky-trail/CourseHud"));
+const ForestWorld = lazy(() => import("../mushroom-forest/ForestWorld"));
+const ForestHud = lazy(() => import("../mushroom-forest/ForestHud"));
+const IslesHud = lazy(() => import("../orbit-isles/Hud"));
+const IslesWorld = lazy(() => import("../orbit-isles/World"));
+
+type Props = {
+  room?: string;
+  hash: string;
+  go: (hash: string) => void;
+  avatar: string;
+  avatarHeightScale?: number;
+  strictAvatar: boolean;
+  enabled: boolean;
+};
+
+// The host mounts one HUD and one world from the same session. A game
+// never needs to import another game's rules or control the room socket.
+export function useSpaceGame({ room, hash, go, ...player }: Props) {
+  const id = parseGame(hash, room);
+  const arcade = useMemo(() => (id ? new ArcadeSession(id) : null), [id]);
+  useEffect(() => {
+    if (!arcade) return;
+    void arcade.load();
+    return () => arcade.cancel();
+  }, [arcade]);
+
+  const forestOpen = room === "1" && hash === "#forest";
+  const forest = useMemo(() => (forestOpen ? new ForestSession() : null), [forestOpen]);
+  const slot = room ? parseWorld(hash)?.slot : undefined;
+  const isles = useMemo(() => (slot ? new WorldSession(slot) : null), [slot]);
+  const trailOpen = hash === "#build" || hash.startsWith("#trail=");
+  const course = room === "1" ? courses.find((c) => c.hash === hash) : undefined;
+  const trail = useMemo(
+    () => (!room ? null : course ? startCourse(course, room) : trailOpen ? new TrailSession(room) : null),
+    [room, course, trailOpen],
+  );
+  useLayoutEffect(() => {
+    if (!trail || !hash.startsWith("#trail=") || hash.startsWith("#trail=live-")) return;
+    trail.preview(hash.slice(7));
+    go("#build");
+  }, [hash, trail, go]);
+
+  const controls = { leave: () => go(""), enabled: player.enabled };
+  if (arcade)
+    return {
+      key: hash,
+      hud: <ArcadeHud key={arcade.id} session={arcade} {...controls} library={() => go("#games")} />,
+      world: <ArcadeWorld key={arcade.id} session={arcade} {...player} />,
+    };
+  if (forest)
+    return {
+      key: "forest",
+      hud: <ForestHud session={forest} {...controls} run={() => go("#run=pines")} />,
+      world: <ForestWorld session={forest} {...player} />,
+    };
+  if (isles)
+    return {
+      key: "world/" + isles.slot,
+      hud: <IslesHud key={isles.slot} session={isles} {...controls} />,
+      world: <IslesWorld key={"world-" + isles.slot} session={isles} {...player} />,
+    };
+  if (trail)
+    return {
+      key: course?.hash ?? "trail/" + room,
+      hud: course ? (
+        <CourseHud name={course.name} session={trail} {...controls} />
+      ) : (
+        <TrailHud key={room} session={trail} {...controls} />
+      ),
+      world: <TrailWorld key={room} session={trail} {...player} />,
+    };
+  return null;
+}

@@ -1,12 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
-import { ForestSession } from "../features/mushroom-forest/session";
-import { TrailSession } from "../features/sky-trail/session";
-import { courses, startCourse } from "../features/sky-trail/courses";
+import { useSpaceGame } from "../features/scenes/useSpaceGame";
 import { HallSession } from "../features/portal-hall/navigation";
 import { Piece } from "../features/sky-trail/TrailIcons";
-import { parseWorld, WorldSession, worldPath } from "../features/orbit-isles/session";
+import { worldPath } from "../features/orbit-isles/session";
 import { useSceneSelection } from "./SceneSelector";
 import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
@@ -47,14 +45,7 @@ type EkzaProps = {
   routeContext?: RouteContext;
 };
 
-const TrailWorld = lazy(() => import("../features/sky-trail/TrailWorld"));
-const TrailHud = lazy(() => import("../features/sky-trail/TrailHud"));
-const CourseHud = lazy(() => import("../features/sky-trail/CourseHud"));
-const ForestWorld = lazy(() => import("../features/mushroom-forest/ForestWorld"));
-const ForestHud = lazy(() => import("../features/mushroom-forest/ForestHud"));
 const HallHud = lazy(() => import("../features/portal-hall/HallHud"));
-const IslesHud = lazy(() => import("../features/orbit-isles/Hud"));
-const IslesWorld = lazy(() => import("../features/orbit-isles/World"));
 const CosmosScene = lazy(() => import("./scenes/CosmosScene"));
 const CubeSceneView = lazy(() => import("./scenes/CubeSceneView"));
 const SpaceScene = lazy(() => import("./scenes/SpaceScene"));
@@ -97,24 +88,15 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       ? routeContext.id ?? params.spaceId ?? "1"
       : undefined;
   const inSpace = activeScene === "space" && !studio.active && !experience.active;
-  const trailOpen = inSpace && (hash === "#build" || hash.startsWith("#trail="));
-  const course = inSpace && spaceId === "1" ? courses.find(c => c.hash === hash) : undefined;
-  const trail = useMemo(() => !spaceId ? null : course ? startCourse(course, spaceId)
-    : trailOpen ? new TrailSession(spaceId) : null, [trailOpen, spaceId, course]);
-  useLayoutEffect(() => {
-    if (!trail || !hash.startsWith("#trail=") || hash.startsWith("#trail=live-")) return;
-    trail.preview(hash.slice(7));
-    // Consume a shared copy once. Reloading after a remix restores the new draft.
-    navigate({ pathname, search, hash: "#build" }, { replace: true });
-  }, [trail, pathname, search, hash, navigate]);
   const strictAvatar = studio.active || Boolean(ekzaState.selected) || Boolean(passport.selected);
-  const slot = inSpace ? parseWorld(hash)?.slot : undefined;
-  const isles = useMemo(() => slot ? new WorldSession(slot) : null, [slot]);
-  const inForest = inSpace && spaceId === "1" && hash === "#forest";
-  const forest = useMemo(() => inForest ? new ForestSession() : null, [inForest]);
-  const showRoom = !experience.active && !trail && !isles && !forest;
-  const scene = useScenePhase(activeScene === "space" ? spaceId : undefined);
   const gameplayBlocked = useGameplayBlocked();
+  const goGame = useCallback((to: string) => {
+    navigate({ pathname, search, hash: to }, { replace: true, state: to ? null : state });
+  }, [navigate, pathname, search, state]);
+  const game = useSpaceGame({ room: inSpace ? spaceId : undefined, hash, go: goGame, avatar: charPath,
+    strictAvatar, avatarHeightScale, enabled: !gameplayBlocked });
+  const showRoom = !experience.active && !game;
+  const scene = useScenePhase(activeScene === "space" ? spaceId : undefined);
   const spaceIdNumber = spaceId ? Number(spaceId) : null;
   const onChainSpace = useSpace(
     !studio.active && spaceIdNumber && Number.isInteger(spaceIdNumber) && spaceIdNumber > 0
@@ -203,7 +185,6 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     setChatOpen(false);
     navigate({ pathname, search, hash: "#build" }, { replace: true });
   };
-  const closeTrail = () => navigate({ pathname, search }, { replace: true, state });
   const canStartTrail = inSpace && spaceId && showRoom && !roomDesignerOpen && !gameplayBlocked && !chatOpen;
   const [locationPresets] = useState(
     () => {
@@ -263,7 +244,8 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     !roomProgram.state.objects.length;
   const hall = useMemo(() => new HallSession(), [inHall]);
   const hallView = useSyncExternalStore(hall.subscribe, hall.snapshot);
-  const mapOpen = inHall && hallView.map;
+  const gamesOpen = inHall && hash === "#games";
+  const mapOpen = inHall && (hallView.map || gamesOpen);
   const controlsEnabled =
     showRoom && !mapOpen && !gameplayBlocked && !(mobileUi || inHall ? chatOpen : chatTyping) && !roomDesignerOpen;
 
@@ -392,7 +374,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   return (
     <EngineInputProvider>
       <>
-        {!trail && !isles && !forest && <RoomSyncNotice sync={roomSync} />}
+        {!game && <RoomSyncNotice sync={roomSync} />}
         {canStartTrail && !inHall && (
           <button type="button" aria-label="Build a world" className="space-world-entry"
             onClick={() => navigate({pathname, search, hash: worldPath(1)}, {replace: true})}>
@@ -411,25 +393,13 @@ function EkzaWorld({ routeContext }: EkzaProps) {
           </button>
         )}
         {inHall && <Suspense fallback={null}>
-          <HallHud session={hall} enabled={canStartTrail === true} mobile={mobileUi}
+          <HallHud games={gamesOpen} session={hall} enabled={canStartTrail === true} mobile={mobileUi}
             go={(to, room = "1") => navigate({ pathname: "/space/" + room, search: room === spaceId ? search : "", hash: to },
               { replace: true, state: room !== "1" ? { fromHall: true } : null })} />
         </Suspense>}
         {showRoom && spaceId && spaceId !== "1" && state?.fromHall && canStartTrail &&
           <button className="hall-return" onClick={() => navigate("/space/1", { replace: true })}>← Portal Hall</button>}
-        {forest && <Suspense fallback={null}>
-          <ForestHud session={forest} enabled={!gameplayBlocked} leave={closeTrail}
-            run={() => navigate({ pathname, search, hash: "#run=pines" }, { replace: true })} />
-        </Suspense>}
-        {course && trail && <Suspense fallback={null}>
-          <CourseHud name={course.name} session={trail} leave={closeTrail} enabled={!gameplayBlocked}/>
-        </Suspense>}
-        {!course && trail && <Suspense fallback={null}>
-          <TrailHud key={spaceId} session={trail} leave={closeTrail} enabled={!gameplayBlocked} />
-        </Suspense>}
-        {isles && <Suspense fallback={null}>
-          <IslesHud key={isles.slot} session={isles} leave={closeTrail} enabled={!gameplayBlocked}/>
-        </Suspense>}
+        {game && <Suspense fallback={null}>{game.hud}</Suspense>}
         {showRoom && !mapOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined}
           online={inHall && presenceActive ? Object.keys(clients).length + 1 : 0} activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
@@ -442,15 +412,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             <SpaceScene
               roomId={spaceId}
               hall={inHall ? hall : undefined}
-              worldKey={forest ? "forest" : isles ? "world/" + isles.slot : course?.hash ?? (trail ? "trail/" + spaceId : "standalone")}
+              worldKey={game?.key ?? "standalone"}
               workshop={experience.standalone && experience.instanceId && experience.releaseId
                 ? <ExperienceStage instanceId={experience.instanceId} releaseId={experience.releaseId}/>
-                : forest ? <ForestWorld session={forest} avatar={charPath} strictAvatar={strictAvatar}
-                    avatarHeightScale={avatarHeightScale} enabled={!gameplayBlocked}/>
-                : isles ? <IslesWorld key={"world-" + isles.slot} session={isles} avatar={charPath}
-                strictAvatar={strictAvatar} avatarHeightScale={avatarHeightScale} enabled={!gameplayBlocked}/> :
-                trail && <TrailWorld key={spaceId} session={trail} avatar={charPath} strictAvatar={strictAvatar}
-                avatarHeightScale={avatarHeightScale} enabled={!gameplayBlocked} />}
+                : game?.world}
               level={roomProgram.roomId === spaceId ? roomProgram.level : undefined}
               hasRoomSnapshot={roomSync.revision !== undefined}
               reportScene={scene.report}

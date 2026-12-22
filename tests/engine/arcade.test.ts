@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { gates } from "../../src/features/portal-hall/navigation";
+import { gamesByGate } from "../../src/features/portal-hall/games";
+import { invitation } from "../../src/features/portal-hall/servers";
 import { catalog, ids, parseGame, gameLink } from "../../src/features/arcade/catalog";
 import type { Input, Round, Direction } from "../../src/features/arcade/contract";
 import { ArcadeSession } from "../../src/features/arcade/session";
@@ -173,4 +176,47 @@ test("pause, replay and storage are bounded by game, including when storage is u
   for (const key of "luuudddrruudlluurr") other.input(keys[key] as Input);
   assert.equal(other.snapshot().phase, "won");
   assert.equal(other.snapshot().local, false);
+});
+
+test("each portal has exactly one game and shared links select only published game IDs", () => {
+  assert.deepEqual(gates.map((g) => gamesByGate[g]).sort(), [...ids].sort());
+  const link = (hash: string, room = "1") =>
+    invitation("https://space.ekza.io/space/" + room + hash, "https://space.ekza.io");
+  for (const hash of ["#games", ...ids.map(gameLink)]) {
+    assert.deepEqual(link(hash), { kind: "room", room: "1", hash });
+    assert.equal(link(hash, "3"), null);
+    assert.equal(link(hash + "?external"), null);
+  }
+  assert.equal(link("#game=../../module"), null);
+});
+
+test("late game imports cannot replace another visit, and records never overwrite a lower score from another tab", async () => {
+  const old = new ArcadeSession("dash");
+  const pending = old.load();
+  old.cancel();
+  await pending;
+  assert.equal(old.round, undefined);
+
+  const store = new Map<string, string>();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key),
+      setItem: (key: string, value: string) => store.set(key, value),
+    },
+  });
+  const a = new ArcadeSession("bloom"),
+    b = new ArcadeSession("bloom");
+  await Promise.all([a.load(), b.load()]);
+  for (const session of [a, b]) {
+    session.play();
+    if (session === b) {
+      session.input("action");
+      session.input("action");
+    }
+    for (const i of [0, 4, 5, 7]) session.input({ x: i % 3, z: Math.floor(i / 3) });
+    assert.equal(session.snapshot().phase, "won");
+    assert.equal(session.snapshot().best, 4);
+  }
+  assert.equal(store.get("ekza.arcade.v1.bloom"), "4");
 });

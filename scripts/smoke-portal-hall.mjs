@@ -120,10 +120,22 @@ await withRoomServer(async ({ dir, url }) => {
     await page.waitForTimeout(900);
     const pad = await stick.boundingBox();
     assert.ok(Math.abs(pad.x + pad.width / 2 - 195) < 2);
-    await page.mouse.move(195, pad.y + 14);
-    await page.mouse.down();
+    // WebKit's synthetic desktop mouse can land outside the resized mobile
+    // viewport. Exercise actual touchscreen input and verify both edges.
+    await stick.evaluate(el => {
+      window.addEventListener("pointerdown", () => {
+        const knob = el.firstElementChild.getBoundingClientRect();
+        const pad = el.getBoundingClientRect();
+        el.dataset.testDisplacement = String(knob.top + knob.height / 2 - pad.top - pad.height / 2);
+      }, { once: true });
+    });
+    await page.touchscreen.tap(195, pad.y + 14);
+    assert.ok(Number(await stick.getAttribute("data-test-displacement")) < -20);
+    const knob = await stick.locator("div").boundingBox();
+    assert.ok(Math.abs(knob.y + knob.height / 2 - pad.y - pad.height / 2) < 2);
+    await page.keyboard.down("w");
     try { await button("Water sprout").waitFor({ timeout: 6000 }); }
-    finally { await page.mouse.up(); }
+    finally { await page.keyboard.up("w"); }
     await tap("Water sprout");
     await page.getByText("Watered! Step away, then return", { exact: true }).waitFor();
     await tap("Open field guide");
@@ -180,6 +192,43 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Portal map");
     await page.getByText("9 / 9 explored", { exact: true }).waitFor();
     assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 9);
+    await tap("Games");
+    await page.setViewportSize({width:390,height:765});
+    await tap("Play Light Loop");
+    await tap("Play");
+    for (const step of "uuurrrrdddlllurr") await tap("Move " + ({u:"up",r:"right",d:"down",l:"left"})[step]);
+    await button("Play again").waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("ekza.arcade.v1.circuit")), "16");
+    await tap("All games");
+    await tap("Play Petal Pop");
+    await tap("Play");
+    await page.waitForTimeout(500);
+    const box = await page.locator(".arc-viewport").boundingBox();
+    for (const [x,y] of [[.21,.33],[.5,.54],[.79,.54],[.5,.75]]) {
+      await page.touchscreen.tap(box.x+x*box.width,box.y+y*box.height);
+    }
+    await button("Play again").waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("ekza.arcade.v1.bloom")), "4");
+    await tap(run);
+    await button("Portal map").waitFor();
+    await page.setViewportSize({width:812,height:358});
+    for (const [where,name] of [
+      ["Orbit Isles","Light Loop"],["Fablewood","Glow Echo"],["Sandbox","Sun Vault"],
+      ["Computronium","Starfall"],["Servers","Rush Post"],["Petal Peaks","Petal Pop"],
+      ["Sky Trail","Tide Hop"],["Sunset Rise","Solar Dash"],["Ice Run","Ice Drift"]
+    ]) {
+      await visit(where);
+      await tap("Play "+name);
+      await tap("Play");
+      await tap("Pause game");
+      await tap("Resume");
+      await tap("Restart game");
+      await button("Pause game").waitFor();
+      assert.equal(await page.locator("canvas").count(),1);
+      await tap(run);
+      await button("Portal map").waitFor();
+    }
+    console.log("PASS nine independent portal games, two touch wins, pause, replay, records and returns");
     assert.equal(await page.locator("canvas").count(), 1);
     assert.equal(await page.evaluate(() => localStorage.getItem("ekza.trail.v1.1")), null);
     assert.equal(hallAssets.length, 2);

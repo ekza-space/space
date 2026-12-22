@@ -55,17 +55,28 @@ renders a second view, up close at 256px on mobile or 512px on desktop.
 System reduced motion stops the shader clock. Opening the map hides the
 surfaces and stops the reflection pass.
 
-| Gate | Destination |
-| --- | --- |
-| Origin | Orbit Isles on Mint lagoon |
-| Forest | Fablewood and the Pine Run shortcut in its field guide |
-| Dunes | Blank canvas |
-| Stellar | Computronium, or continue on foot to Horizon |
-| Relay | Servers and Bloom Garden, or continue on foot to Lagoon |
-| Amethyst | Petal peaks |
-| Reef | Sky Trail editor |
-| Horizon | Sunset Rise |
-| Lagoon | Ice Run |
+Every gate offers its normal destination and an optional short game. Walk
+through as before, press **E** for the main destination or use **Play** /
+**G** for that gate's game. **Map → Games** or `/space/1#games` opens
+the shelf. With a game open, the grid button returns to all games.
+
+| Gate | Destination | Game and direct link | Objective |
+| --- | --- | --- | --- |
+| Origin | Orbit Isles | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
+| Forest | Fablewood and Pine Run | [Glow Echo](https://space.ekza.io/space/1#game=lanterns) | Repeat three firefly patterns |
+| Dunes | Blank canvas | [Sun Vault](https://space.ekza.io/space/1#game=vault) | Push two boxes onto seals |
+| Stellar | Computronium or walk on to Horizon | [Starfall](https://space.ekza.io/space/1#game=starfall) | Catch seven stars |
+| Relay | Servers and Bloom Garden or walk on to Lagoon | [Rush Post](https://space.ekza.io/space/1#game=courier) | Deliver three parcels in 45 seconds |
+| Amethyst | Petal peaks | [Petal Pop](https://space.ekza.io/space/1#game=bloom) | Open all nine flowers |
+| Reef | Sky Trail editor | [Tide Hop](https://space.ekza.io/space/1#game=tide) | Cross the crabs' path to the flag |
+| Horizon | Sunset Rise | [Solar Dash](https://space.ekza.io/space/1#game=dash) | Dodge cones and jump rails |
+| Lagoon | Ice Run | [Ice Drift](https://space.ekza.io/space/1#game=frost) | Slide through four crystals |
+
+Press **Play** to start. Use the arrow keys or WASD to move and Space for
+the action shown. On touch screens use the direction buttons or tap the
+board. Escape pauses a round. Leaving discards an unfinished round.
+Only the best winning result is saved per device and game.
+See [adding an arcade game](src/features/arcade/README.md) for module boundaries.
 
 **Fablewood** opens at `/space/1#forest`. Walk over three Rosecaps, three
 Honeybells and three Moonveils, then find the golden Sun crown on the hill.

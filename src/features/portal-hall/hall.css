@@ -121,3 +121,26 @@
   .hall-pin, .hall-enter, .hall-pill button {transition: box-shadow .16s, background-color .16s;}
 }
 @keyframes hall-appear {from {opacity:0} to {opacity:1}}
+
+.hall-enter[data-gate] {padding:4px; gap:5px}
+.hall-main,.hall-play {
+  display:flex; gap:10px; align-items:center; min-height:46px; text-align:left;
+  white-space:nowrap; border-radius:36px; padding:0 2px 0 12px;
+}
+.hall-play {padding:2px 16px 2px 12px; background:#41527199; font-size:14px;}
+.hall-play small {color:#e1efff}
+.hall-library {color:#84fff0}
+@media (max-width:630px), (orientation:landscape) and (max-height:500px) {
+  .hall-main,.hall-play {font-size:13px;gap:6px;padding:0 10px}
+  .hall-main .hall-action,.hall-main small,.hall-enter .hall-emblem {display:none}
+  .hall-switch button {padding:0 9px}
+}
+@media(max-width:354px){
+  .hall-switch {gap:0}
+  .hall-switch button {font-size:12px;padding:0 7px}
+  .hall-main,.hall-play {font-size:12px;padding:0 8px}
+}
+@media(orientation:landscape) and (max-width:545px) {
+  .hall-play svg {display:none}
+  .hall-main,.hall-play {font-size:11px;padding:0 7px}
+}

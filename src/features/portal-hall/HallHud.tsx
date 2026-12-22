@@ -7,10 +7,14 @@ import { fetchCatalog } from "../../experiences/releases";
 import { PortalPrompt } from "../../components/scenes/PortalPrompt";
 import { gates, overhead, routes, sensors, type Gate, type HallSession } from "./navigation";
 import { bookmark, invitation, invitationLimit, readServers, writeServers } from "./servers";
+import { catalog, gameLink } from "../arcade/catalog";
+import { GameIcon } from "../arcade/GameIcon";
+import { gamesByGate } from "./games";
+import { GameShelf } from "./GameShelf";
 import "./hall.css";
 
 type Go = (hash: string, room?: string) => void;
-type Props = { session: HallSession; go: Go; enabled: boolean; mobile: boolean };
+type Props = { session: HallSession; go: Go; enabled: boolean; mobile: boolean; games: boolean };
 
 function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home" | "shuffle" | Gate }) {
   const paths = {
@@ -89,7 +93,7 @@ function Servers({ go, close }: { go: Go; close: () => void }) {
   </dialog>;
 }
 
-function MapView({ session, enter }: { session: HallSession; enter: (id: Gate) => void }) {
+function MapView({ session, enter, library }: { library: () => void; session: HallSession; enter: (id: Gate) => void }) {
   const [visit, setVisit] = useState(false);
   const { explored } = useSyncExternalStore(session.subscribe, session.snapshot);
   const [size, setSize] = useState(() => overhead(innerWidth, innerHeight));
@@ -103,6 +107,7 @@ function MapView({ session, enter }: { session: HallSession; enter: (id: Gate) =
     <div className="hall-pill hall-switch">
       <button aria-pressed={!visit} onClick={() => setVisit(false)}>Enter</button>
       <button aria-pressed={visit} onClick={() => setVisit(true)}>Visit gate</button>
+      <button className="hall-library" onClick={library}>Games</button>
     </div>
     {size.wide && <svg aria-hidden="true" className="hall-guides">
       {gates.map(id => {
@@ -131,15 +136,21 @@ function MapView({ session, enter }: { session: HallSession; enter: (id: Gate) =
   </section>;
 }
 
-export default function HallHud({ session, go, enabled, mobile }: Props) {
+export default function HallHud({ session, go, enabled, mobile, games }: Props) {
   const { map, first, near, explored } = useSyncExternalStore(session.subscribe, session.snapshot);
   const store = useEngineInputStore();
   const { openStandalone } = useExperience();
   const [servers, setServers] = useState(false);
   const [game, setGame] = useState<Gate>();
   const [error, setError] = useState(false);
-  const enter = (id: Gate) => {
+  const play = (id: Gate) => {
     if (!enabled || game || servers) return;
+    releaseMovementInput(store);
+    session.discover(id);
+    go(gameLink(gamesByGate[id]));
+  };
+  const enter = (id: Gate) => {
+    if (!enabled || game || servers || games) return;
     releaseMovementInput(store);
     const { target } = routes[id];
     if (target.kind === "release") { setGame(id); return; }
@@ -169,11 +180,13 @@ export default function HallHud({ session, go, enabled, mobile }: Props) {
   useLayoutEffect(() => {
     releaseMovementInput(store);
     return () => releaseMovementInput(store);
-  }, [map, store]);
+  }, [map, games, store]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.altKey || e.metaKey || e.ctrlKey || !enabled ||
         (e.target as HTMLElement)?.closest?.("input,textarea,[contenteditable=true]")) return;
+      if (games) { if (e.key === "Escape") go(""); return; }
+      if (e.code === "KeyG" && !map && near) play(near);
       if (e.key === "Escape" && game) { setGame(undefined); setError(false); return; }
       if (e.key === "Escape" && map) session.map(false);
       if (e.code === "KeyM") session.map(!map);
@@ -183,8 +196,10 @@ export default function HallHud({ session, go, enabled, mobile }: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+  if (games) return <GameShelf play={play} close={() => { session.map(false); go(""); }}/>;
+  const mini = near ? catalog[gamesByGate[near]] : null;
   return <>
-    {map ? <MapView session={session} enter={enter}/> : enabled && <section className="hall-walk" aria-label="Portal Hall">
+    {map ? <MapView session={session} enter={enter} library={() => go("#games")}/> : enabled && <section className="hall-walk" aria-label="Portal Hall">
       <div className="hall-pill hall-tools">
         <button onClick={() => session.camera()} aria-label={first ? "Show avatar" : "First person"}
           title="Switch camera (V)" aria-pressed={first}><Symbol name="eye"/></button>
@@ -192,14 +207,20 @@ export default function HallHud({ session, go, enabled, mobile }: Props) {
           <Symbol name="map"/> Map
         </button>
       </div>
-      {near ? <button className="hall-pill hall-enter" data-gate={near} onClick={() => enter(near)}
+      {near && mini ? <div className="hall-pill hall-enter" data-gate={near}>
+      <button className="hall-main" onClick={() => enter(near)}
         aria-label={"Enter " + routes[near].title}>
         <span className="hall-emblem" style={{ color: routes[near].tint }}><Symbol name={near} /></span>
         <span>{routes[near].title}<small>{near === "Origin" && !explored.length
           ? (mobile ? "Walk in or tap to build" : "Walk in or press E to build")
           : routes[near].detail}</small></span>
         <span className="hall-action">{!mobile && "E"}<Symbol name="go"/></span>
-      </button> :
+      </button>
+      <button className="hall-play" aria-label={"Play "+mini.name} title={mini.description} onClick={() => play(near)}>
+        <GameIcon game={mini} />
+        <span><small>Play{mobile ? "" : " · G"}</small>{mini.name}</span>
+      </button>
+      </div> :
       <button className="hall-pill hall-enter" onClick={() => session.map(true)}>
         <Symbol name="map"/> Choose a portal
       </button>}
