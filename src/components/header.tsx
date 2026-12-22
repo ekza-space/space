@@ -14,9 +14,10 @@ type HeaderProps = {
   studioPreview?: boolean;
   hall?: boolean;
   hallDetails?: React.ReactNode;
+  online?: number;
 };
 
-export default function Header({ activeScene, onSceneChange, studioPreview = false, hall = false, hallDetails }: HeaderProps) {
+export default function Header({ activeScene, onSceneChange, studioPreview = false, hall = false, hallDetails, online = 0 }: HeaderProps) {
   const STORAGE_KEY = "ekza.ui.headerCollapsed";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -90,6 +91,9 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
             <svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18"><path d="M1 4h16M1 9h16M1 14h16" stroke="currentColor" strokeWidth="1.7"/></svg>
             <span className="font-audiowide">ekza</span>
             <span className="hall-brand">Portal Hall</span>
+            {online > 1 && <span className="hall-online" title={online + " online in Space 1"}>
+              {online > 99 ? "99+" : online}
+            </span>}
           </button>
         ) : (
         <header

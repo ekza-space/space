@@ -1,4 +1,6 @@
 import { CuboidCollider, RigidBody, useRapier } from "@react-three/rapier";
+import { useFrame } from "@react-three/fiber";
+import type { Group } from "three";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { RoomLevel } from "../../features/world-builder/level";
@@ -23,6 +25,7 @@ import type {
 } from "../../features/world-builder/types";
 import type {
   ChatBubbleState,
+  RemoteClient,
   RemoteClients,
   SceneConfig,
   Vector3Tuple,
@@ -120,6 +123,21 @@ function LevelColliders({ blocks }: Pick<RoomLevel, "blocks">) {
       ))}
     </RigidBody>
   );
+}
+
+// Several guests may arrive on the same spot. Avoid drawing an extra
+// body and name through the local player until the two move apart.
+function HallVisitor({ hall, peer, children }: {
+  hall: HallSession; peer: RemoteClient; children: React.ReactNode;
+}) {
+  const group = useRef<Group>(null);
+  useFrame(() => {
+    const p = peer.motion?.position ?? peer.position;
+    if (!group.current || !p) return;
+    const [x, y, z] = hall.position;
+    group.current.visible = Math.abs(y - p[1]) > 2 || (p[0]-x)**2 + (p[2]-z)**2 > 1;
+  });
+  return <group ref={group}>{children}</group>;
 }
 
 export default function SpaceScene({
@@ -558,7 +576,8 @@ export default function SpaceScene({
               } = clients[client];
               if (!position) return null;
               const chatMessage = chatBubbles[client]?.message;
-              return avatar && nickname ? (
+              const name = hall && (!nickname || nickname === "Unknown") ? "Guest" : nickname;
+              const visitor = avatar && name ? (
                 <Character
                   key={client}
                   charPath={avatar}
@@ -566,7 +585,7 @@ export default function SpaceScene({
                   avatarScale={avatarScale}
                   motion={motion}
                   position={position}
-                  playerName={nickname}
+                  playerName={name}
                   isLocalPlayer={false}
                   chatMessage={chatMessage}
                   nameOffset={lifeSize ? undefined : labelTune.nameOff}
@@ -580,10 +599,11 @@ export default function SpaceScene({
                   key={client}
                   position={position}
                   motion={motion}
-                  name={nickname || "Undefined"}
+                  name={name || "Undefined"}
                   chatMessage={chatMessage}
                 />
               );
+              return hall ? <HallVisitor key={client} hall={hall} peer={clients[client]}>{visitor}</HallVisitor> : visitor;
             })}
         </>}
       </PhysicsWorldViewport>

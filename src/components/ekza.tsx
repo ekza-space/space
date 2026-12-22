@@ -116,6 +116,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       ? spaceIdNumber
       : null
   );
+  // A temporary display name for other guests and chat. Never use an
+  // account, wallet, socket id or persistent browser id for the suffix.
+  const [guest] = useState(() => "Guest " + (1000 + Math.floor(Math.random() * 9000)));
+  const nickname = charName.trim() || (spaceId === "1" ? guest : "Unknown");
   const roomProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
   const [roomDesignerRequested, setRoomDesignerRequested] = useState(false);
   const [avatarLoading, setAvatarLoading] = useState(false);
@@ -140,7 +144,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     lastRoomError,
     clearRoomError,
   } = useRealtimeSession({
-    nickname: charName.trim() || "Unknown",
+    nickname,
     avatar: networkAvatarUrl,
     avatarHeightScale,
     spaceId,
@@ -174,7 +178,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     setChatTyping,
   } = useWorldChat({
     socketClient,
-    charName,
+    charName: nickname,
     clients,
     enabled: presenceActive,
     roomId: spaceId,
@@ -417,7 +421,8 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         {isles && <Suspense fallback={null}>
           <IslesHud key={isles.slot} session={isles} leave={closeTrail} enabled={!gameplayBlocked}/>
         </Suspense>}
-        {showRoom && !mapOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined} activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
+        {showRoom && !mapOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined}
+          online={inHall && presenceActive ? Object.keys(clients).length + 1 : 0} activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
         {showRoom && !mapOpen && !studio.active && <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.account ? undefined : passport} />}
 

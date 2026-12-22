@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { build } from "vite";
+import { io } from "socket.io-client";
 import { withRoomServer } from "./testing/room-server.mjs";
 
 const { webkit } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
@@ -13,7 +14,7 @@ await withRoomServer(async ({ dir, url }) => {
   await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
   const browser = await webkit.launch({ executablePath: process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE });
   const page = await browser.newPage({ viewport: { width: 992, height: 665 }, hasTouch: true, isMobile: true });
-  const errors = [], writes = [], hallAssets = [];
+  const errors = [], writes = [], hallAssets = [], guests = [];
   page.setDefaultTimeout(25_000);
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => {
@@ -31,6 +32,8 @@ await withRoomServer(async ({ dir, url }) => {
     const server = socket.connectToServer();
     socket.onMessage(payload => {
       if (/room program update/.test(String(payload))) writes.push("room edit");
+      if (typeof payload === "string" && payload.startsWith('42["set user data"'))
+        guests.push(JSON.parse(payload.slice(2))[1].nickname);
       server.send(payload);
     });
   });
@@ -62,6 +65,19 @@ await withRoomServer(async ({ dir, url }) => {
     assert.deepEqual(hallAssets, []);
     await tap(isles);
     await button("Portal map").waitFor();
+    const peer = io(url, { transports: ["websocket"], extraHeaders: { Origin: url } });
+    peer.on("connect", () => {
+      peer.emit("set user data", { nickname: "Observer", avatar: "/avatars/defaults/orbit.glb" });
+      peer.emit("join-space", "1");
+    });
+    try {
+      await page.getByTitle("2 online in Space 1").waitFor();
+      assert.match(guests.at(-1), /^Guest [0-9]{4}$/);
+      peer.emit("move", { position: [0, 1.25, 18.25], rotation: 0 });
+      await page.waitForTimeout(300);
+    } finally { peer.disconnect(); }
+    await page.locator(".hall-online").waitFor({ state: "detached" });
+    console.log("PASS guest display name and live arrival and departure count");
     await tap("First person");
     await tap("Show avatar");
     await tap("Portal map");

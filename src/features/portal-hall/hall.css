@@ -23,6 +23,11 @@
 }
 .hall-menu,.hall-back {left: calc(env(safe-area-inset-left) + 14px); padding: 0 17px;}
 .hall-menu .font-audiowide {font-size: 18px; font-weight: 400;}
+.hall-online {
+  position:absolute; top:-6px; right:-7px; background:#84fff0; color:#0a3042;
+  font:800 11px/21px system-ui; border-radius:20px; min-width:21px; padding:0 4px;
+  box-shadow:0 0 0 2px #122338; text-align:center;
+}
 .hall-brand {border-left: 1px solid #ffffff47; padding-left: 12px; margin-left: 2px;}
 .hall-avatar {right: calc(env(safe-area-inset-right) + 154px); padding: 0 15px;}
 .hall-tools,.hall-switch {right: calc(env(safe-area-inset-right) + 14px); gap: 2px; padding: 2px;}
