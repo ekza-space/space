@@ -1,7 +1,7 @@
 # Attribution
 
-The bundled default avatar models (`*.glb`) and their thumbnail images
-(`thumbs/*.webp`) are sourced from the **100 Avatars** collections (R1) by
+The bundled default avatar models (`*.glb`) are sourced from the
+**100 Avatars** collections (R1) by
 **Polygonal-Mind**, released under **CC0** (public domain, no attribution
 required).
 
@@ -10,6 +10,9 @@ by ToxSam.
 
 No attribution is legally required for CC0-licensed work, but it's credited
 here as good practice.
+
+The thumbnail images (`thumbs/*.webp`) are transparent renders of these
+models in the Space wardrobe, using the idle animation.
 
 ## Embedded animations
 

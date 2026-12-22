@@ -238,7 +238,7 @@ function pngHeader(width: number, height: number) {
 
 test("texture sizes match real JPEG and WebP files and both simple WebP layouts", () => {
   assert.deepEqual(textureDimensions(readFileSync("public/textures/grass/blade_diffuse.jpg")), [128, 2048]);
-  assert.deepEqual(textureDimensions(readFileSync("public/avatars/defaults/thumbs/witch.webp")), [229, 320]);
+  assert.deepEqual(textureDimensions(readFileSync("public/avatars/defaults/thumbs/witch.webp")), [256, 256]);
   const webp = Buffer.alloc(32);
   webp.write("RIFF");
   webp.write("WEBPVP8L", 8);
