@@ -24,6 +24,11 @@
   min-height: 48px;
 }
 
+.space-trail-entry {
+  top: calc(env(safe-area-inset-top) + 8.25rem);
+  right: calc(env(safe-area-inset-right) + 12px);
+}
+
 /* Keep the room details clear of the avatar picker and the 112px stick. */
 .mobile-room-status {
   --room-side-space: 192px;
@@ -43,6 +48,15 @@
   .mobile-room-status {
     padding: 8px;
   }
+}
+
+/* Place Build next to Avatars above the native toolbar on short phones. */
+@media (orientation: landscape) and (max-height: 350px) {
+  .space-trail-entry {
+    top: calc(env(safe-area-inset-top) + 5rem);
+    right: calc(env(safe-area-inset-right) + 114px);
+  }
+  .mobile-room-status { --room-side-space: 252px; }
 }
 
 @media (orientation: portrait) {

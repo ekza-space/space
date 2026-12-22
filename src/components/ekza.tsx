@@ -369,7 +369,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         {!trail && <RoomSyncNotice sync={roomSync} />}
         {canStartTrail && (
           <button type="button" aria-label="Build a trail" onClick={openTrail}
-            className="fixed right-[calc(env(safe-area-inset-right)+12px)] top-[calc(env(safe-area-inset-top)+8.25rem)] z-[8949] flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-100/60 bg-[#86ffdc] px-3 text-xs font-extrabold text-[#102939] shadow-lg active:scale-95">
+            className="space-trail-entry fixed z-[8949] flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-100/60 bg-[#86ffdc] px-3 text-xs font-extrabold text-[#102939] shadow-lg active:scale-95">
             <span className="[&_svg]:h-6 [&_svg]:w-6"><Piece tool="grass" /></span>
             Build trail
           </button>
