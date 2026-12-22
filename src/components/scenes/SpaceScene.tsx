@@ -43,7 +43,9 @@ import { PhysicsWorldViewport } from "../../engine/runtime";
 
 const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
 const FALLBACK_GROUND_SIZE = SPACE_GRASS_CONFIG.patchWidth / 2;
-const SPACE_CAMERA_POSITION: [number, number, number] = [5, 3, 14];
+// Frame the social avatar around the torso so portrait room controls clear the head.
+const SOCIAL_CAMERA_TARGET: Vector3Tuple = [0, 3, 0];
+const SPACE_CAMERA_POSITION: Vector3Tuple = [5, 6, 15];
 const LINK_EXIT_STABILITY_FRAMES = 2;
 const GAME_LABEL_RADIUS = 12;
 
@@ -177,8 +179,8 @@ export default function SpaceScene({
       // Look down far enough to read the landing area beyond a ledge.
       camera.position.set(3.5, 7, 9.8).add(controls.target);
     } else if (!playingLevel && socialOffset.current) {
-      controls.target.set(0, 0, 0);
-      camera.position.fromArray(socialOffset.current);
+      controls.target.fromArray(SOCIAL_CAMERA_TARGET);
+      camera.position.fromArray(socialOffset.current).add(controls.target);
       socialOffset.current = null;
     }
     controls.update();
@@ -420,7 +422,7 @@ export default function SpaceScene({
               color="white"
               position={[0, 1, 0]}
             />
-            <OrbitControls ref={attachOrbit} makeDefault enablePan={!playingLevel || editingRoom} enabled={!active && !portal && (controlsEnabled || editingRoom) && !isTransformingObject} />
+            <OrbitControls ref={attachOrbit} target={SOCIAL_CAMERA_TARGET} makeDefault enablePan={!playingLevel || editingRoom} enabled={!active && !portal && (controlsEnabled || editingRoom) && !isTransformingObject} />
           </>
         }
       >
