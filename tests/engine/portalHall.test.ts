@@ -77,6 +77,10 @@ test("full shared worlds and game links can be opened without extending external
   assert.ok(hash.length > 6000);
   assert.deepEqual(invitation(prefix + hash, origin), { kind: "room", room: "1", hash });
   assert.equal(bookmark(prefix + hash, origin), null);
+  assert.deepEqual(routes.Forest.target, { kind: "scene", hash: "#forest" });
+  assert.deepEqual(invitation(prefix + "#forest", origin), { kind: "room", room: "1", hash: "#forest" });
+  assert.equal(invitation(origin + "/space/2#forest", origin), null);
+  assert.equal(invitation(prefix + "#forest=1", origin), null);
   for (const course of courses) assert.equal(invitation(prefix + course.hash, origin)?.kind, "room");
   for (const bad of [prefix + hash.slice(0, -1), prefix + "#world=1.broken", prefix + "#trail=oops",
     prefix + "#run=oops", origin + "/space/2#run=pines", "https://game.example/" + hash]) {

@@ -9,7 +9,7 @@ export const invitationLimit = 6600;
 
 function validFragment(hash: string, room: string) {
   if (!hash || hash === "#build") return true;
-  if (room === "1" && courses.some(course => course.hash === hash)) return true;
+  if (room === "1" && (hash === "#forest" || courses.some(course => course.hash === hash))) return true;
   if (!/^#(?:world|trail)=[\w.-]+$/.test(hash)) return false;
   if (hash.startsWith("#trail=")) return !!(liveId(hash) || readTrail(hash));
   const world = parseWorld(hash);

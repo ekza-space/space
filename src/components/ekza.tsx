@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
+import { ForestSession } from "../features/mushroom-forest/session";
 import { TrailSession } from "../features/sky-trail/session";
 import { courses, startCourse } from "../features/sky-trail/courses";
 import { HallSession } from "../features/portal-hall/navigation";
@@ -49,6 +50,8 @@ type EkzaProps = {
 const TrailWorld = lazy(() => import("../features/sky-trail/TrailWorld"));
 const TrailHud = lazy(() => import("../features/sky-trail/TrailHud"));
 const CourseHud = lazy(() => import("../features/sky-trail/CourseHud"));
+const ForestWorld = lazy(() => import("../features/mushroom-forest/ForestWorld"));
+const ForestHud = lazy(() => import("../features/mushroom-forest/ForestHud"));
 const HallHud = lazy(() => import("../features/portal-hall/HallHud"));
 const IslesHud = lazy(() => import("../features/orbit-isles/Hud"));
 const IslesWorld = lazy(() => import("../features/orbit-isles/World"));
@@ -107,7 +110,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const strictAvatar = studio.active || Boolean(ekzaState.selected) || Boolean(passport.selected);
   const slot = inSpace ? parseWorld(hash)?.slot : undefined;
   const isles = useMemo(() => slot ? new WorldSession(slot) : null, [slot]);
-  const showRoom = !experience.active && !trail && !isles;
+  const inForest = inSpace && spaceId === "1" && hash === "#forest";
+  const forest = useMemo(() => inForest ? new ForestSession() : null, [inForest]);
+  const showRoom = !experience.active && !trail && !isles && !forest;
   const scene = useScenePhase(activeScene === "space" ? spaceId : undefined);
   const gameplayBlocked = useGameplayBlocked();
   const spaceIdNumber = spaceId ? Number(spaceId) : null;
@@ -387,7 +392,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   return (
     <EngineInputProvider>
       <>
-        {!trail && !isles && <RoomSyncNotice sync={roomSync} />}
+        {!trail && !isles && !forest && <RoomSyncNotice sync={roomSync} />}
         {canStartTrail && !inHall && (
           <button type="button" aria-label="Build a world" className="space-world-entry"
             onClick={() => navigate({pathname, search, hash: worldPath(1)}, {replace: true})}>
@@ -412,6 +417,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         </Suspense>}
         {showRoom && spaceId && spaceId !== "1" && state?.fromHall && canStartTrail &&
           <button className="hall-return" onClick={() => navigate("/space/1", { replace: true })}>← Portal Hall</button>}
+        {forest && <Suspense fallback={null}>
+          <ForestHud session={forest} enabled={!gameplayBlocked} leave={closeTrail}
+            run={() => navigate({ pathname, search, hash: "#run=pines" }, { replace: true })} />
+        </Suspense>}
         {course && trail && <Suspense fallback={null}>
           <CourseHud name={course.name} session={trail} leave={closeTrail} enabled={!gameplayBlocked}/>
         </Suspense>}
@@ -433,9 +442,11 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             <SpaceScene
               roomId={spaceId}
               hall={inHall ? hall : undefined}
-              worldKey={isles ? "world/" + isles.slot : course?.hash ?? (trail ? "trail/" + spaceId : "standalone")}
+              worldKey={forest ? "forest" : isles ? "world/" + isles.slot : course?.hash ?? (trail ? "trail/" + spaceId : "standalone")}
               workshop={experience.standalone && experience.instanceId && experience.releaseId
                 ? <ExperienceStage instanceId={experience.instanceId} releaseId={experience.releaseId}/>
+                : forest ? <ForestWorld session={forest} avatar={charPath} strictAvatar={strictAvatar}
+                    avatarHeightScale={avatarHeightScale} enabled={!gameplayBlocked}/>
                 : isles ? <IslesWorld key={"world-" + isles.slot} session={isles} avatar={charPath}
                 strictAvatar={strictAvatar} avatarHeightScale={avatarHeightScale} enabled={!gameplayBlocked}/> :
                 trail && <TrailWorld key={spaceId} session={trail} avatar={charPath} strictAvatar={strictAvatar}

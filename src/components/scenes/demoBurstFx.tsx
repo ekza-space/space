@@ -1,3 +1,4 @@
+import { playCollectSound as collect, playSproutSound as sprout } from "../../utils/plantSounds";
 import { easeOutBack } from "../../utils/sprout";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
@@ -185,54 +186,14 @@ export function playBurstSound(style: BurstStyle) {
   else playBoomSound(ctx, audioOut);
 }
 
-/** Coin-like double blip when Toka absorbs a shard. */
 export function playCollectSound() {
   const ctx = getAudio();
-  if (!ctx || !audioOut) return;
-  const now = ctx.currentTime;
-  const transpose = Math.pow(2, Math.floor(Math.random() * 3) / 12);
-  const notes = [660 * transpose, 990 * transpose];
-  notes.forEach((freq, i) => {
-    const start = now + i * 0.07;
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(freq, start);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.12, start);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.12);
-    osc.connect(gain).connect(audioOut!);
-    osc.start(start);
-    osc.stop(start + 0.14);
-  });
+  if (ctx && audioOut) collect(ctx, audioOut);
 }
 
-/** Soft rising slide when an NFT plant sprouts from the ground. */
 export function playSproutSound() {
   const ctx = getAudio();
-  if (!ctx || !audioOut) return;
-  const now = ctx.currentTime;
-  const vary = 0.92 + Math.random() * 0.16;
-
-  const slide = ctx.createOscillator();
-  slide.type = "sine";
-  slide.frequency.setValueAtTime(180 * vary, now);
-  slide.frequency.exponentialRampToValueAtTime(540 * vary, now + 0.24);
-  const slideGain = ctx.createGain();
-  slideGain.gain.setValueAtTime(0.09, now);
-  slideGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-  slide.connect(slideGain).connect(audioOut);
-  slide.start(now);
-  slide.stop(now + 0.32);
-
-  const blip = ctx.createOscillator();
-  blip.type = "triangle";
-  blip.frequency.setValueAtTime(760 * vary, now + 0.2);
-  const blipGain = ctx.createGain();
-  blipGain.gain.setValueAtTime(0.06, now + 0.2);
-  blipGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-  blip.connect(blipGain).connect(audioOut);
-  blip.start(now + 0.2);
-  blip.stop(now + 0.36);
+  if (ctx && audioOut) sprout(ctx, audioOut);
 }
 
 let lastImpactAt = 0;

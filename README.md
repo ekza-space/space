@@ -58,7 +58,7 @@ surfaces and stops the reflection pass.
 | Gate | Destination |
 | --- | --- |
 | Origin | Orbit Isles on Mint lagoon |
-| Forest | Pine Run |
+| Forest | Fablewood and the Pine Run shortcut in its field guide |
 | Dunes | Blank canvas |
 | Stellar | Computronium, or continue on foot to Horizon |
 | Relay | Servers and Bloom Garden, or continue on foot to Lagoon |
@@ -66,6 +66,19 @@ surfaces and stops the reflection pass.
 | Reef | Sky Trail editor |
 | Horizon | Sunset Rise |
 | Lagoon | Ice Run |
+
+**Fablewood** opens at `/space/1#forest`. Walk over three Rosecaps, three
+Honeybells and three Moonveils, then find the golden Sun crown on the hill.
+Butterflies mark ripe patches. A picked patch regrows in 60 seconds.
+Tap **Water** or press **E** nearby to speed this up, then walk away and
+return. Tap the compass to turn toward the closest missing mushroom.
+
+Open the basket for the field guide, a sound switch, travel to the meadow
+or lookout and the original Pine Run course (`/space/1#run=pines`).
+The single-player basket, regrowth timestamps and earned crown count live
+in browser storage under `ekza.fablewood.v1`. They stay on this device,
+separate from room edits and world saves. Starting another round keeps
+the trophy count. With storage disabled, progress lasts for the visit.
 
 **Servers** accepts Ekza room numbers, shared Space URLs and HTTPS invitations.
 An external game opens separately after the player confirms its host. It does

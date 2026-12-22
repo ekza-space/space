@@ -109,7 +109,38 @@ await withRoomServer(async ({ dir, url }) => {
     await page.getByText("1 / 9 explored", { exact: true }).waitFor();
     await tap("Return to start");
     await walk("Orbit Isles", isles, "#world=1");
-    await walk("Pine Run", run, "#run=pines");
+    await visit("Fablewood");
+    await page.keyboard.down("w");
+    try { await button("Leave Fablewood").waitFor(); }
+    finally { await page.keyboard.up("w"); }
+    assert.equal(new URL(page.url()).hash, "#forest");
+    await page.setViewportSize({ width: 390, height: 765 });
+    const stick = page.getByRole("group", { name: "Movement joystick" });
+    await stick.waitFor();
+    await page.waitForTimeout(900);
+    const pad = await stick.boundingBox();
+    assert.ok(Math.abs(pad.x + pad.width / 2 - 195) < 2);
+    await page.mouse.move(195, pad.y + 14);
+    await page.mouse.down();
+    try { await button("Water sprout").waitFor({ timeout: 6000 }); }
+    finally { await page.mouse.up(); }
+    await tap("Water sprout");
+    await page.getByText("Watered! Step away, then return", { exact: true }).waitFor();
+    await tap("Open field guide");
+    await tap("Hilltop");
+    await tap("Leave Fablewood");
+    await button("Portal map").waitFor();
+    await page.setViewportSize({ width: 992, height: 665 });
+    await visit("Fablewood");
+    await tap("Enter Fablewood");
+    await page.locator('[aria-label="Rosecap 1 / 3"]').waitFor();
+    await tap("Open field guide");
+    await tap("Pine Run ↗");
+    await button(run).waitFor();
+    assert.equal(new URL(page.url()).hash, "#run=pines");
+    await tap(run);
+    await button("Portal map").waitFor();
+    console.log("PASS Fablewood, walking, watering, travel, returning to a saved basket and Pine Run");
     await walk("Sandbox", isles, "#world=3");
     await walk("Petal Peaks", isles, "#world=2");
     await walk("Sky Trail", "Leave Sky Trail", "#build");
