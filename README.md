@@ -33,6 +33,36 @@ Production rollout is still pending.
 See [iPhone and Android builds](mobile/README.md) for packaging, signing and device checks. Both apps load the deployed web client.
 See the [release checklist](docs/mobile-production-checklist.md) and [room backup and rollback instructions](docs/room-rollback.md).
 
+## Build and play Sky Trail
+
+In the regular web or mobile client, open [Space 1](https://space.ekza.io/space/1#build)
+or select **Build trail** in a room. The floating island in an empty first
+space also opens your editor. No wallet is required.
+
+1. Pick **Path** and fill the glowing gap. Drag to build, tap to decorate,
+   or focus the grid and use the arrow keys and Enter. **Raise** cycles through
+   three heights. **Erase** removes the item first and then the tile.
+2. Press **Play**, collect all the stars and reach the ring. Move with WASD,
+   arrow keys or the joystick. Use Space or **Jump** on raised routes.
+3. Try **Layout** to start with a different challenge or a blank grid.
+   **Undo** restores the previous layout within this session.
+4. **Share → Copy** produces a fixed, playable copy. A browser opens the
+   link directly. In either phone app, paste it into **Share → Play a
+   friend’s trail**. Use **Remix** to replace your own draft after confirmation.
+
+Each space has one local island per browser profile or app installation.
+Clearing that storage clears the island. Keep a link to back up a version
+or move it to another device. The shared fragment encodes a fixed 7 × 9
+grid with a closed set of pieces. Personal drafts and runs do not send room
+edits or gameplay poses to other players. Room Builder permissions and the
+separate reviewed guest build are unchanged.
+
+The feature lives in `src/features/sky-trail`. Run `npm test` for the model
+and `node scripts/smoke-sky-trail.mjs` for the Chromium and WebKit scenarios.
+The browser test uses the [local Rust server](docs/mobile-production-checklist.md#повтор-локальных-проверок),
+Playwright Core with both browsers, and temporary data. Set `PLAYWRIGHT_MODULE`
+or `PLAYWRIGHT_WEBKIT_EXECUTABLE` if using external installations.
+
 ## Try First Jump locally
 
 Run `node scripts/preview-guest.mjs` from this directory with Node 25,

@@ -14,6 +14,11 @@ Main-frame browsing stays on space.ekza.io. User-initiated external HTTPS
 links open outside the app. There is no native wallet or JavaScript bridge.
 Test sign-in and wallet flows on devices before relying on them.
 
+To exchange a [Sky Trail](../README.md#build-and-play-sky-trail) island, use
+**Build trail → Share** inside the 3D scene. Copy or paste the full trail link
+there. The native room toolbar only shares and accepts room destinations.
+Drafts are local to each app installation and separate from the browser.
+
 ## Choosing a test host
 
 Release builds use `https://space.ekza.io`. Debug builds default to the same
