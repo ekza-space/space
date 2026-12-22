@@ -130,7 +130,7 @@ async function exerciseHub({ page, button, hub, errors }, peer) {
   await button("Retry").waitFor();
   hub.failList = false;
   await button("Retry").click();
-  await dialog.getByText("458 avatars · CC0").waitFor();
+  await dialog.getByText("458", { exact: true }).waitFor();
   await page.waitForFunction(() => document.querySelectorAll("dialog img").length === 18 &&
     Array.from(document.querySelectorAll("dialog img")).slice(0, 6).every(img => img.naturalWidth > 0));
   assert.ok(hub.previews <= 18 && hub.models === 0);
@@ -138,6 +138,13 @@ async function exerciseHub({ page, button, hub, errors }, peer) {
     if (process.env.EKZA_HUB_PREVIEW) await page.screenshot({ path: join(process.env.EKZA_HUB_PREVIEW, name + ".png") });
   };
   await snap("hub-portrait");
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await button("Walk").click();
+  assert.equal(await button("Walk").getAttribute("aria-pressed"), "true");
+  await dialog.getByRole("slider").press("ArrowRight");
+  assert.equal(await dialog.getByRole("slider").getAttribute("aria-valuenow"), "30");
+  await button("Walk").click();
+  await snap("hub-desktop");
   assert.equal(await collection.locator("option").count(), 8);
   await button("Show more").click();
   await search.fill("King Mutatio");
@@ -156,7 +163,24 @@ async function exerciseHub({ page, button, hub, errors }, peer) {
   assert.equal(updates().length, 0);
   assert.equal(hub.models, 1);
   hub.damage = false;
+  await button("Retry preview").click();
+  await page.waitForSelector(".av-apply:enabled");
+  await button("Favorite").click();
+  await button("Saved").click();
+  await sample.waitFor();
+  await snap("hub-fitting");
+  await page.setViewportSize({ width: 393, height: 750 });
+  await button("Ekza Hub").click();
+  await snap("hub-preview");
+  assert.equal(await saved(), null);
+  assert.equal(updates().length, 0, "a fitting should be private");
+  await button("Close").click();
+  await page.waitForFunction(() => window.models.size === 0);
+  assert.equal(await saved(), null);
+  await button("Avatars").click();
+  await button("Saved").click();
   await sample.click();
+  await button("Wear avatar").click();
   await dialog.waitFor({ state: "hidden" });
   assert.equal(await saved(), reference);
   await until("Hub appearance on observer", () => updates().length > 0);
@@ -167,7 +191,7 @@ async function exerciseHub({ page, button, hub, errors }, peer) {
   assert.equal(peer.hub.models, 1);
   await page.getByText("Loading avatar…", { exact: true }).waitFor({ state: "hidden" });
   await snap("hub-equipped");
-  console.log("PASS corrupt Hub bytes rejected before wear, both players load verified EYEWizard");
+  console.log("PASS favorite retained, preview private until confirmation, corrupt Hub bytes rejected before wear, both players load verified EYEWizard");
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector('html[data-ekza-scene="ready"]');
   await page.waitForFunction(() => window.models.size === 1 && window.modelLoads > 0);
@@ -180,8 +204,10 @@ async function exerciseHub({ page, button, hub, errors }, peer) {
   await page.locator(".wallet-adapter-modal").waitFor();
   await dialog.waitFor({ state: "hidden" });
   await page.locator(".wallet-adapter-modal-button-close").click();
+  await button("Back to avatars").click();
   await button("Built-in").click();
   await dialog.getByRole("button", { name: /Astronaut/ }).click();
+  await button("Wear avatar").click();
   for (const view of [page, peer.page]) await view.waitForFunction(() => window.models.size === 0);
   assert.equal(await saved(), null);
   assert.deepEqual([...errors, ...peer.errors], []);
@@ -227,6 +253,7 @@ try {
         }
         await client.button("Built-in").click();
         await client.page.getByRole("button", { name: /Astronaut/ }).click();
+        await client.button("Wear avatar").click();
         if (client === bob) assert.equal(await bob.page.evaluate(() => window.models.size), 1);
       }
       for (const client of [alice, bob]) {

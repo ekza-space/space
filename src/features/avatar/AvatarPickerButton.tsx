@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { WardrobeIcon as Icon } from "./WardrobeIcon";
 import DefaultAvatarPicker, { type AvatarTab } from "./DefaultAvatarPicker";
 import type { usePurchasedAvatar } from "./usePurchasedAvatar";
 
@@ -23,9 +24,9 @@ export default function AvatarPickerButton({ passport, current }: Props) {
         onClick={() => setTab("Ekza Hub")}
         aria-haspopup="dialog"
         aria-expanded={Boolean(tab)}
-        className="fixed right-[calc(env(safe-area-inset-right)+12px)] top-[calc(env(safe-area-inset-top)+5rem)] z-[8950] min-h-[44px] rounded-lg border border-cyan-300/30 bg-black/85 px-4 py-2 text-sm text-white hover:border-cyan-200"
+        className="fixed right-[calc(env(safe-area-inset-right)+12px)] top-[calc(env(safe-area-inset-top)+5rem)] z-[8950] flex min-h-[44px] items-center gap-1.5 rounded-full border border-cyan-200/30 bg-[#101424]/95 px-3 py-2 text-xs font-semibold text-white shadow-lg hover:border-cyan-200"
       >
-        Avatars
+        <Icon name="wardrobe" size={17} /> Avatars
       </button>
       {tab && <DefaultAvatarPicker
         tab={tab === "Purchased" && !passport ? "Ekza Hub" : tab}

@@ -286,9 +286,10 @@ async function exercise(context, url, poses, peers, appearances) {
   await button("Built-in").click();
   const dialog = page.getByRole("dialog", { name: "Choose your avatar" });
   await dialog.getByRole("button", { name: /Astronaut/ }).click();
+  await button("Wear avatar").click();
   await until("bundled avatar on observer", () => appearances.at(-1) === "/avatars/defaults/astronaut.glb");
   await button("Avatars").click();
-  await button("Built-in").click();
+  await button("Import").click();
   await dialog.locator('input[type=file]').setInputFiles({
     name: "local.vrm", mimeType: "model/gltf-binary", buffer: await readFile("public/avatars/defaults/robert.glb"),
   });

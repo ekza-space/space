@@ -104,7 +104,8 @@ To build a game in your own repository, follow the [public Game SDK guide](https
 
 ## Avatars
 
-- **Avatars → Ekza Hub** opens the public [CC0 gallery](https://hub.ekza.io/library/). Search by name or creator, choose a collection, then tap a preview to wear it. The choice persists on this device. No wallet is required.
+- **Avatars → Ekza Hub** opens the public [CC0 gallery](https://hub.ekza.io/library/). Search by name or creator and filter by collection. Tap a card to try it privately, drag the 3D model to turn it, or press **Walk**. Use the arrows or shuffle to browse. **Wear avatar** shares the change with the room. Closing the preview leaves the previous avatar equipped.
+- **Saved** collects hearted Hub and built-in models on this device. Neither the free gallery nor favorites require a wallet. Use **Import** for a VRM link, a local file where supported, or a connected profile.
 - **Ekza account** opens the separate Studio catalogue and personal library. Registry approvals and purchase grants apply only to their respective catalogues.
 - **Avatars → Purchased** opens the verified Solana wallet library. Connect the wallet locally or use **Connect through Avatar Store** to approve a public code in another browser. No private key or bearer is included in launch URLs.
 - `VITE_PASSPORT_ORIGIN` selects the trusted storefront (default `https://avatar.ekza.io`). Local development may explicitly use `http://127.0.0.1:5190`; the API must allow Space's exact browser origin. Set this before building.
@@ -114,7 +115,7 @@ To build a game in your own repository, follow the [public Game SDK guide](https
 
 - Every GLB/VRM goes through `@ekza/avatar-renderer`: pristine model bounds are normalized to Core's `2.5` world-unit player height and feet are anchored to the physics capsule.
 - An optional explicit `Avatar Height Scale`/`Height Scale` NFT trait, bundled manifest value, or `extras.ekza.avatar.heightScale` inside the glTF supplies a model-owned real-height multiplier. Temporary instance scale is kept separate.
-- **Avatars → Built-in** lets you choose a local/bundled model or switch back to the connected profile's on-chain `avatarMint` with `Use profile NFT`. Profile cache entries are scoped to wallet and Solana network.
+- **Avatars → Built-in** works when Hub is unavailable. **Import → Use profile NFT** restores the connected profile's on-chain `avatarMint`. Profile cache entries are scoped to wallet and Solana network.
 
 ## Engine Roadmap
 

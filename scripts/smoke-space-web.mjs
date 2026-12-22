@@ -161,7 +161,7 @@ async function checkAvatarPicker(context, origin, webView) {
   });
   await page.goto(origin + "/space/2", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Avatars", exact: true }).click();
-  await page.getByRole("button", { name: "Built-in", exact: true }).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Choose your avatar" });
   await dialog.waitFor();
   const files = dialog.locator('input[type=file]');
