@@ -45,7 +45,15 @@ Walk through the arch to build, tap the destination button, or use **Map**.
 your avatar on its approach bridge. The eye switches between third and first
 person. Desktop shortcuts include M for the map, V for the camera, E for the
 nearby destination and WASD or arrow keys to move. The EKZA menu contains
-the account and room controls.
+the account and room controls. **Surprise me** takes players to an unexplored
+approach without launching anything. Checkmarks on the map track the nine
+directions in local storage, separately from world and account saves.
+
+Each portal has its own animated material in `gatewayShaders.ts`. The hall
+uses the original panorama screens behind the effects. Only the Reef mirror
+renders a second view, up close at 256px on mobile or 512px on desktop.
+System reduced motion stops the shader clock. Opening the map hides the
+surfaces and stops the reflection pass.
 
 | Gate | Destination |
 | --- | --- |

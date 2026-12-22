@@ -16,6 +16,10 @@ await withRoomServer(async ({ dir, url }) => {
   const errors = [], writes = [], hallAssets = [];
   page.setDefaultTimeout(25_000);
   page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (/shader error|THREE.WebGLProgram|GL_INVALID_|framebuffer is incomplete/i.test(message.text()))
+      errors.push(message.text().slice(0, 400));
+  });
   await page.route("**/*", route => {
     const target = new URL(route.request().url());
     if (target.pathname.startsWith("/_vercel/")) return route.fulfill({ status: 204 });
@@ -83,7 +87,11 @@ await withRoomServer(async ({ dir, url }) => {
       });
       assert.deepEqual(overlaps, [], "map at " + width + "x" + height + " " + JSON.stringify(overlaps));
     }
-    await tap("Walk");
+    await tap("Surprise me");
+    await button("Portal map").waitFor();
+    await tap("Portal map");
+    await page.getByText("1 / 9 explored", { exact: true }).waitFor();
+    await tap("Return to start");
     await walk("Orbit Isles", isles, "#world=1");
     await walk("Pine Run", run, "#run=pines");
     await walk("Sandbox", isles, "#world=3");
@@ -122,6 +130,9 @@ await withRoomServer(async ({ dir, url }) => {
     await button(run).waitFor();
     await tap(run);
     await button("Portal map").waitFor();
+    await tap("Portal map");
+    await page.getByText("9 / 9 explored", { exact: true }).waitFor();
+    assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 9);
     assert.equal(await page.locator("canvas").count(), 1);
     assert.equal(await page.evaluate(() => localStorage.getItem("ekza.trail.v1.1")), null);
     assert.equal(hallAssets.length, 2);

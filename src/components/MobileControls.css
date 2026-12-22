@@ -100,3 +100,11 @@
 @media (hover: none) and (orientation: landscape) {
   .hall-return { bottom: calc(env(safe-area-inset-bottom) + 12px); }
 }
+
+/* A playable room also has a centred restart control. */
+@media (hover: none) and (orientation: portrait) {
+  .hall-return:has(~ button[aria-label="Return to start"]) { bottom:calc(env(safe-area-inset-bottom) + 196px); }
+}
+@media (hover: none) and (orientation: landscape) {
+  .hall-return:has(~ button[aria-label="Return to start"]) { bottom:calc(env(safe-area-inset-bottom) + 68px); }
+}

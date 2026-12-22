@@ -12,7 +12,7 @@ import "./hall.css";
 type Go = (hash: string, room?: string) => void;
 type Props = { session: HallSession; go: Go; enabled: boolean; mobile: boolean };
 
-function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home" }) {
+function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home" | "shuffle" | Gate }) {
   const paths = {
     map: "M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3z M9 3v15 M15 6v15",
     eye: "M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
@@ -20,6 +20,17 @@ function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home
     go: "M4 12h15m-6-6 6 6-6 6",
     gate: "M7 21a10 10 0 1 1 10 0M10 21a6 8 0 1 1 4 0",
     home: "M2 11 12 2 22 11M5 9v12h5v-7h4v7h5V9",
+    shuffle: "M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.5 0 2.7-1 3.8-2.5M14 8.5C15.1 7 16.5 6 18 6h3m-3-3 3 3-3 3",
+    Origin: "M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5",
+    Forest: "M12 2 5 12h3l-5 6h18l-5-6h3ZM12 18v4",
+    Dunes: "M2 19l7-11 6 11ZM12 13l3-4 7 10h-7M19 3a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+    Stellar: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 7c-4 5 12 14 17 10s-7-13-12-12",
+    Relay: "M2 5h20v6H2zm0 9h20v6H2zM6 8h2m-2 9h2",
+    Amethyst: "M2 9l5-6h10l5 6-10 12ZM2 9h20M12 21 8 9l4-6 4 6-4 12",
+    Reef: "M3 17q4-5 8-1t10-1M3 11q4-5 8-1t10-1M3 5q4-5 8-1t10-1",
+    Horizon: "M2 16h20m-17 4h14M6 16a6 6 0 0 1 12 0M12 3v3M3 7l2 2m16-2-2 2",
+    Lagoon: "M12 2v20M3.3 7l17.4 10m0-10L3.3 17M9 4l3 3 3-3M9 20l3-3 3 3M4 10l3.5-.5L6 6M20 14l-3.5.5L18 18",
+
   };
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor"
     fill="none" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>;
@@ -80,6 +91,7 @@ function Servers({ go, close }: { go: Go; close: () => void }) {
 
 function MapView({ session, enter }: { session: HallSession; enter: (id: Gate) => void }) {
   const [visit, setVisit] = useState(false);
+  const { explored } = useSyncExternalStore(session.subscribe, session.snapshot);
   const [size, setSize] = useState(() => overhead(innerWidth, innerHeight));
   useLayoutEffect(() => {
     const resize = () => setSize(overhead(innerWidth, innerHeight));
@@ -103,28 +115,37 @@ function MapView({ session, enter }: { session: HallSession; enter: (id: Gate) =
       })}
     </svg>}
     {gates.map(id => <button key={id} data-gate={id} className="hall-pin" title={routes[id].detail}
+      data-explored={explored.includes(id)}
+      aria-description={explored.includes(id) ? "Explored" : routes[id].detail}
       style={{ ...size.project(sensors[id].center), color: routes[id].tint }}
       onClick={() => visit ? session.go(id) : enter(id)}>
-      <Symbol name="gate"/>{routes[id].title}
+      <Symbol name={id}/>{routes[id].title}
     </button>)}
-    <button className="hall-pill hall-home" onClick={() => session.go(null)}><Symbol name="home"/> Return to start</button>
+    <button className="hall-pill hall-random" onClick={() => session.surprise()} aria-label="Surprise me"
+      title="Visit a new gate">
+      <Symbol name="shuffle"/><span>Surprise me<small>{explored.length} / {gates.length} explored</small></span>
+    </button>
+    <button className="hall-pill hall-home" onClick={() => session.go(null)} aria-label="Return to start">
+      <Symbol name="home"/> Start
+    </button>
   </section>;
 }
 
 export default function HallHud({ session, go, enabled, mobile }: Props) {
-  const { map, first, near } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { map, first, near, explored } = useSyncExternalStore(session.subscribe, session.snapshot);
   const store = useEngineInputStore();
   const { openStandalone } = useExperience();
   const [servers, setServers] = useState(false);
-  const [game, setGame] = useState<string>();
+  const [game, setGame] = useState<Gate>();
   const [error, setError] = useState(false);
   const enter = (id: Gate) => {
     if (!enabled || game || servers) return;
     releaseMovementInput(store);
     const { target } = routes[id];
+    if (target.kind === "release") { setGame(id); return; }
+    session.discover(id);
     if (target.kind === "scene") go(target.hash);
     if (target.kind === "servers") setServers(true);
-    if (target.kind === "release") setGame(target.game);
   };
   useLayoutEffect(() => {
     session.enter = enter;
@@ -132,16 +153,19 @@ export default function HallHud({ session, go, enabled, mobile }: Props) {
   });
   useEffect(() => {
     if (!game) return;
+    const target = routes[game].target;
+    if (target.kind !== "release") return;
     const controller = new AbortController();
     const { signal } = controller;
     fetchCatalog(catalogUrl(), signal).then(({ entries }) => {
       if (signal.aborted) return;
-      const entry = entries.find(e => e.listed && e.id === game);
+      const entry = entries.find(e => e.listed && e.id === target.game);
       if (!entry) throw new Error("Game unavailable");
+      session.discover(game);
       openStandalone(entry.releaseId, entry.id);
     }).catch(() => { if (!signal.aborted) setError(true); });
     return () => controller.abort();
-  }, [game, openStandalone]);
+  }, [game, openStandalone, session]);
   useLayoutEffect(() => {
     releaseMovementInput(store);
     return () => releaseMovementInput(store);
@@ -170,8 +194,10 @@ export default function HallHud({ session, go, enabled, mobile }: Props) {
       </div>
       {near ? <button className="hall-pill hall-enter" data-gate={near} onClick={() => enter(near)}
         aria-label={"Enter " + routes[near].title}>
-        <span className="hall-emblem" style={{ color: routes[near].tint }}><Symbol name="gate" /></span>
-        <span>{routes[near].title}<small>{routes[near].detail}</small></span>
+        <span className="hall-emblem" style={{ color: routes[near].tint }}><Symbol name={near} /></span>
+        <span>{routes[near].title}<small>{near === "Origin" && !explored.length
+          ? (mobile ? "Walk in or tap to build" : "Walk in or press E to build")
+          : routes[near].detail}</small></span>
         <span className="hall-action">{!mobile && "E"}<Symbol name="go"/></span>
       </button> :
       <button className="hall-pill hall-enter" onClick={() => session.map(true)}>
