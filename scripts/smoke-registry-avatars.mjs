@@ -104,6 +104,7 @@ async function player(browser, url) {
   });
   await page.goto(url + "/space/1", { waitUntil: "domcontentloaded" });
   await page.waitForSelector('html[data-ekza-scene="ready"]');
+  await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByText("Online", { exact: true }).waitFor();
   const button = name => page.getByRole("button", { name, exact: true });
   await button("Ekza account").click();
@@ -256,6 +257,7 @@ try {
       console.log("PASS Chromium and WebKit wear the verified VRM, peer and local renderer share the download");
       for (const client of [bob, alice]) {
         await client.dialog.getByRole("button", { name: "Close", exact: true }).click();
+        await client.button("Close").click();
         await client.button("Avatars").click();
         if (testHub) {
           await client.button("Retry").waitFor();
@@ -268,7 +270,9 @@ try {
       }
       for (const client of [alice, bob]) {
         await client.page.waitForFunction(() => window.models.size === 0);
+        await client.button("Open menu").click();
         await client.page.getByText("Online", { exact: true }).waitFor();
+        await client.button("Close").click();
       }
       assert.equal(transfers, 3);
       assert.deepEqual([...alice.errors, ...bob.errors], []);

@@ -71,8 +71,8 @@ async function exercise(browser, url, poses, kind, incoming) {
     await until("social player visible to observer", () => poses.length > 0, 12_000);
     await delay(500);
     await snap("lobby");
-    if (kind === "webkit") await page.touchscreen.tap(320, 244); // First-room diorama.
-    else await tap("Build a trail");
+    await tap("Portal map");
+    await tap("Sky Trail");
     await checkTools();
     await snap("editor");
     if (mobile) {
@@ -144,17 +144,18 @@ async function exercise(browser, url, poses, kind, incoming) {
       else await page.mouse.up();
     }
     assert.match(await page.locator(".trail-win").innerText(), /3 \/ 3/);
-    assert.ok(poses.every(p => Math.abs(p[2]) < 2), "private trail poses leaked into space");
+    assert.ok(poses.every(p => Math.abs(p[2] - 18.25) < .1), "private trail poses leaked into space");
     await snap("finish");
     await tap("Run again");
     await tap("Restart trail");
     await page.getByText("0 / 3").waitFor();
     await tap("Back to build");
-    await tap("Leave Sky Trail");
-    await button("Build a trail").waitFor();
     const count = poses.length;
+    await tap("Leave Sky Trail");
+    await button("Portal map").waitFor();
     await until("social movement resumed", () => poses.length > count);
-    await tap("Build a trail");
+    await tap("Portal map");
+    await tap("Sky Trail");
     await grid.waitFor();
     console.log("PASS", kind, "3D run, win, restart and return to room without publishing poses");
 

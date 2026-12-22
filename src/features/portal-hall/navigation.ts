@@ -1,6 +1,5 @@
 import layout from "./layout.json";
 import type { Vector3Tuple } from "../../engine/types";
-import { resolveLinkUrl } from "../scenes/portal";
 
 export type Gate = keyof typeof layout.gates;
 type Destination =
@@ -56,29 +55,13 @@ export function approach(id: Gate) {
   return { spawn, yaw: Math.atan2(-forward[0], -forward[2]) };
 }
 
-// Independent HTTPS clients open in their own origin after a visible confirmation.
-// Never connect a wallet, room socket or Ekza account to an invitation's host.
-export function invitation(input: string, origin: string) {
-  const text = input.trim();
-  if (/^#?[1-9]\d{0,6}$/.test(text)) return { kind: "room" as const, room: text.replace("#", "") };
-  if (!/^https:\/\//i.test(text)) return null;
-  const url = resolveLinkUrl(text);
-  if (!url || url.protocol !== "https:") return null;
-  if (url.origin === origin || url.origin === "https://space.ekza.io") {
-    const match = /^\/(?:space|s)\/([1-9]\d{0,6})\/?$/.exec(url.pathname);
-    if (!match) return null;
-    const hash = /^#(?:world=[123](?:\.[\w-]+)?|trail=[\w-]+|build)$/.test(url.hash) ? url.hash : "";
-    if (url.hash && !hash) return null;
-    return { kind: "room" as const, room: match[1], hash };
-  }
-  return { kind: "external" as const, url };
-}
-
 type View = { map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
 export class HallSession {
   private state: View = { map: false, first: false, near: "Origin", preview: null, revision: 0 };
   private listeners = new Set<() => void>();
+  spawn = lobby;
   position = lobby;
+  enter: (id: Gate) => void = () => {};
   private inside: Gate | null = null;
   snapshot = () => this.state;
   subscribe = (fn: () => void) => {
@@ -92,7 +75,7 @@ export class HallSession {
   map(map: boolean) { this.patch({ map }); }
   camera() { this.patch({ first: !this.state.first }); }
   go(preview: Gate | null) {
-    this.position = preview ? approach(preview).spawn : lobby;
+    this.spawn = this.position = preview ? approach(preview).spawn : lobby;
     this.inside = null;
     this.patch({ map: false, preview, near: preview ?? "Origin", revision: this.state.revision + 1 });
   }
@@ -104,4 +87,21 @@ export class HallSession {
     this.inside = enter;
     return changed ? enter : null;
   }
+}
+
+// The orthographic camera and HTML hit targets use the same metres-to-pixels scale.
+export function overhead(width: number, height: number) {
+  const wide = width / height > 1.35;
+  const zoom = Math.max(1, wide
+    ? Math.min((width - 64) / 146, (height - 145) / 86)
+    : Math.min((width - 110) / 75, (height - 164) / 126));
+  return {
+    wide, zoom,
+    project([x, , z]: number[]) {
+      // On short phones spread labels along the bridge axis to give
+      // neighbouring buttons distinct hit areas without cropping the scene.
+      const labelZoom = wide ? Math.max(zoom, Math.min(3.9, width / 152)) : zoom;
+      return { left: width / 2 + labelZoom * (wide ? z + 7 : x), top: height / 2 + zoom * (wide ? -x : z + 7) };
+    },
+  };
 }

@@ -12,13 +12,15 @@ type HeaderProps = {
   activeScene: SceneId;
   onSceneChange: (scene: SceneId) => void;
   studioPreview?: boolean;
+  hall?: boolean;
+  hallDetails?: React.ReactNode;
 };
 
-export default function Header({ activeScene, onSceneChange, studioPreview = false }: HeaderProps) {
+export default function Header({ activeScene, onSceneChange, studioPreview = false, hall = false, hallDetails }: HeaderProps) {
   const STORAGE_KEY = "ekza.ui.headerCollapsed";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const mobileUi = useIsMobileUi();
+  const mobileUi = useIsMobileUi() || hall;
 
   useEffect(() => {
     try {
@@ -37,7 +39,9 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
     }
   }, [collapsed]);
 
-  if (collapsed) {
+  useEffect(() => { setMobileMenuOpen(false); }, [hall]);
+
+  if (collapsed && !hall) {
     return (
       <div
         className="fixed left-[max(0.75rem,env(safe-area-inset-left))] top-[calc(env(safe-area-inset-top)+0.75rem)]"
@@ -81,6 +85,13 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
   if (mobileUi) {
     return (
       <>
+        {hall ? (
+          <button className="hall-menu" type="button" aria-label="Open menu" onClick={() => setMobileMenuOpen(true)}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18"><path d="M1 4h16M1 9h16M1 14h16" stroke="currentColor" strokeWidth="1.7"/></svg>
+            <span className="font-audiowide">ekza</span>
+            <span className="hall-brand">Portal Hall</span>
+          </button>
+        ) : (
         <header
           className="fixed left-0 right-0 top-0 border-b border-gray-800 bg-black/40 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-white backdrop-blur backdrop-filter"
           style={{
@@ -112,6 +123,7 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
             </button>
           </div>
         </header>
+        )}
 
         {mobileMenuOpen && (
           <div
@@ -129,6 +141,7 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
             <div
               className="absolute inset-x-0 top-0 max-h-full overflow-y-auto overscroll-contain border-b border-gray-800 bg-black/85 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-white backdrop-blur backdrop-filter"
               style={{
+                maxWidth: hall ? "27rem" : undefined,
                 paddingTop: "env(safe-area-inset-top)",
               }}
             >
@@ -144,6 +157,7 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
               </div>
 
               <div className="flex flex-col gap-3 px-3 pb-4">
+                {hallDetails}
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-white/70">Scene</span>
                   <SceneSelector

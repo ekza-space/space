@@ -1,7 +1,9 @@
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { TrailSession } from "../features/sky-trail/session";
+import { courses, startCourse } from "../features/sky-trail/courses";
+import { HallSession } from "../features/portal-hall/navigation";
 import { Piece } from "../features/sky-trail/TrailIcons";
 import { parseWorld, WorldSession, worldPath } from "../features/orbit-isles/session";
 import { useSceneSelection } from "./SceneSelector";
@@ -9,7 +11,7 @@ import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
 import SpaceStatusBar from "./SpaceStatusBar";
 import SceneErrorBoundary from "./SceneErrorBoundary";
-import { ExperienceProvider, useExperience } from "../experiences/ExperienceHost";
+import { ExperienceProvider, ExperienceStage, useExperience } from "../experiences/ExperienceHost";
 import { EngineInputProvider } from "../engine/input";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
 import { useWorldChat } from "../features/chat/useWorldChat";
@@ -46,7 +48,8 @@ type EkzaProps = {
 
 const TrailWorld = lazy(() => import("../features/sky-trail/TrailWorld"));
 const TrailHud = lazy(() => import("../features/sky-trail/TrailHud"));
-const TrailBeacon = lazy(() => import("../features/sky-trail/TrailBeacon"));
+const CourseHud = lazy(() => import("../features/sky-trail/CourseHud"));
+const HallHud = lazy(() => import("../features/portal-hall/HallHud"));
 const IslesHud = lazy(() => import("../features/orbit-isles/Hud"));
 const IslesWorld = lazy(() => import("../features/orbit-isles/World"));
 const CosmosScene = lazy(() => import("./scenes/CosmosScene"));
@@ -85,14 +88,16 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const params = useParams();
   const ekzaState = useEkza();
   const { charName, charPath, networkAvatarUrl, avatarHeightScale, studio, passport } = useUserProfile();
-  const { search, pathname, hash } = useLocation();
+  const { search, pathname, hash, state } = useLocation();
   const spaceId =
     routeContext?.type === "space"
       ? routeContext.id ?? params.spaceId ?? "1"
       : undefined;
   const inSpace = activeScene === "space" && !studio.active && !experience.active;
   const trailOpen = inSpace && (hash === "#build" || hash.startsWith("#trail="));
-  const trail = useMemo(() => trailOpen && spaceId ? new TrailSession(spaceId) : null, [trailOpen, spaceId]);
+  const course = inSpace && spaceId === "1" ? courses.find(c => c.hash === hash) : undefined;
+  const trail = useMemo(() => !spaceId ? null : course ? startCourse(course, spaceId)
+    : trailOpen ? new TrailSession(spaceId) : null, [trailOpen, spaceId, course]);
   useLayoutEffect(() => {
     if (!trail || !hash.startsWith("#trail=") || hash.startsWith("#trail=live-")) return;
     trail.preview(hash.slice(7));
@@ -189,7 +194,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     setChatOpen(false);
     navigate({ pathname, search, hash: "#build" }, { replace: true });
   };
-  const closeTrail = () => navigate({ pathname, search }, { replace: true });
+  const closeTrail = () => navigate({ pathname, search }, { replace: true, state });
   const canStartTrail = inSpace && spaceId && showRoom && !roomDesignerOpen && !gameplayBlocked && !chatOpen;
   const [locationPresets] = useState(
     () => {
@@ -244,8 +249,14 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     handleSceneChange("space", fallbackId);
   };
 
+  const inHall = inSpace && showRoom && !roomDesignerOpen && spaceId === "1" &&
+    roomProgram.roomId === spaceId && roomProgram.state.environmentId === "cosmic-grass" &&
+    !roomProgram.state.objects.length;
+  const hall = useMemo(() => new HallSession(), [inHall]);
+  const hallView = useSyncExternalStore(hall.subscribe, hall.snapshot);
+  const mapOpen = inHall && hallView.map;
   const controlsEnabled =
-    showRoom && !gameplayBlocked && !(mobileUi ? chatOpen : chatTyping) && !roomDesignerOpen;
+    showRoom && !mapOpen && !gameplayBlocked && !(mobileUi || inHall ? chatOpen : chatTyping) && !roomDesignerOpen;
 
 
   useEffect(() => {
@@ -328,7 +339,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     roomProgram.redo,
   ]);
 
-  const spaceStatusBar =
+  const roomDetails =
     !studio.active && activeScene === "space" && spaceId ? (
       <SpaceStatusBar
         spaceId={spaceId}
@@ -346,10 +357,11 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         onSignIn={authenticate}
         onOpenEditor={openRoomDesigner}
         onMint={() => navigate(`/mint?space=${spaceId}`)}
-        placement={mobileUi ? "mobile" : "stack"}
+        placement={mobileUi && !inHall ? "mobile" : "stack"}
       />
     ) : null;
 
+  const spaceStatusBar = inHall ? null : roomDetails;
   const chatPanel = (
     <ChatPanel
       open={chatOpen}
@@ -372,7 +384,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     <EngineInputProvider>
       <>
         {!trail && !isles && <RoomSyncNotice sync={roomSync} />}
-        {canStartTrail && (
+        {canStartTrail && !inHall && (
           <button type="button" aria-label="Build a world" className="space-world-entry"
             onClick={() => navigate({pathname, search, hash: worldPath(1)}, {replace: true})}>
             <svg width="23" height="23" viewBox="0 0 28 28" aria-hidden="true">
@@ -382,22 +394,32 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             </svg>Build world
           </button>
         )}
-        {canStartTrail && (
+        {canStartTrail && !inHall && (
           <button type="button" aria-label="Build a trail" onClick={openTrail}
             className="space-trail-entry fixed z-[8949] flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-100/60 bg-[#86ffdc] px-3 text-xs font-extrabold text-[#102939] shadow-lg active:scale-95">
             <span className="[&_svg]:h-6 [&_svg]:w-6"><Piece tool="grass" /></span>
             Build trail
           </button>
         )}
-        {trail && <Suspense fallback={null}>
+        {inHall && <Suspense fallback={null}>
+          <HallHud session={hall} enabled={canStartTrail === true} mobile={mobileUi}
+            go={(to, room = "1") => navigate({ pathname: "/space/" + room, search: room === spaceId ? search : "", hash: to },
+              { replace: true, state: room !== "1" ? { fromHall: true } : null })} />
+        </Suspense>}
+        {showRoom && spaceId && spaceId !== "1" && state?.fromHall && canStartTrail &&
+          <button className="hall-return" onClick={() => navigate("/space/1", { replace: true })}>← Portal Hall</button>}
+        {course && trail && <Suspense fallback={null}>
+          <CourseHud name={course.name} session={trail} leave={closeTrail} enabled={!gameplayBlocked}/>
+        </Suspense>}
+        {!course && trail && <Suspense fallback={null}>
           <TrailHud key={spaceId} session={trail} leave={closeTrail} enabled={!gameplayBlocked} />
         </Suspense>}
         {isles && <Suspense fallback={null}>
           <IslesHud key={isles.slot} session={isles} leave={closeTrail} enabled={!gameplayBlocked}/>
         </Suspense>}
-        {showRoom && <Header activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
+        {showRoom && !mapOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined} activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
-        {showRoom && !studio.active && <AvatarPickerButton current={charPath} passport={ekzaState.account ? undefined : passport} />}
+        {showRoom && !mapOpen && !studio.active && <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.account ? undefined : passport} />}
 
         {activeScene === "space" && spaceId && <SceneProgress phase={scene.phase} />}
         <SceneErrorBoundary resetKey={spaceId} onFailed={() => scene.report("error")} studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>
@@ -405,14 +427,11 @@ function EkzaWorld({ routeContext }: EkzaProps) {
           {activeScene === "space" && (
             <SpaceScene
               roomId={spaceId}
-              landmark={inSpace && showRoom && !roomDesignerOpen && spaceId === "1" &&
-                roomProgram.roomId === spaceId && roomProgram.state.environmentId === "cosmic-grass" &&
-                !roomProgram.state.objects.length && (
-                  <Suspense fallback={null}>
-                    <TrailBeacon open={canStartTrail ? openTrail : undefined} account={ekzaState.account?.account.id} />
-                  </Suspense>
-                )}
-              workshop={isles ? <IslesWorld key={"world-" + isles.slot} session={isles} avatar={charPath}
+              hall={inHall ? hall : undefined}
+              worldKey={isles ? "world/" + isles.slot : course?.hash ?? (trail ? "trail/" + spaceId : "standalone")}
+              workshop={experience.standalone && experience.instanceId && experience.releaseId
+                ? <ExperienceStage instanceId={experience.instanceId} releaseId={experience.releaseId}/>
+                : isles ? <IslesWorld key={"world-" + isles.slot} session={isles} avatar={charPath}
                 strictAvatar={strictAvatar} avatarHeightScale={avatarHeightScale} enabled={!gameplayBlocked}/> :
                 trail && <TrailWorld key={spaceId} session={trail} avatar={charPath} strictAvatar={strictAvatar}
                 avatarHeightScale={avatarHeightScale} enabled={!gameplayBlocked} />}
@@ -493,7 +512,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
           </div>
         )}
 
-        {showRoom && mobileUi && !chatOpen && !roomDesignerOpen && !gameplayBlocked && (
+        {showRoom && !mapOpen && mobileUi && !chatOpen && !roomDesignerOpen && !gameplayBlocked && (
           <MobileControls
             key={spaceId}
             controlsEnabled={controlsEnabled}
@@ -502,7 +521,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
           />
         )}
 
-        {showRoom && (mobileUi ? (
+        {showRoom && !mapOpen && (mobileUi ? (
           chatPanel
         ) : (
           <div

@@ -1,7 +1,11 @@
+import { encode, LIMIT, protectedCell } from "../../src/features/orbit-isles/model";
+import { bookmark, invitation } from "../../src/features/portal-hall/servers";
+import { courses, startCourse } from "../../src/features/sky-trail/courses";
+import { center, FINISH, START, starsOn, tileAt, WIDTH } from "../../src/features/sky-trail/model";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { approach, gates, HallSession, invitation, lobby, locateGate, routes, sensors } from "../../src/features/portal-hall/navigation";
+import { approach, gates, HallSession, lobby, locateGate, routes, sensors } from "../../src/features/portal-hall/navigation";
 import type { Vector3Tuple } from "../../src/engine/types";
 
 test("each authored portal, marker and spawn in the optimized hall agrees with the destination registry", () => {
@@ -62,4 +66,54 @@ test("invitations distinguish internal rooms and explicit external HTTPS navigat
     "http://untrusted.example", "https://secret@game.example", "javascript:alert(0)", "wss://game.example", "a".repeat(600)]) {
     assert.equal(read(bad), null);
   }
+});
+
+test("full shared worlds and game links can be opened without extending external URL limits", () => {
+  const origin = "https://space.ekza.io";
+  const edits = new Map<number, number>();
+  for (let i = 0; edits.size < LIMIT; i++) if (!protectedCell(i)) edits.set(i, 2);
+  const hash = "#world=3." + encode(3, edits);
+  const prefix = origin + "/space/1";
+  assert.ok(hash.length > 6000);
+  assert.deepEqual(invitation(prefix + hash, origin), { kind: "room", room: "1", hash });
+  assert.equal(bookmark(prefix + hash, origin), null);
+  for (const course of courses) assert.equal(invitation(prefix + course.hash, origin)?.kind, "room");
+  for (const bad of [prefix + hash.slice(0, -1), prefix + "#world=1.broken", prefix + "#trail=oops",
+    prefix + "#run=oops", origin + "/space/2#run=pines", "https://game.example/" + hash]) {
+    assert.equal(invitation(bad, origin), null);
+  }
+});
+
+test("standalone games launch playable courses without editing the underlying draft", () => {
+  for (const course of courses) {
+    const session = startCourse(course, "1");
+    const { board, mode, shared } = session.snapshot();
+    assert.equal(mode, "play");
+    assert.equal(shared, true);
+    assert.equal(session.editable, false);
+    const reached = new Set([START]);
+    for (const i of reached) {
+      for (const next of [i-1, i+1, i-WIDTH, i+WIDTH]) {
+        const tile = tileAt(board, next);
+        if (tile && Math.abs(i%WIDTH-next%WIDTH) <= 1 && Math.abs(tile.height-tileAt(board,i)!.height) <= 1) reached.add(next);
+      }
+    }
+    const stars = starsOn(board);
+    assert.ok(stars.length > 0);
+    for (const i of [...stars, FINISH]) {
+      assert.ok(reached.has(i), course.name + " unreachable tile " + i);
+      const pos = center(i, tileAt(board,i)!.height);
+      pos[1] += 1.25;
+      session.visit(pos, i);
+    }
+    assert.equal(session.snapshot().mode, "won");
+  }
+});
+
+test("only explicit room numbers or bare HTTPS origins can be pinned", () => {
+  const save = (s: string) => bookmark(s, "https://space.ekza.io");
+  assert.equal(save("https://space.ekza.io/s/8"), "8");
+  assert.equal(save("https://play.example.org/"), "https://play.example.org");
+  for (const text of ["https://friend.example.org/?key=example", "https://example.org/join/token",
+    "https://space.ekza.io/space/5#world=2", "https://example.org/#private", "1"]) assert.equal(save(text), null);
 });

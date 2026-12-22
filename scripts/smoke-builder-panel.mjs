@@ -37,8 +37,10 @@ async function editModel(browser, page, url, routeRequest, writes, errors) {
   const saved = count => panel.getByText("Saved on server · " + count + " objects").waitFor();
   try {
     await viewer.goto(url + "/space/1?stats=1", { waitUntil: "domcontentloaded" });
-    await viewer.getByText("Online", { exact: true }).waitFor();
+    await viewer.bringToFront();
     await viewer.waitForSelector('html[data-ekza-scene="ready"]');
+    await viewer.getByRole("button", { name: "Open menu" }).click();
+    await viewer.getByText("Online", { exact: true }).waitFor();
     assert.equal(await viewer.getByRole("button", { name: "Room Builder" }).count(), 0);
     await panel.getByLabel("Add a 3D model by link").fill(model);
     await click("Add");
@@ -117,12 +119,16 @@ async function exercise(browser, url, mobile, scenario) {
   }, [...bs58.decode(wallet.address)]);
   const button = name => page.getByRole("button", { name, exact: true });
   const open = button("Room Builder");
+  const showTools = async () => {
+    if (!(await open.isVisible())) await button("Open menu").click();
+    await open.waitFor();
+  };
   try {
     await page.goto(url + "/space/1", { waitUntil: "domcontentloaded" });
     const ready = 'html[data-ekza-room="1"][data-ekza-scene="ready"]';
     await page.waitForSelector(ready, { timeout: 25_000 });
+    await showTools();
     await page.getByText("Online", { exact: true }).waitFor();
-    await open.first().waitFor();
     assert.deepEqual(chunks, [], "the panel loaded before the player opened it");
     const canvas = await page.locator("canvas[data-engine]").first().elementHandle();
     await open.click();
@@ -135,7 +141,7 @@ async function exercise(browser, url, mobile, scenario) {
       await button("Back to world").click();
       held.resolve();
       await (await loaded).finished();
-      await open.waitFor();
+      await showTools();
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await page.locator("aside").getByText("Room Builder").count(), 0);
       await open.click();
@@ -146,10 +152,12 @@ async function exercise(browser, url, mobile, scenario) {
     } else {
       const close = page.locator("aside").getByRole("button", { name: "Close", exact: true });
       await close.click();
+      await showTools();
       await open.click();
       await close.click();
     }
-    await open.waitFor();
+    if (scenario === "model") await open.waitFor();
+    else await button("Portal map").waitFor();
     if (mobile) await button("Jump").waitFor();
     await page.waitForSelector(ready);
     assert.ok(await canvas.evaluate(element => element.isConnected));
@@ -169,7 +177,12 @@ async function exercise(browser, url, mobile, scenario) {
 await withRoomServer(async ({ dir, url }) => {
   process.env.VITE_SOCKET_URL = url;
   await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
-  const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"] });
+  // The editor and observer render concurrently. Use hardware on macOS so
+  // the two tabs don't stall behind a single software renderer.
+  const args = process.platform === "darwin"
+    ? ["--use-gl=angle", "--use-angle=metal"]
+    : ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"];
+  const browser = await chromium.launch({ args });
   try {
     for (const mobile of [false, true]) {
       for (const scenario of ["reopen", "404", "cancel"]) await exercise(browser, url, mobile, scenario);

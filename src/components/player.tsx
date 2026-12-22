@@ -15,6 +15,7 @@ type PlayerProps = {
   charName?: string;
   chatMessage?: string;
   controlsEnabled?: boolean;
+  firstPerson?: boolean;
   spawnPosition?: Vector3Tuple;
   respawnRequest?: number;
   fallResetY?: number;
@@ -39,6 +40,7 @@ export function Player({
   charName = "",
   chatMessage,
   controlsEnabled = true,
+  firstPerson = false,
   spawnPosition = [0, 2, 0],
   respawnRequest,
   fallResetY = -25,
@@ -73,7 +75,7 @@ export function Player({
       }}
     >
       {({ rotationRef, animationState }) => (
-        <>
+        <group visible={!firstPerson}>
           {hasAvatar ? (
             <Character
               rotationRef={rotationRef}
@@ -101,7 +103,7 @@ export function Player({
               chatMessage={chatMessage}
             />
           )}
-        </>
+        </group>
       )}
     </PlayerController>
   );

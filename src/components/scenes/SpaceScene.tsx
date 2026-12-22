@@ -2,7 +2,7 @@ import { CuboidCollider, RigidBody, useRapier } from "@react-three/rapier";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { RoomLevel } from "../../features/world-builder/level";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useEngineInputStore } from "../../engine/input";
 import { releaseMovementInput, useReleaseMovementInputOnHidden } from "../../utils/useReleaseMovementInputOnHidden";
@@ -41,6 +41,9 @@ import { resolveLinkUrl } from "../../features/scenes/portal";
 import { SceneFrame, type ReportScene } from "./SceneFrame";
 import { PhysicsWorldViewport } from "../../engine/runtime";
 
+import type { HallSession } from "../../features/portal-hall/navigation";
+const HallScene = lazy(() => import("../../features/portal-hall/HallScene"));
+
 const FALLBACK_GROUND_HALF_HEIGHT = 0.15;
 const FALLBACK_GROUND_SIZE = SPACE_GRASS_CONFIG.patchWidth / 2;
 // Frame the social avatar around the torso so portrait room controls clear the head.
@@ -50,7 +53,8 @@ const LINK_EXIT_STABILITY_FRAMES = 2;
 const GAME_LABEL_RADIUS = 12;
 
 type SpaceSceneProps = {
-  landmark?: React.ReactNode;
+  hall?: HallSession;
+  worldKey?: string;
   workshop?: React.ReactNode;
   roomId?: string;
   level?: RoomLevel;
@@ -120,7 +124,8 @@ function LevelColliders({ blocks }: Pick<RoomLevel, "blocks">) {
 
 export default function SpaceScene({
   roomId,
-  landmark,
+  hall,
+  worldKey,
   workshop,
   level,
   hasRoomSnapshot,
@@ -160,7 +165,9 @@ export default function SpaceScene({
   const playingLevel = Boolean(level?.blocks.length);
   // The social scene uses oversized avatars. In a level the default 2.5-unit
   // body should match the height of the Rapier capsule.
-  const avatarScale = playingLevel ? 1 : labelTune.avatarScale;
+  const hallView = hall?.snapshot();
+  const lifeSize = playingLevel || !!hall;
+  const avatarScale = lifeSize ? 1 : labelTune.avatarScale;
   const [respawnRequest, setRespawnRequest] = useState(0);
   const placed = useRef(false);
   useLayoutEffect(() => {
@@ -198,7 +205,7 @@ export default function SpaceScene({
   useEffect(() => {
     if (!controlsEnabled) releaseMovementInput(virtualControls);
   }, [controlsEnabled, virtualControls]);
-  const { active, instanceId, releaseId, close, run } = useExperience();
+  const { active, standalone, instanceId, releaseId, close, run } = useExperience();
   const isolatedGame = run.status === "ready" && run.mode === "frame";
   useEffect(() => {
     if (!active) return;
@@ -208,15 +215,15 @@ export default function SpaceScene({
   useEffect(() => {
     const stillPlaced = roomObjects.some((object) =>
       object.kind === "experience" && object.id === instanceId && object.releaseId === releaseId);
-    if (active && !stillPlaced) close();
-  }, [active, instanceId, releaseId, roomObjects, close]);
+    if (active && !standalone && !stillPlaced) close();
+  }, [active, standalone, instanceId, releaseId, roomObjects, close]);
   const mobileUi = useIsMobileUi();
   useReleaseMovementInputOnHidden(virtualControls);
   const grassInstances = getGrassInstanceBudget(mobileUi);
   const quality = useSceneQuality({
     roomId,
     mobileUi,
-    grassLimit: roomEnvironmentId === "cosmic-grass" ? grassInstances : 0,
+    grassLimit: !hall && roomEnvironmentId === "cosmic-grass" ? grassInstances : 0,
     paused: active || Boolean(workshop),
     socket: socketClient,
     epoch: presenceEpoch,
@@ -310,6 +317,11 @@ export default function SpaceScene({
   const activeLinks = useRef(new Set<string>());
   const handleLocalPlayerPosition = (position: Vector3Tuple) => {
     if (active || portal || editingRoom || !controlsEnabled) return;
+    if (hall) {
+      const gate = hall.move(position);
+      if (gate) hall.enter(gate);
+      return;
+    }
     const controls = orbit.current;
     if (playingLevel && controls) {
       // Preserve the user's current orbit and zoom as the player moves.
@@ -402,7 +414,7 @@ export default function SpaceScene({
       )}
       {quality.overlay}
       <PhysicsWorldViewport
-        worldKey={workshop ? "trail/" + roomId : roomId}
+        worldKey={hall ? "hall" : workshop ? worldKey : roomId}
         keyboardMap={SPACE_KEYBOARD_MAP}
         canvasProps={{
           dpr: [1, quality.dpr],
@@ -412,11 +424,13 @@ export default function SpaceScene({
             far: 1000,
             fov: 75,
           },
-          style: { backgroundColor: sceneConfig.background, visibility: isolatedGame ? "hidden" : "visible" },
+          style: { background: hall
+            ? "radial-gradient(ellipse at 54% 59%,#ffffff 0,#e1e9f2 43%,#aec3dc 94%)"
+            : sceneConfig.background, visibility: isolatedGame ? "hidden" : "visible" },
           frameloop: hidden || isolatedGame ? "never" : "always",
         }}
         physicsProps={{ gravity: [0, -15, 0], paused: hidden || isolatedGame }}
-        canvasChildren={!workshop && (
+        canvasChildren={!workshop && !hall && (
           <>
             {roomEnvironmentId !== "studio-grid" && <CosmoDust count={quality.stars} />}
             <ambientLight castShadow intensity={0.5} />
@@ -432,83 +446,86 @@ export default function SpaceScene({
       >
         {reportScene && <SceneFrame report={reportScene} />}
         {workshop ?? <>
-        {/* fallback floor matches grass patch size */}
-        <RigidBody
-          type="fixed"
-          colliders={false}
-          position={[
-            SPACE_GRASS_CONFIG.position[0],
-            SPACE_GRASS_CONFIG.position[1] -
-              FALLBACK_GROUND_HALF_HEIGHT -
-              0.05,
-            SPACE_GRASS_CONFIG.position[2],
-          ]}
-        >
-          <CuboidCollider
-            args={[
-              FALLBACK_GROUND_SIZE,
-              FALLBACK_GROUND_HALF_HEIGHT,
-              FALLBACK_GROUND_SIZE,
+        {hall ? <HallScene session={hall} enabled={controlsEnabled} mobile={mobileUi} /> : <>
+          {/* fallback floor matches grass patch size */}
+          <RigidBody
+            type="fixed"
+            colliders={false}
+            position={[
+              SPACE_GRASS_CONFIG.position[0],
+              SPACE_GRASS_CONFIG.position[1] -
+                FALLBACK_GROUND_HALF_HEIGHT -
+                0.05,
+              SPACE_GRASS_CONFIG.position[2],
             ]}
+          >
+            <CuboidCollider
+              args={[
+                FALLBACK_GROUND_SIZE,
+                FALLBACK_GROUND_HALF_HEIGHT,
+                FALLBACK_GROUND_SIZE,
+              ]}
+            />
+          </RigidBody>
+          {roomEnvironmentId === "cosmic-grass" && (
+            <GrassField
+              instances={grassInstances}
+              visibleInstances={quality.grass}
+              patchWidth={SPACE_GRASS_CONFIG.patchWidth}
+              terrainAmplitude={SPACE_GRASS_CONFIG.terrainAmplitude}
+              terrainMinY={SPACE_GRASS_CONFIG.terrainMinY}
+              position={SPACE_GRASS_CONFIG.position}
+              windStrength={SPACE_GRASS_CONFIG.windStrength}
+              windFrequency={SPACE_GRASS_CONFIG.windFrequency}
+              gustAmplitude={SPACE_GRASS_CONFIG.gustAmplitude}
+            />
+          )}
+
+          {roomEnvironmentId === "studio-grid" && (
+            <>
+              {playingLevel && (
+                <>
+                  <color attach="background" args={["#0b1021"]} />
+                  <hemisphereLight args={["#e0f2fe", "#adbffc", 1.2]} />
+                </>
+              )}
+              <gridHelper position={[0, playingLevel ? -1.68 : 0, 0]} args={[80, 80, "#38bdf8", "#1e293b"]} />
+              <mesh
+                rotation={[-Math.PI / 2, 0, 0]}
+                position={[0, -1.69, 0]}
+                receiveShadow
+              >
+                <planeGeometry args={[80, 80]} />
+                <meshStandardMaterial color="#020617" />
+              </mesh>
+            </>
+          )}
+
+          {playingLevel && level && <LevelColliders blocks={level.blocks} />}
+
+          <RoomObjects
+            editing={editingRoom}
+            nearbyGameId={nearbyGameId}
+            objects={roomObjects}
+            selectedObjectId={selectedRoomObjectId}
+            transformMode={roomTransformMode}
+            onSelectObject={handleSelectObject}
+            onUpdateObject={onUpdateRoomObject}
+            onTransformInteractionStart={() => setTransformingObject(true)}
+            onTransformInteractionEnd={() => setTransformingObject(false)}
+            isTransforming={isTransformingObject}
+            onTransformStart={onTransformObjectCommitStart}
+            onTransformEnd={() => setTransformingObject(false)}
+            onTransformCommit={onTransformObjectCommit}
           />
-        </RigidBody>
-        {roomEnvironmentId === "cosmic-grass" && (
-          <GrassField
-            instances={grassInstances}
-            visibleInstances={quality.grass}
-            patchWidth={SPACE_GRASS_CONFIG.patchWidth}
-            terrainAmplitude={SPACE_GRASS_CONFIG.terrainAmplitude}
-            terrainMinY={SPACE_GRASS_CONFIG.terrainMinY}
-            position={SPACE_GRASS_CONFIG.position}
-            windStrength={SPACE_GRASS_CONFIG.windStrength}
-            windFrequency={SPACE_GRASS_CONFIG.windFrequency}
-            gustAmplitude={SPACE_GRASS_CONFIG.gustAmplitude}
-          />
-        )}
 
-        {roomEnvironmentId === "studio-grid" && (
-          <>
-            {playingLevel && (
-              <>
-                <color attach="background" args={["#0b1021"]} />
-                <hemisphereLight args={["#e0f2fe", "#adbffc", 1.2]} />
-              </>
-            )}
-            <gridHelper position={[0, playingLevel ? -1.68 : 0, 0]} args={[80, 80, "#38bdf8", "#1e293b"]} />
-            <mesh
-              rotation={[-Math.PI / 2, 0, 0]}
-              position={[0, -1.69, 0]}
-              receiveShadow
-            >
-              <planeGeometry args={[80, 80]} />
-              <meshStandardMaterial color="#020617" />
-            </mesh>
-          </>
-        )}
-
-        {playingLevel && level && <LevelColliders blocks={level.blocks} />}
-
-        {landmark}
-        <RoomObjects
-          editing={editingRoom}
-          nearbyGameId={nearbyGameId}
-          objects={roomObjects}
-          selectedObjectId={selectedRoomObjectId}
-          transformMode={roomTransformMode}
-          onSelectObject={handleSelectObject}
-          onUpdateObject={onUpdateRoomObject}
-          onTransformInteractionStart={() => setTransformingObject(true)}
-          onTransformInteractionEnd={() => setTransformingObject(false)}
-          isTransforming={isTransformingObject}
-          onTransformStart={onTransformObjectCommitStart}
-          onTransformEnd={() => setTransformingObject(false)}
-          onTransformCommit={onTransformObjectCommit}
-        />
-
+        </>}
         {quality.monitor}
         <Player
-          spawnPosition={level?.spawn}
-          respawnRequest={respawnRequest}
+          spawnPosition={hall?.spawn ?? level?.spawn}
+          respawnRequest={hallView?.revision ?? respawnRequest}
+          firstPerson={hallView?.first && !hallView.map}
+          fallResetY={hall ? -4 : undefined}
           charName={charName}
           charPath={charPath}
           avatarHeightScale={avatarHeightScale}
@@ -517,10 +534,10 @@ export default function SpaceScene({
           onPosition={handleLocalPlayerPosition}
           onMovement={publishMovement}
           avatarScale={avatarScale}
-          nameOffset={playingLevel ? undefined : labelTune.nameOff}
-          nameScale={labelTune.nameScale}
-          chatOffset={playingLevel ? undefined : labelTune.chatOff}
-          chatScale={labelTune.chatScale}
+          nameOffset={lifeSize ? undefined : labelTune.nameOff}
+          nameScale={lifeSize ? undefined : labelTune.nameScale}
+          chatOffset={lifeSize ? undefined : labelTune.chatOff}
+          chatScale={lifeSize ? undefined : labelTune.chatScale}
           onAvatarLoadingChange={onAvatarLoadingChange}
           strictAvatar={strictAvatar}
           onAvatarReady={onAvatarReady}
@@ -551,10 +568,10 @@ export default function SpaceScene({
                   playerName={nickname}
                   isLocalPlayer={false}
                   chatMessage={chatMessage}
-                  nameOffset={playingLevel ? undefined : labelTune.nameOff}
-                  nameScale={labelTune.nameScale}
-                  chatOffset={playingLevel ? undefined : labelTune.chatOff}
-                  chatScale={labelTune.chatScale}
+                  nameOffset={lifeSize ? undefined : labelTune.nameOff}
+                  nameScale={lifeSize ? undefined : labelTune.nameScale}
+                  chatOffset={lifeSize ? undefined : labelTune.chatOff}
+                  chatScale={lifeSize ? undefined : labelTune.chatScale}
                   groundOffset={1.25}
                 />
               ) : (

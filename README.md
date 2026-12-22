@@ -33,9 +33,55 @@ Production rollout is still pending.
 See [iPhone and Android builds](mobile/README.md) for packaging, signing and device checks. Both apps load the deployed web client.
 See the [release checklist](docs/mobile-production-checklist.md) and [room backup and rollback instructions](docs/room-rollback.md).
 
+## Portal Hall
+
+[Space 1](https://space.ekza.io/space/1) opens the shared EKZA hall when the
+room has its original empty grass environment. Published room objects, the
+room designer, Studio previews, reviewed guest builds and other spaces keep
+their own scenes. Direct links launch the requested game without loading the hall.
+
+Walk through the arch to build, tap the destination button, or use **Map**.
+**Enter** opens the selected destination immediately. **Visit gate** places
+your avatar on its approach bridge. The eye switches between third and first
+person. Desktop shortcuts include M for the map, V for the camera, E for the
+nearby destination and WASD or arrow keys to move. The EKZA menu contains
+the account and room controls.
+
+| Gate | Destination |
+| --- | --- |
+| Origin | Orbit Isles on Mint lagoon |
+| Forest | Pine Run |
+| Dunes | Blank canvas |
+| Stellar | Computronium, or continue on foot to Horizon |
+| Relay | Servers and Bloom Garden, or continue on foot to Lagoon |
+| Amethyst | Petal peaks |
+| Reef | Sky Trail editor |
+| Horizon | Sunset Rise |
+| Lagoon | Ice Run |
+
+**Servers** accepts Ekza room numbers, shared Space URLs and HTTPS invitations.
+An external game opens separately after the player confirms its host. It does
+not receive the Space socket, account or wallet. Players may pin up to 12
+room numbers and server origins on this device. Invitation paths and tokens
+are excluded from pins. There is no public server registration in this build.
+
+The hall owns navigation and shared movement. See `src/features/portal-hall`.
+The route table dispatches to an independent game scene and physics world,
+a listed release through ExperienceHost, or a room invitation. The trail
+courses are read-only sessions. A game's exit restores the hall. Only one
+WebGL canvas is mounted. Run `node scripts/smoke-portal-hall.mjs` with the
+same disposable room server and WebKit setup used for Sky Trail.
+
+The two bundled GLBs come from the EKZA Portal Hall game kit. The visual
+model uses the original resolution for Worlds (JPEG quality 88), lossless
+nearest-filtered finish tables and Meshopt compression (gltfpack 1.3 with
+`-cc -ce ext -vp 16 -vtf -kn -ke -km`). Keep the physics file untransformed.
+If re-exporting, copy the Lobby feet and trigger extents from PortalHall.json
+into layout.json and run the model alignment tests.
+
 ## Build your own Orbit Isles
 
-Select **Build world** in the main client or [open Mint lagoon](https://space.ekza.io/space/1#world=1).
+Choose **Orbit Isles** in the hall, select **Build world** in another room or [open Mint lagoon](https://space.ekza.io/space/1#world=1).
 Use the title at the top to switch between **Mint lagoon**, **Petal peaks**
 and **Blank canvas**. Each is a separate personal sandbox. You keep the
 avatar selected in the room. These builds never edit the shared room.
@@ -69,9 +115,9 @@ browser and room server setup as Sky Trail. Registry requires migration
 
 ## Build and play Sky Trail
 
-In the regular web or mobile client, open [Space 1](https://space.ekza.io/space/1#build)
-or select **Build trail** in a room. The floating island in an empty first
-space also opens your editor. No wallet is required.
+In the regular web or mobile client, select **Map → Sky Trail** in the hall,
+open [the editor](https://space.ekza.io/space/1#build) directly or select
+**Build trail** in another room. No wallet is required.
 
 1. Pick **Path** and fill the glowing gap. Drag to build, tap to decorate,
    or focus the grid and use the arrow keys and Enter. **Raise** cycles through

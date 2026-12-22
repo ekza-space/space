@@ -1,0 +1,135 @@
+// Exercise actual walk-throughs, camera changes and server invitations on a
+// disposable client and room server. No public player data or external network.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { build } from "vite";
+import { withRoomServer } from "./testing/room-server.mjs";
+
+const { webkit } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
+
+await withRoomServer(async ({ dir, url }) => {
+  process.env.VITE_SOCKET_URL = url;
+  await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
+  const browser = await webkit.launch({ executablePath: process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE });
+  const page = await browser.newPage({ viewport: { width: 992, height: 665 }, hasTouch: true, isMobile: true });
+  const errors = [], writes = [], hallAssets = [];
+  page.setDefaultTimeout(25_000);
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/*", route => {
+    const target = new URL(route.request().url());
+    if (target.pathname.startsWith("/_vercel/")) return route.fulfill({ status: 204 });
+    if (/\/(?:hall|collision)-.*\.glb$/.test(target.pathname)) hallAssets.push(target.pathname);
+    return target.origin === url || ["blob:", "data:"].includes(target.protocol) ? route.continue() : route.abort();
+  });
+  await page.routeWebSocket("**/*", socket => {
+    if (new URL(socket.url()).origin !== url.replace("http:", "ws:")) return socket.close();
+    const server = socket.connectToServer();
+    socket.onMessage(payload => {
+      if (/room program update/.test(String(payload))) writes.push("room edit");
+      server.send(payload);
+    });
+  });
+  const button = name => page.getByRole("button", { name, exact: true });
+  const tap = name => button(name).tap();
+  const ready = () => page.waitForSelector('html[data-ekza-scene="ready"]');
+  const visit = async name => {
+    await tap("Portal map");
+    await tap("Visit gate");
+    await tap(name);
+    await button("Enter " + name).waitFor();
+  };
+  const run = "Back to Portal Hall";
+  const isles = "Leave Orbit Isles";
+  const walk = async (name, exit, hash) => {
+    if (name !== "Orbit Isles") await visit(name);
+    await page.keyboard.down("w");
+    try { await button(exit).waitFor(); }
+    finally { await page.keyboard.up("w"); }
+    assert.equal(new URL(page.url()).hash, hash);
+    await tap(exit);
+    await button("Portal map").waitFor();
+    assert.equal(new URL(page.url()).hash, "");
+    console.log("PASS walk through", name, "to", hash);
+  };
+  try {
+    await page.goto(url + "/space/1#world=1", { waitUntil: "domcontentloaded" });
+    await ready();
+    assert.deepEqual(hallAssets, []);
+    await tap(isles);
+    await button("Portal map").waitFor();
+    await tap("First person");
+    await tap("Show avatar");
+    await tap("Portal map");
+    for (const [width, height] of [[320,568], [390,765], [568,320], [812,358], [932,430], [1200,790], [768,1024], [992,665]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(250);
+      assert.equal(await page.locator(".hall-pin").count(), 9);
+      const overlaps = await page.locator(".hall-map button").evaluateAll(buttons => {
+        const overlaps = [];
+        for (const button of buttons) {
+          const a = button.getBoundingClientRect();
+          const hit = document.elementFromPoint(a.x + a.width / 2, a.y + a.height / 2);
+          if (!button.contains(hit) || a.left < 0 || a.top < 0 || a.right > innerWidth ||
+              a.bottom > innerHeight || a.height < 44 || a.width < 44) overlaps.push(button.innerText);
+          for (const other of buttons) {
+            if (other === button) continue;
+            const b = other.getBoundingClientRect();
+            if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
+              overlaps.push([button.innerText, other.innerText]);
+          }
+        }
+        return overlaps;
+      });
+      assert.deepEqual(overlaps, [], "map at " + width + "x" + height + " " + JSON.stringify(overlaps));
+    }
+    await tap("Walk");
+    await walk("Orbit Isles", isles, "#world=1");
+    await walk("Pine Run", run, "#run=pines");
+    await walk("Sandbox", isles, "#world=3");
+    await walk("Petal Peaks", isles, "#world=2");
+    await walk("Sky Trail", "Leave Sky Trail", "#build");
+    await walk("Sunset Rise", run, "#run=sunset");
+    await walk("Ice Run", run, "#run=ice");
+    await walk("Computronium", run, "#run=sunset");
+    await walk("Servers", run, "#run=ice");
+    await visit("Computronium");
+    await page.keyboard.press("e");
+    await page.locator('[data-experience-status="ready"]').waitFor();
+    await tap("Выйти из игры");
+    await button("Portal map").waitFor();
+    await visit("Servers");
+    await tap("Enter Servers");
+    const input = page.getByLabel("Space number or HTTPS invitation");
+    await input.fill("https://example.org/join/demo");
+    await tap("Review example.org");
+    const link = page.getByRole("link", { name: "Open link" });
+    assert.equal(await link.getAttribute("href"), "https://example.org/join/demo");
+    assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
+    await tap("Stay here");
+    await input.fill("2");
+    await tap("Pin to my servers");
+    await tap("Space #2");
+    await page.waitForURL(url + "/space/2");
+    await ready();
+    await button("Build a world").waitFor();
+    await tap("← Portal Hall");
+    await ready();
+    await tap("Portal map");
+    await tap("Servers");
+    await tap("Unpin Space #2");
+    await tap("Play Bloom Garden solo");
+    await button(run).waitFor();
+    await tap(run);
+    await button("Portal map").waitFor();
+    assert.equal(await page.locator("canvas").count(), 1);
+    assert.equal(await page.evaluate(() => localStorage.getItem("ekza.trail.v1.1")), null);
+    assert.equal(hallAssets.length, 2);
+    assert.deepEqual(writes, []);
+    assert.deepEqual(errors, []);
+    console.log("PASS map, standalone game, invitations, room handoff, one cached hall, no draft or room writes");
+  } catch (error) {
+    console.error(page.url(), (await page.locator("body").innerText()).slice(0, 300), errors);
+    throw error;
+  } finally { await browser.close(); }
+});
