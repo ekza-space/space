@@ -1,15 +1,42 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { crown, ForestSession, full, patches, regrow, saveKey, type Patch } from "../../src/features/mushroom-forest/session";
-import { bridgeHalf, deck, edge, ground, meadow, riverZ, shore, spawnAt, summit } from "../../src/features/mushroom-forest/valley";
+import {
+  crown,
+  ForestSession,
+  full,
+  patches,
+  regrow,
+  saveKey,
+  type Patch,
+} from "../../src/features/mushroom-forest/session";
+import {
+  bridgeHalf,
+  deck,
+  edge,
+  ground,
+  meadow,
+  riverZ,
+  shore,
+  spawnAt,
+  summit,
+} from "../../src/features/mushroom-forest/valley";
 
 const now = 1_800_000_000_000;
 function storage() {
   let value: string | null = null;
-  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
-    getItem: (key: string) => { assert.equal(key, saveKey); return value; },
-    setItem: (key: string, data: string) => { assert.equal(key, saveKey); value = data; },
-  } });
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => {
+        assert.equal(key, saveKey);
+        return value;
+      },
+      setItem: (key: string, data: string) => {
+        assert.equal(key, saveKey);
+        value = data;
+      },
+    },
+  });
 }
 function walk(s: ForestSession, p: Patch, time = now) {
   s.visit([p.x, p.y + 1.25, p.z], 0, time);
@@ -17,10 +44,10 @@ function walk(s: ForestSession, p: Patch, time = now) {
 
 test("all patches lie on dry land, the river crosses under the bridge and the lookout towers above the lake", () => {
   for (const { x, z } of patches) {
-    assert.ok(shore(x,z) > 2 && Math.max(Math.abs(x), Math.abs(z)) < edge - 3);
+    assert.ok(shore(x, z) > 2 && Math.max(Math.abs(x), Math.abs(z)) < edge - 3);
   }
-  for (const z of [riverZ - bridgeHalf, riverZ + bridgeHalf]) assert.ok(Math.abs(deck(z) - ground(0,z)) < .4);
-  assert.ok(ground(0,riverZ) < 0 && ground(24,2) < 0 && crown.y > 18);
+  for (const z of [riverZ - bridgeHalf, riverZ + bridgeHalf]) assert.ok(Math.abs(deck(z) - ground(0, z)) < 0.4);
+  assert.ok(ground(0, riverZ) < 0 && ground(24, 2) < 0 && crown.y > 18);
 });
 
 test("walking picks once, sprouts persist, water speeds growth and stepping away re-arms a patch", () => {
@@ -31,18 +58,29 @@ test("walking picks once, sprouts persist, water speeds growth and stepping away
   assert.equal(s.target, first);
   walk(s, first);
   walk(s, first);
-  assert.deepEqual(s.snapshot().basket, [1,0,0]);
+  assert.deepEqual(s.snapshot().basket, [1, 0, 0]);
   const next = new ForestSession(now + 100);
   walk(next, first, now + 100);
   assert.equal(next.snapshot().sprout, first.id);
   next.water(now + 100);
   walk(next, first, now + 1500);
-  assert.deepEqual(next.snapshot().basket, [1,0,0]);
+  assert.deepEqual(next.snapshot().basket, [1, 0, 0]);
   next.visit(spawnAt(meadow), 0, now + 1600);
   walk(next, first, now + 1700);
-  assert.deepEqual(next.snapshot().basket, [2,0,0]);
+  assert.deepEqual(next.snapshot().basket, [2, 0, 0]);
   walk(new ForestSession(now + regrow + 2000), first, now + regrow + 2000);
-  assert.deepEqual(new ForestSession(now + regrow + 2100).snapshot().basket, [3,0,0]);
+  assert.deepEqual(new ForestSession(now + regrow + 2100).snapshot().basket, [3, 0, 0]);
+});
+
+test("a naturally regrown patch cannot be harvested by standing still", () => {
+  storage();
+  const s = new ForestSession(now);
+  walk(s, patches[1]);
+  walk(s, patches[1], now + regrow + 1);
+  assert.deepEqual(s.snapshot().basket, [0, 1, 0]);
+  s.visit(spawnAt(meadow), 0, now + regrow + 2);
+  walk(s, patches[1], now + regrow + 3);
+  assert.deepEqual(s.snapshot().basket, [0, 2, 0]);
 });
 
 test("a complete basket unlocks exactly one summit crown, replay keeps trophies", () => {
@@ -52,9 +90,9 @@ test("a complete basket unlocks exactly one summit crown, replay keeps trophies"
   assert.equal(s.snapshot().won, false);
   s.guide(true);
   walk(s, patches[0]);
-  assert.deepEqual(s.snapshot().basket, [0,0,0]);
+  assert.deepEqual(s.snapshot().basket, [0, 0, 0]);
   s.guide(false);
-  for (const patch of patches.slice(0,9)) walk(s, patch);
+  for (const patch of patches.slice(0, 9)) walk(s, patch);
   assert.ok(full(s.snapshot()));
   s.visit(spawnAt(meadow), 0, now);
   assert.equal(s.target, crown);
@@ -67,14 +105,19 @@ test("a complete basket unlocks exactly one summit crown, replay keeps trophies"
   loaded.again();
   assert.equal(loaded.snapshot().won, false);
   assert.equal(loaded.snapshot().crowns, 1);
-  assert.deepEqual(loaded.snapshot().basket, [0,0,0]);
+  assert.deepEqual(loaded.snapshot().basket, [0, 0, 0]);
 });
 
 test("damaged data or disabled browser storage never blocks play", () => {
   storage();
   localStorage.setItem(saveKey, '{"basket":[3,3,4],"crowns":3000,"won":true,"picked":[]}');
-  assert.deepEqual(new ForestSession(now).snapshot().basket, [0,0,0]);
-  Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw Error("disabled"); } });
+  assert.deepEqual(new ForestSession(now).snapshot().basket, [0, 0, 0]);
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    get() {
+      throw Error("disabled");
+    },
+  });
   const s = new ForestSession(now);
   walk(s, patches[0]);
   assert.equal(s.snapshot().saved, false);
