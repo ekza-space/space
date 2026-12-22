@@ -1,0 +1,54 @@
+.mobile-controls {
+  position: fixed;
+  z-index: 8900;
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  left: calc(env(safe-area-inset-left) + 16px);
+  right: calc(env(safe-area-inset-right) + 16px);
+  display: grid;
+  grid-template: "stick . chat" 1fr "stick . jump" 1fr / auto 1fr 72px;
+  gap: 8px;
+  align-items: center;
+  /* Empty space between controls stays available for camera gestures. */
+  pointer-events: none;
+}
+
+.mobile-controls > * {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mobile-controls > button {
+  width: min(72px, 100%);
+  min-height: 48px;
+}
+
+/* Keep the room details clear of the avatar picker and the 112px stick. */
+.mobile-room-status {
+  --room-side-space: 192px;
+  max-width: min(22rem, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - var(--room-side-space)));
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 196px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 639px) {
+  .mobile-room-status {
+    --room-side-space: 128px;
+  }
+}
+
+@media (orientation: landscape) {
+  .mobile-room-status {
+    padding: 8px;
+  }
+}
+
+@media (orientation: portrait) {
+  .mobile-controls {
+    /* Keep the stick centered even in guest rooms without a chat button. */
+    grid-template: "chat stick jump" / minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: clamp(12px, 4vw, 20px);
+  }
+}

@@ -7,8 +7,11 @@ export function PurchasedAvatarPanel({ passport }: { passport: ReturnType<typeof
   const { search } = useLocation();
   const [open, setOpen] = useState(() => new URLSearchParams(search).has("passportAvatar"));
   useEffect(() => { if (new URLSearchParams(search).has("passportAvatar")) setOpen(true); }, [search]);
-  return <div className="fixed right-3 top-[calc(env(safe-area-inset-top)+5rem)] z-[9200] max-w-[calc(100vw-1.5rem)] text-white">
-    <button type="button" onClick={() => setOpen(!open)} className="float-right rounded-lg border border-cyan-300/30 bg-black/85 px-4 py-2 text-sm" aria-expanded={open} aria-controls="purchased-avatar-panel">Purchased avatars</button>
+  return <div className="fixed right-[calc(env(safe-area-inset-right)+12px)] top-[calc(env(safe-area-inset-top)+5rem)] z-[8950] max-w-[calc(100vw-1.5rem)] text-white">
+    <button type="button" onClick={() => setOpen(!open)} className="float-right min-h-[44px] rounded-lg border border-cyan-300/30 bg-black/85 px-4 py-2 text-sm" aria-expanded={open} aria-controls="purchased-avatar-panel" aria-label="Purchased avatars">
+      <span className="sm:hidden">Avatars</span>
+      <span className="hidden sm:inline">Purchased avatars</span>
+    </button>
     {open && <section id="purchased-avatar-panel" aria-label="Purchased avatars" className="clear-both mt-12 max-h-[70dvh] w-80 overflow-auto rounded-xl border border-white/20 bg-[#0a111d]/95 p-4 shadow-xl backdrop-blur">
       <h2 className="mb-2 text-lg font-semibold">Your avatars, in Space</h2>
       <p className="mb-4 text-xs text-white/65">Use the wallet you bought with. This demo uses Solana Devnet.</p>

@@ -83,13 +83,13 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
     return (
       <>
         <header
-          className="fixed left-0 right-0 top-0 border-b border-gray-800 bg-black/40 text-white backdrop-blur backdrop-filter"
+          className="fixed left-0 right-0 top-0 border-b border-gray-800 bg-black/40 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-white backdrop-blur backdrop-filter"
           style={{
             zIndex: 9000,
             paddingTop: "env(safe-area-inset-top)",
           }}
         >
-          <div className="flex items-center justify-between gap-2 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 px-3 py-1 [&>button]:min-h-[44px]">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -128,7 +128,7 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
               aria-label="Close menu overlay"
             />
             <div
-              className="absolute left-0 right-0 top-0 border-b border-gray-800 bg-black/85 text-white backdrop-blur backdrop-filter"
+              className="absolute inset-x-0 top-0 max-h-full overflow-y-auto overscroll-contain border-b border-gray-800 bg-black/85 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-white backdrop-blur backdrop-filter"
               style={{
                 paddingTop: "env(safe-area-inset-top)",
               }}

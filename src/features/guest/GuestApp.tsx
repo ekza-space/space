@@ -115,7 +115,7 @@ function GuestWorld({ roomId }: { roomId: string }) {
             />
           </Suspense>
         </SceneErrorBoundary>
-        <header className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[9000] flex flex-wrap items-center justify-between gap-2 text-white">
+        <header className="fixed left-[calc(env(safe-area-inset-left)+0.75rem)] right-[calc(env(safe-area-inset-right)+0.75rem)] top-[calc(env(safe-area-inset-top)+0.75rem)] z-[9000] flex flex-wrap items-center justify-between gap-2 text-white">
           <Picker aria-label="Choose space" value={roomId}
             onChange={event => navigate("/space/" + event.target.value)}>
             {Array.from(rooms.keys(), id => <option value={id} key={id}>Space #{id}</option>)}

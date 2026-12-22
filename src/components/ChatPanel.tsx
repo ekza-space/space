@@ -108,7 +108,7 @@ export default function ChatPanel({
         />
 
         <div
-          className="absolute inset-x-0 bottom-0 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3"
+          className="absolute bottom-0 left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3"
           style={{ pointerEvents: "none" }}
         >
           <div

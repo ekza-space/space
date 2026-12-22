@@ -64,9 +64,9 @@ async function exercise(context, url, poses, peers, appearances) {
     else socket.close();
   });
   const cdp = await context.newCDPSession(page);
-  const rotate = landscape => cdp.send("Emulation.setDeviceMetricsOverride", {
+  const rotate = (landscape, width = landscape ? 810 : 390, height = landscape ? 390 : 810) => cdp.send("Emulation.setDeviceMetricsOverride", {
     mobile: true, deviceScaleFactor: 1,
-    width: landscape ? 810 : 390, height: landscape ? 390 : 810,
+    width, height,
     screenOrientation: landscape ? { angle: 90, type: "landscapePrimary" } : { angle: 0, type: "portraitPrimary" },
   });
   await rotate(false);
@@ -89,6 +89,32 @@ async function exercise(context, url, poses, peers, appearances) {
   await delay(450);
   const initial = last();
   const stick = page.getByRole("group", { name: "Movement joystick" });
+  const checkLayout = async (width, height) => {
+    const landscape = width > height;
+    const room = await page.locator(".mobile-room-status").boundingBox();
+    const picker = await button("Purchased avatars").boundingBox();
+    assert.ok(room.x + room.width <= picker.x, "avatar picker obscures the room");
+    const [pad, chat, jump] = await Promise.all([stick, button("Chat"), button("Jump")].map(async locator => {
+      const { x, y, width: w, height: h } = await locator.boundingBox();
+      assert.ok(w >= 44 && h >= 44 && x >= 0 && y >= 0 && x + w <= width && y + h <= height,
+        "touch target outside the phone viewport");
+      assert.ok(await locator.evaluate(node => {
+        const { left, top, width, height } = node.getBoundingClientRect();
+        return node.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      }), "another panel covers a gameplay control");
+      return { x, y, right: x + w, bottom: y + h, cx: x + w / 2, cy: y + h / 2 };
+    }));
+    if (landscape) {
+      assert.ok(room.y + room.height <= pad.y, "room details overlap the stick");
+      assert.ok(pad.cx < width / 3 && jump.cx > 2 * width / 3);
+      assert.ok(chat.bottom < jump.y && chat.cx === jump.cx);
+    } else {
+      assert.ok(Math.abs(pad.cx - width / 2) < 1, "portrait stick must be centered");
+      assert.ok(chat.right < pad.x && jump.x > pad.right);
+      assert.ok(chat.cy === pad.cy && jump.cy === pad.cy, "buttons must flank the stick");
+    }
+  };
+  await checkLayout(390, 810);
   const pad = await center(stick);
   const stats = page.locator("pre").filter({ hasText: "VRM buffers" });
   await stats.waitFor();
@@ -174,9 +200,22 @@ async function exercise(context, url, poses, peers, appearances) {
   await rotate(true);
   await stationary();
   await touch("touchEnd");
+  await checkLayout(810, 390);
+  const sideways = await center(stick);
+  const before = last();
+  await touch("touchStart", { ...sideways, x: sideways.x + 34 });
+  await until("landscape walking", () => distance(before, last()) > 0.5);
+  await touch("touchEnd");
+  await stationary();
+  // Include the short landscape web view above the native room toolbar.
+  for (const [width, height] of [[667, 276], [320, 504], [430, 810]]) {
+    await rotate(width > height, width, height);
+    await checkLayout(width, height);
+  }
   await rotate(false);
   await button("Jump").waitFor();
-  console.log("PASS orientation change while holding joystick");
+  await checkLayout(390, 810);
+  console.log("PASS portrait and landscape controls, rotation during movement and walking after rotation");
 
   await page.evaluate(() => {
     window.lifecycle = [];

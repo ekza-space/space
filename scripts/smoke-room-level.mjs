@@ -94,6 +94,11 @@ async function play(browser, url, poses, mobile, moveStart) {
     let walk;
     if (mobile) {
       const pad = await center("Movement joystick", "group");
+      assert.ok(Math.abs(pad.x - page.viewportSize().width / 2) < 1,
+        "portrait stick must stay centered with or without chat");
+      const startBox = await restart.boundingBox();
+      const stickBox = await page.getByRole("group", { name: "Movement joystick" }).boundingBox();
+      assert.ok(startBox.y + startBox.height < stickBox.y, "respawn button overlaps the stick");
       walk = { id: 1, x: pad.x, y: pad.y - 34 };
       await touch("touchStart", walk);
     } else await page.keyboard.down("w");

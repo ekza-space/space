@@ -384,7 +384,12 @@ export default function SpaceScene({
             releaseMovementInput(virtualControls);
             setRespawnRequest(value => value + 1);
           }}
-          className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-1/2 z-[8901] min-h-[44px] -translate-x-1/2 rounded-xl border border-white/20 bg-black/70 px-3 text-sm font-semibold text-white"
+          className={[
+            "fixed left-1/2 z-[8901] min-h-[44px] -translate-x-1/2 rounded-xl border border-white/20 bg-black/70 px-3 text-sm font-semibold text-white",
+            mobileUi
+              ? "portrait:bottom-[calc(env(safe-area-inset-bottom)+144px)] landscape:bottom-[calc(env(safe-area-inset-bottom)+16px)]"
+              : "bottom-[calc(env(safe-area-inset-bottom)+1rem)]",
+          ].join(" ")}
         >
           ↺ Start
         </button>

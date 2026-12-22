@@ -130,12 +130,13 @@ export default function SpaceStatusBar({
   return (
     <div
       className={[
-        "max-w-[min(92vw,22rem)] rounded-xl border border-white/10 bg-black/60 p-3 text-white shadow-lg backdrop-blur",
+        "rounded-xl border border-white/10 bg-black/60 p-3 text-white shadow-lg backdrop-blur",
+        placement !== "mobile" && "max-w-[min(92vw,22rem)]",
         placement === "fixed" &&
           "fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))]",
         placement === "stack" && "relative w-full",
         placement === "mobile" &&
-          "fixed left-[max(0.75rem,env(safe-area-inset-left))] top-[calc(env(safe-area-inset-top)+3.75rem)]",
+          "mobile-room-status fixed left-[calc(env(safe-area-inset-left)+12px)] top-[calc(env(safe-area-inset-top)+60px)]",
       ]
         .filter(Boolean)
         .join(" ")}

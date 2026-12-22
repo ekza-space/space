@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { flushSync } from "react-dom";
 import { useEngineInputStore } from "../engine/input";
 import { createMobileInput, KNOB_SIZE, PAD_SIZE } from "../utils/mobileInput";
+import "./MobileControls.css";
 
 type MobileControlsProps = {
   controlsEnabled: boolean;
@@ -28,11 +29,15 @@ export default function MobileControls({
     const onVisibility = () => {
       if (document.hidden) input.reset();
     };
+    // Resizing the web view can switch layouts without an orientation event.
+    const portrait = window.matchMedia("(orientation: portrait)");
+    portrait.addEventListener("change", input.reset);
     window.addEventListener("blur", input.reset);
     window.addEventListener("pagehide", input.reset);
     window.addEventListener("orientationchange", input.reset);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      portrait.removeEventListener("change", input.reset);
       window.removeEventListener("blur", input.reset);
       window.removeEventListener("pagehide", input.reset);
       window.removeEventListener("orientationchange", input.reset);
@@ -52,71 +57,59 @@ export default function MobileControls({
   };
 
   return (
-    <div
-      className="fixed inset-0 pointer-events-none"
-      style={{
-        zIndex: 8900,
-        // Make sure iOS doesn't treat this as a scroll surface.
-        touchAction: "none",
-      }}
-    >
-      {/* Left joystick */}
+    <div className="mobile-controls">
       <div
-        className="pointer-events-auto absolute bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-[calc(env(safe-area-inset-left)+1rem)]"
-        style={{ touchAction: "none" }}
+        className="relative rounded-full border border-white/20 bg-black/35 backdrop-blur"
+        role="group"
+        aria-label="Movement joystick"
+        style={{ gridArea: "stick", width: PAD_SIZE, height: PAD_SIZE }}
+        onPointerDown={(event) => input.down(event, event.currentTarget)}
+        onPointerMove={input.move}
+        onPointerUp={input.up}
+        onPointerCancel={input.up}
+        onLostPointerCapture={input.up}
       >
         <div
-          className="relative rounded-full border border-white/20 bg-black/35 backdrop-blur backdrop-filter"
-          role="group"
-          aria-label="Movement joystick"
-          style={{ width: PAD_SIZE, height: PAD_SIZE }}
-          onPointerDown={(event) => input.down(event, event.currentTarget)}
-          onPointerMove={input.move}
-          onPointerUp={input.up}
-          onPointerCancel={input.up}
-          onLostPointerCapture={input.up}
-        >
-          <div
-            ref={knob}
-            className="absolute left-1/2 top-1/2 rounded-full bg-white/25"
-            style={{
-              width: KNOB_SIZE,
-              height: KNOB_SIZE,
-              transform: "translate(-50%, -50%)",
-            }}
-          />
-        </div>
+          ref={knob}
+          className="absolute left-1/2 top-1/2 rounded-full bg-white/30"
+          style={{
+            width: KNOB_SIZE,
+            height: KNOB_SIZE,
+            transform: "translate(-50%, -50%)",
+          }}
+        />
       </div>
 
-      {/* Right buttons */}
-      <div className="pointer-events-auto absolute bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-[calc(env(safe-area-inset-right)+1rem)] flex flex-col gap-2">
-        {onOpenChat && <button
+      {onOpenChat && (
+        <button
           type="button"
+          style={{ gridArea: "chat", justifySelf: "end" }}
           onClick={openChat}
           onPointerUp={(event) => {
             // Browsers can suppress click on a second finger while walking.
             if (event.pointerType === "touch" && !event.isPrimary) openChat();
           }}
-          className="rounded-xl border border-white/15 bg-black/55 px-4 py-3 text-sm font-semibold text-white/90 backdrop-blur backdrop-filter active:bg-black/70"
+          className="rounded-xl border border-white/20 bg-black/55 text-sm font-semibold text-white backdrop-blur active:bg-black/75"
         >
           Chat
-        </button>}
-        <button
-          type="button"
-          onPointerDown={(event) => {
-            if (event.button !== 0) return;
-            event.preventDefault();
-            input.jump();
-          }}
-          onClick={(event) => {
-            // Keyboard and accessibility activation have no pointer press.
-            if (event.detail === 0) input.jump();
-          }}
-          className="rounded-xl border border-white/15 bg-black/55 px-4 py-3 text-sm font-semibold text-white/90 backdrop-blur backdrop-filter active:bg-black/70"
-        >
-          Jump
         </button>
-      </div>
+      )}
+      <button
+        type="button"
+        style={{ gridArea: "jump" }}
+        onPointerDown={(event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          input.jump();
+        }}
+        onClick={(event) => {
+          // Keyboard and accessibility activation have no pointer press.
+          if (event.detail === 0) input.jump();
+        }}
+        className="rounded-xl border border-white/20 bg-black/55 text-sm font-semibold text-white backdrop-blur active:bg-black/75"
+      >
+        Jump
+      </button>
     </div>
   );
 }
