@@ -1,5 +1,5 @@
 import type { Cell, Round } from "../contract";
-import { cell, floor, inside, plus, vector } from "../grid";
+import { cell, floor, inside, plus, same, vector } from "../grid";
 
 export function create(): Round {
   const width = 3,
@@ -38,16 +38,16 @@ export function create(): Round {
       record: moves,
     }),
     scene: () => ({
-      player,
+      player: cell(player.x - 0.13, player.z + 0.11),
       tiles: flowers.map((_, i) =>
         open[i] ? { color: "#cc6797", inset: "#ffaacc" } : { color: "#533768", inset: "#866191" },
       ),
       pieces: flowers.map((p, i) => ({
         key: "bud" + i,
         model: "flower",
-        at: cell(p.x + 0.19, p.z - 0.1),
+        at: same(player, p) ? cell(p.x + 0.26, p.z - 0.21) : p,
         color: open[i] ? "#ff93cb" : "#7a69b4",
-        scale: open[i] ? 0.96 : 0.5,
+        scale: same(player, p) ? (open[i] ? 0.54 : 0.33) : open[i] ? 0.86 : 0.46,
       })),
     }),
   };
