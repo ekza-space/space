@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BackSide, Color, InstancedMesh, Object3D, Points } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { cell, center, index, materials, UNIT } from "./model";
+import { surface } from "./surface";
+import { cell, center, index, UNIT } from "./model";
 
 // The sky is painted in view directions, so the planet stays at infinity.
 export function Horizon() {
   return (
-    <mesh renderOrder={-50} frustumCulled={false}>
+    <mesh renderOrder={50} frustumCulled={false}>
       <sphereGeometry args={[132, 32, 20]} />
       <shaderMaterial
         side={BackSide}
@@ -55,9 +55,7 @@ export function Horizon() {
 
 type Piece = [number, number, number, number, number, number, string, number?, number?];
 const boxes = (map: Uint8Array, slot: number) => {
-  const body: Piece[] = [],
-    caps: Piece[] = [],
-    petals: Piece[] = [],
+  const petals: Piece[] = [],
     lights: Piece[] = [],
     crystals: Piece[] = [];
   for (let id = 0; id < map.length; id++) {
@@ -65,34 +63,8 @@ const boxes = (map: Uint8Array, slot: number) => {
     if (!value) continue;
     const [i, j, k] = cell(id),
       [x, y, z] = center(i, j, k);
-    const top = !map[index(i, j + 1, k)];
-    if (
-      !top &&
-      map[index(i, j - 1, k)] &&
-      map[index(i + 1, j, k)] &&
-      map[index(i - 1, j, k)] &&
-      map[index(i, j, k + 1)] &&
-      map[index(i, j, k - 1)]
-    )
-      continue;
-    const palette = materials[value];
+    if (map[index(i, j + 1, k)]) continue;
     const noise = (id * 373 + 91) % 131;
-    // Keep the enamel edge slightly proud of the wall, so their faces
-    // never coincide on phones with a lower-precision depth buffer.
-    body.push([x, y - 0.091, z, 1.374, 1.215, 1.374, palette.wall]);
-    const shaded = map[index(i + 1, j + 1, k)] || map[index(i, j + 1, k + 1)];
-    caps.push([
-      x,
-      y + 0.561,
-      z,
-      1.398,
-      0.275,
-      1.398,
-      palette.cap,
-      0,
-      (shaded ? 0.71 : 1) * (0.88 + noise * 0.00135),
-    ]);
-    if (!top) continue;
     const ground = y + UNIT * 0.5;
     if (value === 7) {
       // Every bloom bead opens into a five-petal luminous flower.
@@ -154,7 +126,7 @@ const boxes = (map: Uint8Array, slot: number) => {
         a,
       ]);
   }
-  return { body, caps, petals, lights, crystals };
+  return { petals, lights, crystals };
 };
 
 function Batch({ pieces, children, lit = false }: { pieces: Piece[]; children: ReactNode; lit?: boolean }) {
@@ -181,11 +153,7 @@ function Batch({ pieces, children, lit = false }: { pieces: Piece[]; children: R
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, capacity]} frustumCulled={false}>
       {children}
-      {lit ? (
-        <meshBasicMaterial toneMapped={false} />
-      ) : (
-        <meshStandardMaterial roughness={0.77} metalness={0.025} />
-      )}
+      {lit ? <meshBasicMaterial toneMapped={false} /> : <meshLambertMaterial />}
     </instancedMesh>
   );
 }
@@ -219,8 +187,8 @@ function Pollen() {
 
 export function Habitat({ map, slot }: { map: Uint8Array; slot: number }) {
   const parts = useMemo(() => boxes(map, slot), [map, slot]);
-  const bevel = useMemo(() => new RoundedBoxGeometry(1, 1, 1, 1, 0.063), []);
-  useEffect(() => () => bevel.dispose(), [bevel]);
+  const ground = useMemo(() => surface(map), [map]);
+  useEffect(() => () => ground.dispose(), [ground]);
   return (
     <>
       <Horizon />
@@ -228,12 +196,9 @@ export function Habitat({ map, slot }: { map: Uint8Array; slot: number }) {
       <hemisphereLight args={["#fffaff", "#c2b3ff", 1.85]} />
       <directionalLight position={[-6, 10, 4]} color="#fff0d5" intensity={2.1} />
       <directionalLight position={[3, 4, -7]} color="#a9dfff" intensity={1.28} />
-      <Batch pieces={parts.body}>
-        <boxGeometry />
-      </Batch>
-      <Batch pieces={parts.caps}>
-        <primitive object={bevel} attach="geometry" />
-      </Batch>
+      <mesh geometry={ground}>
+        <meshBasicMaterial vertexColors toneMapped={false} />
+      </mesh>
       <Batch pieces={parts.petals}>
         <dodecahedronGeometry args={[0.58, 0]} />
       </Batch>

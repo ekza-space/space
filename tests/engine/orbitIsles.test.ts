@@ -6,6 +6,25 @@ import {
 } from "../../src/features/orbit-isles/model";
 import { key, parseWorld, WorldSession, worldFormat } from "../../src/features/orbit-isles/session";
 import { cachedIsland, TrailCloud } from "../../src/features/sky-trail/cloud";
+import { surface } from "../../src/features/orbit-isles/surface";
+
+test("terrain hides internal faces but retains the underside and perimeter of bridges",()=>{
+  const board=new Uint8Array(VOLUME);
+  const triangles=()=>{
+    const mesh=surface(board);
+    const count=mesh.index!.count/3;
+    assert.equal(mesh.getAttribute("position").count,mesh.getAttribute("color").count);
+    mesh.dispose();
+    return count;
+  };
+  board[index(0,6,0)]=1;
+  const one=triangles();
+  assert.equal(one,28); // top and bottom, four bevels, two quads per wall
+  board[index(1,6,0)]=7;
+  assert.equal(triangles(),2*one-8);
+  board[index(1,7,0)]=5;
+  assert.equal(triangles(),3*one-8-12);
+});
 
 test("each starter has a safe landing and precise, non-overlapping solid boxes", () => {
   for (const slot of [1,2,3]) {
