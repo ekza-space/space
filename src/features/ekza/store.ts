@@ -465,3 +465,9 @@ export function useEkza() {
 export function getEkzaSnapshot(): Readonly<State> {
   return state;
 }
+
+// Use the currently authenticated connection. The browser supplies an
+// expected account for stale-tab detection, never a credential in a trail.
+export function requestSpaceTrail(operation: object): Promise<unknown> {
+  return request({ op: "spaceTrail", operation });
+}

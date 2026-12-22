@@ -27,6 +27,7 @@ export class TrailSession {
   grid?: DOMRect;
   private listeners = new Set<() => void>();
   private history: TrailHistory;
+  private writer?: (board: string) => boolean;
   private state: View;
   private stroke?: { last: number; seen: Set<number> };
   private started?: number;
@@ -49,6 +50,22 @@ export class TrailSession {
     return () => { this.listeners.delete(callback); };
   };
   snapshot = () => this.state;
+  get draft() { return this.history.board; }
+  get canSwitch() { return !this.stroke && (this.state.shared || this.state.mode === "edit"); }
+  // Keep the shared preview separate from the draft underneath it. Changing
+  // accounts must never carry the previous account's undo stack across.
+  switchDraft(board: string, writer?: (board: string) => boolean, failed = false) {
+    this.end();
+    this.writer = writer;
+    this.history = historyFor(board);
+    this.emit({
+      canUndo: false, canRedo: false,
+      save: failed ? "failed" : writer || board !== STARTER ? "saved" : "new",
+      ...(this.state.shared ? {} : {
+        board, mode: "edit", collected: [], missing: false, message: "",
+      }),
+    });
+  }
   private emit(change: Partial<View>) {
     this.state = { ...this.state, ...change };
     for (const listener of this.listeners) listener();
@@ -58,7 +75,7 @@ export class TrailSession {
     this.history = history;
     this.emit({
       board: history.board, shared: false, mode: "edit", message: "",
-      save: saveDraft(this.room, history.board) ? "saved" : "failed",
+      save: (this.writer ? this.writer(history.board) : saveDraft(this.room, history.board)) ? "saved" : "failed",
       canUndo: !!history.before.length, canRedo: !!history.after.length,
       collected: [], missing: false,
     });
