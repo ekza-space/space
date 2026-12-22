@@ -33,12 +33,14 @@ type DefaultAvatarPickerProps = {
 
 export default function DefaultAvatarPicker({ tab, onTab, current, passport, onClose }: DefaultAvatarPickerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const { visible: walletOpen } = useWalletModal();
   useEffect(() => {
     // The wallet picker is a separate portal outside the native dialog.
     if (walletOpen) return;
     const node = dialog.current!;
     node.showModal();
+    heading.current?.focus({ preventScroll: true });
     return () => node.close();
   }, [walletOpen]);
 
@@ -57,7 +59,7 @@ export default function DefaultAvatarPicker({ tab, onTab, current, passport, onC
         <header className="av-header">
           {browsing ? <Icon name="orbit" size={28} /> :
             <button type="button" aria-label="Back to avatars" onClick={() => onTab("Ekza Hub")}><Icon name="left" /></button>}
-          <h2>{browsing ? "Avatars" : tab === "Import" ? "Your VRM" : "Purchased"}</h2>
+          <h2 ref={heading} tabIndex={-1} className="outline-none">{browsing ? "Avatars" : tab === "Import" ? "Your VRM" : "Purchased"}</h2>
           {browsing && <>
             <button type="button" aria-label="Import" title="Import your VRM" onClick={() => onTab("Import")}>
               <Icon name="upload" /><span>Import</span>

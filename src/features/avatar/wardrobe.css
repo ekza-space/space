@@ -216,6 +216,7 @@
 .av-apply[data-wearing=true] { color: var(--mint); background: #82f8da12; opacity: 1; border: 1px solid #82f8da33; }
 .av-notice { grid-column: 1 / -1; color: #ffb3bc; font-size: 13px; }
 .av-library {
+  flex: 1;
   grid-area: library;
   display: flex;
   flex-direction: column;
@@ -327,7 +328,9 @@
   .av-stage .av-motion, .av-prev { left: 10px; }
   .av-stage .av-random, .av-next { right: 10px; }
 }
-@container wardrobe (width < 680px) and (orientation: portrait), wardrobe (width < 550px) {
+/* iOS WebViews can discard comma-separated container queries. Start
+   stacked at phone widths, then override for short landscape windows. */
+@container wardrobe (max-width: 679px) {
   .av-wardrobe {
     grid-template-areas: "stage" "library" "details";
     grid-template-columns: minmax(0, 1fr);
@@ -343,7 +346,7 @@
   .av-save { order: -1; }
   .av-apply { grid-column: auto; padding: 0 18px; min-height: 46px; font-size: 14px; }
 }
-@container wardrobe (width < 360px), wardrobe (width >= 550px) and (width < 660px) and (orientation: landscape) {
+@container wardrobe (max-width: 359px) {
   .av-library nav { gap: 0; }
   .av-library nav button { font-size: 13px; gap: 3px; }
   .av-filter span, .av-filter svg:last-of-type { display: none; }
@@ -368,11 +371,17 @@
   .av-apply { grid-column: auto; padding: 0 10px; }
   .av-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@container wardrobe (height < 530px) and (width < 550px), wardrobe (height < 290px) {
-  .av-wardrobe:has(.av-search input:focus) {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr;
-    grid-template-areas: "library";
-  }
+@container wardrobe (min-width: 550px) and (max-width: 659px) and (max-height: 529px) {
+  .av-library nav { gap: 0; }
+  .av-library nav button { font-size: 13px; gap: 3px; }
+  .av-filter span, .av-filter svg:last-of-type { display: none; }
+  .av-filter { width: 44px; }
+}
+@container wardrobe (max-height: 529px) and (max-width: 549px) {
+  .av-wardrobe:has(.av-search input:focus) { display: flex; }
+  .av-wardrobe:has(.av-search input:focus) :is(.av-stage, .av-details) { display: none; }
+}
+@container wardrobe (max-height: 289px) {
+  .av-wardrobe:has(.av-search input:focus) { display: flex; }
   .av-wardrobe:has(.av-search input:focus) :is(.av-stage, .av-details) { display: none; }
 }

@@ -135,6 +135,16 @@ async function exerciseHub({ page, button, hub, errors }, peer) {
     Array.from(document.querySelectorAll("dialog img")).slice(0, 6).every(img => img.naturalWidth > 0));
   assert.ok(hub.previews <= 18 && hub.models === 0);
   const snap = async name => {
+    const [stage, library, apply] = await Promise.all([".av-stage", ".av-library", ".av-apply"]
+      .map(selector => dialog.locator(selector).boundingBox()));
+    const { width, height } = page.viewportSize();
+    if (width < height) {
+      assert.ok(stage.width >= width * 0.9 && stage.y + stage.height <= library.y + 1, "stack the portrait preview above the grid");
+      assert.ok(apply.y >= library.y + library.height - 1, "portrait action belongs below the grid");
+    } else {
+      assert.ok(stage.x + stage.width <= library.x + 1, "wide preview belongs beside the grid");
+    }
+    assert.ok(apply.height >= 44 && apply.y + apply.height <= height, "keep the action inside the viewport");
     if (process.env.EKZA_HUB_PREVIEW) await page.screenshot({ path: join(process.env.EKZA_HUB_PREVIEW, name + ".png") });
   };
   await snap("hub-portrait");
@@ -190,7 +200,7 @@ async function exerciseHub({ page, button, hub, errors }, peer) {
   assert.equal(hub.models, 2);
   assert.equal(peer.hub.models, 1);
   await page.getByText("Loading avatar…", { exact: true }).waitFor({ state: "hidden" });
-  await snap("hub-equipped");
+  if (process.env.EKZA_HUB_PREVIEW) await page.screenshot({ path: join(process.env.EKZA_HUB_PREVIEW, "hub-equipped.png") });
   console.log("PASS favorite retained, preview private until confirmation, corrupt Hub bytes rejected before wear, both players load verified EYEWizard");
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector('html[data-ekza-scene="ready"]');
