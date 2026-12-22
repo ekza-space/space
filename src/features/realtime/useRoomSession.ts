@@ -187,18 +187,27 @@ export function useRoomSession({
     }
   }, [walletAddress, sign, socketClient]);
 
+  const pendingProfile = useRef<number | undefined>(undefined);
+  const emitCurrentUserData = useCallback(() => {
+    window.clearTimeout(pendingProfile.current);
+    const current = currentSessionRef.current;
+    if (!socketClient?.connected || (!current.nickname && !current.avatar)) return;
+    socketClient.emit(REALTIME_EVENTS.setUserData, {
+      nickname: current.nickname || "Unknown",
+      avatar: current.avatar,
+      avatarHeightScale: current.avatarHeightScale,
+      presenceToken: current.presenceToken,
+    });
+  }, [socketClient]);
+
   useEffect(() => {
     if (!socketClient) return;
 
-    const emitCurrentUserData = () => {
-      const current = currentSessionRef.current;
-      if (!current.nickname && !current.avatar) return;
-      socketClient.emit(REALTIME_EVENTS.setUserData, {
-        nickname: current.nickname || "Unknown",
-        avatar: current.avatar,
-        avatarHeightScale: current.avatarHeightScale,
-        presenceToken: current.presenceToken,
-      });
+    // Only retry the current look. A queued URL may belong to a signed-out user.
+    const handleProfileDeferred = (delay: number) => {
+      if (!Number.isFinite(delay)) return;
+      window.clearTimeout(pendingProfile.current);
+      pendingProfile.current = window.setTimeout(emitCurrentUserData, Math.max(120, Math.min(delay, 10000)) + 50);
     };
 
     const handleConnect = () => {
@@ -251,6 +260,7 @@ export function useRoomSession({
       console.warn("[realtime] connection unavailable", error.message);
     };
     const handleDisconnect = () => {
+      window.clearTimeout(pendingProfile.current);
       invalidateAuthAttempt();
       authenticatedWalletRef.current = null;
       pendingNonceRef.current = null;
@@ -259,20 +269,23 @@ export function useRoomSession({
       setAuthState({ status: "unavailable" });
     };
     socketClient.on("connect", handleConnect);
+    socketClient.on(REALTIME_EVENTS.profileDeferred, handleProfileDeferred);
     socketClient.on(REALTIME_EVENTS.authNonce, handleNonce);
     socketClient.on(REALTIME_EVENTS.authResult, handleAuthResult);
     socketClient.on(REALTIME_EVENTS.roomAccess, handleRoomAccess);
     socketClient.on("connect_error", handleConnectError);
     socketClient.on("disconnect", handleDisconnect);
     return () => {
+      window.clearTimeout(pendingProfile.current);
       socketClient.off("connect", handleConnect);
+      socketClient.off(REALTIME_EVENTS.profileDeferred, handleProfileDeferred);
       socketClient.off(REALTIME_EVENTS.authNonce, handleNonce);
       socketClient.off(REALTIME_EVENTS.authResult, handleAuthResult);
       socketClient.off(REALTIME_EVENTS.roomAccess, handleRoomAccess);
       socketClient.off("connect_error", handleConnectError);
       socketClient.off("disconnect", handleDisconnect);
     };
-  }, [invalidateAuthAttempt, socketClient]);
+  }, [emitCurrentUserData, invalidateAuthAttempt, socketClient]);
 
   // A Socket.IO connection owns exactly one authenticated wallet identity.
   // If Phantom switches or disconnects, invalidate any pending signature and
@@ -311,17 +324,9 @@ export function useRoomSession({
     if (!socketClient?.connected) return;
     if (!nickname && !avatar) return;
 
-    const timer = window.setTimeout(() => {
-      if (!socketClient.connected) return;
-      socketClient.emit(REALTIME_EVENTS.setUserData, {
-        nickname: nickname || "Unknown",
-        avatar,
-        avatarHeightScale,
-        presenceToken,
-      });
-    }, 120);
+    const timer = window.setTimeout(emitCurrentUserData, 120);
     return () => window.clearTimeout(timer);
-  }, [avatar, avatarHeightScale, nickname, presenceToken, socketClient]);
+  }, [avatar, avatarHeightScale, emitCurrentUserData, nickname, presenceToken, socketClient]);
 
   useEffect(() => {
     setRoomAccess(null);

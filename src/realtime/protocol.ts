@@ -10,6 +10,7 @@ export const REALTIME_EVENTS = {
   presenceReady: "presence ready",
   move: "move",
   setUserData: "set user data",
+  profileDeferred: "profile deferred",
   chatMessage: "chat message",
   joinSpace: "join-space",
   leaveSpace: "leave-space",
@@ -30,7 +31,7 @@ export type PublicRealtimeUserData = {
 };
 
 export type SetUserDataPayload = PublicRealtimeUserData & {
-  /** Private random browser token used by the server to collapse duplicate tabs. */
+  /** Private presence token reused when a tab reconnects. */
   presenceToken?: string;
 };
 
@@ -153,6 +154,7 @@ export type RoomProgramSyncPayload = {
 };
 
 export type ServerToClientEvents = {
+  [REALTIME_EVENTS.profileDeferred]: (retryAfterMs: number) => void;
   [REALTIME_EVENTS.existingClients]: (clients: RemoteClients) => void;
   [REALTIME_EVENTS.newUser]: (payload: NewUserPayload) => void;
   [REALTIME_EVENTS.deleteClient]: (id: string) => void;
