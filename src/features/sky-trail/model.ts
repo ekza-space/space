@@ -81,6 +81,34 @@ export const STARTER = [
   "__GAD__",
 ].join("");
 
+// All templates share the same portable format as player creations.
+export const LAYOUTS = [
+  { name: "Starter trail", hint: "Fix the bridge", board: STARTER },
+  { name: "Crystal bend", hint: "Follow the turns", board: [
+    "__JACOJ",
+    "___J_C_",
+    "_J___C_",
+    "_OCCCOJ",
+    "_C_J___",
+    "_C___J_",
+    "JOCC_J_",
+    "___C___",
+    "__JAD__",
+  ].join("") },
+  { name: "Bloom garden", hint: "Explore both loops", board: [
+    "__GAG__",
+    "_ABBBA_",
+    "GM_G_MG",
+    "_B___B_",
+    "_ABMBA_",
+    "_B___B_",
+    "GM_D_MG",
+    "_ABBBA_",
+    "__DAG__",
+  ].join("") },
+  { name: "Blank grid", hint: "Start from scratch", board: BLANK },
+];
+
 export function trailCode(board: string) { return prefix + board; }
 
 export function readTrail(input: string): string | null {

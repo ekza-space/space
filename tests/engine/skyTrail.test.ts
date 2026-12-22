@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  BLANK, center, cellAt, draftKey, FINISH, GAP, paint, readTrail, START, STARTER, starsOn, tileAt, trailCode,
+  BLANK, center, cellAt, draftKey, FINISH, GAP, LAYOUTS, paint, readTrail, START, STARTER, starsOn, tileAt, trailCode,
   type Tool, WIDTH, DEPTH,
 } from "../../src/features/sky-trail/model";
 import { TrailSession } from "../../src/features/sky-trail/session";
@@ -31,6 +31,22 @@ test("a bounded trail round-trips every material, decoration and height", () => 
   for (const input of ["", "sky2-" + BLANK, trailCode(BLANK + "_"), trailCode("_".repeat(63)),
     trailCode("!" + BLANK.slice(1)), "https://example.com/model.glb", "X".repeat(2000)]) {
     assert.equal(readTrail(input), null);
+  }
+});
+
+test("all example routes fit the share format and connect the start, every star and the ring", () => {
+  for (const { board, name } of LAYOUTS) {
+    assert.equal(readTrail(trailCode(board)), board, name);
+    if (board === BLANK) continue;
+    const route = board === STARTER ? paint(board, GAP, "path") : board;
+    const seen = new Set([START]);
+    for (const i of seen) {
+      for (const next of [i-1, i+1, i-WIDTH, i+WIDTH]) {
+        if (Math.abs(next % WIDTH - i % WIDTH) > 1) continue;
+        if (tileAt(route, next)) seen.add(next);
+      }
+    }
+    for (const goal of [FINISH, ...starsOn(route)]) assert.ok(seen.has(goal), name + " tile " + goal);
   }
 });
 

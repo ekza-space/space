@@ -50,6 +50,8 @@ const LINK_EXIT_STABILITY_FRAMES = 2;
 const GAME_LABEL_RADIUS = 12;
 
 type SpaceSceneProps = {
+  landmark?: React.ReactNode;
+  workshop?: React.ReactNode;
   roomId?: string;
   level?: RoomLevel;
   hasRoomSnapshot: boolean;
@@ -118,6 +120,8 @@ function LevelColliders({ blocks }: Pick<RoomLevel, "blocks">) {
 
 export default function SpaceScene({
   roomId,
+  landmark,
+  workshop,
   level,
   hasRoomSnapshot,
   reportScene,
@@ -213,7 +217,7 @@ export default function SpaceScene({
     roomId,
     mobileUi,
     grassLimit: roomEnvironmentId === "cosmic-grass" ? grassInstances : 0,
-    paused: active,
+    paused: active || Boolean(workshop),
     socket: socketClient,
     epoch: presenceEpoch,
     online: Boolean(presenceActive),
@@ -376,8 +380,8 @@ export default function SpaceScene({
 
   return (
     <>
-      {!active && <LabelTunePanel tune={labelTune} setTune={setLabelTune} />}
-      {portal && <PortalPrompt portal={portal} dismiss={() => setPortal(null)} />}
+      {!workshop && !active && <LabelTunePanel tune={labelTune} setTune={setLabelTune} />}
+      {!workshop && portal && <PortalPrompt portal={portal} dismiss={() => setPortal(null)} />}
       {playingLevel && controlsEnabled && !portal && !active && !editingRoom && (
         <button
           type="button"
@@ -398,7 +402,7 @@ export default function SpaceScene({
       )}
       {quality.overlay}
       <PhysicsWorldViewport
-        worldKey={roomId}
+        worldKey={workshop ? "trail/" + roomId : roomId}
         keyboardMap={SPACE_KEYBOARD_MAP}
         canvasProps={{
           dpr: [1, quality.dpr],
@@ -412,7 +416,7 @@ export default function SpaceScene({
           frameloop: hidden || isolatedGame ? "never" : "always",
         }}
         physicsProps={{ gravity: [0, -15, 0], paused: hidden || isolatedGame }}
-        canvasChildren={
+        canvasChildren={!workshop && (
           <>
             {roomEnvironmentId !== "studio-grid" && <CosmoDust count={quality.stars} />}
             <ambientLight castShadow intensity={0.5} />
@@ -424,8 +428,10 @@ export default function SpaceScene({
             />
             <OrbitControls ref={attachOrbit} target={SOCIAL_CAMERA_TARGET} makeDefault enablePan={!playingLevel || editingRoom} enabled={!active && !portal && (controlsEnabled || editingRoom) && !isTransformingObject} />
           </>
-        }
+        )}
       >
+        {reportScene && <SceneFrame report={reportScene} />}
+        {workshop ?? <>
         {/* fallback floor matches grass patch size */}
         <RigidBody
           type="fixed"
@@ -482,6 +488,7 @@ export default function SpaceScene({
 
         {playingLevel && level && <LevelColliders blocks={level.blocks} />}
 
+        {landmark}
         <RoomObjects
           editing={editingRoom}
           nearbyGameId={nearbyGameId}
@@ -519,8 +526,6 @@ export default function SpaceScene({
           onAvatarReady={onAvatarReady}
           onAvatarRenderError={onAvatarRenderError}
         />
-
-        {reportScene && <SceneFrame report={reportScene} />}
 
         {clients &&
           Object.keys(clients)
@@ -562,6 +567,7 @@ export default function SpaceScene({
                 />
               );
             })}
+        </>}
       </PhysicsWorldViewport>
     </>
   );

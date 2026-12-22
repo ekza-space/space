@@ -20,11 +20,11 @@ type View = {
 };
 
 export const firstTip = "Fill the glowing gap, then press Play";
-export const playTip = "Collect the stars and reach the ring";
 
 // The HTML tools and the WebGL scene subscribe to the same short-lived
 // session. No board data or private play poses enter the room save queue.
 export class TrailSession {
+  grid?: DOMRect;
   private listeners = new Set<() => void>();
   private history: TrailHistory;
   private state: View;
@@ -32,16 +32,15 @@ export class TrailSession {
   private started?: number;
   private starCount = 0;
 
-  constructor(readonly room: string, input?: string) {
+  constructor(readonly room: string) {
     const draft = loadDraft(room);
-    const shared = input ? readTrail(input) : null;
     this.history = historyFor(draft.board);
     this.state = {
-      board: shared ?? draft.board, mode: "edit", shared: !!shared, tool: "path",
+      board: draft.board, mode: "edit", shared: false, tool: "path",
       save: draft.unavailable ? "failed" : draft.board === STARTER ? "new" : "saved",
       canUndo: false, canRedo: false,
       collected: [], missing: false, elapsed: 0, attempt: 0,
-      message: input !== undefined && !shared ? "Invalid trail link. Your island is unchanged." : "",
+      message: "",
     };
   }
 
@@ -113,7 +112,10 @@ export class TrailSession {
   }
   preview(code: string) {
     const board = readTrail(code);
-    if (!board) return false;
+    if (!board) {
+      this.emit({ message: "Invalid trail link. Your island is unchanged." });
+      return false;
+    }
     this.end();
     this.emit({ board, mode: "edit", shared: true, message: "", collected: [], missing: false });
     return true;
