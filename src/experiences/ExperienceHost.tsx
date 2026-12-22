@@ -7,7 +7,7 @@ import { SandboxGame } from "./sandbox";
 import type { ExperienceDefinition, ExperienceSession } from "./contract";
 import "./experience.css";
 
-type Placement = { releaseId: string; instanceId: string; manifestUrl?: string };
+type Placement = { standalone?: boolean; releaseId: string; instanceId: string; manifestUrl?: string };
 type Run =
   | { status: "idle" }
   | { status: "loading" }
@@ -17,6 +17,8 @@ type Run =
 
 type Host = {
   active: boolean;
+  standalone: boolean;
+  openStandalone: (releaseId: string, instanceId: string) => void;
   instanceId: string | null;
   releaseId: string | null;
   status: Run["status"];
@@ -70,6 +72,10 @@ export function ExperienceProvider({ scope, children }: ProviderProps) {
     setRun({ status: "loading" });
     setTarget({ releaseId, instanceId, manifestUrl });
   }, []);
+  const openStandalone = React.useCallback((releaseId: string, instanceId: string) => {
+    setRun({ status: "loading" });
+    setTarget({ releaseId, instanceId, standalone: true });
+  }, []);
   const close = React.useCallback(() => {
     setTarget(null);
     setRun({ status: "idle" });
@@ -83,7 +89,7 @@ export function ExperienceProvider({ scope, children }: ProviderProps) {
     if (!target) return;
     const controller = new AbortController();
     let destroy: (() => void) | undefined;
-    const key = "ekza.experience.v1:" + JSON.stringify([scope, target.instanceId, target.releaseId]);
+    const key = "ekza.experience.v1:" + JSON.stringify([target.standalone ? "games" : scope, target.instanceId, target.releaseId]);
     const saved = readSave(key);
     const save = (data: unknown) => {
       if (controller.signal.aborted) return;
@@ -142,9 +148,9 @@ export function ExperienceProvider({ scope, children }: ProviderProps) {
   }, [target, close]);
 
   const host = React.useMemo<Host>(() => ({
-    active: !!target, instanceId: target?.instanceId ?? null, releaseId: target?.releaseId ?? null,
+    active: !!target, standalone: !!target?.standalone, openStandalone, instanceId: target?.instanceId ?? null, releaseId: target?.releaseId ?? null,
     status: run.status, run, open, close, fail,
-  }), [target, run, open, close, fail]);
+  }), [target, run, open, openStandalone, close, fail]);
 
   return <Context.Provider value={host}>
     {children}
