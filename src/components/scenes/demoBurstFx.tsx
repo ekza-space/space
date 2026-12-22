@@ -1,3 +1,4 @@
+import { easeOutBack } from "../../utils/sprout";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import { BallCollider, CuboidCollider, RigidBody } from "@react-three/rapier";
@@ -872,12 +873,6 @@ export function makePlant(point: [number, number, number]): PlantSpec {
     phase: Math.random() * Math.PI * 2,
     size: 1.2 + Math.random() * 1.6,
   };
-}
-
-function easeOutBack(x: number) {
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 }
 
 function FlowerBody({ color }: { color: string }) {
