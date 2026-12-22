@@ -1,27 +1,39 @@
-import { useState } from "react";
-import DefaultAvatarPicker from "./DefaultAvatarPicker";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+import DefaultAvatarPicker, { type AvatarTab } from "./DefaultAvatarPicker";
+import type { usePurchasedAvatar } from "./usePurchasedAvatar";
 
-/**
- * Self-contained "Avatar" button + modal: owns its own open state so it can
- * be dropped next to any other control (desktop header row, mobile menu,
- * a scene corner) without threading picker state through parent components.
- */
-export default function AvatarPickerButton({ className = "" }: { className?: string }) {
-  const [open, setOpen] = useState(false);
+type Props = {
+  passport?: ReturnType<typeof usePurchasedAvatar>;
+  current: string;
+};
+
+export default function AvatarPickerButton({ passport, current }: Props) {
+  const { search } = useLocation();
+  const [tab, setTab] = useState<AvatarTab>();
+  const hasPassport = Boolean(passport);
+  useEffect(() => {
+    if (hasPassport && new URLSearchParams(search).has("passportAvatar")) setTab("Purchased");
+  }, [search, hasPassport]);
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        className={
-          className ||
-          "rounded-lg border border-gray-800 bg-black/30 px-3 py-2 text-xs font-semibold text-white/80 transition-colors hover:bg-black/50 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/30"
-        }
+        onClick={() => setTab("Ekza Hub")}
+        aria-haspopup="dialog"
+        aria-expanded={Boolean(tab)}
+        className="fixed right-[calc(env(safe-area-inset-right)+12px)] top-[calc(env(safe-area-inset-top)+5rem)] z-[8950] min-h-[44px] rounded-lg border border-cyan-300/30 bg-black/85 px-4 py-2 text-sm text-white hover:border-cyan-200"
       >
-        Avatar
+        Avatars
       </button>
-      <DefaultAvatarPicker open={open} onClose={() => setOpen(false)} />
+      {tab && <DefaultAvatarPicker
+        tab={tab === "Purchased" && !passport ? "Ekza Hub" : tab}
+        onTab={setTab}
+        current={current}
+        passport={passport}
+        onClose={() => setTab(undefined)}
+      />}
     </>
   );
 }

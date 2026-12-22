@@ -11,6 +11,7 @@ import { build } from "vite";
 import { until, withRoomServer } from "./testing/room-server.mjs";
 
 const { chromium, webkit } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
+const testHub = process.argv.includes("--hub");
 const bytes = await readFile("public/avatars/defaults/robert.glb");
 const sha256 = createHash("sha256").update(bytes).digest("hex");
 const model = "/v1/studio/assets/" + sha256 + "/rendition";
@@ -51,11 +52,25 @@ const origin = "http://127.0.0.1:" + registryPort;
 async function player(browser, url) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   const errors = [];
+  const hub = { models: 0, previews: 0, failList: testHub, damage: false };
   const events = [];
-  page.setDefaultTimeout(18_000);
+  page.setDefaultTimeout(testHub ? 45_000 : 18_000);
   page.on("pageerror", e => errors.push(e.message));
+  page.on("console", msg => {
+    if (msg.text().includes("[avatar] could not render model")) errors.push(msg.text());
+  });
   await page.route("**/*", route => {
     const target = new URL(route.request().url());
+    if (testHub && target.origin === "https://ekza.mypinata.cloud" && target.pathname.startsWith("/ipfs/")) {
+      if (route.request().resourceType() === "image") hub.previews++;
+      else if (target.href === hubModel) {
+        hub.models++;
+        if (hub.damage) {
+          return route.fulfill({ body: Buffer.alloc(1888392), headers: { "Access-Control-Allow-Origin": "*" } });
+        }
+      } else if (hub.failList) return route.abort();
+      return route.continue();
+    }
     if (target.pathname.startsWith("/_vercel/")) return route.fulfill({ status: 204 });
     if (target.origin === url || target.href === origin + model || ["blob:", "data:"].includes(target.protocol)) {
       return route.continue();
@@ -91,11 +106,86 @@ async function player(browser, url) {
   await page.waitForSelector('html[data-ekza-scene="ready"]');
   await page.getByText("Online", { exact: true }).waitFor();
   const button = name => page.getByRole("button", { name, exact: true });
-  await button("Ekza avatars").click();
-  const dialog = page.getByRole("dialog", { name: "Ekza avatars" });
+  await button("Ekza account").click();
+  const dialog = page.getByRole("dialog", { name: "Ekza account" });
   await dialog.getByText("Registry Robert").waitFor();
   assert.equal(await dialog.getByText("Unapproved").count(), 0);
-  return { page, button, dialog, errors, events };
+  return { page, button, dialog, errors, events, hub };
+}
+
+// Explicit opt-in because this exercises real Hub assets on the public gateway.
+const hubModel = "https://ekza.mypinata.cloud/ipfs/QmYJpaKKhvH17ZxFMnA4nBQkS3GMzN1dKhH9ZxJsBLspgS";
+async function exerciseHub({ page, button, hub, errors }, peer) {
+  const reference = hubModel + "#ekza-hub";
+  const saved = () => page.evaluate(() => localStorage.getItem("ekza.avatar.customUrl"));
+  const dialog = page.getByRole("dialog", { name: "Choose your avatar" });
+  const sample = dialog.getByRole("button", { name: /EYEWizard/ });
+  const search = dialog.getByRole("searchbox");
+  const collection = dialog.getByRole("combobox");
+  const updates = () => peer.events.filter(([name, data]) => name === "new user" && data.userData.avatar === reference);
+  const loads = await page.evaluate(() => window.modelLoads);
+  const peerLoads = await peer.page.evaluate(() => window.modelLoads);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button("Avatars").click();
+  await button("Retry").waitFor();
+  hub.failList = false;
+  await button("Retry").click();
+  await dialog.getByText("458 avatars · CC0").waitFor();
+  await page.waitForFunction(() => document.querySelectorAll("dialog img").length === 18 &&
+    Array.from(document.querySelectorAll("dialog img")).slice(0, 6).every(img => img.naturalWidth > 0));
+  assert.ok(hub.previews <= 18 && hub.models === 0);
+  const snap = async name => {
+    if (process.env.EKZA_HUB_PREVIEW) await page.screenshot({ path: join(process.env.EKZA_HUB_PREVIEW, name + ".png") });
+  };
+  await snap("hub-portrait");
+  assert.equal(await collection.locator("option").count(), 8);
+  await button("Show more").click();
+  await search.fill("King Mutatio");
+  await button("Clear filters").click();
+  await collection.selectOption({ label: "100Avatars R2" });
+  await search.fill("eye wizArd");
+  await sample.waitFor();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForFunction(() => document.querySelector("dialog img")?.naturalWidth > 0);
+  await snap("hub-landscape");
+  console.log("PASS Hub catalogue, previews, filters, portrait and landscape WebKit");
+  hub.damage = true;
+  await sample.click();
+  await dialog.getByRole("alert").filter({ hasText: /Could not load/ }).waitFor();
+  assert.equal(await saved(), null);
+  assert.equal(updates().length, 0);
+  assert.equal(hub.models, 1);
+  hub.damage = false;
+  await sample.click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(await saved(), reference);
+  await until("Hub appearance on observer", () => updates().length > 0);
+  for (const [view, previous] of [[page, loads], [peer.page, peerLoads]]) {
+    await view.waitForFunction(n => window.models.size === 1 && window.modelLoads > n, previous);
+  }
+  assert.equal(hub.models, 2);
+  assert.equal(peer.hub.models, 1);
+  await page.getByText("Loading avatar…", { exact: true }).waitFor({ state: "hidden" });
+  await snap("hub-equipped");
+  console.log("PASS corrupt Hub bytes rejected before wear, both players load verified EYEWizard");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector('html[data-ekza-scene="ready"]');
+  await page.waitForFunction(() => window.models.size === 1 && window.modelLoads > 0);
+  await button("Avatars").click();
+  await sample.waitFor();
+  assert.equal(await sample.getAttribute("aria-pressed"), "true");
+  await button("Purchased").click();
+  await dialog.getByText("Your avatars, in Space").waitFor();
+  await dialog.getByRole("button", { name: "Select Wallet" }).click();
+  await page.locator(".wallet-adapter-modal").waitFor();
+  await dialog.waitFor({ state: "hidden" });
+  await page.locator(".wallet-adapter-modal-button-close").click();
+  await button("Built-in").click();
+  await dialog.getByRole("button", { name: /Astronaut/ }).click();
+  for (const view of [page, peer.page]) await view.waitForFunction(() => window.models.size === 0);
+  assert.equal(await saved(), null);
+  assert.deepEqual([...errors, ...peer.errors], []);
+  console.log("PASS Hub reload, selected card, purchase tab and return to built-in");
 }
 
 try {
@@ -130,7 +220,12 @@ try {
       console.log("PASS Chromium and WebKit wear the verified VRM, peer and local renderer share the download");
       for (const client of [bob, alice]) {
         await client.dialog.getByRole("button", { name: "Close", exact: true }).click();
-        await client.button("Avatar").click();
+        await client.button("Avatars").click();
+        if (testHub) {
+          await client.button("Retry").waitFor();
+          if (client === alice) client.hub.failList = false;
+        }
+        await client.button("Built-in").click();
         await client.page.getByRole("button", { name: /Astronaut/ }).click();
         if (client === bob) assert.equal(await bob.page.evaluate(() => window.models.size), 1);
       }
@@ -141,6 +236,7 @@ try {
       assert.equal(transfers, 3);
       assert.deepEqual([...alice.errors, ...bob.errors], []);
       console.log("PASS last local or remote renderer releases the shared model");
+      if (testHub) await exerciseHub(bob, alice);
     } finally {
       await b?.close();
       await a.close();

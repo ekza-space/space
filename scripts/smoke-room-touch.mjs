@@ -92,7 +92,7 @@ async function exercise(context, url, poses, peers, appearances) {
   const checkLayout = async (width, height) => {
     const landscape = width > height;
     const room = await page.locator(".mobile-room-status").boundingBox();
-    const picker = await button("Purchased avatars").boundingBox();
+    const picker = await button("Avatars").boundingBox();
     assert.ok(room.x + room.width <= picker.x, "avatar picker obscures the room");
     const [pad, chat, jump] = await Promise.all([stick, button("Chat"), button("Jump")].map(async locator => {
       const { x, y, width: w, height: h } = await locator.boundingBox();
@@ -282,12 +282,13 @@ async function exercise(context, url, poses, peers, appearances) {
   console.log("PASS shared canvas, separate chat, withdrawn game cleanup and fresh physics after return");
   // Switch away from the fallback before choosing a local file. The other
   // player must see a real change, not the same cached default as at spawn.
-  await button("Open menu").click();
-  await button("Avatar").click();
+  await button("Avatars").click();
+  await button("Built-in").click();
   const dialog = page.getByRole("dialog", { name: "Choose your avatar" });
   await dialog.getByRole("button", { name: /Astronaut/ }).click();
   await until("bundled avatar on observer", () => appearances.at(-1) === "/avatars/defaults/astronaut.glb");
-  await button("Avatar").click();
+  await button("Avatars").click();
+  await button("Built-in").click();
   await dialog.locator('input[type=file]').setInputFiles({
     name: "local.vrm", mimeType: "model/gltf-binary", buffer: await readFile("public/avatars/defaults/robert.glb"),
   });

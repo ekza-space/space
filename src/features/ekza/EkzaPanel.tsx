@@ -27,7 +27,7 @@ export function EkzaPanel() {
       >
         {state.account
           ? `Ekza · ${state.account.account.username}`
-          : "Ekza avatars"}
+          : "Ekza account"}
       </button>
       {open &&
         createPortal(
@@ -37,7 +37,7 @@ export function EkzaPanel() {
             className="fixed inset-0 z-[9600] flex items-center justify-center bg-black/80 p-4"
             role="dialog"
             aria-modal="true"
-            aria-label="Ekza avatars"
+            aria-label="Ekza account"
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 e.stopPropagation();
@@ -71,7 +71,7 @@ export function EkzaPanel() {
           >
             <section className="max-h-[90dvh] w-full max-w-2xl overflow-auto rounded-2xl border border-white/20 bg-neutral-950 p-5 text-white">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl">Ekza avatars</h2>
+                <h2 className="text-xl">Ekza account</h2>
                 <button className={button} onClick={() => setOpen(false)}>
                   Close
                 </button>

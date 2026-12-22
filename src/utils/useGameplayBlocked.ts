@@ -5,7 +5,6 @@ import { useLayoutEffect, useState } from "react";
 const BLOCKERS = [
   'dialog[open]:not([hidden])',
   '[aria-modal="true"]:not([aria-hidden="true"]):not([hidden])',
-  '#purchased-avatar-panel',
   '.wallet-adapter-modal',
 ].join(",");
 

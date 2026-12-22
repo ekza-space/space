@@ -104,7 +104,9 @@ To build a game in your own repository, follow the [public Game SDK guide](https
 
 ## Avatars
 
-- **Purchased avatars** opens the verified Solana wallet library. Connect the wallet locally or use **Connect through Avatar Store** to approve a public code in another browser. No private key or bearer is included in launch URLs.
+- **Avatars → Ekza Hub** opens the public [CC0 gallery](https://hub.ekza.io/library/). Search by name or creator, choose a collection, then tap a preview to wear it. The choice persists on this device. No wallet is required.
+- **Ekza account** opens the separate Studio catalogue and personal library. Registry approvals and purchase grants apply only to their respective catalogues.
+- **Avatars → Purchased** opens the verified Solana wallet library. Connect the wallet locally or use **Connect through Avatar Store** to approve a public code in another browser. No private key or bearer is included in launch URLs.
 - `VITE_PASSPORT_ORIGIN` selects the trusted storefront (default `https://avatar.ekza.io`). Local development may explicitly use `http://127.0.0.1:5190`; the API must allow Space's exact browser origin. Set this before building.
 - The new library uses `@ekza/ts-sdk/passport` from the exact Git commit pinned in `package.json` and `package-lock.json`. A regular `npm ci` prepares the SDK distribution; a sibling SDK checkout is not required. Vite deduplicates the host rendering runtimes.
 - Selecting a purchase verifies current ownership and the exact Space support profile, consumes a scoped ticket, bounds and hashes the model download, then waits for the renderer before showing **Equipped**. The accepted profiles are `universal/vrm-humanoid-v0` and `universal/vrm-humanoid-v1` with matching VRM formats. A renderer failure is visible and never reports success through a bundled fallback.
@@ -112,7 +114,7 @@ To build a game in your own repository, follow the [public Game SDK guide](https
 
 - Every GLB/VRM goes through `@ekza/avatar-renderer`: pristine model bounds are normalized to Core's `2.5` world-unit player height and feet are anchored to the physics capsule.
 - An optional explicit `Avatar Height Scale`/`Height Scale` NFT trait, bundled manifest value, or `extras.ekza.avatar.heightScale` inside the glTF supplies a model-owned real-height multiplier. Temporary instance scale is kept separate.
-- The Avatar dialog can choose a local/bundled model or switch back to the connected profile's on-chain `avatarMint` with `Use profile NFT`. Profile cache entries are scoped to wallet and Solana network.
+- **Avatars → Built-in** lets you choose a local/bundled model or switch back to the connected profile's on-chain `avatarMint` with `Use profile NFT`. Profile cache entries are scoped to wallet and Solana network.
 
 ## Engine Roadmap
 

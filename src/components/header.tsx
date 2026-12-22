@@ -6,7 +6,6 @@ import type { SceneId } from "../world/types";
 import SolanaConnectButton from "./SolanaConnectButton";
 import { Link } from "react-router-dom";
 import NetworkSwitcher from "./NetworkSwitcher";
-import AvatarPickerButton from "../features/avatar/AvatarPickerButton";
 import { closeStudioPreviewUrl, resolveStudioReturnUrl } from "../features/profile/studioAvatarPresentation";
 
 type HeaderProps = {
@@ -164,7 +163,6 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
                   own a space
                 </Link>
                 <EkzaPanel />
-                <AvatarPickerButton className="text-left text-sm text-white/90 underline underline-offset-4" />
 
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-white/70">Network</span>
@@ -201,7 +199,6 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <AvatarPickerButton className="hidden rounded-lg border border-gray-800 bg-black/30 px-3 py-2 text-xs font-semibold text-white/80 transition-colors hover:bg-black/50 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/30 sm:inline-flex" />
           <NetworkSwitcher className="hidden sm:inline-flex" />
           <button
             type="button"

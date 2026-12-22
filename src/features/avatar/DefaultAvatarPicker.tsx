@@ -1,5 +1,6 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { useWallet } from "@solana/wallet-adapter-react";
 import {
   DEFAULT_AVATAR_ATTRIBUTION,
@@ -15,9 +16,18 @@ import {
   setSessionAvatarOverride,
   subscribeAvatarChange,
 } from "./defaultAvatars";
+import { HubPicker } from "./HubPicker";
+import { PurchasedAvatarPanel } from "./PurchasedAvatarPanel";
+import type { usePurchasedAvatar } from "./usePurchasedAvatar";
+
+const tabs = ["Ekza Hub", "Built-in", "Purchased"] as const;
+export type AvatarTab = typeof tabs[number];
 
 type DefaultAvatarPickerProps = {
-  open: boolean;
+  tab: AvatarTab;
+  onTab: (tab: AvatarTab) => void;
+  current: string;
+  passport?: ReturnType<typeof usePurchasedAvatar>;
   onClose: () => void;
 };
 
@@ -38,14 +48,67 @@ const ACCENTS = [
 
 const accentFor = (index: number) => ACCENTS[index % ACCENTS.length];
 
-/**
- * Modal grid of bundled free avatars. Picking one saves it to localStorage;
- * useUserProfile subscribes to the avatar store and applies the model live.
- *
- * The dialog is portalled to document.body so header backdrop filters and
- * mobile-menu stacking contexts cannot crop or reposition its fixed overlay.
- */
-export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPickerProps) {
+export default function DefaultAvatarPicker({ tab, onTab, current, passport, onClose }: DefaultAvatarPickerProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { visible: walletOpen } = useWalletModal();
+  useEffect(() => {
+    // The wallet picker is a separate portal outside the native dialog.
+    if (walletOpen) return;
+    const node = dialog.current!;
+    node.showModal();
+    return () => node.close();
+  }, [walletOpen]);
+
+  return createPortal(
+    <dialog
+      ref={dialog}
+      role="dialog"
+      onCancel={onClose}
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}
+      className="fixed inset-0 m-0 w-full max-w-none max-h-none bg-transparent text-white backdrop:bg-black/80"
+      style={{
+        top: "var(--app-top, 0px)",
+        height: "var(--app-height, 100dvh)",
+        paddingTop: "max(8px, env(safe-area-inset-top))",
+        paddingBottom: "max(8px, env(safe-area-inset-bottom))",
+        paddingLeft: "max(8px, env(safe-area-inset-left))",
+        paddingRight: "max(8px, env(safe-area-inset-right))",
+      }}
+      aria-modal="true"
+      aria-label="Choose your avatar"
+    >
+      <div className="pointer-events-none flex h-full items-center justify-center">
+        <div className="pointer-events-auto flex h-full max-h-[44rem] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0b101b] shadow-2xl">
+          <div className="flex shrink-0 items-center justify-between pl-4 pr-2 sm:pl-6">
+            <h2 className="text-lg font-semibold">Choose your avatar</h2>
+            <button type="button" onClick={onClose} className="min-h-[44px] rounded-lg px-3 text-sm text-white/75 hover:text-white focus-visible:outline-cyan-200">
+              Close
+            </button>
+          </div>
+          <div className="mx-3 flex shrink-0 rounded-xl bg-black/40 p-1 sm:mx-5" role="group" aria-label="Avatar source">
+            {tabs.map(label => (label !== "Purchased" || passport) && (
+              <button
+                key={label}
+                type="button"
+                onClick={() => onTab(label)}
+                aria-pressed={tab === label}
+                className="min-h-[44px] flex-1 rounded-lg text-sm font-semibold text-white/70 hover:text-white aria-pressed:bg-cyan-200 aria-pressed:text-slate-950"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {tab === "Ekza Hub" && <HubPicker current={current} onClose={onClose} />}
+          {tab === "Purchased" && passport && <PurchasedAvatarPanel passport={passport} />}
+          {tab === "Built-in" && <DevicePicker onClose={onClose} />}
+        </div>
+      </div>
+    </dialog>,
+    document.body
+  );
+}
+
+function DevicePicker({ onClose }: { onClose: () => void }) {
   const { connected, publicKey } = useWallet();
   const selectedId = useSyncExternalStore(subscribeAvatarChange, getSelectedDefaultAvatarId, getSelectedDefaultAvatarId);
   const avatarSource = useSyncExternalStore(subscribeAvatarChange, getAvatarSourcePreference, getAvatarSourcePreference);
@@ -53,18 +116,6 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
   const activeSessionFile = useSyncExternalStore(subscribeAvatarChange, getSessionAvatarOverride, getSessionAvatarOverride);
   const [customUrlInput, setCustomUrlInput] = useState("");
   const [customUrlError, setCustomUrlError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, open]);
-
-  if (!open || typeof document === "undefined") return null;
 
   const handlePick = (id: string) => {
     selectDefaultAvatar(id);
@@ -102,49 +153,7 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
   const filePickerAvailable = !(/Android/i.test(navigator.userAgent) && /;\s*wv\b/i.test(navigator.userAgent));
   const hasCustomAvatar = Boolean(activeSessionFile || activeCustomUrl);
 
-  return createPortal(
-    <div
-      className="fixed left-0 top-0 w-full isolate"
-      style={{
-        zIndex: 9500,
-        height: "var(--app-height, 100dvh)",
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Choose your avatar"
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/80"
-        onClick={onClose}
-        aria-label="Close avatar picker"
-      />
-
-      <div className="pointer-events-none absolute inset-0 flex items-start justify-center p-4">
-        <div
-          className="pointer-events-auto flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-black/95 text-white shadow-2xl"
-          style={{
-            height: "calc(var(--app-height, 100dvh) - 2rem)",
-            maxHeight: "44rem",
-          }}
-        >
-          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-6">
-            <div>
-              <div className="text-lg font-semibold">Choose your avatar</div>
-              <div className="mt-0.5 text-xs text-white/60">
-                Free default look — no NFT needed. You can change it anytime.
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="shrink-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-              aria-label="Close"
-            >
-              Close
-            </button>
-          </div>
-
+  return (
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-4 sm:px-6 sm:pb-6">
             <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-violet-300/25 bg-violet-400/10 p-3">
               <div className="min-w-0">
@@ -330,9 +339,5 @@ export default function DefaultAvatarPicker({ open, onClose }: DefaultAvatarPick
               )}
             </div>
           </div>
-        </div>
-      </div>
-    </div>,
-    document.body
   );
 }

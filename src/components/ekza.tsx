@@ -13,7 +13,7 @@ import { useWorldChat } from "../features/chat/useWorldChat";
 import { ekza, useEkza } from "../features/ekza/store";
 import { useUserProfile } from "../features/profile/useUserProfile";
 import { StudioAvatarStatus } from "../features/profile/StudioAvatarStatus";
-import { PurchasedAvatarPanel } from "../features/avatar/PurchasedAvatarPanel";
+import AvatarPickerButton from "../features/avatar/AvatarPickerButton";
 import { resolveStudioReturnUrl } from "../features/profile/studioAvatarPresentation";
 import { useRealtimeSession } from "../features/realtime/useRealtimeSession";
 import { SCENE_CONFIG } from "../features/scenes/sceneConfig";
@@ -345,7 +345,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         <RoomSyncNotice sync={roomSync} />
         {!experience.active && <Header activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
-        {!experience.active && !studio.active && !ekzaState.account && <PurchasedAvatarPanel passport={passport} />}
+        {!experience.active && !studio.active && <AvatarPickerButton current={charPath} passport={ekzaState.account ? undefined : passport} />}
 
         {activeScene === "space" && spaceId && <SceneProgress phase={scene.phase} />}
         <SceneErrorBoundary resetKey={spaceId} onFailed={() => scene.report("error")} studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>

@@ -160,8 +160,8 @@ async function checkAvatarPicker(context, origin, webView) {
       ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
   });
   await page.goto(origin + "/space/2", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("button", { name: "Avatar", exact: true }).click();
+  await page.getByRole("button", { name: "Avatars", exact: true }).click();
+  await page.getByRole("button", { name: "Built-in", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Choose your avatar" });
   await dialog.waitFor();
   const files = dialog.locator('input[type=file]');
