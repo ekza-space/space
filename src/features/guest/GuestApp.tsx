@@ -7,7 +7,7 @@ import { EngineInputProvider } from "../../engine/input";
 import { ExperienceProvider } from "../../experiences/ExperienceHost";
 import { REALTIME_EVENTS, type RoomProgramSyncPayload } from "../../realtime/protocol";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
-import { DEFAULT_AVATARS } from "../avatar/defaultAvatars";
+import { DEFAULT_AVATARS, FALLBACK_DEFAULT_AVATAR } from "../avatar/defaultAvatars";
 import { useRoomSession } from "../realtime/useRoomSession";
 import { SCENE_CONFIG } from "../scenes/sceneConfig";
 import { guestDestination, guestRooms } from "./rooms";
@@ -45,7 +45,7 @@ export default function GuestApp() {
 function GuestWorld({ roomId }: { roomId: string }) {
   const mobile = useIsMobileUi();
   const navigate = useNavigate();
-  const [avatar, setAvatar] = useState(DEFAULT_AVATARS[0]);
+  const [avatar, setAvatar] = useState(FALLBACK_DEFAULT_AVATAR);
   const [failedAvatar, setFailedAvatar] = useState<string>();
   const avatarReady = useCallback(() => {
     setFailedAvatar(undefined);
@@ -121,7 +121,7 @@ function GuestWorld({ roomId }: { roomId: string }) {
             {Array.from(rooms.keys(), id => <option value={id} key={id}>Space #{id}</option>)}
           </Picker>
           <Picker aria-label="Choose avatar" value={avatar.id}
-            onChange={event => setAvatar(DEFAULT_AVATARS.find(a => a.id === event.target.value) ?? DEFAULT_AVATARS[0])}>
+            onChange={event => setAvatar(DEFAULT_AVATARS.find(a => a.id === event.target.value) ?? FALLBACK_DEFAULT_AVATAR)}>
             {DEFAULT_AVATARS.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
           </Picker>
           <div role="status" className="flex w-full flex-wrap items-center gap-2 text-xs font-semibold">

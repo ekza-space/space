@@ -49,7 +49,7 @@ await withGuestCourse(async ({ url, outDir }) => {
   const cachePolicy = async path => (await fetch(url + path, { method: "HEAD" })).headers.get("cache-control");
   const entry = original.match(/src="(\/assets\/index-[^"]+\.js)"/)[1];
   assert.equal(await cachePolicy(entry), "public, max-age=31536000, immutable");
-  assert.equal(await cachePolicy("/avatars/defaults/witch.glb"), "no-cache");
+  assert.equal(await cachePolicy("/avatars/defaults/orbit.glb"), "no-cache");
   assert.equal(await cachePolicy("/assets/gone-12345678.js"), "no-store");
   assert.equal(await cachePolicy("/health"), null);
   const desktop = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"] });

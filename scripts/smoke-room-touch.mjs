@@ -85,6 +85,7 @@ async function exercise(context, url, poses, peers, appearances) {
   const distance = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
   await page.goto(url + "/space/2?stats=1&grass=0&stars=0", { waitUntil: "domcontentloaded" });
   await page.waitForSelector('html[data-ekza-scene="ready"]', { timeout: 25_000 });
+  await until("Orbit visible to other players on first join", () => appearances.at(-1) === "/avatars/defaults/orbit.glb");
   await until("player on the ground", () => last()?.[1] < 0.4);
   await delay(450);
   const initial = last();
@@ -294,7 +295,7 @@ async function exercise(context, url, poses, peers, appearances) {
     name: "local.vrm", mimeType: "model/gltf-binary", buffer: await readFile("public/avatars/defaults/robert.glb"),
   });
   await dialog.getByText(/this device\/session only/).waitFor();
-  await until("network fallback for private avatar", () => appearances.at(-1) === "/avatars/defaults/witch.glb");
+  await until("network fallback for private avatar", () => appearances.at(-1) === "/avatars/defaults/orbit.glb");
   assert.ok(appearances.every(url => !/^(blob|data):/i.test(url)));
   assert.equal(peers.size, 1);
   console.log("PASS observer sees bundled fallback for local file, no object URL");

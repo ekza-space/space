@@ -75,7 +75,6 @@ describe("avatar swapping", () => {
       "the primary model reports readiness, the shared local/remote fallback must not"
     );
     assert.doesNotMatch(characterSource, /<Html/);
-    assert.match(pickerSource, /Default models:/);
     assert.match(playerSource, /onAvatarLoadingChange=\{onAvatarLoadingChange\}/);
     assert.match(spaceSceneSource, /onAvatarLoadingChange=\{onAvatarLoadingChange\}/);
     assert.match(ekzaSource, /onAvatarLoadingChange=\{setAvatarLoading\}/);
@@ -85,7 +84,7 @@ describe("avatar swapping", () => {
     assert.doesNotMatch(playerSource, /key=\{charPath\}/);
   });
 
-  it("exposes the bundled CC0 creators and source in the picker", () => {
+  it("keeps Ekza and the bundled CC0 collection credited separately", () => {
     const manifest = JSON.parse(
       readFileSync(
         join(process.cwd(), "public", "avatars", "defaults", "manifest.json"),
@@ -97,7 +96,7 @@ describe("avatar swapping", () => {
         display_name: string;
         collection: string;
         author: string;
-        license: string;
+        license: string | null;
         source_url: string;
       }>;
     };
@@ -113,6 +112,9 @@ describe("avatar swapping", () => {
       assert.equal(avatar.sourceUrl, record.source_url);
     }
 
+    assert.match(pickerSource, /Orbit and its animations by Ekza/);
+    assert.equal(DEFAULT_AVATARS[0].id, "orbit");
+    assert.equal(DEFAULT_AVATARS[0].license, null);
     assert.equal(DEFAULT_AVATAR_ATTRIBUTION.license, "CC0");
     assert.match(pickerSource, /DEFAULT_AVATAR_ATTRIBUTION\.author/);
     assert.match(pickerSource, /DEFAULT_AVATAR_ATTRIBUTION\.license/);
@@ -132,6 +134,11 @@ describe("avatar swapping", () => {
     });
 
     try {
+      assert.equal(getDefaultAvatarUrl(), "/avatars/defaults/orbit.glb");
+      testWindow.localStorage.setItem("ekza.avatar.default", "removed-id");
+      assert.equal(getDefaultAvatarUrl(), "/avatars/defaults/orbit.glb");
+      testWindow.localStorage.setItem("ekza.avatar.default", "witch");
+      assert.equal(getDefaultAvatarUrl(), "/avatars/defaults/witch.glb");
       setCustomAvatarUrl("https://example.com/custom.vrm");
       setSessionAvatarOverride("blob:custom-avatar");
 
@@ -139,7 +146,7 @@ describe("avatar swapping", () => {
       const unsubscribe = subscribeAvatarChange(() => {
         changeCount += 1;
       });
-      const nextAvatar = DEFAULT_AVATARS[1];
+      const nextAvatar = DEFAULT_AVATARS[0];
 
       selectDefaultAvatar(nextAvatar.id);
 

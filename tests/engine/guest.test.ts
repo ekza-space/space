@@ -46,7 +46,7 @@ test("guest roster keeps live poses but never renders unreviewed profile data", 
     b: { avatar: "/avatars/defaults/astronaut.glb" },
   });
   assert.equal(roster.a.nickname, "Guest");
-  assert.equal(roster.a.avatar, "/avatars/defaults/witch.glb");
+  assert.equal(roster.a.avatar, "/avatars/defaults/orbit.glb");
   assert.equal(roster.b.avatar, "/avatars/defaults/astronaut.glb");
   assert.notEqual(roster.a.avatarHeightScale, 100);
   assert.equal(roster.a.motion, motion);

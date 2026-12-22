@@ -104,6 +104,7 @@ To build a game in your own repository, follow the [public Game SDK guide](https
 
 ## Avatars
 
+- Players without a selected avatar start as **Orbit**. To switch back, open **Avatars → Built-in → Orbit → Wear avatar**. Saved choices, including Witch, still take precedence.
 - **Avatars → Ekza Hub** opens the public [CC0 gallery](https://hub.ekza.io/library/). Search by name or creator and filter by collection. Tap a card to try it privately, drag the 3D model to turn it, or press **Walk**. Use the arrows or shuffle to browse. **Wear avatar** shares the change with the room. Closing the preview leaves the previous avatar equipped.
 - **Saved** collects hearted Hub and built-in models on this device. Neither the free gallery nor favorites require a wallet. Use **Import** for a VRM link, a local file where supported, or a connected profile.
 - **Ekza account** opens the separate Studio catalogue and personal library. Registry approvals and purchase grants apply only to their respective catalogues.

@@ -91,7 +91,7 @@ async function exercise(context, origin) {
     const room = index % 2 ? "1" : "2";
     await page.evaluate(([id, alternate]) => {
       if (alternate) {
-        localStorage.setItem("ekza.avatar.default", id === "1" ? "witch" : "astronaut");
+        localStorage.setItem("ekza.avatar.default", id === "1" ? "orbit" : "astronaut");
         window.dispatchEvent(new Event("ekza:avatar-changed"));
       }
       history.pushState({}, "", "/space/" + id + "?stats=1");

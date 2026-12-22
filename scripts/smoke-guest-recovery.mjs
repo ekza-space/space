@@ -28,7 +28,7 @@ await withGuestCourse(async ({ url }) => {
       const { origin, protocol, pathname } = new URL(route.request().url());
       if (origin !== url && !["blob:", "data:"].includes(protocol)) return route.abort();
       if (offline && pathname.startsWith("/guest/socket.io")) return route.abort();
-      if (["/avatars/defaults/witch.glb", "/avatars/defaults/astronaut.glb"].includes(pathname)) {
+      if (["/avatars/defaults/orbit.glb", "/avatars/defaults/astronaut.glb"].includes(pathname)) {
         refused.add(pathname);
         return route.fulfill({ status: 404, body: "model unavailable" });
       }

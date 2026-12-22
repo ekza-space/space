@@ -76,7 +76,7 @@ async function sample(context, url, observer, verbose) {
     assert.deepEqual(errors, []);
     assert.ok(timings.onlineMs > 0 && timings.playableMs <= inputMs && inputMs <= movementMs);
     assert.ok(timings.avatarMs > 0 && timings.frameP95Ms > 0);
-    assert.ok(resources.some(([path]) => path.endsWith("/witch.glb")));
+    assert.ok(resources.some(([path]) => path.endsWith("/orbit.glb")));
     return { ...timings, inputMs, movementMs };
   } finally {
     observer.off("move", move);

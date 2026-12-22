@@ -1,15 +1,6 @@
-// Bundled, free default avatars — no NFT/mint required. These keep the world
-// from feeling empty (an unset avatar otherwise renders as a plain orange
-// sphere, see components/player.tsx `hasAvatar`). Assets live under
-// public/avatars/defaults (see ATTRIBUTION.md — CC0, Polygonal-Mind
-// "100 Avatars", https://github.com/ToxSam/open-source-avatars).
-//
-// Source format is VRM (a valid glTF 2.0 container). components/character.tsx
-// loads every avatar (these bundled defaults, NFT avatars, custom user VRMs
-// below) through one glTF pipeline and detects VRM 0.x/1.x content-wise (see
-// @ekza/avatar-renderer `detectVrmKind`) rather than by url, so the
-// +Z-vs--Z front-facing correction is applied automatically wherever it's
-// actually needed — not just for these bundled files.
+// Space starts with Orbit, an Ekza GLB with its own idle, walk and run clips.
+// Other bundled avatars are CC0 VRMs. The renderer detects VRM by content
+// and handles both formats through the same loader. See public/avatars/defaults/ATTRIBUTION.md.
 //
 // This module also holds the "bring your own VRM" selection: a persisted
 // custom URL (https:// or ipfs://, survives reloads on this device) and a
@@ -24,7 +15,7 @@ export type DefaultAvatarEntry = {
   thumbnail?: string;
   collection: string;
   author: string;
-  license: "CC0";
+  license: "CC0" | null;
   sourceUrl: string;
   /** Stable multiplier after world-height normalization. */
   heightScale?: number;
@@ -39,7 +30,21 @@ export const DEFAULT_AVATAR_ATTRIBUTION = {
   sourceUrl: "https://github.com/ToxSam/open-source-avatars",
 };
 
+export const ORBIT_AVATAR: DefaultAvatarEntry = {
+  id: "orbit",
+  name: "Orbit",
+  url: `${DEFAULTS_BASE}/orbit.glb`,
+  thumbnail: `${DEFAULTS_BASE}/thumbs/orbit.webp`,
+  collection: "Ekza Space",
+  author: "Ekza",
+  license: null,
+  sourceUrl: "https://ekza.io/",
+};
+
+export const FALLBACK_DEFAULT_AVATAR = ORBIT_AVATAR;
+
 export const DEFAULT_AVATARS: DefaultAvatarEntry[] = [
+  ORBIT_AVATAR,
   { ...DEFAULT_AVATAR_ATTRIBUTION, id: "witch", name: "Witch", url: `${DEFAULTS_BASE}/witch.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/witch.webp` },
   { ...DEFAULT_AVATAR_ATTRIBUTION, id: "astronaut", name: "Astronaut", url: `${DEFAULTS_BASE}/astronaut.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/astronaut.webp` },
   { ...DEFAULT_AVATAR_ATTRIBUTION, id: "chad", name: "Chad", url: `${DEFAULTS_BASE}/chad.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/chad.webp` },
@@ -51,8 +56,6 @@ export const DEFAULT_AVATARS: DefaultAvatarEntry[] = [
   { ...DEFAULT_AVATAR_ATTRIBUTION, id: "old-moustache", name: "Old Moustache", url: `${DEFAULTS_BASE}/old-moustache.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/old-moustache.webp` },
   { ...DEFAULT_AVATAR_ATTRIBUTION, id: "robert", name: "Robert", url: `${DEFAULTS_BASE}/robert.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/robert.webp` },
 ];
-
-export const FALLBACK_DEFAULT_AVATAR = DEFAULT_AVATARS[0];
 
 const SELECTED_DEFAULT_AVATAR_KEY = "ekza.avatar.default";
 const AVATAR_SOURCE_KEY = "ekza.avatar.source";

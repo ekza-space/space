@@ -228,7 +228,8 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="mb-3 text-[11px] leading-5 text-white/60">
-        Default models: {DEFAULT_AVATAR_ATTRIBUTION.collection} by{" "}
+        Orbit and its animations by Ekza.{" "}
+        {DEFAULT_AVATAR_ATTRIBUTION.collection} by{" "}
         {DEFAULT_AVATAR_ATTRIBUTION.author} ({DEFAULT_AVATAR_ATTRIBUTION.license}) ·{" "}
         <a
           href={DEFAULT_AVATAR_ATTRIBUTION.sourceUrl}
@@ -241,7 +242,7 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="mt-3 text-[11px] leading-5 text-white/60">
-        Animations: Quaternius{" "}
+        {DEFAULT_AVATAR_ATTRIBUTION.collection} animations by Quaternius{" "}
         <a
           href="https://quaternius.com/packs/universalanimationlibrary.html"
           target="_blank"
