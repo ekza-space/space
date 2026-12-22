@@ -2,11 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   BROWSER_PRESENCE_STORAGE_KEY,
+  createPresenceToken,
+  isValidPresenceToken,
   resolvePresenceToken,
   withoutOwnSocket,
 } from "../../src/features/realtime/presence";
 
-test("presence token is reused across tabs sharing local storage", () => {
+test("Space tabs have distinct valid room identities even with cloned storage", () => {
+  const tabs = Array.from({ length: 12 }, () => createPresenceToken());
+  assert.ok(tabs.every(isValidPresenceToken));
+  assert.equal(new Set(tabs).size, tabs.length);
+});
+
+test("the isolated guest build still hands off across tabs sharing storage", () => {
   const values = new Map<string, string>();
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,

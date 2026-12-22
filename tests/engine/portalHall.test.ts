@@ -152,3 +152,37 @@ test("surprise visits all nine approaches without repeating or auto-launching", 
   assert.notEqual(s.snapshot().near, last);
   assert.equal(s.snapshot().explored.length, gates.length);
 });
+
+test("arrivals stand apart, keep their spot and never teleport on roster changes", () => {
+  const first = new HallSession(), second = new HallSession(), third = new HallSession();
+  first.arrive([]);
+  second.arrive([first.position]);
+  third.arrive([undefined, second.position]);
+  assert.equal(first.spawn, lobby);
+  for (const a of [first, second, third]) {
+    for (const b of [first, second, third]) {
+      if (a !== b) assert.ok(Math.abs(a.spawn[0] - b.spawn[0]) > 1);
+    }
+    assert.equal(locateGate(a.spawn).near, "Origin");
+  }
+  const positions: Vector3Tuple[] = [];
+  for (let i = 0; i < 27; i++) {
+    const guest = new HallSession();
+    guest.arrive(positions);
+    assert.ok(Math.abs(guest.spawn[0]) <= 1.55 && guest.spawn[2] > 5);
+    assert.ok(!positions.some(p => Math.hypot(p[0] - guest.spawn[0], p[2] - guest.spawn[2]) < 1.4));
+    positions.push(guest.spawn);
+  }
+  second.go("Forest");
+  const atGate = second.position;
+  second.arrive([]);
+  assert.equal(second.position, atGate);
+  second.go(null);
+  const late = new HallSession();
+  late.move([0, lobby[1], lobby[2] - 2]);
+  late.arrive([first.position]);
+  assert.equal(late.position[2], lobby[2] - 2);
+  const replacement = new HallSession();
+  replacement.arrive([second.position]);
+  assert.notDeepEqual(replacement.spawn, second.spawn);
+});

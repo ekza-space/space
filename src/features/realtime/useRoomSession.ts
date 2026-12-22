@@ -13,6 +13,7 @@ import { bindRoomPresence, type RoomStatus } from "./roomPresence";
 import type { RemoteClients } from "../../world/types";
 import {
   BROWSER_PRESENCE_STORAGE_KEY,
+  createPresenceToken,
   getOrCreateBrowserPresenceToken,
 } from "./presence";
 
@@ -60,10 +61,11 @@ export function useRoomSession({
   const roomBinding = useRef<ReturnType<typeof bindRoomPresence> | null>(null);
   const retryRoom = useCallback(() => roomBinding.current?.retry(), []);
   const [presenceEpoch, setPresenceEpoch] = useState(0);
-  const [browserPresenceToken, setBrowserPresenceToken] = useState(
-    getOrCreateBrowserPresenceToken
+  // Only the separate, reviewed guest build uses browser-wide handoff.
+  // Space shares an account across tabs, never a room presence.
+  const [presenceToken, setPresenceToken] = useState(
+    attach ? createPresenceToken : getOrCreateBrowserPresenceToken
   );
-  const presenceToken = browserPresenceToken;
   const [authState, setAuthState] = useState<RealtimeAuthState>({ status: "idle" });
   const [roomAccess, setRoomAccess] = useState<RoomAccessPayload | null>(null);
   const [lastRoomError, setLastRoomError] = useState<RoomErrorPayload | null>(null);
@@ -98,16 +100,17 @@ export function useRoomSession({
   }, []);
 
   useEffect(() => {
+    if (attach) return;
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== BROWSER_PRESENCE_STORAGE_KEY) return;
       // Read the final stored value instead of trusting an intermediate event;
       // this converges tabs that generated their very first token concurrently.
-      setBrowserPresenceToken(getOrCreateBrowserPresenceToken());
+      setPresenceToken(getOrCreateBrowserPresenceToken());
     };
     window.addEventListener("storage", handleStorage);
-    setBrowserPresenceToken(getOrCreateBrowserPresenceToken());
+    setPresenceToken(getOrCreateBrowserPresenceToken());
     return () => window.removeEventListener("storage", handleStorage);
-  }, []);
+  }, [attach]);
 
   useEffect(() => {
     // The server emits its one-shot auth nonce immediately after connect. Keep

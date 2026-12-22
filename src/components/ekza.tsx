@@ -106,7 +106,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   // A temporary display name for other guests and chat. Never use an
   // account, wallet, socket id or persistent browser id for the suffix.
   const [guest] = useState(() => "Guest " + (1000 + Math.floor(Math.random() * 9000)));
-  const nickname = charName.trim() || (spaceId === "1" ? guest : "Unknown");
+  const nickname = charName.trim() || guest;
   const roomProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
   const [roomDesignerRequested, setRoomDesignerRequested] = useState(false);
   const [avatarLoading, setAvatarLoading] = useState(false);
@@ -134,7 +134,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     nickname,
     avatar: networkAvatarUrl,
     avatarHeightScale,
-    spaceId,
+    // Solo scenes keep their account socket for cloud saves, but leave the
+    // shared room. Friends should never see an idle copy left in the hall.
+    spaceId: inSpace && showRoom ? spaceId : undefined,
   });
   const roomSync = useRoomSync({
     roomId: spaceId,
@@ -243,6 +245,11 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     roomProgram.roomId === spaceId && roomProgram.state.environmentId === "cosmic-grass" &&
     !roomProgram.state.objects.length;
   const hall = useMemo(() => new HallSession(), [inHall]);
+  useLayoutEffect(() => {
+    if (inHall && presenceActive) {
+      hall.arrive(Object.values(clients).map(peer => peer.motion?.position ?? peer.position));
+    }
+  }, [hall, clients, presenceActive, inHall]);
   const hallView = useSyncExternalStore(hall.subscribe, hall.snapshot);
   const gamesOpen = inHall && hash === "#games";
   const mapOpen = inHall && (hallView.map || gamesOpen);

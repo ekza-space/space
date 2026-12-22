@@ -55,6 +55,23 @@ export function approach(id: Gate) {
   return { spawn, yaw: Math.atan2(-forward[0], -forward[2]) };
 }
 
+// The server serializes arrivals. Reserve space for earlier guests even
+// while their first pose is still in flight. Stay on the narrow bridge.
+export function arrivalPoint(peers: (Vector3Tuple | undefined)[]): Vector3Tuple {
+  if (!peers.length) return lobby;
+  const slots = [0, 1.55, -1.55];
+  const count = slots.length * 9;
+  for (let i = 0; i < count; i++) {
+    const slot = (peers.length + i) % count;
+    const x = lobby[0] + slots[slot % slots.length];
+    const z = lobby[2] - Math.floor(slot / slots.length) * 1.6;
+    if (!peers.some(p => p && (p[0] - x) ** 2 + (p[2] - z) ** 2 < 1.4 ** 2)) {
+      return [x, lobby[1], z];
+    }
+  }
+  return lobby;
+}
+
 const discoveryKey = "ekza.hall.explored.v1";
 function discovered(): Gate[] {
   try {
@@ -68,6 +85,17 @@ type View = { explored: Gate[]; map: boolean; first: boolean; near: Gate | null;
 export class HallSession {
   private state: View = { explored: discovered(), map: false, first: false, near: "Origin", preview: null, revision: 0 };
   private listeners = new Set<() => void>();
+  private arrival?: Vector3Tuple;
+  // Run once per visit. A roster update or reconnect must never move a
+  // walking player, close their map, or interrupt a teleport to a portal.
+  arrive(peers: (Vector3Tuple | undefined)[]) {
+    if (this.arrival) return;
+    this.arrival = arrivalPoint(peers);
+    if (this.arrival === lobby || this.state.revision ||
+        Math.hypot(this.position[0] - lobby[0], this.position[2] - lobby[2]) > 0.25) return;
+    this.spawn = this.position = this.arrival;
+    this.patch({ revision: this.state.revision + 1 });
+  }
   spawn = lobby;
   yaw = 0;
   position = lobby;
@@ -98,7 +126,7 @@ export class HallSession {
     this.go(choices[Math.floor(Math.random() * choices.length)]);
   }
   go(preview: Gate | null) {
-    const arrival = preview ? approach(preview) : { spawn: lobby, yaw: 0 };
+    const arrival = preview ? approach(preview) : { spawn: this.arrival ?? lobby, yaw: 0 };
     this.spawn = this.position = arrival.spawn;
     this.yaw = arrival.yaw;
     if (preview) this.discover(preview);

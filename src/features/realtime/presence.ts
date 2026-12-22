@@ -9,7 +9,9 @@ type PresenceStorage = Pick<Storage, "getItem" | "setItem">;
 export const isValidPresenceToken = (value: unknown): value is string =>
   typeof value === "string" && PRESENCE_TOKEN_PATTERN.test(value);
 
-const createPresenceToken = (): string => {
+// A full-site player belongs to one mounted client. Holding the token in
+// memory also handles duplicated tabs, which can inherit sessionStorage.
+export const createPresenceToken = (): string => {
   const cryptoApi = globalThis.crypto;
   if (typeof cryptoApi?.randomUUID === "function") {
     return cryptoApi.randomUUID();
