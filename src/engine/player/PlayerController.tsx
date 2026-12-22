@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
 import {
@@ -113,6 +113,18 @@ export function PlayerController({
     }),
     []
   );
+
+  // The frame loop stops in a hidden tab. Clear horizontal momentum before
+  // Rapier can integrate it on resume, even if no input frame ran on blur.
+  useEffect(() => {
+    const stopWalking = () => {
+      const body = rigidBodyRef.current;
+      if (!document.hidden || !body?.isValid()) return;
+      body.setLinvel({ x: 0, y: body.linvel().y, z: 0 }, true);
+    };
+    document.addEventListener("visibilitychange", stopWalking);
+    return () => document.removeEventListener("visibilitychange", stopWalking);
+  }, []);
 
   useFrame((frame, frameDelta) => {
     const input = mergeInputFrames(
