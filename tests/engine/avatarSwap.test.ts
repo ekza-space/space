@@ -7,6 +7,9 @@ import {
   DEFAULT_AVATAR_ATTRIBUTION,
   DEFAULT_AVATARS,
   getDefaultAvatarUrl,
+  getGuestAvatarUrl,
+  setAvatarOwner,
+  getSessionAvatarOverride,
   selectDefaultAvatar,
   shareableAvatarUrl,
   setCustomAvatarUrl,
@@ -56,6 +59,33 @@ class MemoryStorage {
 }
 
 describe("avatar swapping", () => {
+  it("keeps guest appearance, URL imports and files separate across accounts", () => {
+    const localStorage = new MemoryStorage();
+    Object.defineProperty(globalThis, "window", {
+      value: Object.assign(new EventTarget(), { localStorage }), configurable: true,
+    });
+    try {
+      localStorage.setItem("ekza.avatar.default", "witch");
+      localStorage.setItem("ekza.avatar.customUrl", "https://old.example.test/legacy.vrm");
+      assert.equal(getGuestAvatarUrl(), "/avatars/defaults/witch.glb");
+      setAvatarOwner("first");
+      assert.equal(getDefaultAvatarUrl(), "/avatars/defaults/orbit.glb");
+      setCustomAvatarUrl("https://first.example.test/model.vrm");
+      setSessionAvatarOverride("blob:temporary");
+      setAvatarOwner("second");
+      assert.equal(getSessionAvatarOverride(), null);
+      assert.equal(getDefaultAvatarUrl(), "/avatars/defaults/orbit.glb");
+      selectDefaultAvatar("astronaut");
+      setAvatarOwner("first");
+      assert.equal(getDefaultAvatarUrl(), "https://first.example.test/model.vrm");
+      setAvatarOwner(undefined);
+      assert.equal(getGuestAvatarUrl(), "/avatars/defaults/witch.glb");
+    } finally {
+      setAvatarOwner(undefined);
+      Reflect.deleteProperty(globalThis, "window");
+    }
+  });
+
   it("isolates model suspension and retains the previous presentation", () => {
     assert.match(
       characterSource,

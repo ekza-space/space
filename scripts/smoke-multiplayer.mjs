@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { build } from "vite";
+import { withTestAccount } from "./testing/space-account.mjs";
 import { withRoomServer, until } from "./testing/room-server.mjs";
 
 const { chromium, webkit } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 const phone = process.argv.includes("--webkit");
-await withRoomServer(async ({ dir, url }) => {
+await withTestAccount(registryPort => withRoomServer(async ({ dir, url }) => {
   process.env.VITE_SOCKET_URL = url;
   await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
   const browser = phone
@@ -87,6 +88,33 @@ await withRoomServer(async ({ dir, url }) => {
     await Promise.all([a.online(2), b.online(2)]);
     const c = await visit(await browser.newContext({ viewport: { width: 920, height: 660 } }));
     await Promise.all([a.online(3), b.online(3), c.online(3)]);
+    // The Hub account is shared. Presence must remain per-tab through login
+    // and sign-out, as observed by a third, independent browser profile.
+    const names = () => {
+      const people = new Map();
+      for (const [name, data] of c.events) {
+        if (name === "new user") people.set(data.id, data.userData.nickname);
+        if (name === "delete") people.delete(data);
+      }
+      return [...people.values()];
+    };
+    await b.page.bringToFront();
+    await act("Avatars");
+    await act("Sign in");
+    await b.page.getByRole("link", { name: /Open Ekza Hub/ }).waitFor();
+    await until("two separate visitors with the same account", () =>
+      names().filter(name => name === "Player1").length === 2, 13000);
+    await Promise.all([a.online(3), b.online(3), c.online(3)]);
+    await act("Account");
+    const logout = c.events.length;
+    await act("Sign out of Space");
+    await until("both tabs return to guest", () => {
+      const visitors = c.events.slice(logout).filter(([name, data]) =>
+        name === "new user" && /^Guest [0-9]{4}$/.test(data.userData.nickname));
+      return new Set(visitors.map(([, data]) => data.id)).size === 2 && !names().includes("Player1");
+    }, 14000);
+    await Promise.all([a.online(3), b.online(3), c.online(3)]);
+    console.log("PASS shared Hub account, separate presences and sign-out in both tabs");
     await c.page.close();
     await a.online(2);
     await b.page.close();
@@ -96,4 +124,4 @@ await withRoomServer(async ({ dir, url }) => {
   } finally {
     await browser.close();
   }
-});
+}, { registryPort }));

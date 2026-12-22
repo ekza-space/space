@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { HubSignIn } from "./HubSignIn";
 import { ekza, useEkza } from "./store";
 export function EkzaPanel() {
   const state = useEkza();
@@ -77,8 +78,7 @@ export function EkzaPanel() {
                 </button>
               </div>
               <p className="my-3 text-sm text-white/70">
-                Choose an avatar approved for Space. Connect your Ekza account
-                to see your saved library.
+                Sign in through Ekza Hub to wear approved models and access your saved library.
               </p>
               <div className="flex flex-wrap gap-2">
                 {state.account ? (
@@ -93,15 +93,7 @@ export function EkzaPanel() {
                       Sign out
                     </button>
                   </>
-                ) : (
-                  <button
-                    className={button}
-                    disabled={state.busy || !state.connected}
-                    onClick={() => void ekza.connect()}
-                  >
-                    Connect Ekza
-                  </button>
-                )}
+                ) : <HubSignIn />}
                 <button
                   className={button}
                   disabled={state.busy || !state.connected}
@@ -110,32 +102,7 @@ export function EkzaPanel() {
                   Refresh
                 </button>
               </div>
-              {state.pairing && (
-                <div className="my-4 rounded-xl border border-sky-400/40 p-4">
-                  <p>
-                    Confirm this code in Studio:{" "}
-                    <strong>{state.pairing.userCode}</strong>
-                  </p>
-                  <a
-                    className="underline"
-                    href={state.pairing.verificationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Open Studio to connect
-                  </a>
-                  <p className="text-sm text-white/60">
-                    Return here after confirming. This also signs you in to
-                    Space.
-                  </p>
-                </div>
-              )}
-              {!state.connected && (
-                <p role="status" className="my-3">
-                  Connecting to Space…
-                </p>
-              )}
-              {state.error && (
+              {state.account && state.error && (
                 <p role="alert" className="my-3 text-amber-200">
                   {state.error}
                 </p>
@@ -195,13 +162,13 @@ export function EkzaPanel() {
                     </p>
                     <button
                       className={`${button} mt-2 w-full`}
-                      disabled={state.busy || !state.connected}
+                      disabled={!state.account || state.busy || !state.connected}
                       onClick={() => void ekza.equip(avatar)}
                     >
                       {state.selected?.avatar.id === avatar.id &&
                       state.renderStatus === "ready"
                         ? "Wearing"
-                        : "Wear"}
+                        : state.account ? "Wear" : "Sign in to wear"}
                     </button>
                   </article>
                 ))}

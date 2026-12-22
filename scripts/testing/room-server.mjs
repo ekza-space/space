@@ -53,7 +53,7 @@ async function listen(server) {
 
 // A fresh data directory, local mock RPC and optional throwaway moderator keys.
 // The program runs outside the checkout with no inherited credentials.
-export async function withRoomServer(run, { executable, moderators = [], guestRooms, prepareData, registryPort } = {}) {
+export async function withRoomServer(run, { executable, moderators = [], guestRooms, prepareData, registryPort, solo = false } = {}) {
   if (registryPort !== undefined) assert.ok(Number.isInteger(registryPort) && registryPort > 0 && registryPort < 65536);
   const binary = resolve(executable ?? join(root, "../ekza-rust-server/target/debug/server"));
   await access(binary);
@@ -102,7 +102,8 @@ export async function withRoomServer(run, { executable, moderators = [], guestRo
     await once(server, "spawn");
     await until("Rust server", () => logs.includes("server listening"));
     await run({ dir, url, origin });
-    assert.deepEqual([...new Set(methods)], ["getAccountInfo"]);
+    // Solo games can still restore account data without joining a public room.
+    assert.deepEqual([...new Set(methods)], solo ? [] : ["getAccountInfo"]);
   } catch (error) {
     if (logs) console.error(logs.slice(-1500));
     throw error;

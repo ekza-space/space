@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { getCustomAvatarUrl, selectDefaultAvatar, setCustomAvatarUrl } from "./defaultAvatars";
-import { filterHubAvatars, isHubReference, type HubAvatar } from "./hubCatalogue";
+import { ekza, useEkza } from "../ekza/store";
+import { avatarKey, getCustomAvatarUrl, selectDefaultAvatar, setCustomAvatarUrl } from "./defaultAvatars";
+import { hubChoice, filterHubAvatars, isHubReference, type HubAvatar } from "./hubCatalogue";
 import { loadHubCatalogue } from "./hubLibrary";
 import { AvatarStage } from "./AvatarStage";
 import { WardrobeIcon as Icon } from "./WardrobeIcon";
@@ -18,7 +19,11 @@ function Thumbnail({ item }: { item: Look }) {
         draggable={false} onError={() => setMissing(true)} />;
 }
 
-export function AvatarWardrobe({ current, onClose }: { current: string; onClose: () => void }) {
+export function AvatarWardrobe({ current, onClose, signIn }: {
+  current: string; onClose: () => void; signIn: () => void;
+}) {
+  const { account, busy } = useEkza();
+  const owner = account?.account.id;
   const [hub, setHub] = useState<HubAvatar[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -27,6 +32,7 @@ export function AvatarWardrobe({ current, onClose }: { current: string; onClose:
   const [collection, setCollection] = useState("");
   const [limit, setLimit] = useState(pageSize);
   const [saved, setSaved] = useState(readFavorites);
+  useEffect(() => { setSaved(readFavorites()); }, [owner]);
   const [selection, setSelection] = useState<Look>();
   const [ready, setReady] = useState("");
   const [notice, setNotice] = useState("");
@@ -48,6 +54,7 @@ export function AvatarWardrobe({ current, onClose }: { current: string; onClose:
     : builtins.find(item => item.reference === current);
   const look: Look = selection ?? equipped ?? builtins[0];
   const wearing = look.reference === current;
+  const locked = !account && !look.builtinId;
   const favorite = saved.includes(look.reference);
   const collections = Array.from(new Set(hub?.map(item => item.collection))).sort();
   const isHub = shelf === "Ekza Hub";
@@ -96,7 +103,7 @@ export function AvatarWardrobe({ current, onClose }: { current: string; onClose:
     const next = favorite ? saved.filter(key => key !== look.reference) : [look.reference, ...saved];
     setSaved(next);
     try {
-      localStorage.setItem(favoritesKey, JSON.stringify(next));
+      localStorage.setItem(avatarKey(favoritesKey), JSON.stringify(next));
       setNotice("");
     } catch {
       setNotice("Favorites are available until you close this window.");
@@ -104,14 +111,20 @@ export function AvatarWardrobe({ current, onClose }: { current: string; onClose:
   }
 
   function wear() {
-    if (ready !== look.reference || wearing) return;
-    if (look.builtinId) selectDefaultAvatar(look.builtinId);
-    else {
+    if (locked) return signIn();
+    if (ready !== look.reference || wearing || (account && busy)) return;
+    if (look.builtinId) {
+      selectDefaultAvatar(look.builtinId);
+      if (account) ekza.saveChoice("builtin:" + look.builtinId);
+    } else {
+      const choice = hubChoice(look.reference);
+      if (!choice) return;
       setCustomAvatarUrl(look.reference);
       if (getCustomAvatarUrl() !== look.reference) {
         setNotice("Could not save this avatar. Check device storage.");
         return;
       }
+      ekza.saveChoice(choice);
     }
     onClose();
   }
@@ -209,9 +222,9 @@ export function AvatarWardrobe({ current, onClose }: { current: string; onClose:
           title={favorite ? "Remove from saved" : "Save avatar"} aria-pressed={favorite}>
           <Icon name="saved" size={22} filled={favorite} />
         </button>
-        <button type="button" className="av-apply" disabled={wearing || ready !== look.reference}
+        <button type="button" className="av-apply" disabled={wearing || (!locked && (ready !== look.reference || (!!account && busy)))}
           data-wearing={wearing} onClick={wear}>
-          {wearing ? <><Icon name="check" size={18} />Wearing</> : "Wear avatar"}
+          {wearing ? <><Icon name="check" size={18} />Wearing</> : locked ? "Sign in to wear" : "Wear avatar"}
         </button>
         {notice && <p className="av-notice" role="alert">{notice}</p>}
       </div>

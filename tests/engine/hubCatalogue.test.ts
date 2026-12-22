@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  HUB_GATEWAY, checkHubModel, filterHubAvatars, isHubReference, parseHubCatalogue,
+  HUB_GATEWAY, hubChoice, hubReference, checkHubModel, filterHubAvatars, isHubReference, parseHubCatalogue,
 } from "../../src/features/avatar/hubCatalogue";
 
 const base = {
@@ -29,6 +29,17 @@ describe("Ekza Hub public catalogue", () => {
     assert.equal(isHubReference(items[0].reference), true);
     assert.equal(isHubReference("https://example.org/a#ekza-hub"), false);
     assert.equal(isHubReference("ekza-v2:" + items[0].reference), false);
+  });
+
+  it("stores only a public Hub CID and never an imported or private URL", () => {
+    const reference = HUB_GATEWAY + base.modelCid + "#ekza-hub";
+    assert.equal(hubChoice(reference), "hub:" + base.modelCid);
+    assert.equal(hubReference("hub:" + base.modelCid), reference);
+    for (const value of ["blob:local", "https://example.test/test.vrm", reference + "?key=x",
+      "hub:../../../model", "hub:" + base.modelCid + "/folder", "builtin:witch"]) {
+      assert.equal(hubChoice(value), undefined);
+      assert.equal(hubReference(value), undefined);
+    }
   });
 
   it("combines name, tag, author and collection filters", () => {

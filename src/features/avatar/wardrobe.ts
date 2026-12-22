@@ -1,4 +1,4 @@
-import { DEFAULT_AVATARS } from "./defaultAvatars";
+import { avatarKey, DEFAULT_AVATARS } from "./defaultAvatars";
 import type { HubAvatar } from "./hubCatalogue";
 
 export type Look = Pick<HubAvatar, "reference" | "name" | "author" | "collection" | "preview"> & {
@@ -14,7 +14,7 @@ export const favoritesKey = "ekza.avatar.favorites.v1";
 
 export function readFavorites(): string[] {
   try {
-    const saved = JSON.parse(localStorage.getItem(favoritesKey) || "[]");
+    const saved = JSON.parse(localStorage.getItem(avatarKey(favoritesKey)) || "[]");
     return Array.isArray(saved) ? [...new Set<string>(saved.filter(item => typeof item === "string"))] : [];
   } catch {
     return [];

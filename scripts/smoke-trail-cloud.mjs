@@ -186,5 +186,5 @@ try {
     process.env.VITE_SOCKET_URL=url;
     await build({build:{outDir:join(dir,"static")},logLevel:"error"});
     await check(url);
-  },{registryPort:registry.address().port});
+  },{registryPort:registry.address().port, solo:!worlds});
 } finally { registry.close(); }

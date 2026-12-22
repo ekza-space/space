@@ -2,6 +2,7 @@
 // A second socket measures server-broadcast poses, without instrumenting React.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { withTestAccount } from "./testing/space-account.mjs";
 import { once } from "node:events";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -291,6 +292,9 @@ async function exercise(context, url, poses, peers, appearances) {
   await until("bundled avatar on observer", () => appearances.at(-1) === "/avatars/defaults/astronaut.glb");
   await button("Avatars").click();
   await button("Import").click();
+  assert.equal(await dialog.locator("input[type=file]").count(), 0);
+  await button("Sign in with email").click();
+  await dialog.getByRole("link", { name: /Open Ekza Hub/ }).waitFor();
   await dialog.locator('input[type=file]').setInputFiles({
     name: "local.vrm", mimeType: "model/gltf-binary", buffer: await readFile("public/avatars/defaults/robert.glb"),
   });
@@ -302,7 +306,7 @@ async function exercise(context, url, poses, peers, appearances) {
   assert.deepEqual(errors, []);
 }
 
-await withRoomServer(async ({ dir, url }) => {
+await withTestAccount(registryPort => withRoomServer(async ({ dir, url }) => {
   process.env.VITE_SOCKET_URL = url;
   await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
   await mkdir(join(dir, "data/rooms"), { recursive: true });
@@ -342,4 +346,4 @@ await withRoomServer(async ({ dir, url }) => {
   } finally {
     observer.disconnect();
   }
-});
+}, { registryPort }));

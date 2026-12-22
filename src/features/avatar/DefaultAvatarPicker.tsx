@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -15,6 +15,8 @@ import {
   setSessionAvatarOverride,
   subscribeAvatarChange,
 } from "./defaultAvatars";
+import { HubSignIn } from "../ekza/HubSignIn";
+import { ekza, useEkza } from "../ekza/store";
 import { AvatarWardrobe } from "./AvatarWardrobe";
 import { WardrobeIcon as Icon } from "./WardrobeIcon";
 import "./wardrobe.css";
@@ -44,34 +46,81 @@ export default function DefaultAvatarPicker({ tab, onTab, current, passport, onC
     return () => node.close();
   }, [walletOpen]);
 
+  const { account, connected, busy, pairing, wardrobe } = useEkza();
+  const [accountView, setAccountView] = useState<"login" | "profile">();
   const browsing = tab === "Ekza Hub";
+  const gate = !account && !browsing;
+  const authOpen = gate || (!!accountView && (accountView === "profile") === !!account);
+  const panel = useRef<HTMLElement>(null);
+  const library = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (library.current) library.current.inert = authOpen;
+    if (authOpen) panel.current?.focus({ preventScroll: true });
+    else {
+      if (accountView) setAccountView(undefined);
+      if (dialog.current?.open) heading.current?.focus({ preventScroll: true });
+    }
+  }, [authOpen, accountView]);
+  const back = () => {
+    setAccountView(undefined);
+    if (gate) onTab("Ekza Hub");
+  };
+  const signIn = () => {
+    setAccountView("login");
+    if (connected && !busy && !pairing) void ekza.connect();
+  };
   return createPortal(
     <dialog
       ref={dialog}
       role="dialog"
-      onCancel={onClose}
+      onCancel={event => {
+        if (authOpen) { event.preventDefault(); back(); }
+        else onClose();
+      }}
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}
       className="avatar-dialog"
       aria-modal="true"
       aria-label="Choose your avatar"
     >
       <div className="av-window">
-        <header className="av-header">
-          {browsing ? <Icon name="orbit" size={28} /> :
-            <button type="button" aria-label="Back to avatars" onClick={() => onTab("Ekza Hub")}><Icon name="left" /></button>}
-          <h2 ref={heading} tabIndex={-1} className="outline-none">{browsing ? "Avatars" : tab === "Import" ? "Your VRM" : "Purchased"}</h2>
-          {browsing && <>
-            <button type="button" aria-label="Import" title="Import your VRM" onClick={() => onTab("Import")}>
-              <Icon name="upload" /><span>Import</span>
-            </button>
-            {passport && <button type="button" aria-label="Purchased" title="Purchased avatars" onClick={() => onTab("Purchased")}>
-              <Icon name="bag" /><span>Purchased</span>
-            </button>}
-          </>}
-          <button type="button" className="av-close" aria-label="Close" onClick={onClose}><Icon name="close" size={23} /></button>
-        </header>
-        {browsing && <AvatarWardrobe current={current} onClose={onClose} />}
-        {!browsing && <div className="av-extra">
+        <div style={{ display: "contents" }} ref={library} aria-hidden={authOpen || undefined}>
+          <header className="av-header">
+            {browsing ? <Icon name="orbit" size={28} /> :
+              <button type="button" aria-label="Back to avatars" onClick={() => onTab("Ekza Hub")}><Icon name="left" /></button>}
+            <h2 ref={heading} tabIndex={-1} className="outline-none">{browsing ? "Avatars" : tab === "Import" ? "Your VRM" : "Purchased"}</h2>
+            {browsing && <>
+              <button type="button" className="av-account" onClick={() => account ? setAccountView("profile") : signIn()}>
+                {account ? "Account" : "Sign in"}
+              </button>
+              <button type="button" aria-label="Import" title="Import your VRM" onClick={() => onTab("Import")}>
+                <Icon name="upload" /><span>Import</span>
+              </button>
+              {passport && <button type="button" aria-label="Purchased" title="Purchased avatars" onClick={() => onTab("Purchased")}>
+                <Icon name="bag" /><span>Purchased</span>
+              </button>}
+            </>}
+            <button type="button" className="av-close" aria-label="Close" onClick={onClose}><Icon name="close" size={23} /></button>
+          </header>
+          {browsing && <AvatarWardrobe current={current} onClose={onClose} signIn={signIn} />}
+        </div>
+        {authOpen && <div className="av-auth">
+          <section ref={panel} tabIndex={-1} aria-label="Ekza Hub" className="outline-none">
+            <Icon name="orbit" size={48} />
+            <h3>{account ? account.account.username : "One Ekza account"}</h3>
+            {account ? <>
+              <p role="status">{wardrobe === "saving" ? "Saving avatar…" : wardrobe === "saved"
+                ? "Avatar saved to your Ekza account." : wardrobe === "local"
+                ? "Avatar sync is unavailable. Your current choice is on this device."
+                : "Choose a built-in or Hub avatar to save it to your account."}</p>
+              <button className="av-out" type="button" onClick={() => void ekza.logout()}>Sign out of Space</button>
+            </> : <>
+              {!pairing && <p>Play as a guest with any built-in avatar. Sign in to wear Hub models, import your own or use a purchased avatar.</p>}
+              <HubSignIn />
+            </>}
+            <button type="button" className="av-back" onClick={back}>Back to avatars</button>
+          </section>
+        </div>}
+        {!browsing && account && <div className="av-extra">
           {tab === "Purchased" && passport && <PurchasedAvatarPanel passport={passport} />}
           {tab === "Import" && <DevicePicker onClose={onClose} />}
         </div>}
@@ -137,7 +186,7 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
           >
             VRoid Hub
           </a>{" "}
-          or another source you have permission to use. Paste a link{filePickerAvailable ? " or pick a local file" : ""}.
+          or another source you have permission to use. Other players receive the link.{filePickerAvailable ? " You can also pick a local file that stays on this device." : ""}
         </p>
 
         {hasCustomAvatar && (
@@ -149,7 +198,7 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
             </span>
             <button
               type="button"
-              onClick={() => selectDefaultAvatar(selectedId)}
+              onClick={() => { selectDefaultAvatar(selectedId); ekza.saveChoice("builtin:" + selectedId); }}
               className="shrink-0 rounded-md border border-cyan-300/40 px-2 py-1 font-semibold hover:bg-cyan-400/20"
             >
               Reset

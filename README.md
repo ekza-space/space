@@ -19,8 +19,15 @@ Ekza Core is the web client foundation for building social 3D worlds: React, Vit
 
 ## Ekza accounts and approved avatars
 
-Space now has a local implementation of account sign-in, a project-approved v2
-catalogue, personal library and verified multiplayer avatar delivery.
+Guests meet immediately in the portal hall. Each Space tab has its own
+presence and starting spot, even if another tab uses the same Hub account.
+Entering a solo game leaves the public room until you return. Run
+`node scripts/smoke-multiplayer.mjs` or add `--webkit` for touch devices.
+
+Guests can wear any built-in avatar and preview Hub models. **Avatars → Sign in**
+opens Ekza Hub for email sign-in and approval of the Space code. Verified
+accounts can wear Hub models and use imports. A private wardrobe stores the
+chosen catalogue ID across devices. A saved ID grants no purchase or edit rights.
 See [migration, trust boundaries, verification and rollout](docs/space-account-migration.md).
 The [browser module of the Ekza TypeScript SDK](https://github.com/ekza-space/ekza-stellar-sdk/tree/b5e4064a9f5bb477ea1bfe0069d62ed8ab5401d9/src/web)
 is available as `@ekza/ts-sdk/web` from the Git commit pinned in this project.
@@ -259,9 +266,9 @@ To build a game in your own repository, follow the [public Game SDK guide](https
 ## Avatars
 
 - Players without a selected avatar start as **Orbit**. To switch back, open **Avatars → Built-in → Orbit → Wear avatar**. Saved choices, including Witch, still take precedence.
-- **Avatars → Ekza Hub** opens the public [CC0 gallery](https://hub.ekza.io/library/). Search by name or creator and filter by collection. Tap a card to try it privately, drag the 3D model to turn it, or press **Walk**. Use the arrows or shuffle to browse. **Wear avatar** shares the change with the room. Closing the preview leaves the previous avatar equipped.
+- **Avatars → Ekza Hub** opens the public [CC0 gallery](https://hub.ekza.io/library/). Search by name or creator and filter by collection. Tap a card to try it privately, drag the 3D model to turn it, or press **Walk**. Use the arrows or shuffle to browse. **Sign in to wear** connects your Hub account. **Wear avatar** shares the change with the room. Closing the preview leaves the previous avatar equipped.
 - **Saved** collects hearted Hub and built-in models on this device. Neither the free gallery nor favorites require a wallet. Use **Import** for a VRM link, a local file where supported, or a connected profile.
-- **Ekza account** opens the separate Studio catalogue and personal library. Registry approvals and purchase grants apply only to their respective catalogues.
+- **Ekza account** opens the approved Studio catalogue and personal library for the same Hub identity. Registry approvals and purchase grants apply only to their respective catalogues.
 - **Avatars → Purchased** opens the verified Solana wallet library. Connect the wallet locally or use **Connect through Avatar Store** to approve a public code in another browser. No private key or bearer is included in launch URLs.
 - `VITE_PASSPORT_ORIGIN` selects the trusted storefront (default `https://avatar.ekza.io`). Local development may explicitly use `http://127.0.0.1:5190`; the API must allow Space's exact browser origin. Set this before building.
 - The new library uses `@ekza/ts-sdk/passport` from the exact Git commit pinned in `package.json` and `package-lock.json`. A regular `npm ci` prepares the SDK distribution; a sibling SDK checkout is not required. Vite deduplicates the host rendering runtimes.

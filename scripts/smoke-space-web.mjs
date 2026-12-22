@@ -164,32 +164,18 @@ async function checkAvatarPicker(context, origin, webView) {
   await page.getByRole("button", { name: "Import", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Choose your avatar" });
   await dialog.waitFor();
-  const files = dialog.locator('input[type=file]');
-  assert.equal(await files.count(), webView ? 0 : 1);
-  assert.equal((await dialog.innerText()).includes("pick a local file"), !webView);
-  const link = "https://avatar.example.org/test.vrm";
-  await page.route(link, route => route.fulfill({
-    path: "public/avatars/defaults/astronaut.glb", headers: { "Access-Control-Allow-Origin": "*" },
-  }));
-  if (!webView) {
-    const opened = page.waitForEvent("filechooser");
-    await files.click();
-    await (await opened).setFiles({
-      name: "local.vrm", mimeType: "model/gltf-binary", buffer: await readFile("public/avatars/defaults/witch.glb"),
-    });
-    await dialog.getByText(/this device\/session only/).waitFor();
-  }
-  await dialog.locator('input[type=url]').fill(link);
-  const requested = page.waitForRequest(link);
-  await dialog.getByRole("button", { name: "Use link" }).click();
-  await dialog.getByText("Custom avatar active (saved)").waitFor();
-  await requested;
-  await dialog.getByRole("button", { name: "Reset" }).click();
-  await dialog.getByText(/Custom avatar active/).waitFor({ state: "hidden" });
-  assert.equal(await page.evaluate(() => localStorage.getItem("ekza.avatar.customUrl")), null);
+  await dialog.getByText("One Ekza account").waitFor();
+  assert.equal(await dialog.locator("input[type=file],input[type=url]").count(), 0);
+  await dialog.getByRole("button", { name: "Back to avatars" }).click();
+  await dialog.getByRole("button", { name: "Built-in" }).click();
+  const choice = webView ? "Witch" : "Robert";
+  await dialog.getByRole("button", { name: new RegExp("^" + choice + " ·") }).click();
+  await dialog.getByRole("button", { name: "Wear avatar" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(await page.evaluate(() => localStorage.getItem("ekza.avatar.default")), choice.toLowerCase());
   assert.deepEqual(errors, []);
   await page.close();
-  console.log("PASS avatar picker", webView ? "Android WebView UA, link only" : "Android browser UA, file to link");
+  console.log("PASS avatar picker", webView ? "Android WebView guest" : "Android browser guest");
 }
 
 const outDir = await mkdtemp(join(tmpdir(), "ekza-web-"));

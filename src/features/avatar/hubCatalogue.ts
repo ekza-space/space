@@ -17,6 +17,18 @@ export type HubAvatar = {
   searchable: string;
 };
 
+// Persist identifiers only. Rebuild a reference from a valid CID and
+// let the pinned catalogue check membership and the actual model bytes.
+export function hubChoice(reference: string) {
+  const cid = reference.slice(HUB_GATEWAY.length, -HUB_SUFFIX.length);
+  return isHubReference(reference) && CID.test(cid) ? "hub:" + cid : undefined;
+}
+
+export function hubReference(choice: string) {
+  const cid = choice.slice(4);
+  if (choice.startsWith("hub:") && CID.test(cid)) return HUB_GATEWAY + cid + HUB_SUFFIX;
+}
+
 export function isHubReference(path: string) {
   return path.startsWith(HUB_GATEWAY) && path.endsWith(HUB_SUFFIX);
 }

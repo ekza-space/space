@@ -410,7 +410,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         {showRoom && !mapOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined}
           online={inHall && presenceActive ? Object.keys(clients).length + 1 : 0} activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
-        {showRoom && !mapOpen && !studio.active && <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.account ? undefined : passport} />}
+        {showRoom && !mapOpen && !studio.active && <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.selected ? undefined : passport} />}
 
         {activeScene === "space" && spaceId && <SceneProgress phase={scene.phase} />}
         <SceneErrorBoundary resetKey={spaceId} onFailed={() => scene.report("error")} studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>

@@ -60,13 +60,25 @@ export const DEFAULT_AVATARS: DefaultAvatarEntry[] = [
 const SELECTED_DEFAULT_AVATAR_KEY = "ekza.avatar.default";
 const AVATAR_SOURCE_KEY = "ekza.avatar.source";
 
+// The account is set by the verified Space session. Never adopt an old
+// browser-wide custom URL or a previous player's file on sign-in.
+let owner: string | undefined;
+export function avatarKey(key: string) {
+  return owner ? key + ":" + owner : key;
+}
+export function setAvatarOwner(id?: string) {
+  if (id === owner) return;
+  replaceSessionAvatar(null);
+  owner = id;
+}
+
 export type AvatarSourcePreference = "profile" | "local";
 
 /** Profile means the avatarMint stored by the on-chain user profile wins. */
 export function getAvatarSourcePreference(): AvatarSourcePreference {
   if (typeof window === "undefined") return "profile";
   try {
-    return window.localStorage.getItem(AVATAR_SOURCE_KEY) === "local"
+    return window.localStorage.getItem(avatarKey(AVATAR_SOURCE_KEY)) === "local"
       ? "local"
       : "profile";
   } catch {
@@ -77,7 +89,7 @@ export function getAvatarSourcePreference(): AvatarSourcePreference {
 export function setAvatarSourcePreference(source: AvatarSourcePreference) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(AVATAR_SOURCE_KEY, source);
+    window.localStorage.setItem(avatarKey(AVATAR_SOURCE_KEY), source);
   } catch {
     // ignore
   }
@@ -88,7 +100,7 @@ export function getSelectedDefaultAvatarId(): string {
   if (typeof window === "undefined") return FALLBACK_DEFAULT_AVATAR.id;
 
   try {
-    const stored = window.localStorage.getItem(SELECTED_DEFAULT_AVATAR_KEY);
+    const stored = window.localStorage.getItem(avatarKey(SELECTED_DEFAULT_AVATAR_KEY));
     if (stored && DEFAULT_AVATARS.some((avatar) => avatar.id === stored)) {
       return stored;
     }
@@ -103,7 +115,7 @@ export function setSelectedDefaultAvatarId(id: string) {
   if (typeof window === "undefined") return;
 
   try {
-    window.localStorage.setItem(SELECTED_DEFAULT_AVATAR_KEY, id);
+    window.localStorage.setItem(avatarKey(SELECTED_DEFAULT_AVATAR_KEY), id);
   } catch {
     // ignore
   }
@@ -170,9 +182,9 @@ export function selectDefaultAvatar(id: string) {
 
   replaceSessionAvatar(null);
   try {
-    window.localStorage.removeItem(CUSTOM_AVATAR_URL_KEY);
-    window.localStorage.setItem(SELECTED_DEFAULT_AVATAR_KEY, selected.id);
-    window.localStorage.setItem(AVATAR_SOURCE_KEY, "local");
+    window.localStorage.removeItem(avatarKey(CUSTOM_AVATAR_URL_KEY));
+    window.localStorage.setItem(avatarKey(SELECTED_DEFAULT_AVATAR_KEY), selected.id);
+    window.localStorage.setItem(avatarKey(AVATAR_SOURCE_KEY), "local");
   } catch {
     // localStorage can fail in private browsing or under quota pressure.
   }
@@ -193,7 +205,7 @@ export function subscribeAvatarChange(callback: () => void, onStorageClear = cal
   const onStorage = (event: StorageEvent) => {
     if (event.storageArea && event.storageArea !== window.localStorage) return;
     if (event.key === null) onStorageClear();
-    else if ([SELECTED_DEFAULT_AVATAR_KEY, AVATAR_SOURCE_KEY, CUSTOM_AVATAR_URL_KEY].includes(event.key)) {
+    else if ([SELECTED_DEFAULT_AVATAR_KEY, AVATAR_SOURCE_KEY, CUSTOM_AVATAR_URL_KEY].map(avatarKey).includes(event.key)) {
       callback();
     }
   };
@@ -226,7 +238,7 @@ export function normalizeAvatarUrl(value: string): string | null {
 export function getCustomAvatarUrl(): string | null {
   if (typeof window === "undefined") return null;
   try {
-    const stored = window.localStorage.getItem(CUSTOM_AVATAR_URL_KEY);
+    const stored = window.localStorage.getItem(avatarKey(CUSTOM_AVATAR_URL_KEY));
     return stored && stored.trim() ? stored.trim() : null;
   } catch {
     return null;
@@ -238,9 +250,9 @@ export function setCustomAvatarUrl(url: string | null) {
   if (typeof window === "undefined") return;
   try {
     if (url && url.trim()) {
-      window.localStorage.setItem(CUSTOM_AVATAR_URL_KEY, url.trim());
+      window.localStorage.setItem(avatarKey(CUSTOM_AVATAR_URL_KEY), url.trim());
     } else {
-      window.localStorage.removeItem(CUSTOM_AVATAR_URL_KEY);
+      window.localStorage.removeItem(avatarKey(CUSTOM_AVATAR_URL_KEY));
     }
   } catch {
     // localStorage can fail in private browsing or under quota pressure.
@@ -265,6 +277,10 @@ export function setSessionAvatarOverride(url: string | null) {
 
 export function getSessionAvatarOverride(): string | null {
   return sessionAvatarOverrideUrl;
+}
+
+export function getGuestAvatarUrl(): string {
+  return getSelectedDefaultAvatar().url;
 }
 
 /**

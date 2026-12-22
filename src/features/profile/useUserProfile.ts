@@ -13,6 +13,7 @@ import { usePurchasedAvatar } from "../avatar/usePurchasedAvatar";
 import {
   getDefaultAvatarHeightScale,
   getDefaultAvatarUrl,
+  getGuestAvatarUrl,
   shareableAvatarUrl,
   getAvatarSourcePreference,
   subscribeAvatarChange,
@@ -89,7 +90,8 @@ const saveCachedProfile = (
 export function useUserProfile() {
   const studio = useStudioAvatar();
   const ekza = useEkza();
-  const passport = usePurchasedAvatar(!studio.active);
+  const signedIn = Boolean(ekza.account);
+  const passport = usePurchasedAvatar(!studio.active && signedIn && !ekza.selected);
   const { publicKey, connected } = useWallet();
   const anchorWallet = useAnchorWallet();
   const { connection } = useConnection();
@@ -100,25 +102,8 @@ export function useUserProfile() {
     let cancelled = false;
 
     const loadProfile = async () => {
-      if (studio.active) { setState(initialState); return; }
-      if (!connected || !anchorWallet || !publicKey) {
-        // Dev/preview: view the world without a wallet by passing an avatar CID
-        // as ?avatar=<ipfs|url>. Opt-in only, so production is unaffected.
-        const devAvatar =
-          typeof window !== "undefined"
-            ? new URLSearchParams(window.location.search).get("avatar")
-            : null;
-        if (devAvatar && devAvatar.trim()) {
-          setState({
-            charName: "Guest",
-            charPath: devAvatar.trim(),
-            loading: false,
-          });
-        } else {
-          // Never leak a cached avatar from a previously connected wallet into
-          // a guest session or a newly selected account.
-          setState(initialState);
-        }
+      if (studio.active || !signedIn || !connected || !anchorWallet || !publicKey) {
+        setState(initialState);
         return;
       }
 
@@ -199,25 +184,21 @@ export function useUserProfile() {
     return () => {
       cancelled = true;
     };
-  }, [connected, anchorWallet, publicKey, connection, network, studio.active]);
+  }, [connected, anchorWallet, publicKey, connection, network, studio.active, signedIn]);
 
-  // No NFT avatar (and no ?avatar= dev override, which already sets a
-  // non-empty charPath above) — fall back to a bundled default, a persisted
-  // custom VRM URL, or this session's locally-picked VRM file, so the world
-  // is never a nameless orange sphere. Subscribed (not just read live) so a
-  // pick made in the picker applies immediately, including a local-file
-  // override which can't survive the picker's usual reload-to-apply flow.
+  // Never present an old Hub URL, wallet cache or local file while
+  // signed out, including the first frame before session restoration.
   const fallbackAvatarUrl = useSyncExternalStore(
     subscribeAvatarChange,
-    getDefaultAvatarUrl,
-    getDefaultAvatarUrl
+    signedIn ? getDefaultAvatarUrl : getGuestAvatarUrl,
+    getGuestAvatarUrl
   );
   const avatarSource = useSyncExternalStore(
     subscribeAvatarChange,
     getAvatarSourcePreference,
     getAvatarSourcePreference
   );
-  const useProfileAvatar = avatarSource === "profile" && Boolean(state.charPath);
+  const useProfileAvatar = signedIn && avatarSource === "profile" && Boolean(state.charPath);
   const charPath = useProfileAvatar ? state.charPath : fallbackAvatarUrl;
   const avatarHeightScale = useProfileAvatar
     ? state.avatarHeightScale
@@ -235,10 +216,11 @@ export function useUserProfile() {
       passport,
     };
   }
+  if (!ekza.account) return { ...initialState, charPath, networkAvatarUrl: charPath, avatarHeightScale, avatarSource, studio, passport };
   if (ekza.selected) return { ...state, charName: ekza.account?.account.username || "Guest",
     charPath: ekza.selected.objectUrl, networkAvatarUrl: ekza.selected.networkAvatar,
     avatarHeightScale: undefined, avatarSource, studio, passport };
-  if (passport.selected) return { ...state, charPath: passport.selected.objectUrl,
+  if (passport.selected) return { ...state, charName: ekza.account.account.username, charPath: passport.selected.objectUrl,
     networkAvatarUrl: passport.selected.support.rendition.url, avatarHeightScale: undefined,
     avatarSource, studio, passport };
   return { ...state, charName: ekza.account?.account.username || state.charName, charPath, networkAvatarUrl: shareableAvatarUrl(charPath), avatarHeightScale, avatarSource, studio, passport };

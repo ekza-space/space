@@ -150,8 +150,8 @@ test("Space restores account and approved avatar, survives outage, and fences st
       selection.networkAvatar,
     );
     assert.deepEqual(
-      socket.calls.slice(0, 4).map((c) => c.op),
-      ["session", "catalogue", "library", "equip"],
+      socket.calls.slice(0, 5).map((c) => c.op),
+      ["session", "catalogue", "library", "spaceWardrobe", "equip"],
     );
     // A network descriptor must identify the same approved bytes and URL.
     const equipped = getEkzaSnapshot().selected;
@@ -181,7 +181,7 @@ test("Space restores account and approved avatar, survives outage, and fences st
     await until(() => !getEkzaSnapshot().busy && !!getEkzaSnapshot().selected);
     assert.equal(socket.calls.filter((c) => c.op === "session").length, 2);
     window.dispatchEvent(Object.assign(new Event("storage"), {
-      key: "ekza.avatar.default", storageArea: localStorage,
+      key: "ekza.avatar.default:" + session.account.id, storageArea: localStorage,
     }));
     await until(() => socket.calls.some((c) => c.op === "clear"));
     assert.equal(getEkzaSnapshot().selected, null);
@@ -207,6 +207,12 @@ test("Space restores account and approved avatar, survives outage, and fences st
     assert.equal(localStorage.getItem("ekza.space.account.session.v2:https://space.test/"), null);
     assert.equal(socket.calls.filter((c) => c.op === "equip").length, count);
     globalThis.fetch = async () => new Response(bytes);
+    await ekza.equip(avatar);
+    assert.equal(getEkzaSnapshot().selected, null);
+    assert.match(getEkzaSnapshot().error, /Sign in/);
+    assert.equal(socket.calls.filter((c) => c.op === "equip").length, count);
+    localStorage.setItem("ekza.space.account.session.v2:https://space.test/", "s".repeat(64));
+    await ekza.refresh();
     await ekza.equip(avatar);
     assert.ok(getEkzaSnapshot().selected);
     socket.fire("ekza revoked", { kind: "avatar" });

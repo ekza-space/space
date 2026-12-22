@@ -10,8 +10,8 @@ import { io } from "socket.io-client";
 import { loadClient, until, withRoomServer } from "./testing/room-server.mjs";
 
 const rounds = 40;
-const avatar = "https://assets.example.org/avatars/mariner-2026/preview.glb";
-const settings = { avatar, avatarHeightScale: 1.25 };
+const avatar = "/avatars/defaults/astronaut.glb";
+const settings = { avatar, avatarHeightScale: undefined };
 
 function connect({ events, bindRoomPresence }, url, origin, index) {
   const socket = io(url, {
@@ -118,7 +118,7 @@ async function exercise(client, url, origin, count) {
 
     // A profile change must propagate without requiring another move.
     const owner = users[0];
-    Object.assign(owner.profile, { nickname: "Renamed", avatar: "", avatarHeightScale: undefined });
+    Object.assign(owner.profile, { nickname: "Renamed", avatar: "/avatars/defaults/orbit.glb", avatarHeightScale: undefined });
     owner.socket.emit(client.events.setUserData, owner.profile);
     await until("updated avatar", () => settled(users));
     for (const user of users.slice(1)) assert.equal(user.clients[owner.socket.id].avatarHeightScale, undefined);

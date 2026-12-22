@@ -9,8 +9,15 @@ import {
 } from "@ekza/ts-sdk/catalog";
 import { sameRelease, type AvatarModel } from "@ekza/ts-sdk/web";
 import { avatarLibrary, replaceCatalogue } from "./avatarLibrary";
+import { hubReference, isHubReference } from "../avatar/hubCatalogue";
 import {
+  DEFAULT_AVATARS,
+  getCustomAvatarUrl,
   getDefaultAvatarUrl,
+  getSessionAvatarOverride,
+  selectDefaultAvatar,
+  setAvatarOwner,
+  setCustomAvatarUrl,
   shareableAvatarUrl,
   subscribeAvatarChange,
 } from "../avatar/defaultAvatars";
@@ -22,6 +29,7 @@ export type Selection = {
 };
 type State = {
   connected: boolean;
+  wardrobe: "idle" | "saving" | "saved" | "local";
   catalogue: SpaceAvatar[];
   library: SpaceAvatar[];
   account: AccountSession | null;
@@ -33,6 +41,7 @@ type State = {
 };
 const initial: State = {
   connected: false,
+  wardrobe: "idle",
   catalogue: [],
   library: [],
   account: null,
@@ -54,6 +63,10 @@ let tokenKey = "ekza.space.account.session.v2";
 const selectionKey = () =>
   `ekza.space.avatar.v2:${state.account?.account.id ?? "guest"}`;
 const publish = (patch: Partial<State>) => {
+  if ("account" in patch && patch.account?.account.id !== state.account?.account.id) {
+    setAvatarOwner(patch.account?.account.id);
+    patch.wardrobe = "idle";
+  }
   state = { ...state, ...patch };
   for (const f of listeners) f();
 };
@@ -132,6 +145,7 @@ function fail(error: unknown) {
   });
 }
 async function equip(avatar: SpaceAvatar, expected = generation) {
+  if (!state.account) throw new Error("Sign in to Ekza Hub to wear this avatar.");
   download?.abort();
   const controller = new AbortController();
   download = controller;
@@ -195,8 +209,63 @@ async function refresh(expected = generation) {
     if (expected === generation) publish({ library: library.items.filter(allowed) });
   }
 }
+// Only explicit choices write. A reconnect, another tab receiving a storage
+// event, or an offline cache must never write over a newer device's choice.
+let applyingChoice = false;
+let writes: Promise<void> = Promise.resolve();
+function saveChoice(avatar: string) {
+  const account = state.account;
+  if (!account || !state.connected) return;
+  publish({ wardrobe: "saving" });
+  writes = writes.then(async () => {
+    if (state.account !== account) return;
+    try {
+      const result = await request<{ avatar: string }>({
+        op: "spaceWardrobe", operation: { action: "save", accountId: account.account.id, avatar },
+      });
+      if (state.account === account) publish({ wardrobe: result.avatar === avatar ? "saved" : "local" });
+    } catch (error) {
+      if (state.account !== account) return;
+      if (error instanceof RequestError && [401, 403].includes(error.status)) fail(error);
+      else publish({ wardrobe: "local" });
+    }
+  });
+}
+
 async function restoreChoice(expected: number) {
-  const id = storage("localStorage", selectionKey());
+  if (!state.account || expected !== generation) return;
+  let id = storage("localStorage", selectionKey());
+  const custom = getCustomAvatarUrl();
+  // A private file or imported URL was explicitly chosen on this device.
+  if (!id && (getSessionAvatarOverride() || (custom && !isHubReference(custom)))) return;
+  try {
+    const saved = await request<{ avatar: string | null }>({
+      op: "spaceWardrobe", operation: { action: "load", accountId: state.account.account.id },
+    });
+    if (expected !== generation) return;
+    if (typeof saved.avatar === "string") {
+      const builtin = DEFAULT_AVATARS.find(item => "builtin:" + item.id === saved.avatar);
+      const hub = hubReference(saved.avatar);
+      if (builtin || hub) {
+        applyingChoice = true;
+        try {
+          storage("localStorage", selectionKey(), null);
+          if (builtin) selectDefaultAvatar(builtin.id);
+          else setCustomAvatarUrl(hub!);
+        } finally {
+          applyingChoice = false;
+        }
+        publish({ wardrobe: "saved" });
+        return;
+      }
+      id = saved.avatar;
+    }
+  } catch (error) {
+    if (expected !== generation) return;
+    if (error instanceof RequestError && [401, 403].includes(error.status)) throw error;
+    // Older room servers and a temporary outage must not block sign-in.
+    publish({ wardrobe: "local" });
+  }
   const avatar = state.catalogue.find((a) => a.id === id);
   if (avatar && expected === generation) await equip(avatar, expected);
 }
@@ -231,9 +300,9 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
   const onConnect = () => void resume();
   const onDisconnect = () => {
     generation++;
-    download?.abort();
+    discardSelection();
     clearTimeout(pollTimer);
-    publish({ connected: false, pairing: null, busy: false });
+    publish({ connected: false, account: null, library: [], pairing: null, busy: false });
   };
   const onRevoked = ({ kind }: { kind: string }) => {
     generation++;
@@ -290,6 +359,7 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
     }
   }, 65_000);
   const unsubscribe = subscribeAvatarChange(() => {
+    if (applyingChoice || !state.account) return;
     const expected = ++generation;
     const hadSelection = Boolean(state.selected || download);
     clearTimeout(pollTimer);
@@ -322,6 +392,7 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
   };
 }
 export const ekza = {
+  saveChoice,
   async refresh() {
     if (!state.account && !state.pairing && storage("localStorage", tokenKey)) {
       await resume();
@@ -343,6 +414,7 @@ export const ekza = {
     publish({ busy: true, error: "", pairing: null });
     try {
       await equip(avatar, expected);
+      if (expected === generation && state.selected?.avatar.id === avatar.id) saveChoice(avatar.id);
     } catch (e) {
       if (expected === generation) fail(e);
     } finally {
@@ -366,7 +438,7 @@ export const ekza = {
             ["localhost", "127.0.0.1"].includes(url.hostname))
         )
       )
-        throw new Error("Invalid Studio connection link.");
+        throw new Error("Invalid Ekza Hub connection link.");
       publish({ pairing, busy: false });
       const poll = async () => {
         if (expected !== generation) return;
@@ -404,7 +476,7 @@ export const ekza = {
           discardSelection();
           publish({ account, pairing: null, busy: true, library: [] });
           await refresh(expected);
-          await restoreChoice(expected);
+          if (expected === generation) await restoreChoice(expected);
           if (expected === generation) publish({ busy: false });
         } catch (e) {
           if (expected === generation) {
