@@ -471,3 +471,7 @@ export function getEkzaSnapshot(): Readonly<State> {
 export function requestSpaceTrail(operation: object): Promise<unknown> {
   return request({ op: "spaceTrail", operation });
 }
+
+export function requestSpaceWorld(operation: object): Promise<unknown> {
+  return request({ op: "spaceWorld", operation });
+}

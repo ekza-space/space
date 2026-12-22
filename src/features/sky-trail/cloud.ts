@@ -19,17 +19,37 @@ type State = {
 };
 const initial: State = { linked: false, phase: "device", items: [] };
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
-const validCode = (code: unknown): code is string =>
-  typeof code === "string" && code.length === 68 && !!readTrail(code);
+export interface DraftSession {
+  readonly room: string;
+  readonly draft: string;
+  readonly canSwitch: boolean;
+  snapshot(): { canUndo: boolean; save: string };
+  switchDraft(board: string, writer?: (board: string) => boolean, failed?: boolean): void;
+}
+export interface DraftFormat {
+  prefix: string;
+  read: (code: string, slot: number) => string | null;
+  encode: (board: string) => string;
+  load: (room: string) => { board: string; unavailable: boolean };
+  starter: (slot: number) => string;
+  slots: number;
+}
+const sky: DraftFormat = {
+  prefix: "ekza.trail.account.v1.", slots: 100,
+  read: code => code.length === 68 ? readTrail(code) : null,
+  encode: trailCode, load: loadDraft, starter: () => STARTER,
+};
+const validCode = (code: unknown, room: number, format: DraftFormat): code is string =>
+  typeof code === "string" && !!format.read(code, room);
 const validRoom = (room: unknown): room is number =>
   typeof room === "number" && Number.isInteger(room) && room >= 1 && room <= 9999999;
 
-function parseSave(raw: unknown): IslandSave {
+function parseSave(raw: unknown, format: DraftFormat): IslandSave {
   const item = raw as IslandSave;
-  if (!item || !validRoom(item.room) || !validCode(item.code) ||
+  if (!item || !validRoom(item.room) || !validCode(item.code, item.room, format) ||
       !Number.isSafeInteger(item.revision) || item.revision < 1 ||
       !(item.shareId === null && item.publishedCode === null ||
-        typeof item.shareId === "string" && uuid.test(item.shareId) && validCode(item.publishedCode))) {
+        typeof item.shareId === "string" && uuid.test(item.shareId) && validCode(item.publishedCode, item.room, format))) {
     throw new Error("Invalid island response");
   }
   return item;
@@ -40,17 +60,17 @@ export const liveId = (value: string) => {
   return id.startsWith("live-") && uuid.test(id.slice(5)) ? id.slice(5) : null;
 };
 
-export async function openPublished(request: Transport, shareId: string) {
+export async function openPublished(request: Transport, shareId: string, format: DraftFormat = sky) {
   const result = await request({ action: "open", shareId }) as { code: string; room: number };
-  if (!validRoom(result?.room) || !validCode(result?.code)) throw new Error("Invalid trail");
+  if (!validRoom(result?.room) || !validCode(result?.code, result.room, format)) throw new Error("Invalid trail");
   return result.code;
 }
 
-const cacheKey = (id: string, room: string) => "ekza.trail.account.v1." + id + "." + room;
-export function cachedIsland(id: string, room: string): Cache | undefined {
+const cacheKey = (id: string, room: string, format: DraftFormat) => format.prefix + id + "." + room;
+export function cachedIsland(id: string, room: string, format: DraftFormat = sky): Cache | undefined {
   try {
-    const entry = JSON.parse(localStorage.getItem(cacheKey(id, room)) || "null");
-    if (validCode(entry?.code) && Number.isSafeInteger(entry.revision) && entry.revision >= 0 &&
+    const entry = JSON.parse(localStorage.getItem(cacheKey(id, room, format)) || "null");
+    if (validCode(entry?.code, Number(room), format) && Number.isSafeInteger(entry.revision) && entry.revision >= 0 &&
         typeof entry.dirty === "boolean") return entry;
   } catch { /* A missing cache never authorizes replacing the cloud version. */ }
 }
@@ -58,7 +78,7 @@ export function cachedIsland(id: string, room: string): Cache | undefined {
 // One writer per open editor. Every acknowledged stroke is first stored
 // locally with its base revision. A failed or interrupted save can be
 // replayed only after comparing that base to the newest cloud revision.
-export class TrailCloud {
+export class TrailCloud<T extends DraftSession = TrailSession> {
   private state = initial;
   private listeners = new Set<() => void>();
   private account?: string;
@@ -71,7 +91,7 @@ export class TrailCloud {
   private loaded = false;
   private retry = 0;
 
-  constructor(readonly session: TrailSession, private request: Transport) {}
+  constructor(readonly session: T, private request: Transport, private format: DraftFormat = sky) {}
   snapshot = () => this.state;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -86,8 +106,8 @@ export class TrailCloud {
   private cache(board: string) {
     if (!this.account) return false;
     try {
-      const entry: Cache = { revision: this.revision, code: trailCode(board), dirty: this.dirty };
-      localStorage.setItem(cacheKey(this.account, this.session.room), JSON.stringify(entry));
+      const entry: Cache = { revision: this.revision, code: this.format.encode(board), dirty: this.dirty };
+      localStorage.setItem(cacheKey(this.account, this.session.room, this.format), JSON.stringify(entry));
       return true;
     } catch { return false; }
   }
@@ -102,7 +122,7 @@ export class TrailCloud {
   private bind(entry: Cache) {
     this.revision = entry.revision;
     this.dirty = entry.dirty;
-    const board = readTrail(entry.code)!;
+    const board = this.format.read(entry.code, Number(this.session.room))!;
     this.session.switchDraft(board, this.saveLocal, !this.cache(board));
     this.set({ linked: true });
   }
@@ -113,14 +133,14 @@ export class TrailCloud {
     this.online = online;
     if (this.account !== id) {
       if (this.state.linked) {
-        const device = loadDraft(this.session.room);
+        const device = this.format.load(this.session.room);
         this.session.switchDraft(device.board, undefined, device.unavailable);
       }
       this.account = id;
       this.revision = 0;
       this.dirty = false;
       this.set(initial);
-      const cached = id && cachedIsland(id, this.session.room);
+      const cached = id && cachedIsland(id, this.session.room, this.format);
       if (cached && this.session.canSwitch && !this.session.snapshot().canUndo) this.bind(cached);
     }
     if (id) void this.refresh();
@@ -160,12 +180,12 @@ export class TrailCloud {
     try {
       const result = await this.request({ action: "list", accountId: this.account }) as { items: unknown[] };
       if (epoch !== this.epoch) return;
-      if (!Array.isArray(result?.items) || result.items.length > 100) throw new Error("Invalid gallery");
+      if (!Array.isArray(result?.items) || result.items.length > this.format.slots) throw new Error("Invalid gallery");
       this.loaded = true;
       this.active = false;
-      this.set({ items: result.items.map(parseSave) });
+      this.set({ items: result.items.map(item => parseSave(item, this.format)) });
       const remote = this.remote;
-      const same = remote?.code === trailCode(this.session.draft);
+      const same = remote?.code === this.format.encode(this.session.draft);
       if (this.state.linked) {
         if (this.dirty && !same) {
           if (this.revision !== (remote?.revision ?? 0)) this.set({ phase: "conflict" });
@@ -182,7 +202,7 @@ export class TrailCloud {
           this.cache(this.session.draft);
         } else this.bind({ ...remote, dirty: false });
       } else if (remote && this.session.canSwitch && !this.session.snapshot().canUndo &&
-          (same || this.session.draft === STARTER && this.session.snapshot().save === "new")) {
+          (same || this.session.draft === this.format.starter(Number(this.session.room)) && this.session.snapshot().save === "new")) {
         this.bind({ ...remote, dirty: false });
       }
       this.retry = 0;
@@ -197,7 +217,7 @@ export class TrailCloud {
     if (!this.account || !this.loaded || this.active || !this.session.canSwitch) return;
     const remote = this.remote;
     if (source === "cloud" && !remote) return;
-    const code = source === "cloud" ? remote!.code : trailCode(this.session.draft);
+    const code = source === "cloud" ? remote!.code : this.format.encode(this.session.draft);
     this.bind({ code, revision: remote?.revision ?? 0, dirty: remote?.code !== code });
     this.set({ phase: "ready" });
     if (this.dirty) void this.flush();
@@ -209,7 +229,7 @@ export class TrailCloud {
     if (!this.loaded) { await this.refresh(); return; }
     clearTimeout(this.timer);
     const epoch = this.epoch;
-    const code = trailCode(this.session.draft);
+    const code = this.format.encode(this.session.draft);
     this.active = true;
     this.set({ phase: "saving" });
     try {
@@ -218,14 +238,14 @@ export class TrailCloud {
         ...(action === "save" && { code }),
       }) as { item: unknown };
       if (epoch !== this.epoch) return;
-      const item = parseSave(result?.item);
+      const item = parseSave(result?.item, this.format);
       if (item.room !== Number(this.session.room) || item.code !== code || item.revision < this.revision) {
         throw new Error("Mismatched cloud response");
       }
       this.active = false;
       this.retry = 0;
       this.revision = item.revision;
-      this.dirty = code !== trailCode(this.session.draft);
+      this.dirty = code !== this.format.encode(this.session.draft);
       this.cache(this.session.draft);
       this.set({ phase: "ready", items: [item, ...this.state.items.filter(i => i.room !== item.room)] });
       if (this.dirty) this.queue();
