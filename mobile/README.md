@@ -17,7 +17,10 @@ Test sign-in and wallet flows on devices before relying on them.
 To exchange a [Sky Trail](../README.md#build-and-play-sky-trail) island, use
 **Build trail → Share** inside the 3D scene. Copy or paste the full trail link
 there. The native room toolbar only shares and accepts room destinations.
-Drafts are local to each app installation and separate from the browser.
+Guest drafts stay in the app. Open **My islands → Connect Ekza**, confirm
+the code in Ekza Hub and choose **Save to account** to continue on another
+device. After **Cloud saved**, connect that account in the other app or
+browser. To share a version you can update or revoke, use **Publish island**.
 
 ## Choosing a test host
 

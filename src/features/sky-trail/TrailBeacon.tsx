@@ -2,25 +2,31 @@ import { useEffect, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Billboard } from "@react-three/drei";
 import type { Group } from "three";
-import { draftKey, loadDraft } from "./model";
+import { draftKey, loadDraft, readTrail } from "./model";
+import { cachedIsland } from "./cloud";
 import { Island } from "./Island";
 
 // A personal diorama in the otherwise empty first space. No physics,
 // room object, or network identifier is allocated for this preview.
-export default function TrailBeacon({ open }: { open?: () => void }) {
-  const [board, setBoard] = useState(() => loadDraft("1").board);
+function localBoard(account?: string) {
+  return (account && readTrail(cachedIsland(account, "1")?.code ?? "")) || loadDraft("1").board;
+}
+
+export default function TrailBeacon({ open, account }: { open?: () => void; account?: string }) {
+  const [board, setBoard] = useState(() => localBoard(account));
   const floating = useRef<Group>(null);
   const { width, height } = useThree(s => s.size);
   const aspect = width / height;
   const right = Math.min(12, 12.6 * aspect);
   const scale = Math.min(.314, .319 * aspect);
   useEffect(() => {
+    setBoard(localBoard(account));
     const refresh = (e: StorageEvent) => {
-      if (!e.key || e.key === draftKey("1")) setBoard(loadDraft("1").board);
+      if (!e.key || e.key === draftKey("1") || e.key.startsWith("ekza.trail.account.")) setBoard(localBoard(account));
     };
     window.addEventListener("storage", refresh);
     return () => window.removeEventListener("storage", refresh);
-  }, []);
+  }, [account]);
   useFrame(({ clock }) => {
     if (!floating.current) return;
     const t = clock.elapsedTime;

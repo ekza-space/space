@@ -50,15 +50,27 @@ space also opens your editor. No wallet is required.
    link directly. In either phone app, paste it into **Share → Play a
    friend’s trail**. Use **Remix** to replace your own draft after confirmation.
 
-Each space has one local island per browser profile or app installation.
-Clearing that storage clears the island. Keep a link to back up a version
-or move it to another device. The shared fragment encodes a fixed 7 × 9
-grid with a closed set of pieces. Personal drafts and runs do not send room
-edits or gameplay poses to other players. Room Builder permissions and the
-separate reviewed guest build are unchanged.
+**My islands → Connect Ekza** gives you a code to confirm in Ekza Hub.
+Choose **Save to account** once per island to copy a local draft to your
+account. Wait for **Cloud saved** before switching devices. Connect the
+same account in another browser or phone to resume. Saves are private,
+one per room, up to 100 per account. If both versions changed, compare the
+two previews and pick one. Copy a snapshot first to keep both versions.
+
+**Publish island** creates a playable link. Anyone with the link can
+play and remix the published version. Edits stay private until **Update
+link**. **Disable link** stops future opens. Friends retain any copies.
+**Share → Copy** still encodes a fixed grid in the URL and works offline.
+
+Guest drafts and pending edits live on this device. Clearing app or site
+storage removes local copies. Personal drafts and runs do not send room
+edits or gameplay poses to other players. Room Builder permissions and
+the separate reviewed guest build are unchanged.
 
 The feature lives in `src/features/sky-trail`. Run `npm test` for the model
 and `node scripts/smoke-sky-trail.mjs` for the Chromium and WebKit scenarios.
+Run `node scripts/smoke-trail-cloud.mjs` for account import, cross-device
+sync, publication and revocation against a disposable Registry fixture.
 The browser test uses the [local Rust server](docs/mobile-production-checklist.md#повтор-локальных-проверок),
 Playwright Core with both browsers, and temporary data. Set `PLAYWRIGHT_MODULE`
 or `PLAYWRIGHT_WEBKIT_EXECUTABLE` if using external installations.

@@ -91,7 +91,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const trailOpen = inSpace && (hash === "#build" || hash.startsWith("#trail="));
   const trail = useMemo(() => trailOpen && spaceId ? new TrailSession(spaceId) : null, [trailOpen, spaceId]);
   useLayoutEffect(() => {
-    if (!trail || !hash.startsWith("#trail=")) return;
+    if (!trail || !hash.startsWith("#trail=") || hash.startsWith("#trail=live-")) return;
     trail.preview(hash.slice(7));
     // Consume a shared copy once. Reloading after a remix restores the new draft.
     navigate({ pathname, search, hash: "#build" }, { replace: true });
@@ -391,7 +391,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
                 roomProgram.roomId === spaceId && roomProgram.state.environmentId === "cosmic-grass" &&
                 !roomProgram.state.objects.length && (
                   <Suspense fallback={null}>
-                    <TrailBeacon open={canStartTrail ? openTrail : undefined} />
+                    <TrailBeacon open={canStartTrail ? openTrail : undefined} account={ekzaState.account?.account.id} />
                   </Suspense>
                 )}
               workshop={trail && <TrailWorld key={spaceId} session={trail} avatar={charPath} strictAvatar={strictAvatar}

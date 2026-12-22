@@ -1,8 +1,11 @@
 import {
-  useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore,
+  useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
   type PointerEvent, type ReactNode,
 } from "react";
 import MobileControls from "../../components/MobileControls";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ekza, requestSpaceTrail, useEkza } from "../ekza/store";
+import { liveId, openPublished, TrailCloud } from "./cloud";
 import { useEngineInputStore } from "../../engine/input";
 import { releaseMovementInput } from "../../utils/useReleaseMovementInputOnHidden";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
@@ -131,10 +134,8 @@ function MiniMap({ board }: { board: string }) {
   );
 }
 
-function SharePanel({ session, close }: { session: TrailSession; close: () => void }) {
-  const [value, setValue] = useState("");
+function LinkField({ link, label }: { link: string; label: string }) {
   const [notice, setNotice] = useState("");
-  const link = location.origin + "/space/" + session.room + "#trail=" + trailCode(session.snapshot().board);
   const field = useRef<HTMLInputElement>(null);
   async function copy() {
     try {
@@ -147,31 +148,165 @@ function SharePanel({ session, close }: { session: TrailSession; close: () => vo
     }
   }
   return (
-    <Sheet label="Share a trail" close={close}>
-      <p>Send a playable copy. Later edits stay on this device.</p>
+    <>
       <div className="trail-field">
-        <input ref={field} value={link} readOnly aria-label="Trail link" onFocus={e => e.target.select()} />
+        <input ref={field} value={link} readOnly aria-label={label} onFocus={e => e.target.select()} />
         <button onClick={copy} className="trail-button primary"><Icon name="copy" /> Copy</button>
       </div>
+      {notice && <p role="status">{notice}</p>}
+    </>
+  );
+}
+
+function SharePanel({ session, close, cloud }: { session: TrailSession; close: () => void; cloud?: () => void }) {
+  const [value, setValue] = useState("");
+  const [notice, setNotice] = useState("");
+  const link = location.origin + "/space/" + session.room + "#trail=" + trailCode(session.snapshot().board);
+  const mounted = useRef<HTMLDivElement>(null);
+  const [opening, setOpening] = useState(false);
+  async function open() {
+    const id = liveId(value);
+    setOpening(true);
+    try {
+      const code = id ? await openPublished(requestSpaceTrail, id) : value;
+      if (!mounted.current) return;
+      if (!session.preview(code)) setNotice("That link or code is invalid.");
+      else close();
+    } catch {
+      setNotice("Could not open this link. Check the connection or ask for a new link.");
+    } finally { setOpening(false); }
+  }
+  return (
+    <Sheet label="Share a trail" close={close}>
+      <p>Send a playable copy. Later edits won’t change it.</p>
+      <LinkField label="Trail link" link={link} />
+      {cloud && <button className="trail-text-action" onClick={cloud}>Manage a permanent link</button>}
       <h3>Play a friend’s trail</h3>
-      <div className="trail-field">
+      <div className="trail-field" ref={mounted}>
         <input aria-label="Friend's trail" placeholder="Paste link or code" autoCapitalize="off" spellCheck={false} maxLength={1024}
           value={value} onChange={e => { setNotice(""); setValue(e.target.value); }} />
-        <button className="trail-button" disabled={!value.trim()} onClick={() => {
-          if (!session.preview(value)) setNotice("That link or code is invalid.");
-          else close();
-        }}>Open</button>
+        <button className="trail-button" disabled={opening || !value.trim()} onClick={open}>{opening ? "Opening…" : "Open"}</button>
       </div>
       <p role="status">{notice || "Opening a trail keeps your own island safe."}</p>
     </Sheet>
   );
 }
 
-type Panel = "share" | "choose" | "copy" | "leave";
+function MyIslands({ cloud, close }: { cloud: TrailCloud; close: () => void }) {
+  const { account, connected, pairing, busy, error } = useEkza();
+  const info = useSyncExternalStore(cloud.subscribe, cloud.snapshot);
+  const [confirm, setConfirm] = useState<"device" | "cloud" | "publish" | "unpublish">();
+  const navigate = useNavigate();
+  const { session, remote } = cloud;
+  const other = info.items.filter(i => i.room !== Number(session.room));
+  const ready = info.phase === "ready";
+  const conflict = info.phase === "conflict";
+  const link = remote?.shareId && location.origin + "/space/" + session.room + "#trail=live-" + remote.shareId;
+  const current = remote?.publishedCode === remote?.code;
+  const choose = (source: "device" | "cloud") => {
+    if (remote && remote.code !== trailCode(session.draft)) setConfirm(source);
+    else cloud.choose(source);
+  };
+  if (!account) return (
+    <Sheet label="My islands" close={close}>
+      <p>Sign in to save an island in each space and keep building on another device. Your local island stays here until you choose to sync it.</p>
+      {pairing ? <>
+        <div className="trail-pair">{pairing.userCode}</div>
+        <p>Confirm this code in Ekza Hub and return here.</p>
+        <a className="trail-button primary" href={pairing.verificationUrl} target="_blank" rel="noopener noreferrer">Open Ekza Hub</a>
+      </> : <button className="trail-button primary" disabled={!connected || busy} onClick={() => void ekza.connect()}>
+        <Icon name="cloud" />{!connected ? "Connecting…" : busy ? "Please wait…" : "Connect Ekza"}
+      </button>}
+      {error && <p role="alert">{error}</p>}
+    </Sheet>
+  );
+  if (confirm && (ready || conflict)) return (
+    <Sheet label={confirm === "device" ? "Replace cloud save?" : confirm === "cloud" ? "Open cloud save?" :
+      confirm === "publish" ? (link ? "Update the link?" : "Publish this island?") : "Turn off sharing?"}
+      close={() => setConfirm(undefined)}>
+      <p>{confirm === "device" ? "This version will replace the cloud draft. A published island won’t change." :
+        confirm === "cloud" ? (info.linked ? "Use the cloud version and discard unsynced edits on this device. Copy a link first to keep them." :
+          "Your device-only island will stay here when you sign out.") :
+        confirm === "publish" ? "Anyone with the link can play and remix this version. Future edits stay private until you publish again." :
+          "This link will stop working. Copies already saved by friends will still work."}</p>
+      <div className="trail-row">
+        <button className="trail-button" onClick={() => setConfirm(undefined)}>Cancel</button>
+        <button className="trail-button primary" onClick={() => {
+          if (confirm === "cloud" || confirm === "device") cloud.choose(confirm);
+          else void cloud.flush(confirm);
+          setConfirm(undefined);
+        }}>{confirm === "device" ? "Replace save" : confirm === "cloud" ? "Use cloud" :
+          confirm === "publish" ? "Publish" : "Disable link"}</button>
+      </div>
+    </Sheet>
+  );
+  return (
+    <Sheet label="My islands" close={close}>
+      <div className="trail-profile"><Icon name="cloud" />{account.account.username} · Space {session.room}</div>
+      <div className="trail-compare">
+        <div><MiniMap board={session.draft} />This device</div>
+        {remote && <div><MiniMap board={remote.code.slice(5)} />Cloud · v{remote.revision}</div>}
+      </div>
+      {conflict && <p role="alert">Another device changed this island. Choose which version to keep.</p>}
+      {ready && !info.linked && <p>{remote ?
+        "You have a different local island. Choose which one to use." :
+        "Save this island privately to your account. Future edits will sync automatically."}</p>}
+      {(ready && !info.linked || conflict) && <div className="trail-row">
+        {remote && <button className="trail-button primary" onClick={() => choose("cloud")}>Open cloud</button>}
+        <button className={remote ? "trail-button" : "trail-button primary"} onClick={() => choose("device")}>
+          {remote ? "Use device" : "Save to account"}
+        </button>
+      </div>}
+      {ready && info.linked && <>
+        <p role="status">{link ? (current ? "The shared link is up to date." :
+          "New edits are private. Publish again to update the link.") :
+          "Synced to your account. Only you can see this draft."}</p>
+        {link && <LinkField label="Published island link" link={link} />}
+        <div className="trail-row mt-3">
+          {(!link || !current) && <button className="trail-button primary" onClick={() => setConfirm("publish")}>
+            <Icon name="share" />{link ? "Update link" : "Publish island"}
+          </button>}
+          {link && <button className="trail-button" onClick={() => setConfirm("unpublish")}>Disable link</button>}
+        </div>
+      </>}
+      {!ready && !conflict && <p role="status">{info.error || (info.phase === "offline" ? "Offline. Waiting for a connection." :
+        info.phase === "loading" ? "Checking your saves…" : "Saving…")}</p>}
+      {(ready || info.phase === "error") && <button className="trail-text-action" onClick={() => void cloud.refresh()}>
+        <Icon name="restart" /> Refresh saves
+      </button>}
+      {other.length > 0 && <><h3>Other spaces</h3>
+        <div className="trail-layouts">{other.map(item => (
+          <button key={item.room} disabled={!ready} onClick={() => {
+            navigate("/space/" + item.room + "#build");
+          }}>
+            <MiniMap board={item.code.slice(5)} />Space {item.room}
+            <small>{item.shareId ? "Shared link" : "Private"}</small>
+          </button>
+        ))}</div>
+      </>}
+    </Sheet>
+  );
+}
+
+function cloudStatus(phase: ReturnType<TrailCloud["snapshot"]>["phase"]) {
+  return { loading: "Checking…", pending: "Saving…", saving: "Saving…", ready: "Cloud saved",
+    offline: "Offline", error: "Retry sync", conflict: "Choose version", device: "On device" }[phase];
+}
+
+type Panel = "share" | "choose" | "copy" | "leave" | "cloud";
 type Props = { session: TrailSession; leave: () => void; enabled: boolean };
 
 export default function TrailHud({ session, leave, enabled }: Props) {
   const view = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { account, connected } = useEkza();
+  const accountId = account?.account.id;
+  const cloud = useMemo(() => new TrailCloud(session, requestSpaceTrail), [session]);
+  const sync = useSyncExternalStore(cloud.subscribe, cloud.snapshot);
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const live = hash.startsWith("#trail=live-");
+  const [linkError, setLinkError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const { mode, shared, board, canUndo, canRedo, tool, save } = view;
   const edit = mode === "edit";
   const mobile = useIsMobileUi();
@@ -184,8 +319,37 @@ export default function TrailHud({ session, leave, enabled }: Props) {
     if (mode !== "edit") session.edit();
     else if (shared) session.mine();
     else if (save === "failed" && board !== STARTER) setPanel("leave");
-    else leave();
+    else { void cloud.flush(); leave(); }
   };
+
+  useLayoutEffect(() => cloud.connect(accountId, connected), [cloud, accountId, connected]);
+  useEffect(() => {
+    const hide = () => { session.end(); void cloud.flush(); };
+    const visible = () => { if (!document.hidden) void cloud.refresh(); else hide(); };
+    window.addEventListener("pagehide", hide);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("pagehide", hide);
+      document.removeEventListener("visibilitychange", visible);
+      cloud.stop();
+    };
+  }, [cloud, session]);
+  const dismissLink = () => navigate({ pathname, search, hash: "#build" }, { replace: true });
+  useEffect(() => {
+    if (!live || !connected) return;
+    let current = true;
+    setLinkError("");
+    const id = liveId(hash);
+    if (!id) { setLinkError("Invalid link."); return; }
+    void openPublished(requestSpaceTrail, id).then(code => {
+      if (!current) return;
+      session.preview(code);
+      navigate({ pathname, search, hash: "#build" }, { replace: true });
+    }).catch(error => {
+      if (current) setLinkError(error?.status === 404 ? "This link has been disabled." : "Could not open this island. Try again.");
+    });
+    return () => { current = false; };
+  }, [hash, live, connected, session, pathname, search, navigate, attempt]);
 
   useLayoutEffect(() => {
     releaseMovementInput(store);
@@ -223,11 +387,14 @@ export default function TrailHud({ session, leave, enabled }: Props) {
       <div className="trail-top">
         <button className="trail-button" aria-label={edit ? shared ? "My island" : "Leave Sky Trail" : "Back to build"}
           onClick={back}><Icon name={edit && !shared ? "close" : "back"} /></button>
-        {edit ? <div className="trail-title">
-          <h1>{shared ? "Guest trail" : "Sky Trail"}</h1>
-          <small className={save === "failed" ? "warning" : ""}>{shared ? "Shared copy" :
-            save === "saved" ? "Saved on device" : save === "failed" ? "Not saved · Copy link" : "Space " + session.room + " · My island"}</small>
-        </div> : <div className="trail-score" role="status"><Piece tool="star"/>{count} / {stars}</div>}
+        {edit ? shared ? <div className="trail-title"><h1>Guest trail</h1><small>Shared copy</small></div> :
+          <button aria-label="My islands" className="trail-title trail-cloud" title="My islands" onClick={() => setPanel("cloud")}>
+            <Icon name="cloud" />
+            <span>My islands<small className={save === "failed" || sync.phase === "conflict" || sync.phase === "error" ? "warning" : ""}>
+              {save === "failed" ? "No local copy" : sync.linked ? cloudStatus(sync.phase) :
+                sync.phase === "ready" && cloud.remote ? "Open cloud" : save === "saved" ? "Saved on device" : "Sky Trail"}
+            </small></span>
+          </button> : <div className="trail-score" role="status"><Piece tool="star"/>{count} / {stars}</div>}
         <div className="trail-flex" />
         {edit ? <>{share}{play}</> :
           <button className="trail-button" aria-label="Restart trail" onClick={() => session.play()}><Icon name="restart" /> Restart</button>}
@@ -253,9 +420,19 @@ export default function TrailHud({ session, leave, enabled }: Props) {
       </>}
       {mobile && mode === "play" && <MobileControls controlsEnabled={enabled} />}
       {!mobile && mode === "play" && <div className="trail-help">WASD / arrows · Space to jump · Drag to turn</div>}
-      {panel === "share" && <SharePanel session={session} close={close} />}
+      {live && <Sheet label="Shared island" close={dismissLink}>
+        <p role="status">{linkError || (connected ? "Opening island…" : "Waiting for Space to connect…")}</p>
+        {linkError && <button className="trail-button" onClick={() => setAttempt(attempt + 1)}>Retry</button>}
+        <button className="trail-button primary" onClick={dismissLink}>My island</button>
+      </Sheet>}
+      {/* A refresh can replace the preview while a confirmation is open.
+          Always require a fresh decision for the newly loaded revision. */}
+      {panel === "cloud" && <MyIslands key={accountId + "/" + (cloud.remote?.revision ?? 0)} cloud={cloud} close={close} />}
+      {panel === "share" && <SharePanel session={session} close={close}
+        cloud={!shared && edit ? () => setPanel("cloud") : undefined} />}
       {panel === "choose" && <Sheet label="Start a layout" wide close={close}>
-        <p>Picking a layout replaces your island on this device. You can undo this step.</p>
+        <p>{sync.linked ? "Picking a layout replaces your account draft. Your published version stays the same." :
+          "Picking a layout replaces your island on this device."} You can undo this step.</p>
         <div className="trail-layouts">
           {LAYOUTS.map(layout => <button key={layout.name} aria-label={layout.name} onClick={() => {
             session.replace(layout.board);
@@ -268,7 +445,8 @@ export default function TrailHud({ session, leave, enabled }: Props) {
         </div>
       </Sheet>}
       {panel === "copy" && <Sheet label="Remix this trail?" close={close}>
-        <p>This will replace your island in Space {session.room} on this device. Use Undo to get it back before leaving.</p>
+        <p>This will replace {sync.linked ? "your account draft" : "your local island"} in Space {session.room}.
+          Use Undo to get it back before leaving.</p>
         <button className="trail-button primary" onClick={() => { session.replace(board); close(); }}>Replace my island</button>
       </Sheet>}
       {panel === "leave" && <Sheet label="Leave without saving?" close={close}>

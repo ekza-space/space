@@ -190,3 +190,33 @@
   .trail-button { padding: 0 9px; gap: 4px; }
   .trail-palette button { font-size: 10px; }
 }
+
+.trail-cloud {
+  display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; min-height: 44px;
+  border: 1px solid #b4e9ff33; border-radius: 15px; background: #12203dc9;
+  text-align: left; font-size: 14px; font-weight: 780; line-height: 1.2;
+}
+.trail-cloud svg, .trail-profile svg { flex-shrink: 0; color: var(--mint); }
+.trail-cloud small { margin-top: 2px; font-weight: 550; }
+.trail-text-action, .trail-profile {
+  display: inline-flex; align-items: center; gap: 7px; color: var(--mint); min-height: 44px;
+}
+.trail-profile { min-height: 23px; max-width: 100%; overflow-wrap: anywhere; }
+.trail-pair { color: var(--mint); font: bold 25px/1.5 monospace; letter-spacing: 4px; }
+.trail-compare { display: flex; gap: 10px; margin: 14px 0; }
+.trail-compare > div {
+  flex: 1; padding: 12px 4px; background: #080e2880; border-radius: 17px;
+  text-align: center; font-size: 12px; color: #c7dafa;
+}
+.trail-compare svg { height: min(92px,17dvh); margin: 0 auto 8px; }
+@media (max-width: 390px) {
+  .trail-cloud { gap: 4px; padding: 0 6px; white-space: nowrap; font-size: 13px; }
+}
+@media (max-width: 360px) {
+  .trail-cloud svg { display: none; }
+}
+@media (max-width: 700px) and (orientation:landscape) {
+  .trail-cloud { min-width: 44px; justify-content: center; margin: 0; }
+  .trail-cloud span { display: none; }
+  .trail-ui.editing:not(.shared) .trail-tip { left: calc(var(--left) + 106px); max-width: calc(100vw - 293px); }
+}
