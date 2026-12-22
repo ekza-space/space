@@ -523,6 +523,7 @@ export default function SpaceScene({
         {quality.monitor}
         <Player
           spawnPosition={hall?.spawn ?? level?.spawn}
+          spawnYaw={hall ? hall.yaw - Math.PI : undefined}
           respawnRequest={hallView?.revision ?? respawnRequest}
           firstPerson={hallView?.first && !hallView.map}
           fallResetY={hall ? -4 : undefined}

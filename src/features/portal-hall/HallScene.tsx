@@ -9,7 +9,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { approach, gates, overhead, type HallSession } from "./navigation";
+import { gates, overhead, type HallSession } from "./navigation";
+import GateSurfaces from "./GateSurfaces";
 import modelUrl from "./hall.glb?url";
 import collisionUrl from "./collision.glb?url";
 
@@ -78,13 +79,14 @@ function Lighting({ mobile }: { mobile: boolean }) {
 }
 
 function Camera({ session, enabled }: Props) {
-  const { first, map, revision, preview } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { first, map, revision } = useSyncExternalStore(session.subscribe, session.snapshot);
   const get = useThree(s => s.get), set = useThree(s => s.set);
   const canvas = useThree(s => s.gl.domElement);
   const { width, height } = useThree(s => s.size);
   const camera = useMemo(() => new PerspectiveCamera(63, 1, .045, 620), []);
   const plan = useMemo(() => new OrthographicCamera(-1, 1, 1, -1, .1, 300), []);
   const controls = useRef<OrbitControls | undefined>(undefined);
+  const heading = useRef({ revision: -1, yaw: 0 });
   useLayoutEffect(() => {
     const previous = get().camera;
     set({ camera: map ? plan : camera });
@@ -99,8 +101,12 @@ function Camera({ session, enabled }: Props) {
     plan.updateProjectionMatrix();
     camera.aspect = width / height;
     camera.fov = camera.aspect < 1 ? 78 : 63;
-    camera.updateProjectionMatrix();
-  }, [camera, plan, width, height, map]);
+    // Keep the avatar above the portal prompt and the centred thumb stick
+    // on short portrait phones, without moving the first-person lens.
+    const lift = !first && width < height ? Math.min(height*.09, 230 - height*.28) : 0;
+    if (lift > 0) camera.setViewOffset(width, height, 0, lift, width, height);
+    else camera.clearViewOffset();
+  }, [camera, plan, width, height, map, first]);
   useLayoutEffect(() => {
     const orbit = new OrbitControls(camera, canvas);
     controls.current = orbit;
@@ -112,15 +118,19 @@ function Camera({ session, enabled }: Props) {
     orbit.maxDistance = first ? .05 : 15;
     orbit.minPolarAngle = .13;
     orbit.maxPolarAngle = first ? Math.PI - .13 : Math.PI / 2 + .075;
-    const yaw = preview ? approach(preview).yaw : 0;
-    const pitch = first ? (preview ? -.038 : -.094) : .16;
+    const yaw = heading.current.revision === revision ? heading.current.yaw : session.yaw;
+    const pitch = first ? (session.snapshot().preview ? -.038 : -.094) : .16;
     const offset = new Vector3().setFromSphericalCoords(first ? .05 : 7.6, Math.PI / 2 - pitch, yaw);
     orbit.target.fromArray(session.position);
     orbit.target.y += first ? .39 : 1.48;
     camera.position.copy(orbit.target).add(offset);
     orbit.update();
-    return () => { orbit.dispose(); controls.current = undefined; };
-  }, [camera, canvas, first, preview, revision, session]);
+    return () => {
+      heading.current = { revision, yaw: orbit.getAzimuthalAngle() };
+      orbit.dispose();
+      controls.current = undefined;
+    };
+  }, [camera, canvas, first, revision, session]);
   useLayoutEffect(() => {
     if (controls.current) controls.current.enabled = enabled && !map;
   }, [enabled, map, first, revision]);
@@ -184,10 +194,7 @@ export default function HallScene({ session, enabled, mobile }: Props & { mobile
     <Lighting mobile={mobile} />
     <Camera session={session} enabled={enabled} />
     <primitive object={model.scene} dispose={null} onClick={click} />
-    <mesh position={[0, 5, 0]} onClick={e => { if (enabled && e.delta <= 5) { e.stopPropagation(); session.enter("Origin"); } }}>
-      <planeGeometry args={[6.7, 8]} />
-      <meshBasicMaterial visible={false} />
-    </mesh>
+    <GateSurfaces session={session} enabled={enabled} mobile={mobile} />
     <RigidBody type="fixed" colliders={false}>
       {colliders.map((args, i) => <TrimeshCollider key={i} args={args} friction={0}
         frictionCombineRule={rapier.CoefficientCombineRule.Min} />)}

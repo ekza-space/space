@@ -59,6 +59,7 @@ export type PlayerControllerProps = {
   bodyShape?: PlayerBodyShape;
   controlsEnabled?: boolean;
   spawnPosition?: Vector3Tuple;
+  spawnYaw?: number;
   /** Change to return to the latest start without recreating the avatar. */
   respawnRequest?: number;
   fallResetY?: number;
@@ -83,6 +84,7 @@ export function PlayerController({
   controlsEnabled = true,
   spawnPosition = [0, 2, 0],
   respawnRequest = 0,
+  spawnYaw,
   fallResetY = -25,
   enableFallReset = true,
   speed = DEFAULT_SPEED,
@@ -99,7 +101,7 @@ export function PlayerController({
   const { world: rapierWorld, rapier: rapier3d } = useRapier();
   const [, getKeyboard] = useKeyboardControls();
   const virtualControls = useEngineInputStore();
-  const rotationRef = useRef(0);
+  const rotationRef = useRef(spawnYaw ?? 0);
   const [animationState, setAnimationState] =
     useState<PlayerAnimationState>("idle");
   const animationStateRef = useRef<PlayerAnimationState>("idle");
@@ -133,6 +135,7 @@ export function PlayerController({
     const translation = rigidBody.translation();
     if (lastRespawn.current !== respawnRequest || (enableFallReset && translation.y < fallResetY)) {
       lastRespawn.current = respawnRequest;
+      if (spawnYaw !== undefined) rotationRef.current = spawnYaw;
       rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
       rigidBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
       rigidBody.setTranslation(

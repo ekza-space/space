@@ -117,3 +117,34 @@ test("only explicit room numbers or bare HTTPS origins can be pinned", () => {
   for (const text of ["https://friend.example.org/?key=example", "https://example.org/join/token",
     "https://space.ekza.io/space/5#world=2", "https://example.org/#private", "1"]) assert.equal(save(text), null);
 });
+
+test("a slow frame cannot skip a gate, but a respawn cannot enter one", () => {
+  const s = new HallSession();
+  assert.equal(s.move([0,2,1.5]), null);
+  assert.equal(s.move([0,2,-1.5]), "Origin");
+  assert.equal(s.move([0,2,-2]), null);
+  s.go(null);
+  assert.equal(s.move([0,2,-2]), null);
+  s.move([3,2,-2]);
+  assert.equal(s.move([3,2,2]), null);
+});
+
+test("surprise visits all nine approaches without repeating or auto-launching", () => {
+  const s = new HallSession();
+  s.enter = () => assert.fail("a preview should never launch a game");
+  for (let i = 1; i <= gates.length; i++) {
+    s.map(true);
+    s.surprise();
+    const { preview, map, explored } = s.snapshot();
+    assert.ok(preview);
+    assert.equal(map, false);
+    assert.equal(explored.length, i);
+    assert.equal(s.move(s.position), null);
+    assert.equal(s.snapshot().near, preview);
+    assert.equal(s.yaw, approach(preview).yaw);
+  }
+  const last = s.snapshot().near;
+  s.surprise();
+  assert.notEqual(s.snapshot().near, last);
+  assert.equal(s.snapshot().explored.length, gates.length);
+});

@@ -17,6 +17,7 @@ type PlayerProps = {
   controlsEnabled?: boolean;
   firstPerson?: boolean;
   spawnPosition?: Vector3Tuple;
+  spawnYaw?: number;
   respawnRequest?: number;
   fallResetY?: number;
   enableFallReset?: boolean;
@@ -43,6 +44,7 @@ export function Player({
   firstPerson = false,
   spawnPosition = [0, 2, 0],
   respawnRequest,
+  spawnYaw,
   fallResetY = -25,
   enableFallReset = true,
   onPosition,
@@ -67,6 +69,7 @@ export function Player({
       controlsEnabled={controlsEnabled}
       spawnPosition={spawnPosition}
       respawnRequest={respawnRequest}
+      spawnYaw={spawnYaw}
       fallResetY={fallResetY}
       enableFallReset={enableFallReset}
       onPose={(pose) => {

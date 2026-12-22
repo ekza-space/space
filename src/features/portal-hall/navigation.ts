@@ -55,11 +55,21 @@ export function approach(id: Gate) {
   return { spawn, yaw: Math.atan2(-forward[0], -forward[2]) };
 }
 
-type View = { map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
+const discoveryKey = "ekza.hall.explored.v1";
+function discovered(): Gate[] {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(discoveryKey) || "[]");
+    if (Array.isArray(data)) return gates.filter(id => data.includes(id));
+  } catch { /* Storage is optional. */ }
+  return [];
+}
+
+type View = { explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
 export class HallSession {
-  private state: View = { map: false, first: false, near: "Origin", preview: null, revision: 0 };
+  private state: View = { explored: discovered(), map: false, first: false, near: "Origin", preview: null, revision: 0 };
   private listeners = new Set<() => void>();
   spawn = lobby;
+  yaw = 0;
   position = lobby;
   enter: (id: Gate) => void = () => {};
   private inside: Gate | null = null;
@@ -74,18 +84,49 @@ export class HallSession {
   }
   map(map: boolean) { this.patch({ map }); }
   camera() { this.patch({ first: !this.state.first }); }
+  discover(id: Gate) {
+    if (this.state.explored.includes(id)) return;
+    const explored = [...this.state.explored, id];
+    this.patch({ explored });
+    try { localStorage.setItem(discoveryKey, JSON.stringify(explored)); }
+    catch { /* Browsing with disabled storage still works. */ }
+  }
+  surprise() {
+    const fresh = gates.filter(g => !this.state.explored.includes(g));
+    const alternatives = fresh.filter(g => g !== this.state.near);
+    const choices = alternatives.length ? alternatives : fresh.length ? fresh : gates.filter(g => g !== this.state.near);
+    this.go(choices[Math.floor(Math.random() * choices.length)]);
+  }
   go(preview: Gate | null) {
-    this.spawn = this.position = preview ? approach(preview).spawn : lobby;
+    const arrival = preview ? approach(preview) : { spawn: lobby, yaw: 0 };
+    this.spawn = this.position = arrival.spawn;
+    this.yaw = arrival.yaw;
+    if (preview) this.discover(preview);
     this.inside = null;
     this.patch({ map: false, preview, near: preview ?? "Origin", revision: this.state.revision + 1 });
   }
   move(position: Vector3Tuple) {
+    const previous = this.position;
     this.position = position;
     const { near, enter } = locateGate(position);
     if (near !== this.state.near) this.patch({ near });
-    const changed = this.inside !== enter;
+    const inside = this.inside;
     this.inside = enter;
-    return changed ? enter : null;
+    if (enter || inside) return inside === enter ? null : enter;
+
+    // On a slow frame a single step may span the whole trigger. Only
+    // sweep walking distances, never teleports or recovery after a fall.
+    const dx = position[0]-previous[0], dz = position[2]-previous[2];
+    const distance = Math.hypot(dx, dz);
+    if (distance > 1.3 && distance <= 6 && Math.abs(position[1]-previous[1]) <= 3) {
+      const steps = Math.ceil(distance);
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const hit = locateGate([previous[0]+t*dx, previous[1]+t*(position[1]-previous[1]), previous[2]+t*dz]);
+        if (hit.enter) return hit.enter;
+      }
+    }
+    return null;
   }
 }
 
