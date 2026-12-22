@@ -6,7 +6,9 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { build } from "vite";
 import { withRoomServer } from "./testing/room-server.mjs";
+import { exerciseWorld } from "./testing/orbit-isles.mjs";
 
+const worlds = process.argv.includes("--worlds");
 const { chromium, webkit } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 const who = { id: "33333333-3333-4333-8333-333333333333", username: "Player" };
 const token = "local-test-only-".repeat(4);
@@ -34,7 +36,7 @@ const registry = createServer(async (req, res) => {
   if (req.url === "/v1/account/library" && auth) return send({
     schema:"ekza.account.library.v1",projectId:"ekza-space",items:[],
   });
-  if (req.url !== "/v1/account/space/trails") return send({},404);
+  if (req.url !== (worlds ? "/v1/account/space/worlds" : "/v1/account/space/trails")) return send({},404);
   if (body.action !== "open" && (!auth || body.accountId !== who.id)) return send({},401);
   // Optional real Registry / PostgreSQL fixture bound exclusively to loopback.
   const port = Number(process.env.TRAIL_TEST_REGISTRY_PORT);
@@ -61,7 +63,9 @@ await new Promise(resolve => registry.listen(0,"127.0.0.1",resolve));
 
 async function check(url) {
   const errors = [];
-  const chrome = await chromium.launch({args:["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"]});
+  const startChrome = () => chromium.launch({args:["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"]});
+  const chrome = await startChrome();
+  const visitor = worlds && !process.env.ISLES_SHARED_RENDERER ? await startChrome() : chrome;
   const safari = await webkit.launch({executablePath:process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE});
   const button = (page,name) => page.getByRole("button",{name,exact:true});
   const click = (page,name) => page === phone ? button(page,name).tap() : button(page,name).click();
@@ -71,13 +75,23 @@ async function check(url) {
   };
   const phone = await safari.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:765}});
   const desktop = await chrome.newPage({viewport:{width:1080,height:750}});
-  const guest = await chrome.newPage({viewport:{width:900,height:640}});
+  const guest = await visitor.newPage({viewport:{width:900,height:640}});
   const go = async (page,destination = url + "/space/1#build") => {
+    await page.bringToFront();
     await page.goto(destination,{waitUntil:"domcontentloaded"});
-    await page.waitForSelector('html[data-ekza-scene="ready"]');
+    try {
+      await page.waitForSelector('html[data-ekza-scene="ready"]');
+    } catch (error) {
+      console.error("Scene diagnostic",await page.evaluate(()=>({
+        hidden:document.hidden, phase:document.documentElement.dataset.ekzaScene,
+        canvas:document.querySelector("canvas")?.width, room:document.documentElement.dataset.ekzaRoom,
+        avatar:performance.getEntriesByType("resource").some(r=>r.name.includes("orbit.glb")),
+      })));
+      throw error;
+    }
   };
   const connect = async page => {
-    await click(page,"My islands");
+    await click(page,worlds ? "My worlds" : "My islands");
     await click(page,"Connect Ekza");
     await status(page,"ABCDEFGH");
     await screenshot(page,"pair");
@@ -96,6 +110,11 @@ async function check(url) {
         if (new URL(socket.url()).origin === url.replace("http:","ws:")) socket.connectToServer();
         else socket.close();
       });
+    }
+    if (worlds) {
+      await exerciseWorld({phone,desktop,guest,button,click,go,status,connect,url,screenshot});
+      assert.deepEqual(errors,[]);
+      return;
     }
     await go(phone);
     await click(phone,"Row 6 column 4, empty");
@@ -158,6 +177,7 @@ async function check(url) {
     }
     console.error(errors); throw e;
   } finally {
+    if (visitor !== chrome) await visitor.close();
     await chrome.close(); await safari.close();
   }
 }

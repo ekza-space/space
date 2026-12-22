@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { TrailSession } from "../features/sky-trail/session";
 import { Piece } from "../features/sky-trail/TrailIcons";
+import { parseWorld, WorldSession, worldPath } from "../features/orbit-isles/session";
 import { useSceneSelection } from "./SceneSelector";
 import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
@@ -46,6 +47,8 @@ type EkzaProps = {
 const TrailWorld = lazy(() => import("../features/sky-trail/TrailWorld"));
 const TrailHud = lazy(() => import("../features/sky-trail/TrailHud"));
 const TrailBeacon = lazy(() => import("../features/sky-trail/TrailBeacon"));
+const IslesHud = lazy(() => import("../features/orbit-isles/Hud"));
+const IslesWorld = lazy(() => import("../features/orbit-isles/World"));
 const CosmosScene = lazy(() => import("./scenes/CosmosScene"));
 const CubeSceneView = lazy(() => import("./scenes/CubeSceneView"));
 const SpaceScene = lazy(() => import("./scenes/SpaceScene"));
@@ -97,7 +100,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     navigate({ pathname, search, hash: "#build" }, { replace: true });
   }, [trail, pathname, search, hash, navigate]);
   const strictAvatar = studio.active || Boolean(ekzaState.selected) || Boolean(passport.selected);
-  const showRoom = !experience.active && !trail;
+  const slot = inSpace ? parseWorld(hash)?.slot : undefined;
+  const isles = useMemo(() => slot ? new WorldSession(slot) : null, [slot]);
+  const showRoom = !experience.active && !trail && !isles;
   const scene = useScenePhase(activeScene === "space" ? spaceId : undefined);
   const gameplayBlocked = useGameplayBlocked();
   const spaceIdNumber = spaceId ? Number(spaceId) : null;
@@ -146,7 +151,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   // the realtime server. Server sync still requires canEdit,
   // and import.meta.env.DEV is compiled to false in production builds.
   const canUseRoomDesigner = !studio.active && (canEdit || import.meta.env.DEV);
-  const roomDesignerOpen = roomDesignerRequested && !trail && canUseRoomDesigner && activeScene === "space" && !experience.active;
+  const roomDesignerOpen = roomDesignerRequested && showRoom && canUseRoomDesigner && activeScene === "space";
   const { Panel: RoomDesignerPanel, failed: builderFailed } = useBuilderPanel(roomDesignerOpen);
   const editingRoom = roomDesignerOpen && !!RoomDesignerPanel;
   const {
@@ -185,7 +190,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     navigate({ pathname, search, hash: "#build" }, { replace: true });
   };
   const closeTrail = () => navigate({ pathname, search }, { replace: true });
-  const canStartTrail = inSpace && spaceId && !trail && !roomDesignerOpen && !gameplayBlocked && !chatOpen;
+  const canStartTrail = inSpace && spaceId && showRoom && !roomDesignerOpen && !gameplayBlocked && !chatOpen;
   const [locationPresets] = useState(
     () => {
       const loaded = loadRoomLocationPresets();
@@ -366,7 +371,17 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   return (
     <EngineInputProvider>
       <>
-        {!trail && <RoomSyncNotice sync={roomSync} />}
+        {!trail && !isles && <RoomSyncNotice sync={roomSync} />}
+        {canStartTrail && (
+          <button type="button" aria-label="Build a world" className="space-world-entry"
+            onClick={() => navigate({pathname, search, hash: worldPath(1)}, {replace: true})}>
+            <svg width="23" height="23" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="m2 12 12-6 12 6-12 6z" fill="#fff1bd"/>
+              <path d="m2 12 12 6v8L2 20z" fill="#8d61cf"/><path d="m26 12-12 6v8l12-6z" fill="#cb96ff"/>
+              <path d="m15 1 1.6 5 4.4 1.5L16.6 9 15 14l-1.6-5L9 7.5 13.4 6Z" fill="white"/>
+            </svg>Build world
+          </button>
+        )}
         {canStartTrail && (
           <button type="button" aria-label="Build a trail" onClick={openTrail}
             className="space-trail-entry fixed z-[8949] flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-100/60 bg-[#86ffdc] px-3 text-xs font-extrabold text-[#102939] shadow-lg active:scale-95">
@@ -376,6 +391,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         )}
         {trail && <Suspense fallback={null}>
           <TrailHud key={spaceId} session={trail} leave={closeTrail} enabled={!gameplayBlocked} />
+        </Suspense>}
+        {isles && <Suspense fallback={null}>
+          <IslesHud key={isles.slot} session={isles} leave={closeTrail} enabled={!gameplayBlocked}/>
         </Suspense>}
         {showRoom && <Header activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
@@ -387,14 +405,16 @@ function EkzaWorld({ routeContext }: EkzaProps) {
           {activeScene === "space" && (
             <SpaceScene
               roomId={spaceId}
-              landmark={inSpace && !trail && !roomDesignerOpen && spaceId === "1" &&
+              landmark={inSpace && showRoom && !roomDesignerOpen && spaceId === "1" &&
                 roomProgram.roomId === spaceId && roomProgram.state.environmentId === "cosmic-grass" &&
                 !roomProgram.state.objects.length && (
                   <Suspense fallback={null}>
                     <TrailBeacon open={canStartTrail ? openTrail : undefined} account={ekzaState.account?.account.id} />
                   </Suspense>
                 )}
-              workshop={trail && <TrailWorld key={spaceId} session={trail} avatar={charPath} strictAvatar={strictAvatar}
+              workshop={isles ? <IslesWorld key={"world-" + isles.slot} session={isles} avatar={charPath}
+                strictAvatar={strictAvatar} avatarHeightScale={avatarHeightScale} enabled={!gameplayBlocked}/> :
+                trail && <TrailWorld key={spaceId} session={trail} avatar={charPath} strictAvatar={strictAvatar}
                 avatarHeightScale={avatarHeightScale} enabled={!gameplayBlocked} />}
               level={roomProgram.roomId === spaceId ? roomProgram.level : undefined}
               hasRoomSnapshot={roomSync.revision !== undefined}

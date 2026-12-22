@@ -14,6 +14,12 @@ Main-frame browsing stays on space.ekza.io. User-initiated external HTTPS
 links open outside the app. There is no native wallet or JavaScript bridge.
 Test sign-in and wallet flows on devices before relying on them.
 
+Open **Build world** to play [Orbit Isles](../README.md#build-your-own-orbit-isles).
+Tap a block face to extend it, select the eraser to remove blocks, drag
+to look around and pinch to zoom. The title opens **My worlds**. To visit
+a friend's island, paste their link under **Share or open world** in the
+game. The native toolbar shares the room address only.
+
 To exchange a [Sky Trail](../README.md#build-and-play-sky-trail) island, use
 **Build trail → Share** inside the 3D scene. Copy or paste the full trail link
 there. The native room toolbar only shares and accepts room destinations.

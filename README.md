@@ -33,6 +33,40 @@ Production rollout is still pending.
 See [iPhone and Android builds](mobile/README.md) for packaging, signing and device checks. Both apps load the deployed web client.
 See the [release checklist](docs/mobile-production-checklist.md) and [room backup and rollback instructions](docs/room-rollback.md).
 
+## Build your own Orbit Isles
+
+Select **Build world** in the main client or [open Mint lagoon](https://space.ekza.io/space/1#world=1).
+Use the title at the top to switch between **Mint lagoon**, **Petal peaks**
+and **Blank canvas**. Each is a separate personal sandbox. You keep the
+avatar selected in the room. These builds never edit the shared room.
+
+| Action | Phone | Desktop |
+| --- | --- | --- |
+| Move and jump | Stick and Jump | WASD and Space |
+| Look and zoom | Drag and pinch | Drag and scroll |
+| Place | Pick a material and tap a face | 1–7 and left click |
+| Remove | Pick the eraser and tap | Right click or X and left click |
+| Undo and redo | Top arrows | Top arrows or Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z |
+
+Build on the top, side or bottom of an existing block. The glowing landing
+pad is protected. Use the home icon if you get stuck. Each world holds
+2,048 changed cells in a 33 × 33 × 20 volume. Restoring the original block
+frees a cell. Resetting a world is undoable until the editor closes.
+
+Guests save on this device. **My worlds → Connect Ekza** and **Save to
+account** start private sync for the chosen world. Let **Cloud saved**
+appear before opening on a different device. On a conflict, copy a
+snapshot before choosing which version to keep. **Share or open world**
+offers a permanent snapshot containing the edits. **Publish world** in
+My worlds creates a separate link you can update or disable. **Remix**
+copies a guest world into your corresponding slot after confirmation.
+
+World data lives in `src/features/orbit-isles`. Keep template v1 and
+palette indices stable when adding new worlds. Test with `npm test`
+and `node scripts/smoke-trail-cloud.mjs --worlds` using the same local
+browser and room server setup as Sky Trail. Registry requires migration
+`202612220002_orbit_isles.sql` and the server requires `spaceWorld`.
+
 ## Build and play Sky Trail
 
 In the regular web or mobile client, open [Space 1](https://space.ekza.io/space/1#build)
