@@ -35,6 +35,34 @@ The full client shares verified model downloads between the local player and nea
 The guest-only build includes bundled avatars and excludes this SDK.
 Production rollout is still pending.
 
+## Planet rooms
+
+In Portal Hall choose **Planets** or open `/space/1#planets`. Twelve public
+studios are available for a free hour each. Rent one per browser without a
+wallet or sign-in. Open **Paint wall**, draw and choose **Save to wall**.
+Visitors see each saved revision and can enlarge it with **View wall**.
+**Invite** shares a public address like `/space/1#planet=1`. A link always
+opens the current rental in that slot, even after a change of renter.
+
+The browser holds the editing key in local storage. Losing it, changing
+browsers or using private browsing can prevent recovery. Other tabs with
+that key can edit too. Conflicts keep the sketch available for PNG export.
+The room server persists saved drawings across restarts under
+`DATA_DIR/planet-demos/`. The wall clears at expiry or on **End rental**.
+Download a PNG before that if you want to keep the drawing.
+
+Demo slots are separate from the test mint on Solana Devnet. The SOL sale
+announcement is informational. Rentals never reserve a sale slot, invoke
+the wallet, or grant rights in an NFT space. The separate restricted guest
+build has no planet access.
+
+For a local preview, build the sibling Rust server with
+`cargo build --locked --bin server` in `../ekza-rust-server`, then run
+`node scripts/preview-planets.mjs` here. It uses temporary room files and a
+local supply fixture. Run `node scripts/smoke-planets.mjs` for protocol checks
+and `node scripts/smoke-planet-browser.mjs` for Chromium and mobile WebKit
+with Playwright and the browser binaries available.
+
 ## Mobile apps
 
 See [iPhone and Android builds](mobile/README.md) for packaging, signing and device checks. Both apps load the deployed web client.
