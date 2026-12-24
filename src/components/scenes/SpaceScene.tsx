@@ -15,7 +15,7 @@ import {
   SPACE_GRASS_CONFIG,
   SPACE_KEYBOARD_MAP,
 } from "../../features/scenes/sceneConfig";
-import { useRealtimeMovementPublisher } from "../../features/realtime/useRealtimeMovementPublisher";
+import { type PlayerPoseCallback, useRealtimeMovementPublisher } from "../../features/realtime/useRealtimeMovementPublisher";
 import RoomObjects from "../../features/world-builder/RoomObjects";
 import type { RealtimeSocket } from "../../realtime/protocol";
 import type {
@@ -58,7 +58,7 @@ const GAME_LABEL_RADIUS = 12;
 type SpaceSceneProps = {
   hall?: HallSession;
   worldKey?: string;
-  workshop?: React.ReactNode;
+  workshop?: React.ReactNode | ((publish: PlayerPoseCallback) => React.ReactNode);
   roomId?: string;
   level?: RoomLevel;
   hasRoomSnapshot: boolean;
@@ -184,7 +184,7 @@ export default function SpaceScene({
   // The social scene uses oversized avatars. In a level the default 2.5-unit
   // body should match the height of the Rapier capsule.
   const hallView = hall?.snapshot();
-  const lifeSize = playingLevel || !!hall;
+  const lifeSize = playingLevel || !!hall || !!workshop;
   const avatarScale = lifeSize ? 1 : labelTune.avatarScale;
   const [respawnRequest, setRespawnRequest] = useState(0);
   const placed = useRef(false);
@@ -464,7 +464,7 @@ export default function SpaceScene({
         )}
       >
         {reportScene && <SceneFrame report={reportScene} />}
-        {workshop ?? <>
+        {typeof workshop === "function" ? workshop(publishMovement) : workshop ?? <>
         {hall ? <HallScene followTarget={followTarget} session={hall} enabled={controlsEnabled} mobile={mobileUi} /> : <>
           {/* fallback floor matches grass patch size */}
           <RigidBody
@@ -565,7 +565,8 @@ export default function SpaceScene({
           onAvatarRenderError={onAvatarRenderError}
         />
 
-        {clients &&
+        </>}
+        {presenceActive && clients &&
           Object.keys(clients)
             .filter((clientKey) => clientKey !== localClientId)
             .map((client) => {
@@ -578,7 +579,7 @@ export default function SpaceScene({
               } = clients[client];
               if (!position) return null;
               const chatMessage = chatBubbles[client]?.message;
-              const name = hall && (!nickname || nickname === "Unknown") ? "Guest" : nickname;
+              const name = (hall || workshop) && (!nickname || nickname === "Unknown") ? "Guest" : nickname;
               const visitor = avatar && name ? (
                 <Character
                   key={client}
@@ -591,7 +592,7 @@ export default function SpaceScene({
                   isLocalPlayer={false}
                   chatMessage={chatMessage}
                   nameOffset={lifeSize ? undefined : labelTune.nameOff}
-                  nameScale={lifeSize ? undefined : labelTune.nameScale}
+                  nameScale={workshop ? 0.26 : lifeSize ? undefined : labelTune.nameScale}
                   chatOffset={lifeSize ? undefined : labelTune.chatOff}
                   chatScale={lifeSize ? undefined : labelTune.chatScale}
                   groundOffset={1.25}
@@ -607,7 +608,6 @@ export default function SpaceScene({
               );
               return hall ? <HallVisitor key={client} hall={hall} peer={clients[client]}>{visitor}</HallVisitor> : visitor;
             })}
-        </>}
       </PhysicsWorldViewport>
     </>
   );

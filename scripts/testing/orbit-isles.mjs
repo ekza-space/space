@@ -93,13 +93,20 @@ export async function exerciseWorld({
   console.log("PASS second device, placement, right-click removal, orbit and movement");
 
   if (process.env.ISLES_CLOSE_DESKTOP) await desktop.goto("about:blank");
+  const users = process.env.ISLES_CLOSE_DESKTOP ? 1 : 2;
+  await status(phone, users + " online");
   await go(guest, link);
   await status(guest, "Guest world");
+  await status(phone, users + " online");
+  assert.equal(await guest.locator(".oi-presence").count(), 0);
   await place(guest, 320, 410);
   assert.equal(await local(guest), null);
   await click(guest, "Remix");
   await click(guest, "Replace my world");
+  await Promise.all([phone, guest].map(p => status(p, (users + 1) + " online")));
   assert.equal(await local(guest), code);
+  assert.equal((await account(phone)).code, code);
+  console.log("PASS mobile Hub player and desktop guest share presence after remix, with independent drafts");
   await click(guest, "Share or open world");
   const copy = await guest.getByLabel("World snapshot").inputValue();
   assert.equal(copy, map + "." + code);

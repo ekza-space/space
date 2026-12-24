@@ -11,6 +11,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
+import type { PlayerPose } from "../../engine/types";
 import { Player } from "../../components/player";
 import { cell, center, materials, rectangles, SPAWN, trace, UNIT, type XYZ } from "./model";
 import { Habitat } from "./Habitat";
@@ -36,6 +37,7 @@ function Ground({ map }: { map: Uint8Array }) {
 
 type Props = {
   session: WorldSession;
+  onMovement: (pose: PlayerPose) => void;
   avatar: string;
   avatarHeightScale?: number;
   strictAvatar: boolean;
@@ -43,7 +45,10 @@ type Props = {
 };
 
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
-function Pilot({ session, avatar, avatarHeightScale, strictAvatar, enabled }: Props) {
+// Fit two neighbours in portrait without changing the zoom when a visitor
+// joins or overriding manual zoom when the screen rotates.
+const initialRange = (aspect: number) => clamp(6 / aspect, 8.8, 14);
+function Pilot({ session, onMovement, avatar, avatarHeightScale, strictAvatar, enabled }: Props) {
   const view = useSyncExternalStore(session.subscribe, session.snapshot);
   const canvas = useThree((s) => s.gl.domElement);
   const set = useThree((s) => s.set),
@@ -58,7 +63,7 @@ function Pilot({ session, avatar, avatarHeightScale, strictAvatar, enabled }: Pr
   const burst = useRef<Group>(null),
     burstAt = useRef(0);
   const hover = useRef<Vector2 | null>(null);
-  const orbit = useRef({ yaw: 0, pitch: 0.335, range: 8.8 });
+  const orbit = useRef({ yaw: 0, pitch: 0.335, range: initialRange(aspect) });
   const followTarget = useMemo(() => new Vector3(...SPAWN), []);
   const aim = useMemo(() => new Vector3(), []);
   const look = useMemo(() => new Vector3(), []);
@@ -69,13 +74,14 @@ function Pilot({ session, avatar, avatarHeightScale, strictAvatar, enabled }: Pr
     return () => set({ camera: old });
   }, [camera, get, set]);
   useLayoutEffect(() => {
+    if (orbit.current.range === initialRange(camera.aspect)) orbit.current.range = initialRange(aspect);
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
   }, [camera, aspect]);
   useLayoutEffect(() => {
-    orbit.current = { yaw: 0, pitch: 0.335, range: 8.8 };
-    session.player = [...SPAWN];
-  }, [view.spawn, session]);
+    orbit.current = { yaw: 0, pitch: 0.335, range: initialRange(camera.aspect) };
+    session.player = [...session.spawnPosition];
+  }, [view.spawn, session, camera]);
 
   const hit = (uv: Vector2, remove = false) => {
     ray.setFromCamera(uv, camera);
@@ -234,7 +240,8 @@ function Pilot({ session, avatar, avatarHeightScale, strictAvatar, enabled }: Pr
         strictAvatar={strictAvatar}
         controlsEnabled={enabled}
         followTarget={followTarget}
-        spawnPosition={SPAWN}
+        onMovement={onMovement}
+        spawnPosition={session.spawnPosition}
         fallResetY={-10}
         respawnRequest={view.spawn}
         onPosition={(p: XYZ) => {

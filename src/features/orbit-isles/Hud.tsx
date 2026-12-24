@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import type { GamePresence } from "../scenes/useSpaceGame";
 import MobileControls from "../../components/MobileControls";
 import { useEngineInputStore } from "../../engine/input";
 import { releaseMovementInput } from "../../utils/useReleaseMovementInputOnHidden";
@@ -289,12 +290,28 @@ function Collection({
   );
 }
 
+function Presence({ status, players, retry }: GamePresence) {
+  if (status === "online") {
+    return (
+      <span className="oi-presence">
+        <span>{players} online</span> · Builds stay private
+      </span>
+    );
+  }
+  if (status === "connecting" || status === "joining") {
+    return <span className="oi-presence">Connecting to players…</span>;
+  }
+  return <button className="oi-retry" onClick={retry}>Playing solo · Reconnect</button>;
+}
+
 export default function IslesHud({
   session,
+  presence,
   leave,
   enabled,
 }: {
   session: WorldSession;
+  presence: GamePresence;
   leave: () => void;
   enabled: boolean;
 }) {
@@ -475,6 +492,7 @@ export default function IslesHud({
         )}
       </div>
       <div className="oi-tip" role="status">
+        {!view.shared && !incoming && <Presence {...presence} />}
         {view.message ||
           (view.shared
             ? "Explore freely · Your world is safe"

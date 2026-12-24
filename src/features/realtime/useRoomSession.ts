@@ -10,7 +10,7 @@ import {
   type RoomErrorPayload,
 } from "../../realtime/protocol";
 import { bindRoomPresence, type RoomStatus } from "./roomPresence";
-import type { RemoteClients } from "../../world/types";
+import type { RemoteClients, Vector3Tuple } from "../../world/types";
 import {
   BROWSER_PRESENCE_STORAGE_KEY,
   createPresenceToken,
@@ -55,7 +55,11 @@ export function useRoomSession({
   const [socketClient, setSocketClient] = useState<RealtimeSocket | null>(null);
   const [clients, setClients] = useState<RemoteClients>({});
   const [localClientId, setLocalClientId] = useState<string | undefined>(undefined);
-  const [presence, setPresence] = useState<{ roomId?: string; status: RoomStatus }>({ status: "connecting" });
+  const [presence, setPresence] = useState<{
+    roomId?: string;
+    status: RoomStatus;
+    arrivalPeers?: (Vector3Tuple | undefined)[];
+  }>({ status: "connecting" });
   const roomStatus = presence.roomId === spaceId ? presence.status : "connecting";
   const presenceActive = roomStatus === "online";
   const roomBinding = useRef<ReturnType<typeof bindRoomPresence> | null>(null);
@@ -341,8 +345,9 @@ export function useRoomSession({
       nextClaim: () => ++claimCounterRef.current,
       clients: setClients,
       error: setLastRoomError,
-      status(status) {
-        setPresence({ roomId: spaceId, status });
+      status(status, initial) {
+        const arrivalPeers = initial && Object.values(initial).map(peer => peer.position);
+        setPresence({ roomId: spaceId, status, arrivalPeers });
         if (status === "online") {
           performance.clearMarks("ekza:online");
           performance.mark("ekza:online");
@@ -374,6 +379,7 @@ export function useRoomSession({
 
   return {
     clients: presenceActive ? clients : {},
+    arrivalPeers: presenceActive ? presence.arrivalPeers : undefined,
     roomStatus,
     retryRoom,
     socketClient,

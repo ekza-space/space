@@ -1,6 +1,6 @@
 import { type DraftFormat } from "../sky-trail/cloud";
 import {
-  decode, encode, materials, overlaps, protectedCell, seedCode,
+  decode, encode, index, materials, overlaps, protectedCell, seedCode, UNIT,
   SPAWN, terrain, validSlot, VOLUME, LIMIT, type XYZ,
 } from "./model";
 
@@ -54,6 +54,40 @@ export class WorldSession {
   private changes = new Map<number,number>();
   private code: string;
   player: XYZ = [...SPAWN];
+  private arrived = false;
+  private landing?: { x: number; z: number; position: XYZ };
+
+  // Neighbouring columns can contain holes or buildings in a personal save.
+  // Fall recovery must also stay safe if a player edits the arrival point.
+  private safeLanding(x: number, z: number) {
+    const { board } = this.state;
+    for (let column = Math.floor(x); column <= Math.ceil(x); column++) {
+      if (!board[index(column, 3, z)] || [4, 5, 6].some(y => board[index(column, y, z)])) return false;
+    }
+    return true;
+  }
+  get spawnPosition(): XYZ {
+    const pad = this.landing;
+    return pad && this.safeLanding(pad.x, pad.z) ? pad.position : SPAWN;
+  }
+  arrive = (peers: (XYZ | undefined)[]) => {
+    if (this.arrived || this.copy) return;
+    this.arrived = true;
+    if (!peers.length || Math.hypot(this.player[0] - SPAWN[0], this.player[2] - SPAWN[2]) > 0.25) return;
+    // The join snapshot can contain earlier arrivals awaiting their first pose.
+    // Space Orbit's arms apart while keeping the nearest friend in portrait view.
+    const columns = [0, 1.5, -1.5, 3, -3];
+    const count = columns.length * 3;
+    for (let i = 0; i < count; i++) {
+      const spot = (peers.length + i) % count;
+      const x = columns[spot % columns.length], z = 5 - 2 * Math.floor(spot / columns.length);
+      if (!this.safeLanding(x, z)) continue;
+      if (peers.some(p => p && Math.hypot(p[0] - x * UNIT, p[2] - z * UNIT) < 2)) continue;
+      this.landing = { x, z, position: [x * UNIT, SPAWN[1], z * UNIT] };
+      this.home();
+      break;
+    }
+  };
   get draft() { return this.code; }
   get canSwitch() { return true; }
   set paused(value: boolean) { if (this.state.paused !== value) this.emit({paused:value}); }
@@ -159,6 +193,8 @@ export class WorldSession {
   reset() { if (!this.copy) this.commit(seedCode(this.slot),true); }
   preview(code: string) {
     if (!decode(code,this.slot)) return false;
+    this.arrived = false;
+    this.landing = undefined;
     this.copy=code; this.render(true); return true;
   }
   mine() { this.copy=undefined; this.render(true); }

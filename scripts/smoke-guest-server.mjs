@@ -98,6 +98,9 @@ await withRoomServer(async ({ dir, url }) => {
     await until("revision refusal", () => a.all("room error").some(e => e.claimId === 2 && e.code === "forbidden"));
     a.join("4", 3);
     await until("unlisted refusal", () => a.all("room error").some(e => e.claimId === 3 && e.code === "invalid_room"));
+    a.join("2/world/3", 4);
+    await until("worlds are excluded from reviewed rooms", () =>
+      a.all("room error").some(e => e.claimId === 4 && e.code === "invalid_room"));
     await until("departed from prior room", () => b.all("delete").includes(a.socket.id));
     await delay(250);
     assert.equal(a.all("room program state").length, 2);

@@ -1,4 +1,6 @@
-import { lazy, useEffect, useMemo, useLayoutEffect } from "react";
+import { lazy, useEffect, useMemo, useLayoutEffect, useSyncExternalStore } from "react";
+import type { RoomStatus } from "../realtime/roomPresence";
+import type { PlayerPoseCallback } from "../realtime/useRealtimeMovementPublisher";
 import { parseGame } from "../arcade/catalog";
 import { ArcadeSession } from "../arcade/session";
 import { ForestSession } from "../mushroom-forest/session";
@@ -26,6 +28,9 @@ type Props = {
   enabled: boolean;
 };
 
+const noSession = () => () => {};
+export type GamePresence = { status: RoomStatus; players: number; retry: () => void };
+
 // The host mounts one HUD and one world from the same session. A game
 // never needs to import another game's rules or control the room socket.
 export function useSpaceGame({ room, hash, go, ...player }: Props) {
@@ -39,8 +44,12 @@ export function useSpaceGame({ room, hash, go, ...player }: Props) {
 
   const forestOpen = room === "1" && hash === "#forest";
   const forest = useMemo(() => (forestOpen ? new ForestSession() : null), [forestOpen]);
-  const slot = room ? parseWorld(hash)?.slot : undefined;
-  const isles = useMemo(() => (slot ? new WorldSession(slot) : null), [slot]);
+  const route = room ? parseWorld(hash) : null;
+  const slot = route?.slot;
+  const isles = useMemo(() => (room && slot ? new WorldSession(slot) : null), [room, slot]);
+  // Opening a copy removes its token from the URL after loading. Stay solo
+  // until the player explicitly returns to their own world.
+  const preview = useSyncExternalStore(isles?.subscribe ?? noSession, () => !!isles?.snapshot().shared);
   const trailOpen = hash === "#build" || hash.startsWith("#trail=");
   const course = room === "1" ? courses.find((c) => c.hash === hash) : undefined;
   const trail = useMemo(
@@ -57,25 +66,29 @@ export function useSpaceGame({ room, hash, go, ...player }: Props) {
   if (arcade)
     return {
       key: hash,
-      hud: <ArcadeHud key={arcade.id} session={arcade} {...controls} library={() => go("#games")} />,
+      hud: () => <ArcadeHud key={arcade.id} session={arcade} {...controls} library={() => go("#games")} />,
       world: <ArcadeWorld key={arcade.id} session={arcade} {...player} />,
     };
   if (forest)
     return {
       key: "forest",
-      hud: <ForestHud session={forest} {...controls} run={() => go("#run=pines")} />,
+      hud: () => <ForestHud session={forest} {...controls} run={() => go("#run=pines")} />,
       world: <ForestWorld session={forest} {...player} />,
     };
   if (isles)
     return {
       key: "world/" + isles.slot,
-      hud: <IslesHud key={isles.slot} session={isles} {...controls} />,
-      world: <IslesWorld key={"world-" + isles.slot} session={isles} {...player} />,
+      presenceId: preview || route?.link ? undefined : room + "/world/" + isles.slot,
+      arrive: isles.arrive,
+      hud: (presence: GamePresence) => <IslesHud key={isles.slot} session={isles} presence={presence} {...controls} />,
+      world: (onMovement: PlayerPoseCallback) => (
+        <IslesWorld key={"world-" + isles.slot} session={isles} onMovement={onMovement} {...player} />
+      ),
     };
   if (trail)
     return {
       key: course?.hash ?? "trail/" + room,
-      hud: course ? (
+      hud: () => course ? (
         <CourseHud name={course.name} session={trail} {...controls} />
       ) : (
         <TrailHud key={room} session={trail} {...controls} />

@@ -118,6 +118,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   }, [spaceId]);
   const {
     clients,
+    arrivalPeers,
     socketClient,
     localClientId,
     presenceActive,
@@ -134,16 +135,16 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     nickname,
     avatar: networkAvatarUrl,
     avatarHeightScale,
-    // Solo scenes keep their account socket for cloud saves, but leave the
-    // shared room. Friends should never see an idle copy left in the hall.
-    spaceId: inSpace && showRoom ? spaceId : undefined,
+    // Use a separate roster for shared games. Solo scenes keep only the
+    // account socket for saves, never an idle visitor in the hall.
+    spaceId: inSpace ? (showRoom ? spaceId : game?.presenceId) : undefined,
   });
   const roomSync = useRoomSync({
     roomId: spaceId,
     socket: socketClient,
     program: roomProgram,
     canEdit: canEdit && !studio.active,
-    presenceActive,
+    presenceActive: showRoom && presenceActive,
   });
   // Keep the room builder usable as a local draft while developing without
   // the realtime server. Server sync still requires canEdit,
@@ -169,7 +170,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     socketClient,
     charName: nickname,
     clients,
-    enabled: presenceActive,
+    enabled: showRoom && presenceActive,
     roomId: spaceId,
   });
 
@@ -246,10 +247,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     !roomProgram.state.objects.length;
   const hall = useMemo(() => new HallSession(), [inHall]);
   useLayoutEffect(() => {
-    if (inHall && presenceActive) {
-      hall.arrive(Object.values(clients).map(peer => peer.motion?.position ?? peer.position));
-    }
-  }, [hall, clients, presenceActive, inHall]);
+    if (!arrivalPeers) return;
+    if (inHall) hall.arrive(arrivalPeers);
+    else game?.arrive?.(arrivalPeers);
+  }, [hall, arrivalPeers, inHall, game?.arrive]);
   const hallView = useSyncExternalStore(hall.subscribe, hall.snapshot);
   const gamesOpen = inHall && hash === "#games";
   const mapOpen = inHall && (hallView.map || gamesOpen);
@@ -406,7 +407,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         </Suspense>}
         {showRoom && spaceId && spaceId !== "1" && state?.fromHall && canStartTrail &&
           <button className="hall-return" onClick={() => navigate("/space/1", { replace: true })}>← Portal Hall</button>}
-        {game && <Suspense fallback={null}>{game.hud}</Suspense>}
+        {game && <Suspense fallback={null}>
+          {game.hud({ status: roomStatus, players: Object.keys(clients).length + 1, retry: retryRoom })}
+        </Suspense>}
         {showRoom && !mapOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined}
           online={inHall && presenceActive ? Object.keys(clients).length + 1 : 0} activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />

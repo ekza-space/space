@@ -44,6 +44,46 @@ test("each starter has a safe landing and precise, non-overlapping solid boxes",
   }
 });
 
+test("island visitors arrive apart without changing drafts or teleporting on reconnect", () => {
+  for (const slot of [1, 2, 3]) {
+    const first = new WorldSession(slot);
+    first.arrive([]);
+    first.arrive([SPAWN]);
+    assert.deepEqual(first.spawnPosition, SPAWN);
+    assert.equal(first.snapshot().spawn, 0);
+
+    const second = new WorldSession(slot);
+    second.arrive([undefined]); // Another socket joined just before its first move packet.
+    assert.deepEqual(second.spawnPosition, [1.5 * UNIT, SPAWN[1], SPAWN[2]]);
+    assert.equal(second.snapshot().spawn, 1);
+    assert.equal(second.draft, first.draft);
+    second.arrive([SPAWN, second.spawnPosition]);
+    assert.equal(second.snapshot().spawn, 1);
+    second.preview(first.draft);
+    second.arrive([SPAWN]);
+    assert.deepEqual(second.spawnPosition, SPAWN);
+    second.mine();
+    second.arrive([SPAWN]);
+    assert.notDeepEqual(second.spawnPosition, SPAWN);
+  }
+  const moving = new WorldSession(3);
+  moving.player = [3, 1, 4];
+  moving.arrive([SPAWN]);
+  assert.equal(moving.snapshot().spawn, 0);
+});
+
+test("arrival and fall recovery avoid holes and personal buildings", () => {
+  const session = new WorldSession(3);
+  session.edit(index(1, 3, 5), 0);
+  session.edit(index(-2, 4, 5), 2);
+  const draft = session.draft;
+  session.arrive([SPAWN]);
+  assert.deepEqual(session.spawnPosition, [3 * UNIT, SPAWN[1], SPAWN[2]]);
+  assert.equal(session.draft, draft);
+  session.edit(index(3, 3, 5), 0);
+  assert.deepEqual(session.spawnPosition, SPAWN);
+});
+
 test("ray picking selects all six exposed neighbors, respects occluders and bounds",()=>{
   const board=new Uint8Array(VOLUME);
   const id=index(-4,6,0);

@@ -21,6 +21,7 @@ function fixture(t: TestContext, timeoutMs = 10_000) {
   const socket = Object.assign(new EventEmitter(), { connected: true, id: "me" });
   const statuses: RoomStatus[] = [];
   const renders: RemoteClients[] = [];
+  const arrivals: RemoteClients[] = [];
   const claims: number[] = [];
   const leaves: number[] = [];
   socket.on(events.joinSpace, (value) => claims.push(value.claimId));
@@ -28,7 +29,11 @@ function fixture(t: TestContext, timeoutMs = 10_000) {
   let claim = 0;
   const binding = bindRoomPresence({
     roomId: "17", socket: socket as unknown as RealtimeSocket, timeoutMs, presenceToken: "guest",
-    clients: (value) => renders.push(value), status: (value) => statuses.push(value),
+    clients: (value) => renders.push(value),
+    status: (value, initial) => {
+      statuses.push(value);
+      if (initial) arrivals.push(initial);
+    },
     error: () => {}, nextClaim: () => ++claim,
   });
   t.after(() => { binding.dispose(); cleanup.forEach((restore) => restore()); });
@@ -36,8 +41,16 @@ function fixture(t: TestContext, timeoutMs = 10_000) {
     socket.emit(events.existingClients, { me: {}, peer: { nickname: "visitor" } });
     socket.emit(events.presenceReady, { roomId: "17", claimId });
   };
-  return { binding, socket, page, statuses, claims, leaves, renders, ready };
+  return { binding, socket, page, statuses, claims, leaves, renders, arrivals, ready };
 }
+
+it("reserves landing spots using only earlier arrivals even when a new visitor joins in the same frame", t => {
+  const f = fixture(t);
+  f.ready(1);
+  f.socket.emit(events.newUser, { id: "next", userData: { nickname: "friend" } });
+  assert.deepEqual(f.arrivals.map(peers => Object.keys(peers)), [["peer"]]);
+  assert.deepEqual(Object.keys(f.renders[f.renders.length - 1]), ["peer", "next"]);
+});
 
 it("requires a matching snapshot and claim, ignores stale replies and cleans up subscriptions", (t) => {
   const f = fixture(t);

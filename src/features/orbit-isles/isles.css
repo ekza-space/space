@@ -122,6 +122,30 @@
   white-space: normal;
   width: max-content;
 }
+.oi-presence {
+  display: block;
+  margin-bottom: 2px;
+  color: #e1dff5;
+}
+.oi-presence span {
+  color: var(--mint);
+}
+.oi-presence span::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.oi-tip .oi-retry {
+  min-height: 36px;
+  margin: 0 auto 4px;
+  padding: 0 12px;
+  color: var(--mint);
+}
 .oi-palette {
   bottom: calc(var(--bottom) + 38px);
   background: var(--glass);

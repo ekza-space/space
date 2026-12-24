@@ -13,7 +13,7 @@ type Options = {
   roomId: string;
   presenceToken: string;
   nextClaim: () => number;
-  status: (status: RoomStatus) => void;
+  status: (status: RoomStatus, initial?: RemoteClients) => void;
   clients: (clients: RemoteClients) => void;
   error: (error: RoomErrorPayload | null) => void;
   timeoutMs?: number;
@@ -80,7 +80,9 @@ export function bindRoomPresence({
     pending = undefined;
     roster = createRoster(current, socket.id);
     clients(roster.initial);
-    status("online");
+    // Retain the serialized join order even when React batches this
+    // snapshot with a later visitor arriving in the same frame.
+    status("online", roster.initial);
   };
   const failed = (reason: RoomErrorPayload) => {
     if (reason.roomId !== roomId) return;

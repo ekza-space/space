@@ -114,6 +114,39 @@ async function exercise(client, url, origin, transport, dir) {
     assert.deepEqual(b.clients, {});
     await move(tab, a, 11);
 
+    const world = guest("Explorer");
+    await until("new guest in hall", () => world.status === "online" && Object.keys(a.clients).length === 2);
+    world.enter("1/world/3");
+    await paired(a, tab);
+    await until("game join", () => world.status === "online" && !Object.keys(world.clients).length);
+    const denied = [];
+    world.socket.on(events.roomError, e => denied.push(e));
+    world.socket.emit(events.requestRoomProgram, { roomId: "1" });
+    await until("no hall program access from game", () => denied.some(e => e.roomId === "1" && e.code === "forbidden"));
+    const before = world.snapshots.length;
+    a.enter("1/world/3");
+    await paired(a, world);
+    assert.equal(a.clients[world.socket.id].position, undefined, "no pose inherited from hall");
+    assert.equal(world.clients[a.socket.id].position, undefined);
+    await move(world, a, 12);
+    await move(a, world, 13);
+    assert.equal(world.snapshots.length, before);
+    assert.deepEqual(tab.clients, {});
+    for (const other of ["1/world/2", "2/world/3"]) {
+      world.enter(other);
+      await until("other instance " + other, () => world.status === "online" &&
+        !Object.keys(a.clients).length && !Object.keys(world.clients).length);
+    }
+    world.enter("1/world/3");
+    await paired(a, world);
+    assert.equal(world.clients[a.socket.id].motion.position[0], 13);
+    world.enter("5/world/3");
+    await until("unknown base space rejected", () => world.status === "failed");
+    assert.equal(world.error.code, "invalid_room");
+    a.enter("1");
+    await paired(a, tab);
+    console.log("PASS", transport, "world rosters, movement, isolation and parent program access");
+
     // Verify that a corrupt file cannot produce a successful guest claim.
     const badRoom = transport === "websocket" ? "3" : "4";
     const path = join(dir, "data/rooms", badRoom + ".json");
