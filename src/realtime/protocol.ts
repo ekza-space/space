@@ -17,12 +17,20 @@ export const REALTIME_EVENTS = {
   requestRoomProgram: "request room program",
   roomProgramUpdate: "room program update",
   roomProgramState: "room program state",
+  sandboxSync: "sandbox sync",
+  sandboxEdit: "sandbox edit",
+  sandboxBlock: "sandbox block",
   authNonce: "auth nonce",
   auth: "auth",
   authResult: "auth result",
   roomAccess: "room access",
   roomError: "room error",
 } as const;
+
+export type SandboxSnapshot = { version: 1; revision: number; cells: Record<string, number> };
+export type SandboxPatch = { revision: number; id: number; value: number };
+export type SandboxEdit = { id: number; from: number; value: number };
+export type SandboxFailure = { error: "wrong_room" | "rate_limited" | "invalid_cell" | "full" | "storage" | "conflict" };
 
 export type PublicRealtimeUserData = {
   nickname: string;
@@ -155,6 +163,7 @@ export type RoomProgramSyncPayload = {
 
 export type ServerToClientEvents = {
   [REALTIME_EVENTS.profileDeferred]: (retryAfterMs: number) => void;
+  [REALTIME_EVENTS.sandboxBlock]: (block: SandboxPatch) => void;
   [REALTIME_EVENTS.existingClients]: (clients: RemoteClients) => void;
   [REALTIME_EVENTS.newUser]: (payload: NewUserPayload) => void;
   [REALTIME_EVENTS.deleteClient]: (id: string) => void;
@@ -170,6 +179,8 @@ export type ServerToClientEvents = {
 };
 
 export type ClientToServerEvents = {
+  [REALTIME_EVENTS.sandboxSync]: (ack: (reply: SandboxSnapshot | SandboxFailure) => void) => void;
+  [REALTIME_EVENTS.sandboxEdit]: (edit: SandboxEdit, ack: (reply: SandboxPatch | SandboxFailure) => void) => void;
   [REALTIME_EVENTS.setUserData]: (payload: SetUserDataPayload) => void;
   [REALTIME_EVENTS.move]: (payload: MovePayload) => void;
   [REALTIME_EVENTS.chatMessage]: (

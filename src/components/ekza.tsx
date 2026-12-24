@@ -4,6 +4,7 @@ import Header from "./header";
 import { useSpaceGame } from "../features/scenes/useSpaceGame";
 import { HallSession } from "../features/portal-hall/navigation";
 import { Piece } from "../features/sky-trail/TrailIcons";
+import { bindSandbox } from "../features/orbit-isles/sandbox";
 import { worldPath } from "../features/orbit-isles/session";
 import { useSceneSelection } from "./SceneSelector";
 import ChatPanel from "./ChatPanel";
@@ -139,6 +140,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     // account socket for saves, never an idle visitor in the hall.
     spaceId: inSpace ? (showRoom ? spaceId : game?.presenceId) : undefined,
   });
+  const sandbox = game?.sandbox;
+  useEffect(() => {
+    if (sandbox && socketClient && presenceActive) return bindSandbox(socketClient, sandbox);
+  }, [sandbox, socketClient, presenceActive, presenceEpoch]);
   const roomSync = useRoomSync({
     roomId: spaceId,
     socket: socketClient,

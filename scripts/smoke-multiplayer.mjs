@@ -185,11 +185,15 @@ await withTestAccount(registryPort => withRoomServer(async ({ dir, url }) => {
     await first.page.waitForFunction(() => !window.visitors?.length);
     await change("#world=3.oi1-3");
     await second.page.getByText("Guest world").waitFor();
-    await second.page.waitForURL(url + sandbox);
+    await second.page.waitForURL(url + sandbox + ".mine");
     await count(first, 1);
     assert.equal(await second.page.locator(".oi-presence").count(), 0);
     await second.page.bringToFront();
     await second.page.getByRole("button", { name: "Back to my world" }).click();
+    await second.page.getByText("Private world", { exact: true }).waitFor();
+    await count(first, 1);
+    await second.page.getByRole("button", { name: "My worlds" }).click();
+    await second.page.getByRole("button", { name: "Join public Sandbox" }).click();
     await together();
     await second.page.reload({ waitUntil: "domcontentloaded" });
     await together();

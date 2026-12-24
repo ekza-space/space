@@ -1,6 +1,7 @@
+import type { SandboxSync } from "./sandbox";
 import { type DraftFormat } from "../sky-trail/cloud";
 import {
-  decode, encode, index, materials, overlaps, protectedCell, seedCode, UNIT,
+  decode, encode, index, materials, overlaps, protectedCell, protectedLanding, seedCode, UNIT,
   SPAWN, terrain, validSlot, VOLUME, LIMIT, type XYZ,
 } from "./model";
 
@@ -19,7 +20,11 @@ export const worldFormat: DraftFormat = {
   },
 };
 
+export const SANDBOX = "#world=3";
+export const PERSONAL_CANVAS = "#world=3.mine";
+
 export function parseWorld(hash: string) {
+  if (hash === PERSONAL_CANVAS) return { slot: 3, link: "" };
   const match = /^#world=([123])(?:\.(.+))?$/.exec(hash);
   if (!match) return null;
   const slot = Number(match[1]), link = match[2] || "";
@@ -29,7 +34,14 @@ export function worldPath(slot: number, link = "") {
   return "#world=" + slot + (link ? "." + link : "");
 }
 
+// Snapshot previews of slot 3 return to the private canvas. A cleaned-up
+// URL must never silently switch visitors into the public world.
+export function personalWorldPath(slot: number, link = "") {
+  return slot === 3 && !link ? PERSONAL_CANVAS : worldPath(slot, link);
+}
+
 type View = {
+  sandbox?: SandboxSync;
   paused: boolean;
   selected: number;
   board: Uint8Array;
@@ -92,14 +104,17 @@ export class WorldSession {
   get canSwitch() { return true; }
   set paused(value: boolean) { if (this.state.paused !== value) this.emit({paused:value}); }
 
-  constructor(readonly slot: number) {
+  constructor(readonly slot: number, readonly publicSandbox = false) {
     if (!validSlot(slot)) throw Error("Unknown world");
     this.room=String(slot);
     this.base = terrain(slot);
-    const loaded = worldFormat.load(this.room);
+    if (publicSandbox && slot !== 3) throw Error("Invalid Sandbox slot");
+    // A public visit must never load or publish the local owner's draft.
+    const loaded = publicSandbox ? { board: seedCode(slot), unavailable: false } : worldFormat.load(this.room);
     this.code=loaded.board;
     this.changes=decode(this.code,slot)!;
     this.state={
+      sandbox: publicSandbox ? { phase: "loading" } : undefined,
       board: this.materialize(this.changes), changes: this.changes.size,
       save: loaded.unavailable ? "failed" : this.changes.size ? "saved" : "new",
       spawn: 0, selected: 2, paused:false, shared: false, canUndo:false, canRedo:false, message:"",
@@ -126,7 +141,20 @@ export class WorldSession {
       shared:!!this.copy, message:"", spawn:this.state.spawn+Number(reset),
     });
   }
+  updateSandbox(sandbox: SandboxSync, changes?: Map<number, number>) {
+    if (!this.publicSandbox) return;
+    if (!changes) {
+      this.emit({ sandbox });
+      return;
+    }
+    this.changes = changes;
+    const board = this.materialize(changes);
+    // A player can stand in a cell that another guest has just filled.
+    const trapped = board.some((value, i) => value && !this.state.board[i] && overlaps(i, this.player));
+    this.emit({ sandbox, board, changes: changes.size, spawn: this.state.spawn + Number(trapped) });
+  }
   switchDraft(code: string, writer?: (code:string)=>boolean, failed=false) {
+    if (this.publicSandbox) return;
     const changes=decode(code,this.slot);
     if (!changes) return;
     this.writer=writer;
@@ -160,7 +188,8 @@ export class WorldSession {
   reason(id: number, value: number) {
     if (this.copy) return "Remix this world to build here";
     if (!Number.isInteger(id) || id<0 || id>=VOLUME || !materials[value]) return "Edge of this world";
-    if (protectedCell(id)) return "Keep the landing pad clear";
+    if (this.publicSandbox && !this.state.sandbox?.submit) return "Waiting for the shared world";
+    if (this.publicSandbox ? protectedLanding(id) : protectedCell(id)) return "Keep the landing pad clear";
     if (value && overlaps(id,this.player)) return "Step out of the way first";
     if (Boolean(this.state.board[id])===Boolean(value)) return "Choose an exposed face";
     if (!this.changes.has(id) && this.changes.size>=LIMIT) return "World full · restore a block first";
@@ -169,6 +198,7 @@ export class WorldSession {
   edit(id: number, value: number) {
     const reason=this.reason(id,value);
     if (reason) { this.message(reason); return false; }
+    if (this.publicSandbox) return this.state.sandbox?.submit?.({ id, from: this.state.board[id], value }) ?? false;
     const next=new Map(this.changes);
     if (value===this.base[id]) next.delete(id);
     else next.set(id,value);
@@ -190,14 +220,14 @@ export class WorldSession {
     this.before.push(this.code);
     this.restore(this.after.pop()!);
   }
-  reset() { if (!this.copy) this.commit(seedCode(this.slot),true); }
+  reset() { if (!this.publicSandbox && !this.copy) this.commit(seedCode(this.slot),true); }
   preview(code: string) {
-    if (!decode(code,this.slot)) return false;
+    if (this.publicSandbox || !decode(code,this.slot)) return false;
     this.arrived = false;
     this.landing = undefined;
     this.copy=code; this.render(true); return true;
   }
-  mine() { this.copy=undefined; this.render(true); }
+  mine() { if (this.publicSandbox) return; this.copy=undefined; this.render(true); }
   remix() {
     if (!this.copy) return;
     const code=this.copy;

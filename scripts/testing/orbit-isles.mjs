@@ -131,7 +131,8 @@ export async function exerciseWorld({
   await click(guest, "My world");
   await click(guest, "My worlds");
   await guest.getByRole("button", { name: /Blank canvas/ }).click();
-  await guest.waitForURL(home + "#world=3");
+  await guest.waitForURL(home + "#world=3.mine");
+  await status(guest, "Private world");
   await guest.waitForTimeout(1000);
   await screenshot(guest, "isles-flat");
   assert.equal(await local(guest), next);

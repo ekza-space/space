@@ -21,6 +21,11 @@ export const cell = (id: number): XYZ => [id % SIDE - R, Math.floor(id / LAYER),
 export const center = (x: number, y: number, z: number): XYZ => [x * UNIT, (y - 3.5) * UNIT, z * UNIT];
 export const protectedCell = (id: number) =>
   id % LAYER === index(0, 0, 5) && id >= 3 * LAYER && id < 7 * LAYER;
+// Match the public Sandbox's five-cell arrival strip on the room server.
+export function protectedLanding(id: number) {
+  const [x, y, z] = cell(id);
+  return Math.abs(x) <= 2 && z === 5 && y >= 3 && y <= 6;
+}
 export const validSlot = (s: number) => Number.isInteger(s) && s >= 1 && s <= THEMES.length;
 export const seedCode = (slot: number) => "oi1-" + slot;
 

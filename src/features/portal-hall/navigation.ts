@@ -13,7 +13,7 @@ type Entry = { title: string; detail: string; tint: string; target: Destination 
 export const routes: Record<Gate, Entry> = {
   Origin:   { title: "Orbit Isles", detail: "Build a world", tint: "#77ffdf", target: { kind: "scene", hash: "#world=1" } },
   Forest:   { title: "Fablewood", detail: "Gather magic mushrooms", tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
-  Dunes:    { title: "Sandbox", detail: "Start on a blank island", tint: "#ffd288", target: { kind: "scene", hash: "#world=3" } },
+  Dunes:    { title: "Sandbox", detail: "Build together in a shared world", tint: "#ffd288", target: { kind: "scene", hash: "#world=3" } },
   Stellar:  { title: "Computronium", detail: "Puzzle · walk on for Sunset Rise", tint: "#c6b9ff", target: { kind: "release", game: "computronium" } },
   Relay:    { title: "Servers", detail: "Join friends · walk on for Ice Run", tint: "#81dfff", target: { kind: "servers" } },
   Amethyst: { title: "Petal Peaks", detail: "Build in the mountains", tint: "#ffbef9", target: { kind: "scene", hash: "#world=2" } },

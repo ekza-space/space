@@ -71,7 +71,7 @@ the shelf. With a game open, the grid button returns to all games.
 | --- | --- | --- | --- |
 | Origin | Orbit Isles | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
 | Forest | Fablewood and Pine Run | [Glow Echo](https://space.ekza.io/space/1#game=lanterns) | Repeat three firefly patterns |
-| Dunes | Blank canvas | [Sun Vault](https://space.ekza.io/space/1#game=vault) | Push two boxes onto seals |
+| Dunes | Public Sandbox | [Sun Vault](https://space.ekza.io/space/1#game=vault) | Push two boxes onto seals |
 | Stellar | Computronium or walk on to Horizon | [Starfall](https://space.ekza.io/space/1#game=starfall) | Catch seven stars |
 | Relay | Servers and Bloom Garden or walk on to Lagoon | [Rush Post](https://space.ekza.io/space/1#game=courier) | Deliver three parcels in 45 seconds |
 | Amethyst | Petal peaks | [Petal Pop](https://space.ekza.io/space/1#game=bloom) | Open all nine flowers |
@@ -117,6 +117,24 @@ nearest-filtered finish tables and Meshopt compression (gltfpack 1.3 with
 `-cc -ce ext -vp 16 -vtf -kn -ke -km`). Keep the physics file untransformed.
 If re-exporting, copy the Lobby feet and trigger extents from PortalHall.json
 into layout.json and run the model alignment tests.
+
+## Build together in the public Sandbox
+
+The Sandbox portal in Space 1 opens `/space/1#world=3`. Guests can add and
+remove each other's blocks without signing in. Use **Invite friends** to
+copy the live address. **Saved on server** confirms that all your submitted
+edits have been stored. An unavailable server leaves the map read-only.
+The landing strip stays clear, and restoring cells to the original terrain
+frees space within the 2,048-cell limit. Undo and reset are personal tools.
+
+The public map starts from the blank seed. To resume an existing local or
+account draft, choose **Public Sandbox → Open my Blank canvas** or visit
+`/space/1#world=3.mine`. Neither opening nor remixing a snapshot publishes
+anything to the public map.
+
+With the sibling Rust server built locally, run `node scripts/smoke-sandbox.mjs`
+and `node scripts/smoke-sandbox-browser.mjs`. The latter uses Chromium and
+WebKit to verify the terrain both visitors actually see.
 
 ## Build your own Orbit Isles
 

@@ -4,7 +4,7 @@ import type { PlayerPoseCallback } from "../realtime/useRealtimeMovementPublishe
 import { parseGame } from "../arcade/catalog";
 import { ArcadeSession } from "../arcade/session";
 import { ForestSession } from "../mushroom-forest/session";
-import { parseWorld, WorldSession } from "../orbit-isles/session";
+import { parseWorld, PERSONAL_CANVAS, SANDBOX, WorldSession } from "../orbit-isles/session";
 import { courses, startCourse } from "../sky-trail/courses";
 import { TrailSession } from "../sky-trail/session";
 
@@ -46,7 +46,8 @@ export function useSpaceGame({ room, hash, go, ...player }: Props) {
   const forest = useMemo(() => (forestOpen ? new ForestSession() : null), [forestOpen]);
   const route = room ? parseWorld(hash) : null;
   const slot = route?.slot;
-  const isles = useMemo(() => (room && slot ? new WorldSession(slot) : null), [room, slot]);
+  const publicSandbox = room === "1" && hash === SANDBOX;
+  const isles = useMemo(() => (room && slot ? new WorldSession(slot, publicSandbox) : null), [room, slot, publicSandbox]);
   // Opening a copy removes its token from the URL after loading. Stay solo
   // until the player explicitly returns to their own world.
   const preview = useSyncExternalStore(isles?.subscribe ?? noSession, () => !!isles?.snapshot().shared);
@@ -75,16 +76,19 @@ export function useSpaceGame({ room, hash, go, ...player }: Props) {
       hud: () => <ForestHud session={forest} {...controls} run={() => go("#run=pines")} />,
       world: <ForestWorld session={forest} {...player} />,
     };
-  if (isles)
+  if (isles) {
+    const key = publicSandbox ? "sandbox" : "world/" + isles.slot;
     return {
-      key: "world/" + isles.slot,
-      presenceId: preview || route?.link ? undefined : room + "/world/" + isles.slot,
+      key,
+      sandbox: publicSandbox ? isles : undefined,
+      presenceId: preview || route?.link || hash === PERSONAL_CANVAS ? undefined : room + "/world/" + isles.slot,
       arrive: isles.arrive,
-      hud: (presence: GamePresence) => <IslesHud key={isles.slot} session={isles} presence={presence} {...controls} />,
+      hud: (presence: GamePresence) => <IslesHud key={key} session={isles} presence={presence} {...controls} />,
       world: (onMovement: PlayerPoseCallback) => (
-        <IslesWorld key={"world-" + isles.slot} session={isles} onMovement={onMovement} {...player} />
+        <IslesWorld key={key} session={isles} onMovement={onMovement} {...player} />
       ),
     };
+  }
   if (trail)
     return {
       key: course?.hash ?? "trail/" + room,

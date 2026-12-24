@@ -17,11 +17,11 @@ import { ekza, requestSpaceWorld, useEkza } from "../ekza/store";
 import { Icon } from "../sky-trail/TrailIcons";
 import { liveId, openPublished, TrailCloud } from "../sky-trail/cloud";
 import { decode, LIMIT, materials, THEMES } from "./model";
-import { parseWorld, worldFormat, worldPath, WorldSession } from "./session";
+import { parseWorld, PERSONAL_CANVAS, personalWorldPath, SANDBOX, worldFormat, worldPath, WorldSession } from "./session";
 import "./isles.css";
 
 type Sync = TrailCloud<WorldSession>;
-type Panel = "worlds" | "share" | "remix" | "reset" | "leave";
+type Panel = "sandbox" | "worlds" | "share" | "remix" | "reset" | "leave";
 const caption = {
   device: "On device",
   pending: "Saving…",
@@ -114,8 +114,10 @@ function Collection({
   close,
   open,
   change,
+  joinSandbox,
 }: {
   sync: Sync;
+  joinSandbox: () => void;
   close: () => void;
   open: (panel: Panel) => void;
   change: (slot: number) => void;
@@ -188,6 +190,7 @@ function Collection({
           );
         })}
       </div>
+      <button onClick={joinSandbox}>Join public Sandbox</button>
       <h3>
         {THEMES[session.slot - 1]} · {local.changes} / {LIMIT} edits
       </h3>
@@ -290,18 +293,18 @@ function Collection({
   );
 }
 
-function Presence({ status, players, retry }: GamePresence) {
+function Presence({ status, players, retry, sandbox }: GamePresence & { sandbox: boolean }) {
   if (status === "online") {
     return (
       <span className="oi-presence">
-        <span>{players} online</span> · Builds stay private
+        <span>{players} online</span> · {sandbox ? "Anyone can build or remove blocks" : "Builds stay private"}
       </span>
     );
   }
   if (status === "connecting" || status === "joining") {
     return <span className="oi-presence">Connecting to players…</span>;
   }
-  return <button className="oi-retry" onClick={retry}>Playing solo · Reconnect</button>;
+  return <button className="oi-retry" onClick={retry}>{sandbox ? "Read only" : "Playing solo"} · Reconnect</button>;
 }
 
 export default function IslesHud({
@@ -332,21 +335,27 @@ export default function IslesHud({
   const mobile = useIsMobileUi();
   const store = useEngineInputStore();
   const close = () => setPanel(undefined);
+  const sandbox = view.sandbox;
+  const personal = hash === PERSONAL_CANVAS;
   const change = (n: number, link = "") => {
-    void sync.flush();
+    if (!sandbox) void sync.flush();
     close();
-    navigate({ pathname, search, hash: worldPath(n, link) }, { replace: true });
+    navigate({ pathname, search, hash: personalWorldPath(n, link) }, { replace: true });
   };
   const back = () => {
-    if (view.shared) session.mine();
+    if (sandbox) leave();
+    else if (view.shared) session.mine();
     else if (view.save === "failed" && !(state.linked && state.phase === "ready")) setPanel("leave");
     else {
       void sync.flush();
       leave();
     }
   };
-  useLayoutEffect(() => sync.connect(id, connected), [sync, id, connected]);
+  useLayoutEffect(() => {
+    if (!session.publicSandbox) return sync.connect(id, connected);
+  }, [session, sync, id, connected]);
   useEffect(() => {
+    if (session.publicSandbox) return;
     const save = () => void sync.flush();
     const visible = () => (document.hidden ? save() : void sync.refresh());
     document.addEventListener("visibilitychange", visible);
@@ -357,7 +366,7 @@ export default function IslesHud({
       void sync.flush();
       sync.stop();
     };
-  }, [sync]);
+  }, [session, sync]);
   useEffect(() => {
     setProblem("");
     if (!incoming) return;
@@ -372,7 +381,7 @@ export default function IslesHud({
           setProblem("This world link is invalid.");
           return;
         }
-        navigate({ pathname, search, hash: worldPath(slot) }, { replace: true });
+        navigate({ pathname, search, hash: personalWorldPath(slot) }, { replace: true });
       } catch (e) {
         if (alive)
           setProblem(
@@ -412,6 +421,7 @@ export default function IslesHud({
       if (view.shared) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
+        if (sandbox) return;
         if (e.shiftKey) session.redo();
         else session.undo();
       } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -432,6 +442,9 @@ export default function IslesHud({
           : view.save === "new"
             ? "My worlds"
             : "Saved on device";
+  const sandboxStatus = !sandbox ? "" : presence.status === "offline" || presence.status === "failed"
+    ? "Read only"
+    : { loading: "Joining…", ready: "Saved on server", saving: "Saving…", unavailable: "Read only" }[sandbox.phase];
   const info = materials[view.selected];
   const pasted = parseWorld(paste.trim().slice(paste.indexOf("#") < 0 ? 0 : paste.trim().indexOf("#")));
   const valid = pasted && pasted.link && (liveId(pasted.link) || decode(pasted.link, pasted.slot));
@@ -449,16 +462,17 @@ export default function IslesHud({
         {view.shared ? (
           <strong>Guest world</strong>
         ) : (
-          <button className="oi-title" aria-label="My worlds" onClick={() => setPanel("worlds")}>
+          <button className="oi-title" aria-label={sandbox ? "Sandbox details" : "My worlds"}
+            onClick={() => setPanel(sandbox ? "sandbox" : "worlds")}>
             <span>
-              {THEMES[slot - 1]}
-              <small>{status}</small>
+              {sandbox ? "Public Sandbox" : THEMES[slot - 1]}
+              <small>{sandbox ? sandboxStatus : status}</small>
             </span>
             <span aria-hidden>⌄</span>
           </button>
         )}
         <div style={{ flex: 1 }} />
-        {!view.shared && (
+        {!view.shared && !sandbox && (
           <>
             <button aria-label="Undo" title="Undo" disabled={!view.canUndo} onClick={() => session.undo()}>
               <Icon name="undo" />
@@ -486,13 +500,18 @@ export default function IslesHud({
           </svg>
         </button>
         {!view.shared && (
-          <button aria-label="Share or open world" title="Share or open" onClick={() => setPanel("share")}>
+          <button aria-label={sandbox ? "Invite friends" : "Share or open world"} title="Share or open"
+            onClick={() => setPanel(sandbox ? "sandbox" : "share")}>
             <Icon name="share" />
           </button>
         )}
       </div>
       <div className="oi-tip" role="status">
-        {!view.shared && !incoming && <Presence {...presence} />}
+        {!personal && !view.shared && !incoming && <Presence {...presence} sandbox={!!sandbox} />}
+        {personal && !view.shared && <span className="oi-presence">Private world</span>}
+        {sandbox?.phase === "unavailable" && presence.status === "online" && (
+          <button className="oi-retry" onClick={sandbox.retry}>World unavailable · Retry</button>
+        )}
         {view.message ||
           (view.shared
             ? "Explore freely · Your world is safe"
@@ -544,13 +563,26 @@ export default function IslesHud({
           </button>
         </Dialog>
       )}
-      {panel === "worlds" && (
+      {panel === "sandbox" && sandbox && (
+        <Dialog title="Public Sandbox" close={close}>
+          <p>Build together without signing in. Anyone can change or remove blocks. The server saves the world after each edit.</p>
+          <CopyLink label="Shared Sandbox link" url={location.origin + "/space/1" + SANDBOX} />
+          <h3>Your own world</h3>
+          <p>Your personal Blank canvas and its saves stay separate.</p>
+          <button className="mint" onClick={() => change(3)}>Open my Blank canvas</button>
+        </Dialog>
+      )}
+      {panel === "worlds" && !sandbox && (
         <Collection
           key={id + "/" + sync.remote?.revision}
           sync={sync}
           close={close}
           open={setPanel}
           change={change}
+          joinSandbox={() => {
+            void sync.flush();
+            navigate({ pathname: "/space/1", hash: SANDBOX }, { replace: true });
+          }}
         />
       )}
       {panel === "share" && (
