@@ -77,6 +77,9 @@ test("full shared worlds and game links can be opened without extending external
   assert.ok(hash.length > 6000);
   assert.deepEqual(invitation(prefix + hash, origin), { kind: "room", room: "1", hash });
   assert.equal(bookmark(prefix + hash, origin), null);
+  assert.deepEqual(invitation(prefix + "#nightshift", origin), { kind: "room", room: "1", hash: "#nightshift" });
+  assert.equal(invitation(origin + "/space/2#nightshift", origin), null);
+  assert.equal(invitation(prefix + "#nightshift=1", origin), null);
   assert.deepEqual(routes.Forest.target, { kind: "scene", hash: "#forest" });
   assert.deepEqual(invitation(prefix + "#forest", origin), { kind: "room", room: "1", hash: "#forest" });
   assert.equal(invitation(origin + "/space/2#forest", origin), null);

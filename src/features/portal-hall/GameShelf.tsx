@@ -6,7 +6,13 @@ import { gamesByGate } from "./games";
 import { gates, routes, type Gate } from "./navigation";
 import "./shelf.css";
 
-export function GameShelf({ play, close }: { play: (id: Gate) => void; close: () => void }) {
+type ShelfProps = {
+  play: (id: Gate) => void;
+  close: () => void;
+  nightshift: () => void;
+};
+
+export function GameShelf({ play, close, nightshift }: ShelfProps) {
   return (
     <section className="arc-list" aria-label="Portal games">
       <div className="shelf-body">
@@ -19,6 +25,14 @@ export function GameShelf({ play, close }: { play: (id: Gate) => void; close: ()
             ← Hall
           </button>
         </header>
+        <button className="shelf-night" onClick={nightshift} aria-label="Play Nightshift">
+          <svg width="35" height="35" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <circle cx="16" cy="16" r="11" />
+            <path d="M16 0v10m0 12v10M0 16h10m12 0h10M14 16h4" />
+          </svg>
+          <span><strong>Nightshift</strong> Tactical FPS · Solo vs bots</span>
+          <b>PIER 09　↗</b>
+        </button>
         <div className="shelf-grid">
           {gates.map((gate) => {
             const game = catalog[gamesByGate[gate]];

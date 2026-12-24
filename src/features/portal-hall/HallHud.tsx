@@ -196,7 +196,18 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-  if (games) return <GameShelf play={play} close={() => { session.map(false); go(""); }}/>;
+  if (games) return (
+    <GameShelf
+      play={play}
+      nightshift={() => {
+        if (!enabled) return;
+        releaseMovementInput(store);
+        session.map(false);
+        go("#nightshift");
+      }}
+      close={() => { session.map(false); go(""); }}
+    />
+  );
   const mini = near ? catalog[gamesByGate[near]] : null;
   return <>
     {map ? <MapView session={session} enter={enter} library={() => go("#games")}/> : enabled && <section className="hall-walk" aria-label="Portal Hall">

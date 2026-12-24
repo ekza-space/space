@@ -5,6 +5,7 @@ import { parseGame } from "../arcade/catalog";
 import { ArcadeSession } from "../arcade/session";
 import { parsePlanet } from "../planets/model";
 import { PlanetSession } from "../planets/session";
+import { Nightshift } from "../nightshift/session";
 import { ForestSession } from "../mushroom-forest/session";
 import { parseWorld, PERSONAL_CANVAS, SANDBOX, WorldSession } from "../orbit-isles/session";
 import { courses, startCourse } from "../sky-trail/courses";
@@ -17,6 +18,8 @@ const ArcadeHud = lazy(() => import("../arcade/ArcadeHud"));
 const TrailWorld = lazy(() => import("../sky-trail/TrailWorld"));
 const TrailHud = lazy(() => import("../sky-trail/TrailHud"));
 const CourseHud = lazy(() => import("../sky-trail/CourseHud"));
+const NightWorld = lazy(() => import("../nightshift/NightWorld"));
+const NightHud = lazy(() => import("../nightshift/NightHud"));
 const ForestWorld = lazy(() => import("../mushroom-forest/ForestWorld"));
 const ForestHud = lazy(() => import("../mushroom-forest/ForestHud"));
 const IslesHud = lazy(() => import("../orbit-isles/Hud"));
@@ -48,6 +51,8 @@ export function useSpaceGame({ room, hash, go, ...player }: Props) {
     return () => arcade.cancel();
   }, [arcade]);
 
+  const nightOpen = room === "1" && hash === "#nightshift";
+  const night = useMemo(() => nightOpen ? new Nightshift() : null, [nightOpen]);
   const forestOpen = room === "1" && hash === "#forest";
   const forest = useMemo(() => (forestOpen ? new ForestSession() : null), [forestOpen]);
   const route = room ? parseWorld(hash) : null;
@@ -89,6 +94,12 @@ export function useSpaceGame({ room, hash, go, ...player }: Props) {
       key: hash,
       hud: () => <ArcadeHud key={arcade.id} session={arcade} {...controls} library={() => go("#games")} />,
       world: <ArcadeWorld key={arcade.id} session={arcade} {...player} />,
+    };
+  if (night)
+    return {
+      key: "nightshift",
+      hud: () => <NightHud session={night} {...controls} />,
+      world: <NightWorld session={night} enabled={player.enabled} />,
     };
   if (forest)
     return {

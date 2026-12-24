@@ -123,6 +123,23 @@ board. Escape pauses a round. Leaving discards an unfinished round.
 Only the best winning result is saved per device and game.
 See [adding an arcade game](src/features/arcade/README.md) for module boundaries.
 
+**Nightshift** is a separate solo first-person game. Open **Map → Games →
+Nightshift** or `/space/1#nightshift`, then choose **Deploy**. On Pier 09,
+eliminate all five guards or hold the amber uplink for three continuous
+seconds before the 105-second timer expires. The radar points north. It
+marks the uplink, nearby guards and guards who have just fired or taken a hit.
+The round runs locally and ends when you leave.
+
+Move with **WASD**, sprint with **Shift**, jump with **Space** and look with
+the mouse. Hold a mouse button to turn if the browser blocks pointer lock.
+Use left click to fire, right click to aim, **1 / 2** to switch between the
+AK-47 and AWP, **R** to reload and **G** to throw a grenade. On touch screens
+use the left stick, swipe to look and drag the fire button to track a target.
+**Esc** or the pause button opens **Portal Hall** and sound controls.
+Run `npm test` for simulation checks and `node scripts/smoke-nightshift.mjs`
+with the local room server binary and Playwright Chromium and WebKit to
+exercise both input paths on a temporary server.
+
 **Fablewood** opens at `/space/1#forest`. Walk over three Rosecaps, three
 Honeybells and three Moonveils, then find the golden Sun crown on the hill.
 Butterflies mark ripe patches. A picked patch regrows in 60 seconds.
