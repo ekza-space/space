@@ -69,6 +69,29 @@ await withRoomServer(async ({ url, restart }) => {
     assert.ok(!JSON.stringify(wall).includes(owner.key));
     assert.equal((await owner.send(payload)).error, "conflict");
     console.log("PASS rental race, isolation, private editing, wall broadcast and stale tab");
+    const table = { prop: "sunday-table", x: 0, z: -4, turn: 2 };
+    const layout = { op: "furnish", id: 1, revision: 2, layout: [table] };
+    assert.equal((await visitor.send(layout)).error, "not_renter");
+    assert.equal((await c.send(layout)).error, "invalid_layout");
+    const bogus = await connect(owner.key);
+    for (const invalid of [
+      [{ ...table, prop: "not-a-prop" }],
+      [{ ...table, x: 33 }],
+      [{ ...table, z: 8 }],
+      [{ ...table, turn: 8 }],
+      Array(19).fill(table),
+    ]) {
+      assert.equal((await bogus.send({ ...layout, layout: invalid })).error, "invalid_layout");
+    }
+    assert.equal(
+      (await bogus.send({ ...layout, layout: [{ ...table, paid: true }] })).error,
+      "invalid_request",
+    );
+    const placed = await owner.send(layout);
+    assert.deepEqual(placed.strokes, payload.strokes);
+    assert.deepEqual((await visitor.send(open)).layout, [table]);
+    assert.equal((await owner.send(layout)).error, "conflict");
+    assert.deepEqual((await owner.send({ ...payload, revision: 3 })).layout, [table]);
     all.forEach((s) => s.disconnect());
     await restart();
     const resumed = await connect(owner.key);
@@ -76,7 +99,9 @@ await withRoomServer(async ({ url, restart }) => {
     assert.equal(again.room.mine, true);
     assert.deepEqual(again.strokes, payload.strokes);
     assert.equal(again.room.until, wall.room.until);
-    const cleared = await resumed.send({ op: "release", id: 1, revision: 2 });
+    assert.deepEqual(again.layout, [table]);
+    const cleared = await resumed.send({ op: "release", id: 1, revision: 4 });
+    assert.deepEqual(cleared.layout, []);
     assert.deepEqual(cleared.strokes, []);
     const next = await connect();
     assert.equal((await next.send(rent)).room.mine, true);

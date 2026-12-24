@@ -1,0 +1,56 @@
+.pf-editor {
+  position:fixed;
+  inset:0;
+  padding: max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+    max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  background:linear-gradient(#07112c55, transparent 25%, transparent 50%, #06112e4d);
+  pointer-events:none;
+}
+.pf-bar,.pf-actions,.pf-editor .prop-shop {
+  pointer-events:auto;
+  background:#0d1531f7;
+  border:1px solid #b9d5ff38;
+  border-radius:22px;
+  box-shadow:0 5px 22px #0a102037;
+}
+.pf-bar,.pf-actions {display:flex;align-items:center;gap:10px;padding:6px;width:min(100%,540px);margin-inline:auto;}
+.pf-actions {width:min(100%,425px);padding-left:16px;}
+.pf-bar div,.pf-actions div {flex:1;}
+.pf-bar b,.pf-actions b {font-size:15px;line-height:1.2;}
+.pf-bar small,.pf-actions small {display:block;color:#bdc8e2;font-size:12px;font-variant-numeric:tabular-nums;}
+.pf-bar button,.pf-actions button {
+  border:1px solid #ffffff1f;border-radius:16px;color:white;min-height:44px;
+  font-size:14px;font-weight:650;background:#243051;cursor:pointer;padding:0 16px;touch-action:manipulation;
+}
+.pf-bar button:first-child {font-size:22px;width:44px;padding:0;}
+.pf-actions button:last-child {color:#ffc0cb;}
+.pf-editor .prop-shop {width:min(100%,1080px);margin:auto;padding:11px 14px 13px;}
+.pf-editor .pr-note {top:calc(env(safe-area-inset-top) + 83px);bottom:auto;}
+.pr-tools button {padding-inline:14px;}
+@media(max-width:500px) {
+  .pf-bar,.pf-actions {gap:6px;}
+  .pf-actions {padding-left:12px;}
+  .pf-actions button,.pf-bar button {padding-inline:12px;font-size:13px;}
+  .pf-bar b,.pf-actions b {font-size:14px;}
+  .pf-bar small,.pf-actions small {font-size:11px;}
+  .pf-editor .prop-shop {padding:9px;}
+  .pr-tools button {padding-inline:12px;font-size:13px;}
+}
+@media(max-width:365px) {
+  .pr-tools button,.pf-actions button,.pf-bar button {padding-inline:9px;font-size:12px;}
+  .pf-actions small {font-size:10px;}
+}
+@media(max-height:530px) and (orientation:landscape) {
+  .pf-editor {grid-template-columns:minmax(0,1fr) min(32vw,258px);grid-template-rows:auto minmax(0,1fr) auto;gap:6px;}
+  .pf-editor .prop-shop {grid-column:2;grid-row:1/4;display:flex;flex-direction:column;height:100%;padding:10px;}
+  .pf-editor .prop-shelf {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:auto;touch-action:pan-y;}
+  .pf-editor .prop-shelf button {min-width:0;font-size:11px;}
+  .pf-editor .prop-shelf img {height:54px;}
+  .pf-bar,.pf-actions {padding-block:3px;}
+  .pf-bar button,.pf-actions button {min-height:40px;padding-inline:10px;font-size:13px;}
+  .pf-editor .pr-note {top:calc(env(safe-area-inset-top) + 64px);}
+}

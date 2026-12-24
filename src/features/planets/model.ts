@@ -1,3 +1,4 @@
+import type { Placement } from "../props/catalog";
 export const planets = [
   ["Vela", "6b55fc", "ffabdf", "78f7ff"],
   ["Solara", "e24054", "ffab67", "ffe4a0"],
@@ -34,12 +35,13 @@ export type PlanetInfo = { id: number; until: number; mine: boolean; revision: n
 export type PlanetAction =
   | { op: "list" }
   | { op: "rent" | "open"; id: number }
+  | { op: "furnish"; id: number; revision: number; layout: Placement[] }
   | { op: "paint"; id: number; revision: number; strokes: Stroke[] }
   | { op: "release"; id: number; revision: number };
 export type PlanetResponse =
   | { error: string }
   | { now: number; rooms: PlanetInfo[] }
-  | { now: number; room: PlanetInfo; strokes: Stroke[] };
+  | { now: number; room: PlanetInfo; strokes: Stroke[]; layout?: Placement[] };
 
 export function parsePlanet(hash: string): number | undefined {
   if (hash === "#planets") return 0;

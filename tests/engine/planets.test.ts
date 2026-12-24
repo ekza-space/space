@@ -1,3 +1,4 @@
+import { canPlace, LIMIT, newPlacement, props, slot } from "../../src/features/props/catalog";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EventEmitter } from "node:events";
@@ -65,6 +66,7 @@ const open = (revision: number, mine = true) => ({
   now: 1000,
   room: { id: 1, mine, revision, until: 3601000 },
   strokes: [],
+  layout: [],
 });
 
 test("late replies from a different tab state or disconnected session cannot restore an old lease", (t) => {
@@ -106,4 +108,23 @@ test("late replies from a different tab state or disconnected session cannot res
   } finally {
     detach();
   }
+});
+
+test("rental furniture respects deck bounds, available slots and licence policy", () => {
+  const paid = { ...props[0], priceMinor: 499 };
+  assert.ok(props.every((p) => p.license === "CC0-1.0" && canPlace(p, [])));
+  assert.equal(canPlace(paid, []), false);
+  assert.equal(canPlace(paid, ["another-prop"]), false);
+  assert.equal(canPlace(paid, [paid.id]), true);
+  assert.equal(canPlace({ ...paid, priceMinor: -1 }, []), false);
+  assert.equal(newPlacement("unknown", []), undefined);
+  assert.deepEqual(slot(-100, 200), { x: -32, z: 7 });
+  assert.deepEqual(slot(100, -200), { x: 32, z: -14 });
+  const placed = props.map((p) => newPlacement(p.id, [])!);
+  assert.equal(new Set(placed.map((p) => p.x + "," + p.z)).size, props.length);
+  assert.equal(newPlacement(placed[0].prop, Array(LIMIT).fill(placed[0])), undefined);
+  const room = new PlanetSession(1);
+  room.furnish();
+  room.place(placed[0].prop);
+  assert.equal(room.snapshot().draft, undefined, "a browser without an active rental cannot edit");
 });

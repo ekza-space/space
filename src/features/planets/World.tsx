@@ -16,6 +16,7 @@ import { Player } from "../../components/player";
 import type { PlayerPose } from "../../engine/types";
 import { planets, renderArt, type Stroke } from "./model";
 import { orb } from "./orb";
+import Furniture from "./Furniture";
 import type { PlanetSession } from "./session";
 
 type Props = {
@@ -224,6 +225,7 @@ function Studio({ session, avatar, avatarHeightScale, strictAvatar, enabled, onM
   return (
     <>
       <Observatory id={session.id} />
+      <Furniture session={session} />
       <Wall
         strokes={strokes}
         tint={"#" + planets[session.id - 1][3]}
@@ -244,6 +246,7 @@ function Studio({ session, avatar, avatarHeightScale, strictAvatar, enabled, onM
         charPath={avatar}
         avatarHeightScale={avatarHeightScale}
         strictAvatar={strictAvatar}
+        firstPerson={panel === "furnish"}
         spawnPosition={spawn}
         respawnRequest={spawn === session.initialSpawn ? 0 : 1}
         controlsEnabled={playing}

@@ -547,3 +547,9 @@ export function requestSpaceTrail(operation: object): Promise<unknown> {
 export function requestSpaceWorld(operation: object): Promise<unknown> {
   return request({ op: "spaceWorld", operation });
 }
+
+export async function requestPropLibrary(): Promise<string[]> {
+  const reply = await request<{ owned: string[] }>({ op: "spaceProps" });
+  if (!Array.isArray(reply.owned)) throw new Error("Invalid placement library");
+  return reply.owned;
+}

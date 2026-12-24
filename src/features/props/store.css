@@ -1,0 +1,23 @@
+.prop-shop { min-width:0; color:#f3f5ff; font-family:system-ui,sans-serif; }
+.prop-heading {display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px;margin-bottom:8px;}
+.prop-heading a {font-size:12px;color:#8df6d3;white-space:nowrap;}
+.prop-shelf {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;overscroll-behavior:contain;}
+.prop-shelf button {
+  display:flex;flex-direction:column;gap:3px;align-items:center;
+  border-radius:15px;border:1px solid #97add132;background:#212944;
+  padding:3px 5px 9px;touch-action:manipulation;cursor:pointer;
+  font:650 12px/1.2 system-ui,sans-serif;white-space:nowrap;letter-spacing:-.1px;
+}
+.prop-shelf img {object-fit:contain;height:78px;max-width:100%;filter:drop-shadow(0 4px 4px #040d2380);}
+.prop-shelf small {font:550 10.5px/1.2 system-ui;color:#9deed9;}
+.prop-shelf button:disabled {cursor:default;opacity:.62;}
+.prop-shelf button:active,.prop-shelf button:focus-visible {border-color:#85fce2;background:#344667;}
+@media(hover:hover) {.prop-shelf button:enabled:hover {border-color:#85fce2;background:#2e3b60;}}
+@media(max-width:940px){
+  .prop-shelf {display:flex;overflow-x:auto;scroll-snap-type:x proximity;touch-action:pan-x;scrollbar-width:thin;}
+  .prop-shelf button {min-width:102px;scroll-snap-align:start;}
+  .prop-shelf img {height:65px;}
+}
+.prop-shop[data-compact=true] .prop-shelf {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));touch-action:pan-y;}
+.prop-shop[data-compact=true] .prop-shelf button {min-width:0;}
+.prop-shop[data-compact=true] .prop-shelf img {height:70px;}

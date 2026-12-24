@@ -1,3 +1,4 @@
+import { referencedProp } from "../props/catalog";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buildRoomLevel, patchRoomObject } from "./level";
 import { modelLabelFromUrl, normalizeModelUrl, roomLabel, ROOM_OBJECT_LIMIT } from "./roomAssetInput";
@@ -202,18 +203,19 @@ export function useRoomProgram(
   const addModelUrl = useCallback(
     (rawUrl: string) => {
       if (lastStateRef.current.objects.length >= ROOM_OBJECT_LIMIT) return;
-      const modelUrl = normalizeModelUrl(rawUrl);
+      const prop = referencedProp(rawUrl);
+      const modelUrl = prop ? rawUrl : normalizeModelUrl(rawUrl);
       if (!modelUrl) {
         throw new Error("Use a public HTTPS or IPFS link without credentials, up to 512 bytes.");
       }
 
-      const label = modelLabelFromUrl(modelUrl);
+      const label = prop?.title ?? modelLabelFromUrl(modelUrl);
       applyWithHistory((prev) => {
         const object: RoomAssetInstance = {
           id: createObjectId(),
           kind: "model",
           label,
-          position: nextPosition(prev.objects.length),
+          position: prop ? [((prev.objects.length % 5) - 2) * 3, 0, -4 - Math.floor(prev.objects.length / 5) * 3] : nextPosition(prev.objects.length),
           rotation: [0, 0, 0],
           scale: [1, 1, 1],
           color: "#e2e8f0",

@@ -15,6 +15,7 @@ import { numberTag, planetHash, planets, renderArt, type Stroke } from "./model"
 import { orb } from "./orb";
 import type { PlanetSession } from "./session";
 import Painter from "./Painter";
+import Furnish from "./Furnish";
 import "./planets.css";
 
 type Props = { session: PlanetSession; go: (hash: string) => void; presence: GamePresence; enabled: boolean };
@@ -73,10 +74,10 @@ function Directory({ session, go }: Props) {
                 {selected?.mine
                   ? "Your wall is live. Invite friends or keep painting."
                   : selected?.until
-                    ? "Visit the studio and see the renter’s wall."
+                    ? "Explore this studio and its collection."
                     : mine
                       ? "You already have a rental. Visit any other planet."
-                      : "Paint a public wall and invite friends. Free for one hour, no wallet needed."}
+                      : "Furnish a studio, paint a public wall and invite friends. Free for an hour, no wallet needed."}
               </p>
               <div className="pr-cta">
                 {canRent && (
@@ -98,8 +99,8 @@ function Directory({ session, go }: Props) {
               </div>
               <small className="pr-fine">
                 {selected?.until
-                  ? "Art clears when the rental ends."
-                  : "One rental per browser. The wall clears at the end."}
+                  ? "Furniture and drawings clear when the rental ends."
+                  : "One rental per browser. Everything clears at the end."}
               </small>
             </div>
           </article>
@@ -217,7 +218,7 @@ function Studio({ session, go, presence, enabled }: Props) {
   }, [store, panel, modal]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || panel === "edit" || busy) return;
+      if (e.key !== "Escape" || panel === "edit" || panel === "furnish" || busy) return;
       if (panel === "view") {
         session.closeWall();
         return;
@@ -231,7 +232,9 @@ function Studio({ session, go, presence, enabled }: Props) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <div className="pr-ui pr-studio" style={tint(session.id)}>
-      {panel === "view" ? (
+      {panel === "furnish" ? (
+        <Furnish session={session} time={time} />
+      ) : panel === "view" ? (
         <Gallery session={session} strokes={strokes} />
       ) : panel === "edit" ? (
         <Painter session={session} time={time} />
@@ -266,7 +269,10 @@ function Studio({ session, go, presence, enabled }: Props) {
           <div className="pr-tools">
             {room?.mine ? (
               <>
-                <button disabled={!canAct} className="pr-primary" onClick={session.openWall}>
+                <button disabled={!canAct} className="pr-primary" onClick={session.furnish}>
+                  Furnish
+                </button>
+                <button disabled={!canAct} onClick={session.openWall}>
                   Paint wall
                 </button>
                 <button disabled={!canAct} onClick={() => show("release")}>
@@ -301,7 +307,9 @@ function Studio({ session, go, presence, enabled }: Props) {
                 {modal === "release" ? (
                   <>
                     <h2>End your rental?</h2>
-                    <p>This clears the public drawing immediately and frees the room for someone else.</p>
+                    <p>
+                      This clears the drawing and furniture immediately and frees the room for someone else.
+                    </p>
                     <button onClick={() => show(undefined)}>Cancel</button>
                     <button
                       disabled={!canAct || !room?.mine}
@@ -315,7 +323,7 @@ function Studio({ session, go, presence, enabled }: Props) {
                   <>
                     <h2>Visit {planets[session.id - 1][0]}</h2>
                     <p>
-                      Visitors can walk around and see the wall. Only the renter can paint. This link always
+                      Visitors can walk around the studio. Only the renter can decorate. This link always
                       opens the current studio, even after a new rental.
                     </p>
                     <input

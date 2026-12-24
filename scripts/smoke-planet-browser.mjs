@@ -37,7 +37,27 @@ async function prepare(page, url, errors) {
       const before = scene.onBeforeRender;
       scene.onBeforeRender = function (gl, root, camera, target) {
         before.apply(this, arguments);
-        if (target || !camera.isPerspectiveCamera) return;
+        if (target) return;
+        const furniture = root.getObjectByName("Room furniture");
+        if (furniture) {
+          window.items = furniture.children.map((piece) => {
+            let loaded = false;
+            piece.traverse((obj) => {
+              if (obj.isMesh && obj.geometry.attributes.color) loaded = true;
+            });
+            const pos = piece.position.clone().setY(0.72).project(camera);
+            return {
+              prop: piece.userData.prop,
+              x: piece.position.x,
+              z: piece.position.z,
+              angle: piece.rotation.y,
+              loaded,
+              px: ((1 + pos.x) * gl.domElement.clientWidth) / 2,
+              py: ((1 - pos.y) * gl.domElement.clientHeight) / 2,
+            };
+          });
+        }
+        if (!camera.isPerspectiveCamera) return;
         root.traverseVisible((mesh) => {
           const image = mesh.material?.map?.image;
           if (
@@ -138,6 +158,8 @@ await withRoomServer(async ({ dir, url }) => {
   const errors = [];
   const go = (page, hash) => page.goto(url + "/space/1" + hash, { waitUntil: "domcontentloaded" });
   const saved = (page) => painted(page, 480, 107, [144, 87, 237]);
+  const furnished = (page, n) =>
+    page.waitForFunction((count) => window.items?.length === count && window.items.every((i) => i.loaded), n);
   try {
     for (const p of [desk, phone]) await prepare(p, url, errors);
     await go(desk, "");
@@ -178,6 +200,40 @@ await withRoomServer(async ({ dir, url }) => {
     await click(desk, "Save to wall");
     await saved(desk);
     await saved(phone);
+    assert.equal(await button(phone, "Furnish").count(), 0);
+    await click(desk, "Furnish");
+    const names = [
+      "Cloud Sofa",
+      "Tidal Piano",
+      "Banana Palm",
+      "Apricot Chair",
+      "Sunday Table",
+      "Sunset Lamp",
+      "Orbit Shelf",
+      "Solstice Rug",
+    ];
+    for (const name of names) await click(desk, "Add " + name);
+    await furnished(desk, names.length);
+    await capture(desk, "furnish");
+    await click(desk, "Remove");
+    await furnished(desk, 7);
+    await click(desk, "Undo");
+    await furnished(desk, 8);
+    const origin = await desk.evaluate(() => window.items[0]);
+    await desk.mouse.move(origin.px, origin.py);
+    await desk.mouse.down();
+    await desk.mouse.move(origin.px + 58, origin.py + 22, { steps: 5 });
+    await desk.mouse.up();
+    await desk.waitForFunction((x) => window.items[0].x !== x, origin.x);
+    await click(desk, "Rotate");
+    await desk.waitForFunction(() => window.items[0].angle > 0);
+    await click(desk, "Undo");
+    await click(desk, "Undo");
+    await desk.waitForFunction((x) => window.items[0].x === x, origin.x);
+    await click(desk, "Save room");
+    await button(desk, "Paint wall").waitFor();
+    await furnished(phone, 8);
+    await saved(phone);
     await capture(phone, "mobile-visit");
     await phone.setViewportSize({ width: 844, height: 390 });
     await capture(phone, "visitor-wide");
@@ -192,6 +248,7 @@ await withRoomServer(async ({ dir, url }) => {
     await capture(desk, "studio");
     console.log("PASS Chrome painter, undo, redo, PNG and live WebKit visitor texture");
     await desk.reload({ waitUntil: "domcontentloaded" });
+    await furnished(desk, 8);
     await button(desk, "Paint wall").waitFor();
     await saved(desk);
     await click(desk, "Paint wall");
@@ -203,7 +260,22 @@ await withRoomServer(async ({ dir, url }) => {
     await click(desk, "Clear and release");
     await desk.getByText("12 available").waitFor();
     await button(phone, "Rent free · 1h").tap();
+    await furnished(phone, 0);
     await capture(phone, "mobile-studio");
+    await button(phone, "Furnish").tap();
+    for (const name of names.slice(0, 3)) await button(phone, "Add " + name).tap();
+    await furnished(phone, 3);
+    await capture(phone, "phone-furnish");
+    await button(phone, "Rotate").tap();
+    const rect = await phone.locator(".pf-viewport").boundingBox();
+    await phone.touchscreen.tap(rect.x + rect.width * 0.56, rect.y + rect.height * 0.5);
+    await phone.waitForFunction(() => window.items[2].x > 0);
+    await phone.setViewportSize({ width: 844, height: 390 });
+    await capture(phone, "phone-furnish-wide");
+    await button(phone, "Save room").tap();
+    await button(phone, "Paint wall").waitFor();
+    await phone.setViewportSize({ width: 390, height: 844 });
+    console.log("PASS 8 Hub props, moved, rotated, saved, visited, released and furnished on mobile");
     assert.equal(await button(phone, "View wall").count(), 0);
     await button(phone, "Paint wall").tap();
     const canvas = phone.getByLabel("Drawing canvas");
@@ -233,6 +305,7 @@ await withRoomServer(async ({ dir, url }) => {
     }
     await button(phone, "Save to wall").tap();
     await painted(phone, 480, 270, [51, 103, 255]);
+    await furnished(phone, 3);
     console.log("PASS reload, release, re-rental and WebKit touch in both orientations");
     await go(phone, "");
     await button(phone, "Planet rooms").waitFor();

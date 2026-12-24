@@ -1,3 +1,5 @@
+import PropStore from "../props/Store";
+import { propReference } from "../props/catalog";
 import { ROOM_OBJECT_LIMIT } from "./roomAssetInput";
 import { useEffect, useRef, useState } from "react";
 import { ROOM_ASSET_CATALOG, ROOM_ENVIRONMENTS } from "./catalog";
@@ -212,6 +214,7 @@ export default function RoomDesignerPanel({
   const addModelFromUrl = () => {
     setModelImportError(null);
     try {
+      if (modelUrl.startsWith("ekza:prop:")) throw new Error("Pick furniture from Orbit Living.");
       onAddModelUrl(modelUrl);
       setModelUrl("");
     } catch (error) {
@@ -485,6 +488,7 @@ export default function RoomDesignerPanel({
         </section>
 
         <fieldset disabled={full} className="min-w-0 space-y-5 disabled:opacity-50">
+          <PropStore compact onPlace={id => onAddModelUrl(propReference(id))} />
           <GameCatalog onAdd={onAddExperience} />
           <section className="space-y-2">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">

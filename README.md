@@ -33,7 +33,6 @@ The [browser module of the Ekza TypeScript SDK](https://github.com/ekza-space/ek
 is available as `@ekza/ts-sdk/web` from the Git commit pinned in this project.
 The full client shares verified model downloads between the local player and nearby players.
 The guest-only build includes bundled avatars and excludes this SDK.
-Production rollout is still pending.
 
 ## Planet rooms
 
@@ -47,9 +46,20 @@ opens the current rental in that slot, even after a change of renter.
 The browser holds the editing key in local storage. Losing it, changing
 browsers or using private browsing can prevent recovery. Other tabs with
 that key can edit too. Conflicts keep the sketch available for PNG export.
-The room server persists saved drawings across restarts under
-`DATA_DIR/planet-demos/`. The wall clears at expiry or on **End rental**.
-Download a PNG before that if you want to keep the drawing.
+Choose **Furnish** to place up to 18 pieces from **Orbit Living**. Select
+a piece to drag, rotate or remove it. Undo works before **Save room**.
+The wall and layout share a revision. Visitors see saved changes, and the
+server keeps both across restarts under `DATA_DIR/planet-demos/`. Expiry
+or **End rental** clears both. Export a PNG to keep the painting.
+
+The same shelf is available in Room Builder to owners and editors, using
+the room's normal persistent save. The eight starter models are free under
+[CC0](public/room-props/LICENSE.txt). A priced placement needs a matching
+Hub account licence on the server. No checkout is offered. To import a
+reviewed collection run
+`node scripts/sync-space-props.mjs <hub-checkout> <rust-checkout>`
+from Core, then ship the room server before the client. Keep existing IDs
+and their model hashes stable so saved rooms remain readable.
 
 Demo slots are separate from the test mint on Solana Devnet. The SOL sale
 announcement is informational. Rentals never reserve a sale slot, invoke

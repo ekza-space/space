@@ -1,3 +1,5 @@
+import PropModel from "../props/Model";
+import { referencedProp } from "../props/catalog";
 import {
   Component,
   createContext,
@@ -327,6 +329,7 @@ function RoomObject({
   }, [cancelTransform, selected]);
 
   const isModel = object.kind === "model" && object.modelDataUrl;
+  const prop = isModel ? referencedProp(isModel) : undefined;
   const mesh = (
     <group
       ref={groupRef}
@@ -368,6 +371,8 @@ function RoomObject({
             </>
           )}
         </>
+      ) : prop ? (
+        <PropModel item={prop} />
       ) : isModel ? (
         <ModelBoundary key={object.modelDataUrl}>
           <ImportedModel dataUrl={object.modelDataUrl!} objectId={object.id} />

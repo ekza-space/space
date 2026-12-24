@@ -1,3 +1,4 @@
+import { newPlacement, slot, type Placement } from "../props/catalog";
 import { REALTIME_EVENTS as events, type RealtimeSocket } from "../../realtime/protocol";
 import type { PlanetAction, PlanetInfo, PlanetResponse, Stroke } from "./model";
 
@@ -24,10 +25,14 @@ function pass() {
   return memoryKey;
 }
 
+type Draft = { objects: Placement[]; selected: number; revision: number; history: Placement[][] };
+
 type View = {
+  layout: Placement[];
+  draft?: Draft;
   connected: boolean;
   busy: boolean;
-  panel?: "edit" | "view";
+  panel?: "edit" | "view" | "furnish";
   notice: string;
   rooms: PlanetInfo[];
   room?: PlanetInfo;
@@ -38,7 +43,9 @@ const errors: Record<string, string> = {
   taken: "Someone just rented this planet. Choose another one.",
   one_room: "You can rent one planet at a time. Visit your studio to end the rental.",
   not_renter: "Your rental is no longer active.",
-  conflict: "The wall changed in another tab. Download your drawing before reopening.",
+  conflict: "This room changed in another tab. Reopen it to see the latest version.",
+  invalid_layout: "This arrangement cannot be saved. Check the room and try again.",
+  license_required: "A prop needs a current Hub licence. Check your account or remove it.",
   invalid_art: "The drawing is too large. Undo a few strokes.",
   rate_limited: "Please wait a moment and try again.",
   storage: "Storage unavailable. Your changes have not been saved.",
@@ -51,6 +58,7 @@ export class PlanetSession {
     busy: false,
     rooms: [],
     strokes: [],
+    layout: [],
     notice: "",
     spawn: this.initialSpawn,
   };
@@ -75,7 +83,79 @@ export class PlanetSession {
     this.listeners.forEach((fn) => fn());
   }
   now = () => Date.now() + this.timeOffset;
-  closeWall = () => this.set({ panel: undefined, notice: "" });
+  closeWall = () => this.set({ panel: undefined, draft: undefined, notice: "" });
+  furnish = () => {
+    const { room, layout, busy, connected } = this.view;
+    if (!room?.mine || busy || !connected) return;
+    this.set({
+      panel: "furnish",
+      notice: "",
+      draft: { revision: room.revision, objects: layout, selected: -1, history: [] },
+    });
+  };
+  select = (selected: number) => {
+    const draft = this.view.draft;
+    if (draft && !this.view.busy) this.set({ draft: { ...draft, selected } });
+  };
+  private arrange(objects: Placement[], selected: number, record = true) {
+    const { draft, busy } = this.view;
+    if (!draft || busy) return;
+    const history = record ? [...draft.history.slice(-29), draft.objects] : draft.history;
+    this.set({ draft: { ...draft, objects, selected, history }, notice: "" });
+  }
+  place = (id: string) => {
+    const draft = this.view.draft;
+    if (!draft) return;
+    const item = newPlacement(id, draft.objects);
+    if (item) this.arrange([...draft.objects, item], draft.objects.length);
+  };
+  change = (op: "rotate" | "remove" | "undo") => {
+    const { draft, busy } = this.view;
+    if (!draft || busy) return;
+    const { selected, objects, history } = draft;
+    if (op === "undo") {
+      const previous = history[history.length - 1];
+      if (previous)
+        this.set({
+          draft: { ...draft, selected: -1, objects: previous, history: history.slice(0, -1) },
+          notice: "",
+        });
+      return;
+    }
+    if (!objects[selected]) return;
+    if (op === "remove")
+      this.arrange(
+        objects.filter((_, i) => i !== selected),
+        -1,
+      );
+    else
+      this.arrange(
+        objects.map((item, i) => (i === selected ? { ...item, turn: (item.turn + 1) % 8 } : item)),
+        selected,
+      );
+  };
+  move = (x: number, z: number, record: boolean) => {
+    const { draft, busy } = this.view;
+    if (!draft || busy) return false;
+    const { objects, selected } = draft;
+    const current = objects[selected],
+      point = slot(x, z);
+    if (!current || (current.x === point.x && current.z === point.z)) return false;
+    this.arrange(
+      objects.map((item, i) => (i === selected ? { ...item, ...point } : item)),
+      selected,
+      record,
+    );
+    return true;
+  };
+  saveLayout = () => {
+    const { draft, room } = this.view;
+    if (!draft || !room?.mine || draft.revision !== room.revision) return;
+    this.send(
+      { op: "furnish", id: this.id, revision: draft.revision, layout: draft.objects },
+      this.closeWall,
+    );
+  };
   openWall = () => {
     const { room, connected, busy, strokes } = this.view;
     if (room?.mine && connected && !busy) this.set({ panel: "edit", notice: "" });
@@ -177,8 +257,16 @@ export class PlanetSession {
           (!this.view.room || reply.room.revision >= this.view.room.revision)
         ) {
           const { room, strokes } = reply;
-          const panel = this.view.panel === "view" && !strokes.length ? undefined : this.view.panel;
-          this.set({ room, strokes, panel });
+          const closed =
+            (this.view.panel === "view" && !strokes.length) || (this.view.panel === "furnish" && !room.mine);
+          const panel = closed ? undefined : this.view.panel;
+          this.set({
+            room,
+            strokes,
+            panel,
+            draft: closed ? undefined : this.view.draft,
+            layout: reply.layout ?? [],
+          });
           clearTimeout(this.expiry);
           if (room.until)
             this.expiry = setTimeout(
@@ -187,6 +275,8 @@ export class PlanetSession {
                 this.set({
                   room: undefined,
                   strokes: [],
+                  layout: [],
+                  draft: undefined,
                   panel: this.view.panel === "edit" ? "edit" : undefined,
                 });
                 this.refresh();

@@ -2,7 +2,7 @@
 // RPC or website. The server fixture trusts the two in-memory keys only.
 import assert from "node:assert/strict";
 import { testWallet, prepareClient, editor } from "./testing/room-editor.mjs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -257,6 +257,17 @@ async function exerciseLevel(a, b, dir) {
   await b.act("go", "4");
   await both({ ...saved, roomId: "4", allowed: true, revision: 5, spawnX: -10 });
   console.log("PASS v3 builder, live start change, invalid draft, undo, legacy rejection and reload");
+  const sofa=a.page.getByRole("button",{name:"Add Cloud Sofa"});
+  await sofa.click();
+  assert.ok(await sofa.locator("img").evaluate(node=>node.naturalWidth>0));
+  await both({...saved, count:5, revision:6});
+  const room = JSON.parse(await readFile(join(dir,"data/rooms/4.json"),"utf8"));
+  const piece=room.state.objects.find(obj=>obj.modelDataUrl==="ekza:prop:cloud-sofa");
+  assert.equal(piece.label,"Cloud Sofa");
+  assert.equal(piece.position[1],0);
+  await a.act("undo");
+  await both({...saved, revision:7});
+  console.log("PASS Hub furniture in a regular room, shared save and undo");
 }
 
 await withRoomServer(async ({ dir, url }) => {
@@ -276,6 +287,7 @@ await withRoomServer(async ({ dir, url }) => {
   const errors = [];
   try {
     await prepareClient(join(dir, "static"), url);
+    await cp("public/room-props",join(dir,"static/room-props"),{recursive:true});
     await mkdir(join(dir, "static/experiences"), { recursive: true });
     await writeFile(join(dir, "static/experiences/catalog.json"),
       JSON.stringify({ version: 1, entries: [], revokedReleaseIds: [] }));

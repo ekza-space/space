@@ -25,7 +25,7 @@ export type RoomAssetInstance = {
   physics?: "solid" | "spawn";
   linkUrl?: string;
   openInNewTab?: boolean;
-  /** Remote model URL (`https://` or `ipfs://`). Inline `data:` is not accepted by the server. */
+  /** Pinned `ekza:prop:` ID or remote model URL (`https://` or `ipfs://`). Inline `data:` is not accepted by the server. */
   modelDataUrl?: string;
   modelFileName?: string;
   /** Exact immutable catalogue release. An executable URL is never stored in a room. */
