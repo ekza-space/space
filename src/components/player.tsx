@@ -1,3 +1,6 @@
+import { useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import type { Group, Vector3 } from "three";
 import { Character, UserWrapper } from "./character";
 import {
   DEFAULT_AVATAR_BODY,
@@ -22,6 +25,8 @@ type PlayerProps = {
   respawnRequest?: number;
   fallResetY?: number;
   enableFallReset?: boolean;
+  /** Visual anchor for cameras and shadows. Physics and networking use the unfiltered pose. */
+  followTarget?: Vector3;
   onPosition?: (position: Vector3Tuple) => void;
   onMovement?: (pose: PlayerPose) => void;
   chatScale?: number;
@@ -49,6 +54,7 @@ export function Player({
   speed,
   fallResetY = -25,
   enableFallReset = true,
+  followTarget,
   onPosition,
   onMovement,
   chatScale,
@@ -64,6 +70,12 @@ export function Player({
   onAvatarRenderError,
 }: PlayerProps) {
   const hasAvatar = Boolean(charPath);
+  const anchor = useRef<Group>(null);
+  // Space steps Rapier at -3. Read its interpolated transform before orbit
+  // controls (-1), outside the avatar's animated skeleton and facing group.
+  useFrame(() => {
+    if (followTarget) anchor.current?.getWorldPosition(followTarget);
+  }, -2);
 
   return (
     <PlayerController
@@ -81,7 +93,7 @@ export function Player({
       }}
     >
       {({ rotationRef, animationState }) => (
-        <group visible={!firstPerson}>
+        <group ref={anchor} visible={!firstPerson}>
           {hasAvatar ? (
             <Character
               rotationRef={rotationRef}

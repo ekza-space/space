@@ -14,7 +14,7 @@ import GateSurfaces from "./GateSurfaces";
 import modelUrl from "./hall.glb?url";
 import collisionUrl from "./collision.glb?url";
 
-type Props = { session: HallSession; enabled: boolean };
+type Props = { session: HallSession; enabled: boolean; followTarget: Vector3 };
 
 function Lighting({ mobile }: { mobile: boolean }) {
   const sun = useRef<DirectionalLight>(null);
@@ -78,7 +78,7 @@ function Lighting({ mobile }: { mobile: boolean }) {
   </>;
 }
 
-function Camera({ session, enabled }: Props) {
+function Camera({ session, enabled, followTarget }: Props) {
   const { first, map, revision } = useSyncExternalStore(session.subscribe, session.snapshot);
   const get = useThree(s => s.get), set = useThree(s => s.set);
   const canvas = useThree(s => s.gl.domElement);
@@ -138,7 +138,7 @@ function Camera({ session, enabled }: Props) {
     const orbit = controls.current;
     if (!orbit || map) return;
     camera.position.sub(orbit.target);
-    orbit.target.fromArray(session.position);
+    orbit.target.copy(followTarget);
     orbit.target.y += first ? .39 : 1.48;
     camera.position.add(orbit.target);
     orbit.update();
@@ -155,10 +155,10 @@ function collider(node: Mesh, wall: boolean): [Float32Array, Uint32Array] {
   return [vertices, new Uint32Array(node.geometry.index!.array)];
 }
 
-function Shadow({ session }: { session: HallSession }) {
+function Shadow({ followTarget }: { followTarget: Vector3 }) {
   const ref = useRef<Mesh>(null);
   useFrame(() => {
-    const [x, y, z] = session.position;
+    const { x, y, z } = followTarget;
     const top = .804 * Math.max(0, Math.min(1, (9.56 - Math.hypot(x, z)) / 1.86));
     ref.current!.position.set(x, top + .075, z);
     ref.current!.scale.setScalar(Math.max(.18, 1 - Math.max(0, y - top - 1.25) * .35));
@@ -171,7 +171,7 @@ function Shadow({ session }: { session: HallSession }) {
   </mesh>;
 }
 
-export default function HallScene({ session, enabled, mobile }: Props & { mobile: boolean }) {
+export default function HallScene({ session, enabled, mobile, followTarget }: Props & { mobile: boolean }) {
   const [model, physics] = useLoader(GLTFLoader, [modelUrl, collisionUrl], loader => loader.setMeshoptDecoder(MeshoptDecoder));
   const { rapier } = useRapier();
   const colliders = useMemo(() => [
@@ -192,13 +192,13 @@ export default function HallScene({ session, enabled, mobile }: Props & { mobile
   };
   return <>
     <Lighting mobile={mobile} />
-    <Camera session={session} enabled={enabled} />
+    <Camera session={session} enabled={enabled} followTarget={followTarget} />
     <primitive object={model.scene} dispose={null} onClick={click} />
     <GateSurfaces session={session} enabled={enabled} mobile={mobile} />
     <RigidBody type="fixed" colliders={false}>
       {colliders.map((args, i) => <TrimeshCollider key={i} args={args} friction={0}
         frictionCombineRule={rapier.CoefficientCombineRule.Min} />)}
     </RigidBody>
-    <Shadow session={session} />
+    <Shadow followTarget={followTarget} />
   </>;
 }

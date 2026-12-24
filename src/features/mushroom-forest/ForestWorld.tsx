@@ -324,6 +324,7 @@ function Ranger({
         charPath={avatar}
         strictAvatar={strictAvatar}
         avatarHeightScale={avatarHeightScale}
+        followTarget={uniforms.player.value}
         speed={7.5}
         spawnPosition={spawn}
         spawnYaw={-Math.PI}
@@ -333,8 +334,7 @@ function Ranger({
         onPosition={(position) => {
           const controls = orbit.current;
           if (!controls) return;
-          const [x, y, z] = position;
-          uniforms.player.value.set(x, y, z);
+          const { x, y, z } = uniforms.player.value;
           if (focus.current !== session.focus) {
             focus.current = session.focus;
             const aim = session.target;

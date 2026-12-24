@@ -59,6 +59,7 @@ function Pilot({ session, avatar, avatarHeightScale, strictAvatar, enabled }: Pr
     burstAt = useRef(0);
   const hover = useRef<Vector2 | null>(null);
   const orbit = useRef({ yaw: 0, pitch: 0.335, range: 8.8 });
+  const followTarget = useMemo(() => new Vector3(...SPAWN), []);
   const aim = useMemo(() => new Vector3(), []);
   const look = useMemo(() => new Vector3(), []);
 
@@ -185,7 +186,7 @@ function Pilot({ session, avatar, avatarHeightScale, strictAvatar, enabled }: Pr
 
   useFrame(() => {
     const { yaw, pitch, range } = orbit.current;
-    const [x, y, z] = session.player;
+    const { x, y, z } = followTarget;
     aim.set(x, y + 0.6, z);
     look.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     const wall = trace(view.board, aim.toArray(), look.toArray(), range + 0.18);
@@ -232,6 +233,7 @@ function Pilot({ session, avatar, avatarHeightScale, strictAvatar, enabled }: Pr
         avatarHeightScale={avatarHeightScale}
         strictAvatar={strictAvatar}
         controlsEnabled={enabled}
+        followTarget={followTarget}
         spawnPosition={SPAWN}
         fallResetY={-10}
         respawnRequest={view.spawn}

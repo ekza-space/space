@@ -106,6 +106,7 @@ type Props = {
 
 const spawn = center(START, 1.65);
 function Run({ session, avatar, avatarHeightScale, strictAvatar, enabled }: Props) {
+  const followTarget = useMemo(() => new Vector3(), []);
   const orbit = useRef<Orbit>(null);
   const camera = useMemo(() => {
     const c = new PerspectiveCamera(60, 1, .1, 180);
@@ -131,12 +132,12 @@ function Run({ session, avatar, avatarHeightScale, strictAvatar, enabled }: Prop
         minDistance={6} maxDistance={22} minPolarAngle={.39} maxPolarAngle={1.34} />
       <Solids board={session.snapshot().board} />
       <Player charPath={avatar} avatarHeightScale={avatarHeightScale} strictAvatar={strictAvatar}
-        spawnPosition={spawn} fallResetY={-5}
+        followTarget={followTarget} spawnPosition={spawn} fallResetY={-5}
         controlsEnabled={enabled} onPosition={position => {
           const controls = orbit.current;
           if (controls) {
             camera.position.sub(controls.target);
-            controls.target.fromArray(position);
+            controls.target.copy(followTarget);
             camera.position.add(controls.target);
           }
           if (enabled) session.visit(position, performance.now());

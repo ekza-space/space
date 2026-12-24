@@ -1,6 +1,6 @@
 import { CuboidCollider, RigidBody, useRapier } from "@react-three/rapier";
 import { useFrame } from "@react-three/fiber";
-import type { Group } from "three";
+import { Vector3, type Group } from "three";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { RoomLevel } from "../../features/world-builder/level";
@@ -198,6 +198,7 @@ export default function SpaceScene({
     placed.current = true;
     if (playingLevel) setRespawnRequest(value => value + 1);
   }, [hasRoomSnapshot, level, playingLevel]);
+  const followTarget = useMemo(() => new Vector3(), []);
   const socialOffset = useRef<Vector3Tuple | null>(null);
   const attachOrbit = useCallback((controls: OrbitControlsImpl | null) => {
     orbit.current = controls;
@@ -344,7 +345,7 @@ export default function SpaceScene({
     if (playingLevel && controls) {
       // Preserve the user's current orbit and zoom as the player moves.
       controls.object.position.sub(controls.target);
-      controls.target.fromArray(position);
+      controls.target.copy(followTarget);
       controls.object.position.add(controls.target);
     }
     const activeLinkIds = activeLinks.current;
@@ -447,7 +448,7 @@ export default function SpaceScene({
             : sceneConfig.background, visibility: isolatedGame ? "hidden" : "visible" },
           frameloop: hidden || isolatedGame ? "never" : "always",
         }}
-        physicsProps={{ gravity: [0, -15, 0], paused: hidden || isolatedGame }}
+        physicsProps={{ updatePriority: -3, gravity: [0, -15, 0], paused: hidden || isolatedGame }}
         canvasChildren={!workshop && !hall && (
           <>
             {roomEnvironmentId !== "studio-grid" && <CosmoDust count={quality.stars} />}
@@ -464,7 +465,7 @@ export default function SpaceScene({
       >
         {reportScene && <SceneFrame report={reportScene} />}
         {workshop ?? <>
-        {hall ? <HallScene session={hall} enabled={controlsEnabled} mobile={mobileUi} /> : <>
+        {hall ? <HallScene followTarget={followTarget} session={hall} enabled={controlsEnabled} mobile={mobileUi} /> : <>
           {/* fallback floor matches grass patch size */}
           <RigidBody
             type="fixed"
@@ -550,6 +551,7 @@ export default function SpaceScene({
           avatarHeightScale={avatarHeightScale}
           chatMessage={labelTune.chatText || localChatMessage}
           controlsEnabled={controlsEnabled && !portal}
+          followTarget={followTarget}
           onPosition={handleLocalPlayerPosition}
           onMovement={publishMovement}
           avatarScale={avatarScale}
