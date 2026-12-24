@@ -75,6 +75,14 @@ export async function withRoomServer(run, { executable, moderators = [], guestRo
   let server;
   let logs = "";
   const stop = () => server?.kill("SIGTERM");
+  async function shutdown() {
+    if (!server?.pid || server.exitCode !== null || server.signalCode !== null) return;
+    const exited = once(server, "exit");
+    stop();
+    const timeout = setTimeout(() => server.kill("SIGKILL"), 2000);
+    await exited;
+    clearTimeout(timeout);
+  }
   try {
     const rpcPort = await listen(rpc);
     const origin = "http://" + host + ":" + rpcPort;
@@ -84,37 +92,38 @@ export async function withRoomServer(run, { executable, moderators = [], guestRo
     const url = "http://" + host + ":" + port;
     await writeFile(join(dir, ".env"), ""); // Stop dotenvy walking up to parent directories.
     if (prepareData) await prepareData(dir);
-    server = spawn(binary, [], {
-      cwd: dir, stdio: ["ignore", "pipe", "pipe"],
-      env: {
-        HOST: host, PORT: String(port), CORS_ALLOWED_ORIGINS: [origin, url].join(","),
-        DATA_DIR: join(dir, "data"), STATIC_DIR: join(dir, "static"),
-        SOLANA_RPC_URL: "http://" + host + ":" + rpcPort,
-        SPACE_PROGRAM_ID: "11111111111111111111111111111111",
-        ...(guestRooms === undefined ? {} : { EKZA_GUEST_ROOMS: guestRooms }),
-        MODERATOR_WALLETS: moderators.join(","), RUST_LOG: "info",
-        EKZA_REGISTRY_URL: registryPort ? "http://" + host + ":" + registryPort : "",
-      },
-    });
     process.once("SIGINT", stop);
     process.once("SIGTERM", stop);
-    for (const stream of [server.stdout, server.stderr]) stream.on("data", part => { logs += part; });
-    await once(server, "spawn");
-    await until("Rust server", () => logs.includes("server listening"));
-    await run({ dir, url, origin });
+    async function launch() {
+      logs = "";
+      server = spawn(binary, [], {
+        cwd: dir, stdio: ["ignore", "pipe", "pipe"],
+        env: {
+          HOST: host, PORT: String(port), CORS_ALLOWED_ORIGINS: [origin, url].join(","),
+          DATA_DIR: join(dir, "data"), STATIC_DIR: join(dir, "static"),
+          SOLANA_RPC_URL: "http://" + host + ":" + rpcPort,
+          SPACE_PROGRAM_ID: "11111111111111111111111111111111",
+          ...(guestRooms === undefined ? {} : { EKZA_GUEST_ROOMS: guestRooms }),
+          MODERATOR_WALLETS: moderators.join(","), RUST_LOG: "info",
+          EKZA_REGISTRY_URL: registryPort ? "http://" + host + ":" + registryPort : "",
+        },
+      });
+      for (const stream of [server.stdout, server.stderr]) stream.on("data", part => { logs += part; });
+      await once(server, "spawn");
+      await until("Rust server", () => logs.includes("server listening"));
+    }
+    await launch();
+    await run({ dir, url, origin, restart: async () => {
+      await shutdown();
+      await launch();
+    } });
     // Solo games can still restore account data without joining a public room.
     assert.deepEqual([...new Set(methods)], solo ? [] : ["getAccountInfo"]);
   } catch (error) {
     if (logs) console.error(logs.slice(-1500));
     throw error;
   } finally {
-    if (server?.pid && server.exitCode === null && server.signalCode === null) {
-      const exited = once(server, "exit");
-      stop();
-      const timeout = setTimeout(() => server.kill("SIGKILL"), 2000);
-      await exited;
-      clearTimeout(timeout);
-    }
+    await shutdown();
     process.off("SIGINT", stop);
     process.off("SIGTERM", stop);
     rpc.close();
