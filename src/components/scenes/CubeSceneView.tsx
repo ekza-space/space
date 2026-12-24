@@ -228,7 +228,7 @@ export default function CubeSceneView({
               <div className="mt-2 text-xs text-white/70">
                 {selectedStatus === "available" && (
                   <Link to={`/mint?space=${selectedSlot.globalId}`} className="text-cyan-200 underline underline-offset-4">
-                    #{selectedSlot.globalId} is available — mint it
+                    #{selectedSlot.globalId} · Test mint on devnet
                   </Link>
                 )}
                 {selectedStatus === "taken" && <span>#{selectedSlot.globalId} is owned</span>}

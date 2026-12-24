@@ -3,11 +3,15 @@ import type { RoomStatus } from "../realtime/roomPresence";
 import type { PlayerPoseCallback } from "../realtime/useRealtimeMovementPublisher";
 import { parseGame } from "../arcade/catalog";
 import { ArcadeSession } from "../arcade/session";
+import { parsePlanet } from "../planets/model";
+import { PlanetSession } from "../planets/session";
 import { ForestSession } from "../mushroom-forest/session";
 import { parseWorld, PERSONAL_CANVAS, SANDBOX, WorldSession } from "../orbit-isles/session";
 import { courses, startCourse } from "../sky-trail/courses";
 import { TrailSession } from "../sky-trail/session";
 
+const PlanetHud = lazy(() => import("../planets/Hud"));
+const PlanetWorld = lazy(() => import("../planets/World"));
 const ArcadeWorld = lazy(() => import("../arcade/ArcadeWorld"));
 const ArcadeHud = lazy(() => import("../arcade/ArcadeHud"));
 const TrailWorld = lazy(() => import("../sky-trail/TrailWorld"));
@@ -34,6 +38,8 @@ export type GamePresence = { status: RoomStatus; players: number; retry: () => v
 // The host mounts one HUD and one world from the same session. A game
 // never needs to import another game's rules or control the room socket.
 export function useSpaceGame({ room, hash, go, ...player }: Props) {
+  const planetId = room === "1" ? parsePlanet(hash) : undefined;
+  const planet = useMemo(() => planetId !== undefined ? new PlanetSession(planetId) : null, [planetId]);
   const id = parseGame(hash, room);
   const arcade = useMemo(() => (id ? new ArcadeSession(id) : null), [id]);
   useEffect(() => {
@@ -64,6 +70,20 @@ export function useSpaceGame({ room, hash, go, ...player }: Props) {
   }, [hash, trail, go]);
 
   const controls = { leave: () => go(""), enabled: player.enabled };
+  if (planet) {
+    return {
+      key: hash,
+      planet,
+      presenceId: planet.id ? "1/planet/" + planet.id : undefined,
+      arrive: planet.arrive,
+      hud: (presence: GamePresence) => (
+        <PlanetHud key={hash} session={planet} go={go} presence={presence} enabled={player.enabled} />
+      ),
+      world: (onMovement: PlayerPoseCallback) => (
+        <PlanetWorld key={hash} session={planet} onMovement={onMovement} {...player} />
+      ),
+    };
+  }
   if (arcade)
     return {
       key: hash,

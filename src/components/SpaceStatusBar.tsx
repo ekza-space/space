@@ -99,7 +99,7 @@ export default function SpaceStatusBar({
       };
     }
     if (minted === false) {
-      return { label: "Mint this space", onClick: onMint, tone: "primary" as const };
+      return { label: "Test mint on devnet", onClick: onMint, tone: "primary" as const };
     }
     if (!connected) return null;
     if (authState.status === "authenticated") return null;

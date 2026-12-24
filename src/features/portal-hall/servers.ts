@@ -1,5 +1,6 @@
 import { parseGame } from "../arcade/catalog";
 import { resolveLinkUrl } from "../scenes/portal";
+import { parsePlanet } from "../planets/model";
 import { parseWorld } from "../orbit-isles/session";
 import { decode } from "../orbit-isles/model";
 import { courses } from "../sky-trail/courses";
@@ -9,6 +10,7 @@ import { liveId } from "../sky-trail/cloud";
 export const invitationLimit = 6600;
 
 function validFragment(hash: string, room: string) {
+  if (room === "1" && parsePlanet(hash) !== undefined) return true;
   if (!hash || hash === "#build" || parseGame(hash,room) || (room === "1" && hash === "#games")) return true;
   if (room === "1" && (hash === "#forest" || courses.some(course => course.hash === hash))) return true;
   if (!/^#(?:world|trail)=[\w.-]+$/.test(hash)) return false;

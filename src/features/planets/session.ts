@@ -1,0 +1,200 @@
+import { REALTIME_EVENTS as events, type RealtimeSocket } from "../../realtime/protocol";
+import type { PlanetAction, PlanetInfo, PlanetResponse, Stroke } from "./model";
+
+const localKey = "ekza.planet.trial.v1";
+let memoryKey = "";
+function pass() {
+  if (memoryKey) return memoryKey;
+  try {
+    const saved = localStorage.getItem(localKey);
+    if (saved && /^[a-f0-9]{32}$/.test(saved)) {
+      memoryKey = saved;
+      return memoryKey;
+    }
+  } catch {
+    /* This visit can continue without storage. */
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  memoryKey = Array.from(bytes, (v) => v.toString(16).padStart(2, "0")).join("");
+  try {
+    localStorage.setItem(localKey, memoryKey);
+  } catch {
+    /* Session only. */
+  }
+  return memoryKey;
+}
+
+type View = {
+  connected: boolean;
+  busy: boolean;
+  panel?: "edit" | "view";
+  notice: string;
+  rooms: PlanetInfo[];
+  room?: PlanetInfo;
+  strokes: Stroke[];
+  spawn: [number, number, number];
+};
+const errors: Record<string, string> = {
+  taken: "Someone just rented this planet. Choose another one.",
+  one_room: "You can rent one planet at a time. Visit your studio to end the rental.",
+  not_renter: "Your rental is no longer active.",
+  conflict: "The wall changed in another tab. Download your drawing before reopening.",
+  invalid_art: "The drawing is too large. Undo a few strokes.",
+  rate_limited: "Please wait a moment and try again.",
+  storage: "Storage unavailable. Your changes have not been saved.",
+};
+
+export class PlanetSession {
+  readonly initialSpawn: View["spawn"] = [0, 1.5, 4];
+  private view: View = {
+    connected: false,
+    busy: false,
+    rooms: [],
+    strokes: [],
+    notice: "",
+    spawn: this.initialSpawn,
+  };
+  private listeners = new Set<() => void>();
+  private socket?: RealtimeSocket;
+  private readFailed = false;
+  private generation = 0;
+  private sequence = 0;
+  private timeOffset = 0;
+  private expiry?: ReturnType<typeof setTimeout>;
+  private arrived = false;
+  constructor(readonly id: number) {}
+  snapshot = () => this.view;
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  };
+  private set(change: Partial<View>) {
+    this.view = { ...this.view, ...change };
+    this.listeners.forEach((fn) => fn());
+  }
+  now = () => Date.now() + this.timeOffset;
+  closeWall = () => this.set({ panel: undefined, notice: "" });
+  openWall = () => {
+    const { room, connected, busy, strokes } = this.view;
+    if (room?.mine && connected && !busy) this.set({ panel: "edit", notice: "" });
+    else if (strokes.length) this.set({ panel: "view" });
+  };
+  arrive = (peers: ([number, number, number] | undefined)[]) => {
+    if (this.arrived) return;
+    this.arrived = true;
+    if (!peers.length) return;
+    // Players who have joined but have not sent a pose still take a place.
+    const slots = [0, 2.2, -2.2, 4.4, -4.4];
+    const count = slots.length * 3;
+    for (let i = 0; i < count; i++) {
+      const slot = (i + peers.length) % count;
+      const x = slots[slot % slots.length];
+      const z = 4 + 2.2 * Math.floor(slot / slots.length);
+      if (peers.every((p) => !p || Math.hypot(p[0] - x, p[2] - z) > 1.9)) {
+        this.set({ spawn: [x, 1.5, z] });
+        return;
+      }
+    }
+  };
+
+  bind(socket: RealtimeSocket) {
+    this.socket = socket;
+    const online = () => {
+      this.set({ connected: true, notice: "" });
+      this.refresh();
+    };
+    const offline = () => {
+      this.generation++;
+      this.set({ connected: false, busy: false });
+    };
+    const changed = (id: number) => {
+      if (id === this.id) this.refresh();
+    };
+    const visible = () => {
+      if (!document.hidden && !this.view.busy) this.refresh();
+    };
+    socket.on(events.planetChanged, changed);
+    // In a studio the host rebinds only after the new room claim succeeds.
+    if (!this.id) socket.on("connect", online);
+    socket.on("disconnect", offline);
+    document.addEventListener("visibilitychange", visible);
+    const timer = setInterval(visible, this.id ? 60000 : 15000);
+    if (socket.connected) online();
+    return () => {
+      offline();
+      clearInterval(timer);
+      clearTimeout(this.expiry);
+      socket.off("connect", online);
+      socket.off("disconnect", offline);
+      socket.off(events.planetChanged, changed);
+      document.removeEventListener("visibilitychange", visible);
+      this.socket = undefined;
+    };
+  }
+
+  retry = () => {
+    this.set({ notice: "" });
+    this.refresh();
+  };
+  refresh = () => this.send(this.id ? { op: "open", id: this.id } : { op: "list" });
+  rent = (id: number, done: () => void) => this.send({ op: "rent", id }, done);
+  save = (revision: number, strokes: Stroke[]) =>
+    this.send({ op: "paint", id: this.id, revision, strokes }, this.closeWall);
+  release = (revision: number, done: () => void) => this.send({ op: "release", id: this.id, revision }, done);
+
+  private send(action: PlanetAction, done?: () => void) {
+    const socket = this.socket;
+    if (!socket?.connected || !this.view.connected || (this.view.busy && done)) return;
+    const generation = this.generation,
+      sequence = ++this.sequence;
+    if (done) {
+      this.readFailed = false;
+      this.set({ busy: true, notice: "" });
+    }
+    socket
+      .timeout(8000)
+      .emit(events.planetRequest, { key: pass(), action }, (error, reply: PlanetResponse) => {
+        if (generation !== this.generation || (!done && sequence !== this.sequence)) return;
+        if (done) this.set({ busy: false });
+        if (error || !reply || "error" in reply) {
+          this.readFailed = !done;
+          const code = reply && "error" in reply ? reply.error : "";
+          this.set({ notice: errors[code] ?? "Could not reach the studios. Please retry." });
+          if (done && ["taken", "one_room", "conflict", "not_renter"].includes(code)) this.refresh();
+          return;
+        }
+        if (this.readFailed) {
+          this.readFailed = false;
+          this.set({ notice: "" });
+        }
+        this.timeOffset = reply.now - Date.now();
+        if ("rooms" in reply) {
+          this.set({ rooms: reply.rooms });
+        } else if (
+          reply.room.id === this.id &&
+          (!this.view.room || reply.room.revision >= this.view.room.revision)
+        ) {
+          const { room, strokes } = reply;
+          const panel = this.view.panel === "view" && !strokes.length ? undefined : this.view.panel;
+          this.set({ room, strokes, panel });
+          clearTimeout(this.expiry);
+          if (room.until)
+            this.expiry = setTimeout(
+              () => {
+                // Keep an open editor alive for PNG export, never re-enable an expired wall.
+                this.set({
+                  room: undefined,
+                  strokes: [],
+                  panel: this.view.panel === "edit" ? "edit" : undefined,
+                });
+                this.refresh();
+              },
+              Math.max(0, room.until - this.now()) + 100,
+            );
+        }
+        done?.();
+      });
+  }
+}

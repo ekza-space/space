@@ -118,7 +118,17 @@ export default function MintPage() {
 
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_20rem]">
         <section>
-          <h1 className="text-2xl font-semibold sm:text-3xl">Own a space</h1>
+          <aside className="mb-7 rounded-2xl border border-cyan-200/20 bg-cyan-200/5 p-5">
+            <h2 className="text-lg font-bold text-cyan-100">Planet rooms · Coming soon on Solana</h2>
+            <p className="my-2 text-sm leading-6 text-white/75">
+              The first planet sale in SOL will support development of Ekza Space.
+              Try a public art studio free for an hour. A demo rental does not reserve a purchase.
+            </p>
+            <Link to="/space/1#planets" className="inline-flex min-h-11 items-center rounded-full bg-cyan-200 px-5 text-sm font-bold text-slate-950">
+              Explore demo planets
+            </Link>
+          </aside>
+          <h1 className="text-2xl font-semibold sm:text-3xl">{isMainnet ? "Own a space" : "Test mint · Solana devnet"}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
             Each space is a numbered NFT on Solana. The holder decides what
             stands in it, who may edit it, and whether it is open. Your layout is
@@ -154,7 +164,7 @@ export default function MintPage() {
             <>
               <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
                 <span>
-                  <span className="text-white/50">Price</span> {formatSol(config.priceLamports)}
+                  <span className="text-white/50">Price</span> {formatSol(config.priceLamports)}{!isMainnet && " · Devnet"}
                 </span>
                 <span>
                   <span className="text-white/50">Minted</span> {config.mintedSpaces} / {config.totalSpaces}
@@ -262,7 +272,7 @@ export default function MintPage() {
                     >
                       {status.kind === "pending" && status.spaceId === selected
                         ? "Confirm in wallet…"
-                        : `Mint for ${formatSol(config.priceLamports)}`}
+                        : `${isMainnet ? "Mint" : "Test mint"} for ${formatSol(config.priceLamports)}`}
                     </button>
                     {perWalletReached && (
                       <p className="text-xs text-amber-200">
@@ -270,8 +280,9 @@ export default function MintPage() {
                       </p>
                     )}
                     <p className="text-xs leading-5 text-white/45">
-                      Plus ~0.02 SOL network rent. Sales are final; the NFT is
-                      transferable on any Solana marketplace.
+                      {isMainnet
+                        ? "Plus ~0.02 SOL network rent. Sales are final."
+                        : "Uses test SOL on Devnet only. A test mint does not reserve a planet in the future sale."}
                     </p>
                   </>
                 )}

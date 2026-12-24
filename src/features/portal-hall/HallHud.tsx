@@ -200,6 +200,10 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   const mini = near ? catalog[gamesByGate[near]] : null;
   return <>
     {map ? <MapView session={session} enter={enter} library={() => go("#games")}/> : enabled && <section className="hall-walk" aria-label="Portal Hall">
+      <button type="button" className="hall-pill hall-planets" aria-label="Planet rooms"
+        onClick={() => { releaseMovementInput(store); go("#planets"); }}>
+        <Symbol name="Stellar"/> Planets <small>Rent free</small>
+      </button>
       <div className="hall-pill hall-tools">
         <button onClick={() => session.camera()} aria-label={first ? "Show avatar" : "First person"}
           title="Switch camera (V)" aria-pressed={first}><Symbol name="eye"/></button>

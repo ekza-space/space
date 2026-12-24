@@ -1,3 +1,4 @@
+import type { PlanetAction, PlanetResponse } from "../features/planets/model";
 import type { Socket } from "socket.io-client";
 import type { RoomProgramState } from "../features/world-builder/types";
 import type { RemoteClients, Vector3Tuple } from "../world/types";
@@ -17,6 +18,8 @@ export const REALTIME_EVENTS = {
   requestRoomProgram: "request room program",
   roomProgramUpdate: "room program update",
   roomProgramState: "room program state",
+  planetRequest: "planet request",
+  planetChanged: "planet changed",
   sandboxSync: "sandbox sync",
   sandboxEdit: "sandbox edit",
   sandboxBlock: "sandbox block",
@@ -163,6 +166,7 @@ export type RoomProgramSyncPayload = {
 
 export type ServerToClientEvents = {
   [REALTIME_EVENTS.profileDeferred]: (retryAfterMs: number) => void;
+  [REALTIME_EVENTS.planetChanged]: (id: number) => void;
   [REALTIME_EVENTS.sandboxBlock]: (block: SandboxPatch) => void;
   [REALTIME_EVENTS.existingClients]: (clients: RemoteClients) => void;
   [REALTIME_EVENTS.newUser]: (payload: NewUserPayload) => void;
@@ -179,6 +183,7 @@ export type ServerToClientEvents = {
 };
 
 export type ClientToServerEvents = {
+  [REALTIME_EVENTS.planetRequest]: (payload: { key: string; action: PlanetAction }, ack: (reply: PlanetResponse) => void) => void;
   [REALTIME_EVENTS.sandboxSync]: (ack: (reply: SandboxSnapshot | SandboxFailure) => void) => void;
   [REALTIME_EVENTS.sandboxEdit]: (edit: SandboxEdit, ack: (reply: SandboxPatch | SandboxFailure) => void) => void;
   [REALTIME_EVENTS.setUserData]: (payload: SetUserDataPayload) => void;

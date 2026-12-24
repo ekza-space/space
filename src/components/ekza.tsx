@@ -140,6 +140,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     // account socket for saves, never an idle visitor in the hall.
     spaceId: inSpace ? (showRoom ? spaceId : game?.presenceId) : undefined,
   });
+  const planet = game?.planet;
+  useEffect(() => {
+    if (planet && socketClient && (!planet.id || presenceActive)) return planet.bind(socketClient);
+  }, [planet, socketClient, presenceActive, presenceEpoch]);
   const sandbox = game?.sandbox;
   useEffect(() => {
     if (sandbox && socketClient && presenceActive) return bindSandbox(socketClient, sandbox);

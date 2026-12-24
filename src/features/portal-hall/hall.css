@@ -144,3 +144,25 @@
   .hall-play svg {display:none}
   .hall-main,.hall-play {font-size:11px;padding:0 7px}
 }
+
+.hall-planets {
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: calc(env(safe-area-inset-left) + 251px);
+  min-height:48px;
+  padding:0 14px;
+  gap:7px;
+  cursor:pointer;
+}
+.hall-planets svg { color:#c4a8ff; }
+.hall-planets small { color:#92ffdc; font-size:11px; }
+@media(max-width:735px) {
+  .hall-planets {
+    left:calc(env(safe-area-inset-left) + 10px);
+    top:calc(env(safe-area-inset-top) + 72px);
+    min-height:44px;
+    padding:0 12px;
+  }
+}
+@media(orientation:landscape) and (max-height:540px) {
+  .hall-planets {top:calc(env(safe-area-inset-top) + 63px);left:calc(env(safe-area-inset-left) + 14px);}
+}
