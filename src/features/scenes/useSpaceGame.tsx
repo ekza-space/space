@@ -93,8 +93,9 @@ export function useSpaceGame({ room, hash, go, ...player }: Props) {
   if (forest)
     return {
       key: "forest",
+      returnGate: "Forest" as const,
       hud: () => <ForestHud session={forest} {...controls} run={() => go("#run=pines")} />,
-      world: <ForestWorld session={forest} {...player} />,
+      world: <ForestWorld session={forest} leave={controls.leave} {...player} />,
     };
   if (isles) {
     const key = publicSandbox ? "sandbox" : "world/" + isles.slot;

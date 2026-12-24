@@ -7,6 +7,26 @@ export const lookout = { x: 0, z: 55 };
 export const meadow = { x: 0, z: 32 };
 export type Place = { x: number; z: number };
 
+// Stand beside the path, facing arrivals. Render and walk tests share the
+// same local plane. The trail down to the first Rosecap stays clear.
+export const gate = {
+  x: meadow.x - 2.85,
+  z: meadow.z - 1.9,
+  yaw: Math.atan2(0.8, 0.6),
+  width: 1.38,
+  height: 2.1,
+};
+export const gateY = ground(gate.x, gate.z) + 1.65;
+const sin = Math.sin(gate.yaw),
+  cos = Math.cos(gate.yaw);
+export function insideGate([x, y, z]: Vector3Tuple) {
+  const dx = x - gate.x,
+    dz = z - gate.z;
+  const depth = dx * sin + dz * cos;
+  const side = dx * cos - dz * sin;
+  return Math.abs(depth) < 0.52 && (side / gate.width) ** 2 + ((y - gateY) / gate.height) ** 2 < 0.78;
+}
+
 export function smooth(a: number, b: number, x: number) {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);

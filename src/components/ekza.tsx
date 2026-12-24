@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSpaceGame } from "../features/scenes/useSpaceGame";
@@ -255,6 +255,12 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     roomProgram.roomId === spaceId && roomProgram.state.environmentId === "cosmic-grass" &&
     !roomProgram.state.objects.length;
   const hall = useMemo(() => new HallSession(), [inHall]);
+  const returnGate = useRef(game?.returnGate);
+  useLayoutEffect(() => {
+    // A game may opt into the same safe approach as the hall's "Visit gate".
+    if (inHall && returnGate.current) hall.go(returnGate.current);
+    returnGate.current = game?.returnGate;
+  }, [hall, inHall, game?.returnGate]);
   useLayoutEffect(() => {
     if (!arrivalPeers) return;
     if (inHall) hall.arrive(arrivalPeers);

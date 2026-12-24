@@ -64,6 +64,39 @@
 .fw-top > :last-child {
   justify-self: end;
 }
+.fw-nav {
+  --diameter: clamp(124px, 12vw, 164px);
+  position: relative;
+  width: var(--diameter);
+  height: 52px;
+}
+.fw-ui .fw-map {
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+  border-radius: 50%;
+  padding: 5px;
+  border: 1px solid #fee7a1;
+  background: #123a31;
+  box-shadow:
+    0 4px 16px #09173459,
+    inset 0 0 0 2px #10342f,
+    inset 0 0 0 3px #d9b969;
+}
+.fw-map canvas {
+  display: block;
+  width: 100%;
+  border-radius: 50%;
+}
+.fw-ui .fw-compass {
+  position: absolute;
+  top: calc(var(--diameter) - 14px);
+  left: 50%;
+  translate: -50% 0;
+  border-color: #ebd288a6;
+  min-height: 40px;
+  padding: 0 13px;
+}
 .fw-ui .fw-basket {
   min-height: 52px;
   gap: 13px;
@@ -221,6 +254,19 @@
 @media (max-width: 690px), (max-height: 480px) {
   .fw-ui {
     --top: max(8px, env(safe-area-inset-top));
+    --chart: clamp(80px, 24vw, 106px);
+  }
+  .fw-nav {
+    --diameter: var(--chart);
+    height: 44px;
+  }
+
+  .fw-ui .fw-compass {
+    font-size: 12px;
+    min-height: 44px;
+    top: calc(var(--diameter) - 8px);
+    padding: 0 8px;
+    gap: 4px;
   }
   .fw-ui .fw-basket {
     min-height: 44px;
@@ -240,10 +286,7 @@
   .fw-top > :first-child {
     padding: 0;
   }
-  .fw-top > :last-child {
-    padding: 0 7px;
-    font-size: 12px;
-  }
+
   .fw-top b,
   .fw-title {
     display: none;
@@ -254,6 +297,24 @@
   }
   .fw-notice {
     top: calc(var(--top) + 53px);
+  }
+}
+@media (max-width: 530px) {
+  .fw-top {
+    grid-template-columns: auto 1fr auto;
+  }
+  .fw-ui .fw-basket {
+    justify-self: center;
+  }
+  .fw-notice {
+    left: max(8px, env(safe-area-inset-left));
+    right: calc(var(--chart) + 22px);
+  }
+  .fw-notice > span,
+  .fw-notice .fw-primary {
+    font-size: 12px;
+    white-space: normal;
+    padding: 5px 12px;
   }
 }
 @media (max-width: 374px) {
@@ -271,12 +332,7 @@
   .fw-book svg {
     width: 17px;
   }
-  .fw-ui .fw-compass {
-    flex-direction: column;
-    font-size: 10px;
-    gap: 1px;
-    padding: 0;
-  }
+
   .fw-guide article {
     padding: 15px;
   }

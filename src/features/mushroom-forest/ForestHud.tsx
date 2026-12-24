@@ -4,7 +4,8 @@ import { useEngineInputStore } from "../../engine/input";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
 import { releaseMovementInput } from "../../utils/useReleaseMovementInputOnHidden";
 import { caps, full, need, patches, type ForestSession } from "./session";
-import { meadow, lookout } from "./valley";
+import { drawMap, drawValley } from "./map";
+import { gate, meadow, lookout } from "./valley";
 import { useChimes } from "./useChimes";
 import "./forest.css";
 
@@ -54,37 +55,82 @@ function Icon({ name }: { name: keyof typeof paths }) {
   );
 }
 
-function Compass({ session }: { session: ForestSession }) {
+function Navigator({ session }: { session: ForestSession }) {
+  const chart = useRef<HTMLCanvasElement>(null);
   const arrow = useRef<SVGSVGElement>(null);
   const distance = useRef<HTMLSpanElement>(null);
+  const { won, crowns } = session.snapshot();
+  const compassLabel = full(session.snapshot()) ? "Face the Sun crown" : "Face the next mushroom";
   useEffect(() => {
+    const c = chart.current?.getContext("2d");
+    if (!c) return;
+    const land = drawValley();
     let frame = 0,
-      last = -1;
-    function show() {
-      if (arrow.current) arrow.current.style.transform = "rotate(" + session.heading + "rad)";
-      if (distance.current && last !== session.meters) {
-        last = session.meters;
-        distance.current.textContent = last + " m";
-      }
+      next = 0,
+      refresh = 0;
+    let x = Infinity,
+      z = Infinity,
+      yaw = Infinity,
+      previous: ReturnType<typeof session.snapshot> | undefined;
+    const show = (t: number) => {
       frame = requestAnimationFrame(show);
-    }
-    show();
+      if (t < next || session.snapshot().guide) return;
+      next = t + 1000 / 30;
+      const still =
+        Math.abs(session.x - x) < 0.02 &&
+        Math.abs(session.z - z) < 0.02 &&
+        Math.abs(session.yaw - yaw) < 0.002;
+      if (t < refresh && previous === session.snapshot() && still) return;
+      refresh = t + 500;
+      x = session.x;
+      z = session.z;
+      yaw = session.yaw;
+      previous = session.snapshot();
+      drawMap(c, land, session, Date.now());
+      if (arrow.current) arrow.current.style.transform = "rotate(" + session.heading + "rad)";
+      if (distance.current) {
+        const label = session.target ? session.meters + " m" : "–";
+        if (distance.current.textContent !== label) distance.current.textContent = label;
+      }
+    };
+    show(0);
     return () => cancelAnimationFrame(frame);
   }, [session]);
   return (
-    <button
-      aria-label="Face the next mushroom"
-      title="Face the next mushroom"
-      className="fw-compass"
-      onClick={() => session.focus++}
-    >
-      <svg ref={arrow} width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="11" fill="none" stroke="#edffda77" />
-        <path d="M12 3 6 18l6-3 6 3Z" fill="#ffdd77" />
-        <path d="M12 3v12l6 3Z" fill="#ffa63a" />
-      </svg>
-      <span ref={distance} />
-    </button>
+    <div className="fw-nav">
+      <button
+        className="fw-map"
+        aria-label="Face the return portal"
+        title="Face the return portal"
+        onClick={() => {
+          session.focus = gate;
+        }}
+      >
+        <canvas width="320" height="320" ref={chart} aria-hidden="true" />
+      </button>
+      {won ? (
+        <button className="fw-compass" aria-label="Collected crowns" onClick={() => session.guide(true)}>
+          <Icon name="crown" />
+          {crowns}
+        </button>
+      ) : (
+        <button
+          aria-label={compassLabel}
+          title={compassLabel}
+          className="fw-compass"
+          onClick={() => {
+            session.focus = session.target;
+          }}
+        >
+          <svg ref={arrow} width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="11" fill="none" stroke="#edffda77" />
+            <path d="M12 3 6 18l6-3 6 3Z" fill="#ffdd77" />
+            <path d="M12 3v12l6 3Z" fill="#ffa63a" />
+          </svg>
+          <span ref={distance} />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -141,10 +187,16 @@ function Guide({
           ))}
         </div>
         <p>
-          Walk up to mushrooms to pick them. Water a sprout to grow it in a second, or let it grow for a minute.
-          Walk away and come back to pick it again.
+          Walk up to mushrooms to pick them. Water a sprout to grow it in a second, or let it grow for a
+          minute. Walk away and come back to pick it again.
         </p>
-        <p>Find three of each kind to grow a Sun crown on the hill. Tap the compass to face your next find.</p>
+        <p>
+          Find three of each kind to grow a Sun crown on the hill. Tap the compass to face your next find.
+        </p>
+        <p>
+          Tap the map to face the purple portal in the meadow. Walk through it or tap the portal to return to
+          the hall.
+        </p>
         <div className="fw-heading">
           <span>
             <Icon name="crown" /> {crowns} collected
@@ -224,14 +276,7 @@ export default function ForestHud({ session, enabled, leave, run }: Props) {
             <Icon name="guide" />
           </span>
         </button>
-        {won ? (
-          <button aria-label="Collected crowns" onClick={() => session.guide(true)}>
-            <Icon name="crown" />
-            {view.crowns}
-          </button>
-        ) : (
-          <Compass session={session} />
-        )}
+        <Navigator session={session} />
       </div>
       <div className="fw-notice" role="status">
         {won ? (

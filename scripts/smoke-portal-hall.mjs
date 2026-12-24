@@ -141,9 +141,31 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Open field guide");
     await tap("Hilltop");
     await tap("Leave Fablewood");
-    await button("Portal map").waitFor();
+    await button("Enter Fablewood").waitFor();
+    await tap("Enter Fablewood");
+    await button("Face the return portal").waitFor();
+    await ready();
+    // The portal is northwest of spawn. A touch should align the camera,
+    // after which walking straight ahead passes through the aperture.
+    await tap("Face the return portal");
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector(".fw-map canvas");
+      const ctx = canvas?.getContext("2d");
+      if (!ctx) return false;
+      // The purple arch should be directly ahead of the central player marker.
+      const mid = canvas.width / 2;
+      const pixels = ctx.getImageData(mid - 4, mid * .55, 8, mid * .35).data;
+      for (let i = 0; i < pixels.length; i += 4)
+        if (pixels[i+2] > 230 && pixels[i] < 200 && pixels[i+1] < 150) return true;
+      return false;
+    });
+    await page.keyboard.down("w");
+    try { await button("Portal map").waitFor({ timeout: 5000 }); }
+    finally { await page.keyboard.up("w"); }
+    await button("Enter Fablewood").waitFor();
+    assert.equal(new URL(page.url()).hash, "");
+    console.log("PASS touch minimap, walk through meadow portal and return to Forest approach");
     await page.setViewportSize({ width: 992, height: 665 });
-    await visit("Fablewood");
     await tap("Enter Fablewood");
     await page.locator('[aria-label="Rosecap 1 / 3"]').waitFor();
     await tap("Open field guide");

@@ -26,6 +26,7 @@ import {
   skyVertex,
   waterFragment,
 } from "./light";
+import { ReturnGate } from "./ReturnGate";
 import { Mushrooms } from "./Mushrooms";
 import { Paint, tau, type Point } from "./paint";
 import type { ForestSession } from "./session";
@@ -36,6 +37,7 @@ import {
   deck,
   edge,
   ground,
+  insideGate,
   lookout,
   onBridge,
   randomStream,
@@ -49,6 +51,7 @@ type Props = {
   avatarHeightScale?: number;
   strictAvatar: boolean;
   enabled: boolean;
+  leave: () => void;
 };
 
 function makeLights(lights: Point[]) {
@@ -264,6 +267,7 @@ function SunCrown({ uniforms, height }: { uniforms: Sun; height: number }) {
 
 function Ranger({
   session,
+  leave,
   enabled,
   avatar,
   strictAvatar,
@@ -282,10 +286,13 @@ function Ranger({
   const set = useThree((s) => s.set),
     get = useThree((s) => s.get);
   const aspect = useThree((s) => s.size.width / s.size.height);
-  const focus = useRef(0);
+  const exiting = useRef(false);
   useLayoutEffect(() => {
     camera.aspect = aspect;
-    camera.fov = aspect < 1 ? 74 : aspect > 1.9 ? 67 : 61;
+    // Keep both the meadow gate and the beginning of the trail in frame
+    // on narrow phones, without resetting the player's zoom on rotation.
+    const portrait = Math.min(86, Math.max(74, (360 / Math.PI) * Math.atan(0.41 / aspect)));
+    camera.fov = aspect < 1 ? portrait : aspect > 1.9 ? 67 : 61;
     camera.updateProjectionMatrix();
   }, [camera, aspect]);
   useLayoutEffect(() => {
@@ -300,8 +307,14 @@ function Ranger({
     camera.position.y += 1.85;
     camera.quaternion.copy(boom.quaternion);
   }, [camera, boom, spawn, view.start, view.trip]);
+  function exit() {
+    if (!canMove || exiting.current) return;
+    exiting.current = true;
+    leave();
+  }
   return (
     <>
+      <ReturnGate leave={exit} player={uniforms.player.value} />
       <OrbitControls
         ref={orbit}
         camera={boom}
@@ -318,7 +331,10 @@ function Ranger({
         <meshBasicMaterial color="#301635" transparent opacity={0.29} depthWrite={false} />
       </mesh>
       {view.won && (
-        <SunCrown uniforms={uniforms} height={avatar ? resolveAvatarWorldHeight({ avatarHeightScale }) : 3.25} />
+        <SunCrown
+          uniforms={uniforms}
+          height={avatar ? resolveAvatarWorldHeight({ avatarHeightScale }) : 3.25}
+        />
       )}
       <Player
         charPath={avatar}
@@ -335,10 +351,10 @@ function Ranger({
           const controls = orbit.current;
           if (!controls) return;
           const { x, y, z } = uniforms.player.value;
-          if (focus.current !== session.focus) {
-            focus.current = session.focus;
-            const aim = session.target;
-            if (aim) controls.setAzimuthalAngle(Math.atan2(x - aim.x, z - aim.z));
+          if (session.focus && canMove) {
+            const aim = session.focus;
+            session.focus = null;
+            controls.setAzimuthalAngle(Math.atan2(x - aim.x, z - aim.z));
           }
           const offset = boom.position;
           const aimY = y + Math.min(1.85, 0.21 * offset.length());
@@ -357,7 +373,9 @@ function Ranger({
             const dz = bridge ? deck(z - 0.5) - deck(z + 0.5) : ground(x, z - 0.5) - ground(x, z + 0.5);
             shadow.current.quaternion.setFromUnitVectors(normal, up.set(dx, 1, dz).normalize());
           }
-          if (canMove) session.visit(position, controls.getAzimuthalAngle());
+          if (!canMove) return;
+          if (insideGate(position)) return exit();
+          session.visit(position, controls.getAzimuthalAngle());
         }}
       />
     </>

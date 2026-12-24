@@ -93,10 +93,13 @@ export class ForestSession {
   private listeners = new Set<() => void>();
   private requireExit = new Set<number>();
   private justWatered: number | null = null;
-  // Frame data shared by the camera and the compass, outside React.
+  // Movement and compass data stay outside the React render loop.
+  x = meadow.x;
+  z = meadow.z;
+  yaw = 0;
   heading = 0;
   meters = 0;
-  focus = 0;
+  focus: Place | null = null;
   target: Patch | null = null;
 
   constructor(now = Date.now()) {
@@ -133,7 +136,10 @@ export class ForestSession {
     this.update({ guide: open });
   }
   travel(start: Place) {
-    this.target = null;
+    this.focus = this.target = null;
+    this.x = start.x;
+    this.z = start.z;
+    this.yaw = 0;
     this.update({ start, trip: this.state.trip + 1, guide: false, sprout: null, last: null });
   }
   again() {
@@ -158,7 +164,12 @@ export class ForestSession {
 
   visit([x, y, z]: Vector3Tuple, yaw: number, now = Date.now()) {
     const state = this.state;
-    if (state.guide || state.won) return;
+    if (state.guide) return;
+    this.x = x;
+    this.z = z;
+    this.yaw = yaw;
+    // The map and the return gate still work after the crown is won.
+    if (state.won) return;
     const ready = full(state);
     let nearest: Patch | null = null,
       sprout: number | null = null;

@@ -127,7 +127,11 @@ See [adding an arcade game](src/features/arcade/README.md) for module boundaries
 Honeybells and three Moonveils, then find the golden Sun crown on the hill.
 Butterflies mark ripe patches. A picked patch regrows in 60 seconds.
 Tap **Water** or press **E** nearby to speed this up, then walk away and
-return. Tap the compass to turn toward the closest missing mushroom.
+return. The top-right map turns with the camera and shows the river, trails,
+bridge, remaining mushrooms and the purple portal. Tap the compass below
+it to face the next find. Tap the map to face the exit. The portal sits
+beside the meadow entrance. Walk through or tap it to return to the
+Fablewood gate in Portal Hall. **Hall** and **Esc** work anywhere.
 
 Open the basket for the field guide, a sound switch, travel to the meadow
 or lookout and the original Pine Run course (`/space/1#run=pines`).

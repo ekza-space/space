@@ -13,6 +13,9 @@ import {
   bridgeHalf,
   deck,
   edge,
+  gate,
+  gateY,
+  insideGate,
   ground,
   meadow,
   riverZ,
@@ -46,8 +49,50 @@ test("all patches lie on dry land, the river crosses under the bridge and the lo
   for (const { x, z } of patches) {
     assert.ok(shore(x, z) > 2 && Math.max(Math.abs(x), Math.abs(z)) < edge - 3);
   }
-  for (const z of [riverZ - bridgeHalf, riverZ + bridgeHalf]) assert.ok(Math.abs(deck(z) - ground(0, z)) < 0.4);
+  for (const z of [riverZ - bridgeHalf, riverZ + bridgeHalf])
+    assert.ok(Math.abs(deck(z) - ground(0, z)) < 0.4);
   assert.ok(ground(0, riverZ) < 0 && ground(24, 2) < 0 && crown.y > 18);
+});
+
+test("the meadow portal accepts a walk through its opening and keeps the trail and landings clear", () => {
+  assert.ok(insideGate(spawnAt(gate)));
+  assert.ok(!insideGate([gate.x, gateY + gate.height, gate.z]));
+  assert.ok(
+    !insideGate([gate.x + gate.width * Math.cos(gate.yaw), gateY, gate.z - gate.width * Math.sin(gate.yaw)]),
+  );
+  assert.ok(!insideGate(spawnAt(meadow)));
+  for (const p of patches) assert.ok(!insideGate(spawnAt(p)));
+  for (let i = 0; i <= 100; i++) {
+    const f = i / 100;
+    assert.ok(!insideGate(spawnAt({ x: patches[0].x * f, z: meadow.z + (patches[0].z - meadow.z) * f })));
+  }
+});
+
+test("the map tracks the player after the crown and keeps coordinates out of the saved basket", () => {
+  storage();
+  const s = new ForestSession(now);
+  for (const patch of patches.slice(0, 9)) walk(s, patch);
+  walk(s, crown);
+  assert.ok(s.snapshot().won);
+  let updates = 0;
+  const stop = s.subscribe(() => updates++);
+  s.visit([5, 2, 9], Math.PI / 2, now);
+  assert.deepEqual([s.x, s.z, s.yaw], [5, 9, Math.PI / 2]);
+  assert.equal(updates, 0);
+  s.guide(true);
+  s.visit([1, 2, 3], 0, now);
+  assert.equal(s.x, 5);
+  s.focus = gate;
+  s.travel(meadow);
+  assert.deepEqual([s.x, s.z, s.yaw, s.focus], [meadow.x, meadow.z, 0, null]);
+  assert.equal(new ForestSession(now).snapshot().crowns, 1);
+  assert.deepEqual(Object.keys(JSON.parse(localStorage.getItem(saveKey)!)).sort(), [
+    "basket",
+    "crowns",
+    "picked",
+    "won",
+  ]);
+  stop();
 });
 
 test("walking picks once, sprouts persist, water speeds growth and stepping away re-arms a patch", () => {
