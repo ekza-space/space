@@ -1,16 +1,21 @@
 import { useLayoutEffect, useMemo } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as T from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { orbitKitten } from "./kitten";
+import kittenUrl from "./orbit-kitten.glb?url";
 import { actors } from "./actors";
 import { viewModel } from "./arsenal";
 import { disposeTree, haze } from "./kit";
 import { yard } from "./yard";
-import { freePath } from "./layout";
+import { freePath, start } from "./layout";
 import { sunVector } from "./sky";
 import type { Nightshift } from "./session";
 
 export default function NightWorld({ session: s, enabled }: { session: Nightshift; enabled: boolean }) {
   const gl = useThree((state) => state.gl);
+  const source = useLoader(GLTFLoader, kittenUrl);
+  const kitten = useMemo(() => orbitKitten(source), [source]);
   const dock = useMemo(yard, []);
   const flare = useMemo(() => {
     const glow = haze();
@@ -50,12 +55,13 @@ export default function NightWorld({ session: s, enabled }: { session: Nightshif
       Object.assign(shadows, { enabled, type, autoUpdate, needsUpdate: true });
       gl.toneMapping = tone;
       sunlight.shadow.dispose();
+      kitten.dispose();
       disposeTree(flare);
       disposeTree(dock);
       disposeTree(team.group);
       disposeTree(view.scene);
     };
-  }, [gl, sunlight, dock, team, view, flare]);
+  }, [gl, sunlight, dock, team, view, flare, kitten]);
   useFrame(({ scene, size }, dt) => {
     if (enabled) s.tick(dt);
     const aspect = size.width / size.height;
@@ -65,18 +71,26 @@ export default function NightWorld({ session: s, enabled }: { session: Nightshif
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    camera.position.set(s.p.x, s.p.y, s.p.z);
-    camera.rotation.set(s.pitch, -s.yaw, 0, "YXZ");
+    const show = kitten.update(s, dt, aspect);
+    if (show) {
+      camera.position.set(start.x, 1.35, start.z);
+      camera.rotation.set(aspect <= 1 ? -0.239 : -0.018, 0, 0, "YXZ");
+    } else {
+      camera.position.set(s.p.x, s.p.y, s.p.z);
+      camera.rotation.set(s.pitch, -s.yaw, 0, "YXZ");
+    }
     flare.position.copy(camera.position).addScaledVector(sunVector, 4);
-    flare.visible = freePath(s.p, sunVector) > 38;
+    flare.visible = freePath(camera.position, sunVector) > 38;
+    team.group.visible = !show || aspect > 1;
     team.update(s);
     gl.render(scene, camera);
-    if (!s.zoom) {
-      view.update(s, aspect);
+    if (show || !s.zoom) {
+      if (!show) view.update(s, aspect);
       const auto = gl.autoClear;
       gl.autoClear = false;
       gl.clearDepth();
-      gl.render(view.scene, view.camera);
+      const pass = show ? kitten.stage : view;
+      gl.render(pass.scene, pass.camera);
       gl.autoClear = auto;
     }
   }, 1);
@@ -89,6 +103,7 @@ export default function NightWorld({ session: s, enabled }: { session: Nightshif
       <primitive object={dock} />
       <primitive object={flare} />
       <primitive object={team.group} />
+      <primitive object={kitten.field} />
     </>
   );
 }

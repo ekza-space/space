@@ -152,7 +152,7 @@ export function actors() {
       const { p, end, kind, life, ttl } = fx,
         t = life / ttl;
       m.position.set(p.x, p.y, p.z);
-      m.material.color.setHex(kind === "incoming" ? 0xff6832 : 0xffd07e);
+      m.material.color.setHex(kind === "support" ? 0x66ffdf : kind === "incoming" ? 0xff6832 : 0xffd07e);
       m.material.opacity = t;
       if (end) {
         m.lookAt(end.x, end.y, end.z);

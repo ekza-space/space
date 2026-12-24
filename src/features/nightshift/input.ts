@@ -5,6 +5,7 @@ import foley from "./fx.mp3";
 const clips: Record<Cue, [number, number, number, number]> = {
   automatic: [1.48, 0.75, 1, 0.3],
   sniper: [5.74, 2, 0.92, 0.54],
+  support: [5.74, 1.5, 1.13, 0.21],
   hostile: [1.48, 0.71, 0.84, 0.11],
   reload: [3.45, 1.31, 0.9, 0.32],
   blast: [5.74, 2, 0.74, 0.62],

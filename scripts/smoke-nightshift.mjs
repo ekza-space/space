@@ -55,11 +55,16 @@ async function play(url, touch) {
     await page.waitForSelector('html[data-ekza-scene="ready"]');
     await page.waitForTimeout(800);
     await capture("-menu");
+    await tap("Make Orbit Kitten jump");
+    await page.locator('.ns-kitten [data-hop="true"]').waitFor();
+    await page.waitForTimeout(735);
+    await capture("-jump");
     await tap("Mute sound");
     await tap("Enable sound");
     await tap("Deploy");
     await button("Pause").waitFor();
     await page.waitForFunction(() => document.querySelector(".ns-radar circle[fill='#ff6b43']"));
+    await page.locator('.ns-radar circle[aria-label="Orbit Kitten"]').waitFor();
     await capture("");
     if (!touch) {
       // Full Chromium exercises Pointer Lock. The shell may block this API.
@@ -87,6 +92,8 @@ async function play(url, touch) {
       assert.notEqual(await page.locator(".ns-radar g").getAttribute("transform"), before);
       await page.keyboard.press("Escape");
     } else {
+      await page.locator(".ns-covered").waitFor({ timeout: 5000 });
+      await capture("-cover");
       await tap("Fire");
       await page.waitForFunction(() => Number(document.querySelector(".ns-ammo strong")?.textContent) < 30);
       await tap("Reload");
@@ -118,7 +125,7 @@ async function play(url, touch) {
     console.log(
       "PASS",
       touch ? "WebKit touch, portrait and landscape" : "Chromium Games, keyboard and mouse",
-      "fire, reload, scope, grenade, pause, resume, blur and return",
+      "Orbit Kitten, fire, reload, scope, grenade, pause, resume, blur and return",
     );
   } finally {
     await browser.close();

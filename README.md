@@ -130,6 +130,17 @@ seconds before the 105-second timer expires. The radar points north. It
 marks the uplink, nearby guards and guards who have just fired or taken a hit.
 The round runs locally and ends when you leave.
 
+Tap **Orbit Kitten** during the briefing to play the original *Hop and Hello*
+jump. The kitten follows you, checks for a clear line of sight and interrupts
+one guard's fire at a time. The mint dot on the radar is your ally. A mint
+ring marks the interrupted guard. Only your own shots and grenades can
+eliminate guards.
+
+The model is a reduced copy of `models/orbit-kitten/Orbit-Kitten.glb` from
+`ekza-visual-development` (87ee065). Run `node scripts/prepare-orbit-kitten.mjs`
+with that sibling checkout or pass the source GLB path. The script rebuilds
+the bundled model. The vest, insignia and scoped rifle attach in the game.
+
 Move with **WASD**, sprint with **Shift**, jump with **Space** and look with
 the mouse. Hold a mouse button to turn if the browser blocks pointer lock.
 Use left click to fire, right click to aim, **1 / 2** to switch between the

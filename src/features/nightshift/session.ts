@@ -1,3 +1,4 @@
+import { Companion } from "./companion";
 import {
   blocked,
   blocks,
@@ -40,14 +41,14 @@ function squad() {
 }
 export type Bot = ReturnType<typeof squad>[number];
 export type Effect = {
-  kind: "spark" | "shot" | "incoming" | "blast" | "hit";
+  kind: "spark" | "shot" | "incoming" | "blast" | "hit" | "support";
   p: XYZ;
   end?: XYZ;
   life: number;
   ttl: number;
 };
 type Bomb = XYZ & { vx: number; vy: number; vz: number; fuse: number };
-export type Cue = "automatic" | "sniper" | "reload" | "blast" | "hostile";
+export type Cue = "automatic" | "sniper" | "reload" | "blast" | "hostile" | "support";
 export function forward(yaw: number, pitch: number) {
   const c = Math.cos(pitch);
   return { x: Math.sin(yaw) * c, y: Math.sin(pitch), z: -Math.cos(yaw) * c };
@@ -70,6 +71,8 @@ export class Nightshift {
   capture = 0;
   wonByLink = false;
   bots = squad();
+  kitten = new Companion();
+  greetings = 0;
   effects: Effect[] = [];
   bombs: Bomb[] = [];
   active: Weapon = 0;
@@ -397,6 +400,11 @@ export class Nightshift {
     if (this.trigger) this.fire();
     this.grenadesStep(dt);
     this.routes.update(this.p);
+    const assist = this.kitten.step(this, this.routes, dt);
+    if (assist) {
+      this.fx("support", assist.from, 0.14, assist.to);
+      this.play("support");
+    }
     for (const b of this.bots) this.bot(b, dt);
     this.capture = dist(this.p, relay) < distanceToWin ? Math.min(3, this.capture + dt) : 0;
     this.wonByLink = this.capture >= 3;

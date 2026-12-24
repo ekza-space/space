@@ -149,7 +149,9 @@ test("the east flank leads to an uplink win without eliminating every guard", ()
     for (let i = 0; i < 240 && dist(s.p, { x, z }) > 0.08; i++) {
       s.yaw = Math.atan2(x - s.p.x, s.p.z - z);
       frames(s, 1);
+      assert.ok(!blocked(s.kitten.x, s.kitten.z, 0.34));
     }
+    assert.ok(dist(s.p, s.kitten) < 6, "kitten got stuck on the east route");
     assert.ok(dist(s.p, { x, z }) <= 0.08);
   }
   s.walk = 0;
@@ -158,6 +160,49 @@ test("the east flank leads to an uplink win without eliminating every guard", ()
   assert.equal(s.mode, "won");
   assert.equal(s.wonByLink, true);
   assert.equal(s.kills, 0);
+});
+
+test("Orbit Kitten interrupts a visible guard without taking a kill or firing the player's gun", () => {
+  const s = match(),
+    guard = s.bots[0];
+  let shots = 0;
+  s.cue = (cue) => {
+    if (cue === "support") shots++;
+  };
+  frames(s, 84);
+  assert.equal(shots, 1);
+  assert.equal(s.kitten.target, guard);
+  assert.ok(s.kitten.mark > 2 && guard.wait > 1.6);
+  assert.ok(s.effects.some((e) => e.kind === "support"));
+  assert.equal(guard.health, 100);
+  assert.equal(s.hits, 0);
+  assert.equal(s.kills, 0);
+  assert.equal(s.shots, 0);
+  assert.deepEqual(s.mag, [30, 5]);
+  const marker = s.kitten.mark;
+  s.pause();
+  frames(s, 160);
+  assert.equal(s.kitten.mark, marker);
+  s.start();
+  frames(s, 180);
+  assert.equal(shots, 1);
+  assert.equal(s.kitten.mark, 0);
+  s.elapsed = roundSeconds;
+  frames(s, 1);
+  s.start();
+  assert.equal(s.kitten.target, undefined);
+  assert.equal(s.kitten.flash, 0);
+});
+
+test("Orbit Kitten respects cover even for a guard who was already spotted", () => {
+  const s = match(),
+    guard = s.bots[0];
+  guard.z = -4;
+  guard.seen = true;
+  frames(s, 100);
+  assert.ok(!visible({ ...s.kitten, y: 1.04 }, { ...guard, y: 1.32 }));
+  assert.equal(s.kitten.target, undefined);
+  assert.equal(s.kitten.mark, 0);
 });
 
 test("capture resets outside the ring, the clock expires and restart keeps subscribers", () => {

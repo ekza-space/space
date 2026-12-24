@@ -48,6 +48,25 @@ function Radar({ s }: { s: Nightshift }) {
           <circle key={b.index} cx={b.x} cy={b.z} r="1.24" fill="#ff6b43" />
         ) : null,
       )}
+      <circle
+        aria-label="Orbit Kitten"
+        cx={s.kitten.x}
+        cy={s.kitten.z}
+        r="1.35"
+        stroke="#0d2725"
+        strokeWidth=".34"
+        fill="#6dffe1"
+      />
+      {s.kitten.mark > 0 && s.kitten.target?.health ? (
+        <circle
+          cx={s.kitten.target.x}
+          cy={s.kitten.target.z}
+          r="2.1"
+          fill="#f36548"
+          stroke="#6dffe1"
+          strokeWidth=".49"
+        />
+      ) : null}
       <g transform={`translate(${s.p.x} ${s.p.z}) rotate(${(s.yaw * 180) / Math.PI})`}>
         <path d="M0 0L-8 -11H8Z" fill="#d8faf135" />
         <path d="M0-3L2.2 2 0 1-2.2 2Z" fill="#fff" />
@@ -206,6 +225,9 @@ function Display({ s, mobile }: { s: Nightshift; mobile: boolean }) {
         </span>
       </div>
       <div className="ns-target">◆　UPLINK　{Math.round(dist(s.p, relay))} m</div>
+      {s.kitten.mark > 1.18 && s.kitten.target?.health ? (
+        <div className="ns-covered">Orbit Kitten　/　Cover fire</div>
+      ) : null}
       {action && (
         <div className="ns-progress">
           {action}
@@ -268,6 +290,7 @@ export default function NightHud({
       ref={area}
       aria-label="Nightshift"
       data-live={live}
+      data-showcase={brief || won}
       data-mobile={mobile}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -290,9 +313,30 @@ export default function NightHud({
               <Icon name={s.sound ? "sound" : "mute"} />
             </button>
           </div>
+          {(brief || won) && (
+            <button
+              className="ns-kitten"
+              aria-label="Make Orbit Kitten jump"
+              onClick={() => {
+                s.greetings++;
+                s.update();
+              }}
+            >
+              <span key={s.greetings} data-hop={s.greetings > 0 || won}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <ellipse cx="4" cy="10" rx="2.3" ry="3.1" />
+                  <ellipse cx="9.2" cy="5.9" rx="2.35" ry="3.4" />
+                  <ellipse cx="14.8" cy="5.9" rx="2.35" ry="3.4" />
+                  <ellipse cx="20" cy="10" rx="2.3" ry="3.1" />
+                  <path d="M12 10C8 10 3 17 6 20c2 2 4 0 6 0s4 2 6 0c3-3-2-10-6-10Z" />
+                </svg>
+                Orbit Kitten
+              </span>
+            </button>
+          )}
           <div className="ns-brief">
             <div className="ns-kicker">
-              <i /> PIER 09　/　SOLO OPS
+              <i /> PIER 09　/　SOLO + ALLY
             </div>
             <h1>
               {brief
