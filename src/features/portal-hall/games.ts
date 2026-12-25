@@ -1,5 +1,5 @@
 import type { GameId } from "../arcade/catalog";
-import type { Gate } from "./navigation";
+import type { ArcadeGate } from "./navigation";
 
 // Secondary actions. Walking into a portal keeps its original destination.
 export const gamesByGate = {
@@ -12,4 +12,6 @@ export const gamesByGate = {
   Reef: "tide",
   Horizon: "dash",
   Lagoon: "frost",
-} satisfies Record<Gate, GameId>;
+} satisfies Record<ArcadeGate, GameId>;
+
+export const arcadeGates = Object.keys(gamesByGate) as ArcadeGate[];

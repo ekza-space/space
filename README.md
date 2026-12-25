@@ -91,7 +91,7 @@ your avatar on its approach bridge. The eye switches between third and first
 person. Desktop shortcuts include M for the map, V for the camera, E for the
 nearby destination and WASD or arrow keys to move. The EKZA menu contains
 the account and room controls. **Surprise me** takes players to an unexplored
-approach without launching anything. Checkmarks on the map track the nine
+approach without launching anything. Checkmarks on the map track the ten
 directions in local storage, separately from world and account saves.
 
 Each portal has its own animated material in `gatewayShaders.ts`. The hall
@@ -100,7 +100,7 @@ renders a second view, up close at 256px on mobile or 512px on desktop.
 System reduced motion stops the shader clock. Opening the map hides the
 surfaces and stops the reflection pass.
 
-Every gate offers its normal destination and an optional short game. Walk
+The nine original gates also offer a short game. Walk
 through as before, press **E** for the main destination or use **Play** /
 **G** for that gate's game. **Map → Games** or `/space/1#games` opens
 the shelf. With a game open, the grid button returns to all games.
@@ -124,11 +124,12 @@ Only the best winning result is saved per device and game.
 See [adding an arcade game](src/features/arcade/README.md) for module boundaries.
 
 [Nightshift](https://space.ekza.io/space/1#nightshift) is a solo first-person game.
-At the hall entrance, tap **Demo** to watch a nine-second gameplay clip or **Play**
-to meet Orbit Kitten. The card disappears as you walk away or switch to first
-person. **Map → Games → Nightshift** is available throughout the hall.
-The hall loads two cover images. Video loads on request and the 3D game
-loads when opened. Choose **Deploy** to begin the round. On Pier 09,
+Select **Map → Nightshift** or walk down the straight bridge behind the starting
+point to its amber portal. **Map → Visit gate → Nightshift** puts you on the
+approach, facing the gate. Leaving a round returns you to the same approach.
+You can also launch from **Map → Games** or watch the
+[preview on ekza.io](https://ekza.io/#nightshift). Choose **Deploy** to begin.
+On Pier 09,
 eliminate all five guards or hold the amber uplink for three continuous
 seconds before the 105-second timer expires. The radar points north. It
 marks the uplink, nearby guards and guards who have just fired or taken a hit.

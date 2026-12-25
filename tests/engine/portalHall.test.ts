@@ -1,4 +1,5 @@
 import { encode, LIMIT, protectedCell } from "../../src/features/orbit-isles/model";
+import { arcadeGates } from "../../src/features/portal-hall/games";
 import { bookmark, invitation } from "../../src/features/portal-hall/servers";
 import { courses, startCourse } from "../../src/features/sky-trail/courses";
 import { center, FINISH, START, starsOn, tileAt, WIDTH } from "../../src/features/sky-trail/model";
@@ -14,9 +15,10 @@ test("each authored portal, marker and spawn in the optimized hall agrees with t
   const root = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
   const markers = root.nodes.filter((n: {name?: string}) => n.name?.startsWith("Trigger_"));
   assert.equal(markers.length, 9);
-  assert.equal(gates.length, markers.length);
+  assert.equal(arcadeGates.length, markers.length);
+  assert.deepEqual(gates.filter(id => id !== "Nightshift").sort(), [...arcadeGates].sort());
   assert.equal(new Set(gates.map(id => JSON.stringify(routes[id].target))).size, gates.length);
-  for (const id of gates) {
+  for (const id of arcadeGates) {
     const { role, id: name, ...spec } = markers.find((n: {name: string}) => n.name === "Trigger_" + id).extras;
     assert.equal(role, "trigger");
     assert.equal(name, id);
@@ -31,6 +33,24 @@ test("each authored portal, marker and spawn in the optimized hall agrees with t
   assert.equal(root.meshes.length, 18);
   assert.equal(root.materials.length, 9);
   assert.equal(root.samplers[0].minFilter, 9728);
+});
+
+test("Nightshift is at the end of the start bridge with a safe return facing the gate", () => {
+  const s = new HallSession();
+  assert.deepEqual(routes.Nightshift.target, { kind: "scene", hash: "#nightshift" });
+  assert.equal(s.snapshot().near, "Origin");
+  const [x, y, z] = sensors.Nightshift.center;
+  assert.equal(x, lobby[0]);
+  assert.ok(z > lobby[2]);
+  s.go("Nightshift");
+  assert.equal(s.move(s.spawn), null);
+  assert.equal(s.snapshot().near, "Nightshift");
+  assert.ok(s.spawn[2] < z && Math.cos(s.yaw) < -.99);
+  assert.equal(s.move([x, y, z - 2]), null);
+  assert.equal(s.move([x, y, z + 2]), "Nightshift");
+  assert.deepEqual(s.snapshot().explored, ["Nightshift"]);
+  s.go(null);
+  assert.equal(s.spawn, lobby);
 });
 
 test("entry is edge-triggered, cannot fire at spawn, outside a jamb or while passing a shared tunnel", () => {
@@ -136,7 +156,7 @@ test("a slow frame cannot skip a gate, but a respawn cannot enter one", () => {
   assert.equal(s.move([3,2,2]), null);
 });
 
-test("surprise visits all nine approaches without repeating or auto-launching", () => {
+test("surprise visits all ten approaches without repeating or auto-launching", () => {
   const s = new HallSession();
   s.enter = () => assert.fail("a preview should never launch a game");
   for (let i = 1; i <= gates.length; i++) {
@@ -154,25 +174,6 @@ test("surprise visits all nine approaches without repeating or auto-launching", 
   s.surprise();
   assert.notEqual(s.snapshot().near, last);
   assert.equal(s.snapshot().explored.length, gates.length);
-});
-
-test("the hall feature stays at each guest's start when they walk or visit another gate", () => {
-  const guest = new HallSession();
-  guest.arrive(Array(12).fill(undefined));
-  const [x, y, z] = guest.spawn;
-  assert.ok(Math.abs(z - lobby[2]) > 2);
-  const initial = guest.snapshot();
-  assert.equal(initial.atStart, true);
-  guest.move([x, y + 1, z - 0.4]);
-  assert.equal(guest.snapshot(), initial);
-  guest.move([x, y, z - 3]);
-  assert.equal(guest.snapshot().atStart, false);
-  guest.move(guest.spawn);
-  assert.equal(guest.snapshot().atStart, true);
-  guest.go("Forest");
-  assert.equal(guest.snapshot().atStart, false);
-  guest.go(null);
-  assert.equal(guest.snapshot().atStart, true);
 });
 
 test("arrivals stand apart, keep their spot and never teleport on roster changes", () => {

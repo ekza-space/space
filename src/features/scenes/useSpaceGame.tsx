@@ -98,6 +98,7 @@ export function useSpaceGame({ room, hash, go, ...player }: Props) {
   if (night)
     return {
       key: "nightshift",
+      returnGate: "Nightshift" as const,
       hud: () => <NightHud session={night} {...controls} />,
       world: <NightWorld session={night} enabled={player.enabled} />,
     };

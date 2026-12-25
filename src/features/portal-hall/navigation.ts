@@ -1,7 +1,14 @@
 import layout from "./layout.json";
 import type { Vector3Tuple } from "../../engine/types";
 
-export type Gate = keyof typeof layout.gates;
+// The straight bridge behind the arrival point ends on an unused round pad.
+// Its new gate is rendered in the client, outside the nine baked GLB arches.
+export const sensors = {
+  ...layout.gates,
+  Nightshift: { center: [0, 1.2, 58], forward: [0, 0, 1], halfExtents: [2.45, 1.45, 0.85], kind: "destination" },
+};
+export type Gate = keyof typeof sensors;
+export type ArcadeGate = keyof typeof layout.gates;
 type Destination =
   | { kind: "scene"; hash: string }
   | { kind: "release"; game: string }
@@ -11,6 +18,7 @@ type Entry = { title: string; detail: string; tint: string; target: Destination 
 // Only the host interprets these destinations. The model never supplies an
 // executable URL and a game does not need to know about the lobby.
 export const routes: Record<Gate, Entry> = {
+  Nightshift: { title: "Nightshift", detail: "Pier 09 · Solo FPS", tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
   Origin:   { title: "Orbit Isles", detail: "Build a world", tint: "#77ffdf", target: { kind: "scene", hash: "#world=1" } },
   Forest:   { title: "Fablewood", detail: "Gather magic mushrooms", tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
   Dunes:    { title: "Sandbox", detail: "Build together in a shared world", tint: "#ffd288", target: { kind: "scene", hash: "#world=3" } },
@@ -23,7 +31,6 @@ export const routes: Record<Gate, Entry> = {
 };
 
 export const gates = Object.keys(routes) as Gate[];
-export const sensors = layout.gates;
 export const lobby: Vector3Tuple = [layout.spawn[0], layout.spawn[1] + 1.27, layout.spawn[2]];
 
 export function locateGate([x, y, z]: Vector3Tuple) {
@@ -81,9 +88,9 @@ function discovered(): Gate[] {
   return [];
 }
 
-type View = { explored: Gate[]; map: boolean; first: boolean; near: Gate | null; atStart: boolean; preview: Gate | null; revision: number };
+type View = { explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
 export class HallSession {
-  private state: View = { explored: discovered(), map: false, first: false, near: "Origin", atStart: true, preview: null, revision: 0 };
+  private state: View = { explored: discovered(), map: false, first: false, near: "Origin", preview: null, revision: 0 };
   private listeners = new Set<() => void>();
   private arrival?: Vector3Tuple;
   // Run once per visit. A roster update or reconnect must never move a
@@ -131,15 +138,13 @@ export class HallSession {
     this.yaw = arrival.yaw;
     if (preview) this.discover(preview);
     this.inside = null;
-    this.patch({ map: false, preview, atStart: !preview, near: preview ?? "Origin", revision: this.state.revision + 1 });
+    this.patch({ map: false, preview, near: preview ?? "Origin", revision: this.state.revision + 1 });
   }
   move(position: Vector3Tuple) {
     const previous = this.position;
     this.position = position;
     const { near, enter } = locateGate(position);
-    const home = this.arrival ?? lobby;
-    const atStart = Math.hypot(position[0] - home[0], position[2] - home[2]) < 2;
-    if (near !== this.state.near || atStart !== this.state.atStart) this.patch({ near, atStart });
+    if (near !== this.state.near) this.patch({ near });
     const inside = this.inside;
     this.inside = enter;
     if (enter || inside) return inside === enter ? null : enter;

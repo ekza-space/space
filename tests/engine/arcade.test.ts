@@ -1,8 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { gates } from "../../src/features/portal-hall/navigation";
-import { gamesByGate } from "../../src/features/portal-hall/games";
+import { arcadeGates, gamesByGate } from "../../src/features/portal-hall/games";
 import { invitation } from "../../src/features/portal-hall/servers";
 import { catalog, ids, parseGame, gameLink } from "../../src/features/arcade/catalog";
 import type { Input, Round, Direction } from "../../src/features/arcade/contract";
@@ -178,8 +177,8 @@ test("pause, replay and storage are bounded by game, including when storage is u
   assert.equal(other.snapshot().local, false);
 });
 
-test("each portal has exactly one game and shared links select only published game IDs", () => {
-  assert.deepEqual(gates.map((g) => gamesByGate[g]).sort(), [...ids].sort());
+test("each arcade game has exactly one portal and shared links select only published game IDs", () => {
+  assert.deepEqual(arcadeGates.map((g) => gamesByGate[g]).sort(), [...ids].sort());
   const link = (hash: string, room = "1") =>
     invitation("https://space.ekza.io/space/" + room + hash, "https://space.ekza.io");
   for (const hash of ["#games", ...ids.map(gameLink)]) {

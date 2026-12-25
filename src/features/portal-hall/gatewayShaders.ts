@@ -183,6 +183,27 @@ const effects: Record<Gate, string> = {
     col += vec3(1.,.43,.24)*neon;
     paint(col, .26+.69*sunset + .6*step(y,0.)+.38*grid+neon);
   `,
+  // Sunset through a moving rangefinder. A sweep catches the quay lights.
+  Nightshift: /* glsl */ `
+    vec3 amber = vec3(1.,.55,.11);
+    vec3 sky = mix(vec3(1.,.4,.12),vec3(.09,.08,.19),smoothstep(-.24,.85,p.y));
+    float sun = length(p-vec2(.14,.12));
+    sky += vec3(1.,.78,.43)*((1.-smoothstep(.244,.25,sun)) + .7*glow(sun,3.));
+    float h = -.24+.2*seed(vec2(floor(p.x*10.),1.));
+    vec3 col = mix(vec3(.09,.07,.1),sky,smoothstep(h,h+.006,p.y));
+    if(p.y < -.25) {
+      float ripple = .04*sin(105.*p.y+5.*t)+.09*sin(63.*p.y-3.*t);
+      col += amber*glow(p.x-.14+ripple,8.)*(.68+.32*sin(120.*p.y+3.*t));
+    }
+    float sweep = .62*sin(.9*t);
+    float axis = min(abs(p.x),abs(p.y));
+    float scope = glow(r-.55,185.) + glow(axis,150.)*smoothstep(.12,.18,r);
+    float ticks = smoothstep(.72,.75,r)*step(.87,cos(a*48.));
+    col = mix(col,vec3(.07,.08,.1),smoothstep(.76,.85,r));
+    col += amber*(.85*scope + .8*ticks + .6*glow(p.y-sweep,42.) + glow(r-.96,70.));
+    col += vec3(1.,.98,.72)*(glow(r,69.)+.8*glow(r-.98,115.));
+    paint(col,1.);
+  `,
   Lagoon: /* glsl */ `
     float polar = a-.13*t;
     float fold = abs(fract(polar*6./TAU)-.5)*TAU/6.;

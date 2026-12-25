@@ -12,6 +12,7 @@ const small = [1.55, 3.79, 3.57, 1.68] as const;
 const tunnel = [2.23, 4.92, 4.62, 0] as const;
 const arch = [2.02, 4.69, 4.25, 0] as const;
 const rims = {
+  Nightshift: [2.61, 2.86, 2.86, 0],
   Origin: [5.506, 4.2, 4.2, 0], Forest: large, Dunes: large,
   Horizon: small, Lagoon: small, Stellar: tunnel, Relay: tunnel,
   Reef: arch, Amethyst: arch,
@@ -25,6 +26,7 @@ function surface(id: Gate) {
   return { id, position, scale, yaw: Math.atan2(-f[0], -f[2]), fragment: surfaceFragment(id) };
 }
 const portals = gates.map(surface);
+const pier = portals.find(gate => gate.id === "Nightshift")!;
 type Surface = ReturnType<typeof surface>;
 type Clock = { value: number };
 
@@ -105,6 +107,11 @@ export default function GateSurfaces({ mobile, session, enabled }: Props) {
           </mesh>}
       </group>;
     })}
+    {/* The other arches already have frames in the hall model. */}
+    <mesh position={pier.position}>
+      <torusGeometry args={[pier.scale[0] + .1, .15, 10, 80]}/>
+      <meshStandardMaterial color="#353844" metalness={.72} roughness={.34}/>
+    </mesh>
     <mesh position={[0,.812,0]} rotation-x={-Math.PI/2} scale={[4.6,7.5,1]}>
       <planeGeometry args={[2,2]}/>
       <shaderMaterial transparent toneMapped={false} depthWrite={false}

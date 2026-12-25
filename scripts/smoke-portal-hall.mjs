@@ -84,7 +84,7 @@ await withRoomServer(async ({ dir, url }) => {
     for (const [width, height] of [[320,568], [390,765], [568,320], [812,358], [932,430], [1200,790], [768,1024], [992,665]]) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(250);
-      assert.equal(await page.locator(".hall-pin").count(), 9);
+      assert.equal(await page.locator(".hall-pin").count(), 10);
       const overlaps = await page.locator(".hall-map button").evaluateAll(buttons => {
         const overlaps = [];
         for (const button of buttons) {
@@ -106,9 +106,11 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Surprise me");
     await button("Portal map").waitFor();
     await tap("Portal map");
-    await page.getByText("1 / 9 explored", { exact: true }).waitFor();
+    await page.getByText("1 / 10 explored", { exact: true }).waitFor();
     await tap("Return to start");
     await walk("Orbit Isles", isles, "#world=1");
+    await walk("Nightshift", run, "#nightshift");
+    await button("Enter Nightshift").waitFor();
     await visit("Fablewood");
     await page.keyboard.down("w");
     try { await button("Leave Fablewood").waitFor(); }
@@ -212,8 +214,8 @@ await withRoomServer(async ({ dir, url }) => {
     await tap(run);
     await button("Portal map").waitFor();
     await tap("Portal map");
-    await page.getByText("9 / 9 explored", { exact: true }).waitFor();
-    assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 9);
+    await page.getByText("10 / 10 explored", { exact: true }).waitFor();
+    assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 10);
     await tap("Games");
     await page.setViewportSize({width:390,height:765});
     await tap("Play Light Loop");
