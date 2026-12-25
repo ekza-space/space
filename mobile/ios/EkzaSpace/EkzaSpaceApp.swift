@@ -10,14 +10,9 @@ struct EkzaSpaceApp: App {
 
 private struct World: View {
     @Environment(\.scenePhase) private var phase
-    @Environment(\.verticalSizeClass) private var heightClass
     @StateObject private var browser = Browser()
     @State private var choosingRoom = false
     @State private var room = ""
-
-    // The iPhone-only target uses compact height in landscape. Keep the
-    // same WKWebView mounted across rotations, including with a keyboard up.
-    private var portrait: Bool { heightClass != .compact }
 
     @ViewBuilder private var roomActions: some View {
         Button("Go to space…", systemImage: "number") {
@@ -51,31 +46,26 @@ private struct World: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                WorldView(browser: browser)
-                    .ignoresSafeArea(.container, edges: portrait ? .all : [])
-                if browser.failed {
-                    VStack(spacing: 16) {
-                        Image(systemName: "globe").font(.largeTitle)
-                        Text("Couldn’t open Ekza Space").font(.headline)
-                        Button("Try again", action: browser.retry).buttonStyle(.borderedProminent)
-                    }.frame(maxWidth: .infinity, maxHeight: .infinity).background(.black)
-                } else if browser.loading {
-                    ProgressView("Opening Ekza Space…").padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
-                }
+        ZStack {
+            WorldView(browser: browser)
+                .ignoresSafeArea(.container)
+            if browser.failed {
+                VStack(spacing: 16) {
+                    Image(systemName: "globe").font(.largeTitle)
+                    Text("Couldn’t open Ekza Space").font(.headline)
+                    Button("Try again", action: browser.retry).buttonStyle(.borderedProminent)
+                }.frame(maxWidth: .infinity, maxHeight: .infinity).background(.black)
+            } else if browser.loading {
+                ProgressView("Opening Ekza Space…").padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
             }
-            .overlay {
-                if portrait {
-                    GeometryReader { bounds in
-                        roomMenu.position(x: bounds.size.width - 26, y: bounds.size.height * 0.27)
-                    }
-                }
-            }
-            if !portrait { toolbar }
         }
-        .statusBarHidden(portrait)
-        .persistentSystemOverlays(portrait ? .hidden : .automatic)
+        .overlay {
+            GeometryReader { bounds in
+                roomMenu.position(x: bounds.size.width - 26, y: bounds.size.height * 0.27)
+            }
+        }
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
         .onOpenURL { url in
             guard let destination = SpaceLink.invitation(url) else { return }
             choosingRoom = false
@@ -90,28 +80,6 @@ private struct World: View {
             }.disabled(SpaceLink.destination(room) == nil)
             Button("Cancel", role: .cancel) {}
         } message: { Text("Enter a space number or paste a link from \(SpaceLink.host).") }
-    }
-
-    private var toolbar: some View {
-        HStack {
-            Button { browser.web.goBack() } label: {
-                Image(systemName: "chevron.backward").frame(width: 48, height: 44)
-            }.disabled(!browser.canGoBack).accessibilityLabel("Back")
-            Spacer()
-            Menu {
-                roomActions
-            } label: {
-                Label(browser.title, systemImage: "cube").font(.headline).frame(height: 44)
-            }
-            Spacer()
-            if let link = browser.link {
-                ShareLink(item: link) {
-                    Image(systemName: "square.and.arrow.up").frame(width: 48, height: 44)
-                }.accessibilityLabel("Share space")
-            } else {
-                Color.clear.frame(width: 48, height: 44)
-            }
-        }.padding(.horizontal, 8).tint(.white).background(Color(red: 0.07, green: 0.06, blue: 0.15))
     }
 }
 

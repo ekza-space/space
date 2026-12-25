@@ -28,9 +28,7 @@ import static android.view.ViewGroup.LayoutParams.*;
 public final class MainActivity extends Activity {
     private WebView web;
     private FrameLayout stage;
-    private Button retry, rooms, share;
-    private LinearLayout bar;
-    private TextView roomMenu;
+    private Button retry;
     private ProgressBar progress;
     private final SpaceLink links = new SpaceLink(BuildConfig.DEBUG, BuildConfig.EKZA_TEST_HOST);
     private final Handler checks = new Handler(Looper.getMainLooper());
@@ -41,27 +39,16 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xff121026);
-        if (Build.VERSION.SDK_INT >= 30) {
-            getWindow().setDecorFitsSystemWindows(false);
-            root.setOnApplyWindowInsetsListener((view, insets) -> {
-                // In portrait let the web HUD use viewport-fit=cover and its
-                // own safe-area padding. Transient bars must not shrink the game.
-                if (portrait()) {
-                    view.setPadding(0, 0, 0, 0);
-                    return insets;
-                }
-                android.graphics.Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
-                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
-                return WindowInsets.CONSUMED;
-            });
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams attrs = getWindow().getAttributes();
+            attrs.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(attrs);
         }
         stage = new FrameLayout(this);
         stage.setBackgroundColor(Color.BLACK);
-        root.addView(stage, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1));
         progress = new ProgressBar(this);
         stage.addView(progress, centered());
         retry = new Button(this);
@@ -69,7 +56,7 @@ public final class MainActivity extends Activity {
         retry.setOnClickListener(v -> load(recovery()));
         stage.addView(retry, centered());
 
-        roomMenu = new TextView(this);
+        TextView roomMenu = new TextView(this);
         roomMenu.setText("⋮");
         roomMenu.setTextColor(Color.WHITE);
         roomMenu.setTextSize(22);
@@ -86,14 +73,17 @@ public final class MainActivity extends Activity {
         stage.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) ->
                 roomMenu.setTranslationY((b - t) * 0.29f - dp(24)));
 
-        bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER);
-        addAction(bar, getString(R.string.back), v -> back());
-        rooms = addAction(bar, getString(R.string.app_name), v -> menu());
-        share = addAction(bar, getString(R.string.share), v -> share());
-        root.addView(bar, MATCH_PARENT, WRAP_CONTENT);
-        setContentView(root);
-        updateDisplay();
+        // Keep the scene edge-to-edge. Only the menu and game controls
+        // need clearance from cutouts. Pass through insets to the WebView.
+        if (Build.VERSION.SDK_INT >= 28) {
+            stage.setOnApplyWindowInsetsListener((view, insets) -> {
+                int right = insets.getDisplayCutout() == null ? 0 : insets.getDisplayCutout().getSafeInsetRight();
+                roomMenu.setTranslationX(-right);
+                return insets;
+            });
+        }
+        setContentView(stage);
+        hideSystemBars();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
@@ -107,52 +97,27 @@ public final class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private boolean portrait() {
-        return getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
-    }
-
     @Override public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
-        updateDisplay();
+        hideSystemBars();
     }
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused && bar != null) updateDisplay();
+        if (focused) hideSystemBars();
     }
 
     @SuppressWarnings("deprecation")
-    private void updateDisplay() {
-        boolean full = portrait();
-        bar.setVisibility(full ? View.GONE : View.VISIBLE);
-        roomMenu.setVisibility(full ? View.VISIBLE : View.GONE);
-        if (Build.VERSION.SDK_INT >= 28) {
-            WindowManager.LayoutParams attrs = getWindow().getAttributes();
-            int mode = full ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
-            if (attrs.layoutInDisplayCutoutMode != mode) {
-                attrs.layoutInDisplayCutoutMode = mode;
-                getWindow().setAttributes(attrs);
-            }
-        }
+    private void hideSystemBars() {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController controller = getWindow().getInsetsController();
             if (controller != null) {
-                if (full) {
-                    controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                    controller.hide(WindowInsets.Type.systemBars());
-                } else {
-                    if (Build.VERSION.SDK_INT >= 31) {
-                        controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_DEFAULT);
-                    }
-                    controller.show(WindowInsets.Type.systemBars());
-                }
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
             }
-            stage.getRootView().requestApplyInsets();
         } else {
-            getWindow().getDecorView().setSystemUiVisibility(full ?
-                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN |
-                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : View.SYSTEM_UI_FLAG_VISIBLE);
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+                    View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
         }
     }
 
@@ -169,16 +134,6 @@ public final class MainActivity extends Activity {
 
     private FrameLayout.LayoutParams centered() {
         return new FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER);
-    }
-
-    private Button addAction(LinearLayout bar, String title, View.OnClickListener action) {
-        Button button = new Button(this, null, android.R.attr.borderlessButtonStyle);
-        button.setText(title);
-        button.setAllCaps(false);
-        button.setTextColor(Color.WHITE);
-        button.setOnClickListener(action);
-        bar.addView(button, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
-        return button;
     }
 
     // WebGL needs JS. Main-frame navigation is restricted to Space, with no native JS bridge.
@@ -217,11 +172,6 @@ public final class MainActivity extends Activity {
 
             @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) {
                 if (view != web) return;
-                String link = links.shareable(url);
-                share.setEnabled(link != null);
-                share.setAlpha(link == null ? 0.4f : 1f);
-                rooms.setText(link != null && link.contains("/space/")
-                        ? getString(R.string.room_title, link.substring(link.lastIndexOf('/') + 1)) : getString(R.string.app_name));
                 // A client-side route change can happen without onPageFinished.
                 String number = links.roomNumber(url);
                 if (!java.util.Objects.equals(number, previousRoom)) {
@@ -331,13 +281,11 @@ public final class MainActivity extends Activity {
                         load(current != null && retry.getVisibility() != View.VISIBLE ? current : recovery());
                     }
                 });
-        if (portrait()) {
-            actions.setTitle(rooms.getText());
-            if (web.canGoBack()) actions.setNegativeButton(R.string.back, (dialog, which) -> back());
-            if (links.shareable(web.getUrl()) != null) {
-                actions.setPositiveButton(R.string.share, (dialog, which) -> share());
-            }
-        }
+        String link = links.shareable(web.getUrl());
+        actions.setTitle(link != null && link.contains("/space/")
+                ? getString(R.string.room_title, link.substring(link.lastIndexOf('/') + 1)) : getString(R.string.app_name));
+        if (web.canGoBack()) actions.setNegativeButton(R.string.back, (dialog, which) -> back());
+        if (link != null) actions.setPositiveButton(R.string.share, (dialog, which) -> share());
         actions.show();
     }
 

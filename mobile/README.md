@@ -5,10 +5,10 @@ The iPhone and Android apps open the last working room, starting with
 web client. A change to Core on your laptop only reaches these apps after
 the website is deployed. The apps need internet access and WebGL 2.
 
-In portrait the game fills the screen. Tap **⋮** on the right edge for room
-actions and sharing. In landscape use the bottom toolbar. Rotating keeps the
-same game open. In a browser that supports full screen, choose **Menu → Full
-screen**. Open the menu again to exit full screen.
+The game fills the screen in both orientations. Tap **⋮** on the right edge
+for room actions and sharing. Rotating keeps the same game open. In a browser
+that supports full screen, choose **Menu → Full screen**. Open the menu
+again to exit full screen.
 
 Use the room menu to jump to a room, go home or reload.
 In **Go to space**, enter a number or paste a full HTTPS invitation to
