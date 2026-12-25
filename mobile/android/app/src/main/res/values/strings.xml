@@ -4,6 +4,7 @@
     <string name="back">Back</string>
     <string name="share">Share</string>
     <string name="share_space">Share space</string>
+    <string name="room_actions">Room actions</string>
     <string name="room_title">Space %1$s</string>
     <string name="no_browser">No browser available</string>
     <string name="join">Join</string>

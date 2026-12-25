@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Build;
@@ -15,6 +17,8 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.*;
 import android.window.OnBackInvokedDispatcher;
@@ -25,6 +29,8 @@ public final class MainActivity extends Activity {
     private WebView web;
     private FrameLayout stage;
     private Button retry, rooms, share;
+    private LinearLayout bar;
+    private TextView roomMenu;
     private ProgressBar progress;
     private final SpaceLink links = new SpaceLink(BuildConfig.DEBUG, BuildConfig.EKZA_TEST_HOST);
     private final Handler checks = new Handler(Looper.getMainLooper());
@@ -41,6 +47,12 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((view, insets) -> {
+                // In portrait let the web HUD use viewport-fit=cover and its
+                // own safe-area padding. Transient bars must not shrink the game.
+                if (portrait()) {
+                    view.setPadding(0, 0, 0, 0);
+                    return insets;
+                }
                 android.graphics.Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
@@ -57,13 +69,31 @@ public final class MainActivity extends Activity {
         retry.setOnClickListener(v -> load(recovery()));
         stage.addView(retry, centered());
 
-        LinearLayout bar = new LinearLayout(this);
+        roomMenu = new TextView(this);
+        roomMenu.setText("⋮");
+        roomMenu.setTextColor(Color.WHITE);
+        roomMenu.setTextSize(22);
+        roomMenu.setGravity(Gravity.CENTER);
+        roomMenu.setContentDescription(getString(R.string.room_actions));
+        roomMenu.setOnClickListener(v -> menu());
+        roomMenu.setFocusable(true);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(0xc70a1c2e);
+        pill.setCornerRadius(dp(14));
+        roomMenu.setBackground(new android.graphics.drawable.InsetDrawable(pill, dp(18), 0, dp(4), 0));
+        roomMenu.setPadding(dp(18), 0, dp(4), 0);
+        stage.addView(roomMenu, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END | Gravity.TOP));
+        stage.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) ->
+                roomMenu.setTranslationY((b - t) * 0.29f - dp(24)));
+
+        bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER);
         addAction(bar, getString(R.string.back), v -> back());
         rooms = addAction(bar, getString(R.string.app_name), v -> menu());
         share = addAction(bar, getString(R.string.share), v -> share());
         root.addView(bar, MATCH_PARENT, WRAP_CONTENT);
         setContentView(root);
+        updateDisplay();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
@@ -71,6 +101,59 @@ public final class MainActivity extends Activity {
         createWebView();
         String destination = state == null ? invitation(getIntent()) : null;
         load(destination != null ? destination : recovery());
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private boolean portrait() {
+        return getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
+    }
+
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        updateDisplay();
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused && bar != null) updateDisplay();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void updateDisplay() {
+        boolean full = portrait();
+        bar.setVisibility(full ? View.GONE : View.VISIBLE);
+        roomMenu.setVisibility(full ? View.VISIBLE : View.GONE);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams attrs = getWindow().getAttributes();
+            int mode = full ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+            if (attrs.layoutInDisplayCutoutMode != mode) {
+                attrs.layoutInDisplayCutoutMode = mode;
+                getWindow().setAttributes(attrs);
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                if (full) {
+                    controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    controller.hide(WindowInsets.Type.systemBars());
+                } else {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_DEFAULT);
+                    }
+                    controller.show(WindowInsets.Type.systemBars());
+                }
+            }
+            stage.getRootView().requestApplyInsets();
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(full ?
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN |
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : View.SYSTEM_UI_FLAG_VISIBLE);
+        }
     }
 
     private String invitation(Intent intent) {
@@ -239,7 +322,7 @@ public final class MainActivity extends Activity {
     }
 
     private void menu() {
-        new AlertDialog.Builder(this)
+        AlertDialog.Builder actions = new AlertDialog.Builder(this)
                 .setItems(R.array.room_menu, (dialog, item) -> {
                     if (item == 0) chooseRoom();
                     else if (item == 1) load(links.home);
@@ -247,7 +330,15 @@ public final class MainActivity extends Activity {
                         String current = links.shareable(web.getUrl());
                         load(current != null && retry.getVisibility() != View.VISIBLE ? current : recovery());
                     }
-                }).show();
+                });
+        if (portrait()) {
+            actions.setTitle(rooms.getText());
+            if (web.canGoBack()) actions.setNegativeButton(R.string.back, (dialog, which) -> back());
+            if (links.shareable(web.getUrl()) != null) {
+                actions.setPositiveButton(R.string.share, (dialog, which) -> share());
+            }
+        }
+        actions.show();
     }
 
     private void chooseRoom() {
