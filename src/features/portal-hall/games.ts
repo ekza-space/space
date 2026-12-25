@@ -1,7 +1,7 @@
 import type { GameId } from "../arcade/catalog";
 import type { ArcadeGate } from "./navigation";
 
-// Secondary actions. Walking into a portal keeps its original destination.
+// Every game has one shelf entry. A gate can launch its game directly or offer it as a second action.
 export const gamesByGate = {
   Origin: "circuit",
   Forest: "lanterns",

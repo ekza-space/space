@@ -1,4 +1,4 @@
-.hall-pill, .hall-menu, .hall-avatar, .hall-pin, .hall-servers {
+.hall-pill, .hall-menu, .hall-avatar, .hall-pin, .hall-servers, .hall-isles {
   position: fixed;
   z-index: 8950;
   display: flex;
@@ -59,7 +59,7 @@
 .hall-enter .hall-action {margin-left: 10px;}
 .hall-wait {z-index:9004; background:#0d2036;}
 .hall-map {position: fixed; inset: 0; z-index: 8970; touch-action: none;}
-.hall-pin {min-height: 44px; padding: 0 13px; transform: translate(-50%, -50%); gap:6px;}
+.hall-pin {min-height: 44px; width:max-content; padding: 0 13px; transform: translate(-50%, -50%); gap:6px;}
 .hall-pin[data-gate="Nightshift"] {
   border-color: #ffbf5c;
   box-shadow: 0 0 0 4px #ee951d57, 0 4px 18px #a95b1440;
@@ -67,12 +67,50 @@
 }
 .hall-enter[data-gate="Nightshift"] .hall-action { background: #ffbf5c; color: #191b21; }
 .hall-pin[data-gate="Origin"] {box-shadow: 0 0 0 4px #84fff078,0 0 20px #66dfca90;}
-.hall-servers {
+.hall-servers, .hall-isles {
   display: block; padding: 26px; width: min(382px, 92vw); margin: auto; border-radius: 26px;
   background: #122338; text-align: left; max-height: 86dvh; overflow-y:auto; touch-action: auto;
 }
-.hall-servers::backdrop {background: #0a152c80; backdrop-filter: blur(6px);}
-.hall-servers h2 {font-size: 23px; letter-spacing: -.6px; margin: 0 36px 10px 0;}
+.hall-servers::backdrop, .hall-isles::backdrop {background: #0a152c80; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);}
+.hall-servers h2, .hall-isles h2 {font-size: 23px; letter-spacing: -.6px; margin: 0 36px 10px 0;}
+.hall-isles {
+  width: min(460px, 94vw); padding: clamp(14px, 4vw, 24px);
+  background: linear-gradient(150deg, #193651, #102238 65%);
+}
+.hall-isles .hall-close {border-radius:50%; background:#ffffff0d;}
+.hall-isles button:focus-visible {outline:2px solid #84fff0; outline-offset:2px;}
+.hall-isles h3 {display:flex; align-items:center; gap:10px; margin:20px 0 10px; font-size:15px;}
+.hall-isles h3 span,.hall-shared small {display:block; font-size:12px; color:#bfd0e1; font-weight:500;}
+.hall-islands {display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px;}
+.hall-islands button,.hall-shared {
+  display:flex; align-items:center; border-radius:16px; border:1px solid #ddf7ff30;
+  background:#28445b; padding:10px 2px 14px; gap:10px; flex-direction:column;
+}
+.hall-islands button {background:radial-gradient(ellipse at 50% 36%, #337777, #1c3d50 80%);}
+.hall-islands button:nth-child(2) {background:radial-gradient(ellipse at 50% 36%, #85518d, #3e345a 80%);}
+.hall-islands button:nth-child(3) {background:radial-gradient(ellipse at 50% 36%, #407097, #233958 80%);}
+.hall-islands svg {width:75%; max-width:88px; filter:drop-shadow(0 5px 4px #09153440);}
+.hall-shared {
+  width:100%; margin-top:16px; flex-direction:row; padding:15px;
+  text-align:left; font-size:16px; color:#84fff0; background:#174353; border-color:#84fff066;
+}
+.hall-shared span {flex:1;}
+.hall-shared small {color:#dbf4f8; margin-top:3px;}
+@media (hover:hover) {
+  .hall-isles button:hover {border-color:#a9fff4; filter:brightness(1.12);}
+}
+@media (max-width:380px) {
+  .hall-islands {gap:5px; font-size:12px;}
+  .hall-shared {padding:12px 8px; gap:8px;}
+}
+@media (max-height:460px) {
+  .hall-isles {padding:12px 18px; max-height:94dvh;}
+  .hall-isles .hall-close {top:4px; right:8px;}
+  .hall-isles h3 {margin:8px 0 6px;}
+  .hall-islands button {gap:4px; padding:4px 0 8px;}
+  .hall-islands svg {width:60px;}
+  .hall-shared {padding:8px 14px; margin-top:10px;}
+}
 .hall-servers p {font-size:14px; font-weight:460; color:#c1d4e5; line-height:1.5; margin-bottom:20px;}
 .hall-servers input {width: 100%; margin:8px 0 14px; background:#071525; border:1px solid #8dabc661; font-size:16px; min-height:46px; padding:10px; border-radius:12px; user-select:text; }
 .hall-close {position:absolute; top:14px; right:14px; width:44px; height:44px; font-size:24px;}

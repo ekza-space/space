@@ -48,11 +48,17 @@ await withRoomServer(async ({ dir, url }) => {
   };
   const run = "Back to Portal Hall";
   const isles = "Leave Orbit Isles";
+  const picker = page.getByRole("dialog", { name: "Orbit Isles" });
   const walk = async (name, exit, hash) => {
-    if (name !== "Orbit Isles") await visit(name);
+    const builds = name === "Orbit Isles";
+    if (!builds) await visit(name);
     await page.keyboard.down("w");
-    try { await button(exit).waitFor(); }
+    try { await (builds ? picker : button(exit)).waitFor(); }
     finally { await page.keyboard.up("w"); }
+    if (builds) {
+      await tap("Mint lagoon");
+      await button(exit).waitFor();
+    }
     assert.equal(new URL(page.url()).hash, hash);
     await tap(exit);
     await button("Portal map").waitFor();
@@ -109,6 +115,46 @@ await withRoomServer(async ({ dir, url }) => {
     await page.getByText("1 / 10 explored", { exact: true }).waitFor();
     await tap("Return to start");
     await walk("Orbit Isles", isles, "#world=1");
+    await tap("Portal map");
+    for (const old of ["Sandbox", "Petal Peaks"]) assert.equal(await button(old).count(), 0);
+    await tap("Orbit Isles");
+    await picker.waitFor();
+    for (const [width, height] of [[320,568], [568,320], [992,665]]) {
+      await page.setViewportSize({width, height});
+      const visible = await picker.locator("button").evaluateAll(buttons => buttons.every(b => {
+        const r = b.getBoundingClientRect();
+        return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth &&
+          r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+      }));
+      assert.ok(visible, "island picker at " + width + "x" + height);
+    }
+    await tap("Close");
+    await button("Walk").waitFor();
+    await tap("Walk");
+    await page.keyboard.press("e");
+    await picker.waitFor();
+    await page.keyboard.press("Escape");
+    await button("Enter Orbit Isles").waitFor();
+    for (const [name, hash] of [
+      ["Petal peaks", "#world=2"], ["Blank canvas", "#world=3.mine"], ["Public Sandbox", "#world=3"],
+    ]) {
+      await tap("Portal map");
+      await tap("Orbit Isles");
+      await tap(name);
+      await button(hash === "#world=3" ? "Sandbox details" : "My worlds").waitFor();
+      assert.equal(new URL(page.url()).hash, hash);
+      await tap(isles);
+      await button("Portal map").waitFor();
+    }
+    console.log("PASS one Orbit Isles picker, all three personal worlds and the public Sandbox");
+    for (const [name, hash] of [["Sun Vault", "#game=vault"], ["Petal Pop", "#game=bloom"]]) {
+      await tap("Portal map");
+      await tap(name);
+      await button("Play").waitFor();
+      assert.equal(new URL(page.url()).hash, hash);
+      await tap(run);
+      await button("Portal map").waitFor();
+    }
     await walk("Nightshift", run, "#nightshift");
     await button("Enter Nightshift").waitFor();
     await visit("Fablewood");
@@ -177,8 +223,8 @@ await withRoomServer(async ({ dir, url }) => {
     await tap(run);
     await button("Portal map").waitFor();
     console.log("PASS Fablewood, walking, watering, travel, returning to a saved basket and Pine Run");
-    await walk("Sandbox", isles, "#world=3");
-    await walk("Petal Peaks", isles, "#world=2");
+    await walk("Sun Vault", run, "#game=vault");
+    await walk("Petal Pop", run, "#game=bloom");
     await walk("Sky Trail", "Leave Sky Trail", "#build");
     await walk("Sunset Rise", run, "#run=sunset");
     await walk("Ice Run", run, "#run=ice");
@@ -237,12 +283,15 @@ await withRoomServer(async ({ dir, url }) => {
     await button("Portal map").waitFor();
     await page.setViewportSize({width:812,height:358});
     for (const [where,name] of [
-      ["Orbit Isles","Light Loop"],["Fablewood","Glow Echo"],["Sandbox","Sun Vault"],
-      ["Computronium","Starfall"],["Servers","Rush Post"],["Petal Peaks","Petal Pop"],
+      ["Orbit Isles","Light Loop"],["Fablewood","Glow Echo"],["Sun Vault","Sun Vault"],
+      ["Computronium","Starfall"],["Servers","Rush Post"],["Petal Pop","Petal Pop"],
       ["Sky Trail","Tide Hop"],["Sunset Rise","Solar Dash"],["Ice Run","Ice Drift"]
     ]) {
       await visit(where);
-      await tap("Play "+name);
+      if (where === name) {
+        assert.equal(await button("Play "+name).count(), 0);
+        await tap("Enter "+name);
+      } else await tap("Play "+name);
       await tap("Play");
       await tap("Pause game");
       await tap("Resume");

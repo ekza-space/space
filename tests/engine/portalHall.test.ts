@@ -1,5 +1,7 @@
 import { encode, LIMIT, protectedCell } from "../../src/features/orbit-isles/model";
-import { arcadeGates } from "../../src/features/portal-hall/games";
+import { parseWorld } from "../../src/features/orbit-isles/session";
+import { catalog } from "../../src/features/arcade/catalog";
+import { arcadeGates, gamesByGate } from "../../src/features/portal-hall/games";
 import { bookmark, invitation } from "../../src/features/portal-hall/servers";
 import { courses, startCourse } from "../../src/features/sky-trail/courses";
 import { center, FINISH, START, starsOn, tileAt, WIDTH } from "../../src/features/sky-trail/model";
@@ -33,6 +35,19 @@ test("each authored portal, marker and spawn in the optimized hall agrees with t
   assert.equal(root.meshes.length, 18);
   assert.equal(root.materials.length, 9);
   assert.equal(root.samplers[0].minFilter, 9728);
+});
+
+test("only Orbit Isles leads to block worlds, even when personal and public URLs differ", () => {
+  assert.deepEqual(gates.filter(id => {
+    const { target } = routes[id];
+    return target.kind === "isles" || (target.kind === "scene" && parseWorld(target.hash));
+  }), ["Origin"]);
+  assert.equal(routes.Origin.target.kind, "isles");
+  for (const gate of ["Dunes", "Amethyst"] as const) {
+    const game = gamesByGate[gate];
+    assert.deepEqual(routes[gate].target, { kind: "arcade", game });
+    assert.equal(routes[gate].title, catalog[game].name);
+  }
 });
 
 test("Nightshift is at the end of the start bridge with a safe return facing the gate", () => {

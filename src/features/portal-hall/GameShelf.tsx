@@ -48,7 +48,7 @@ export function GameShelf({ play, close, nightshift }: ShelfProps) {
                   <GameIcon game={game} size={34} />
                 </div>
                 <div>
-                  <small>{routes[gate].title}</small>
+                  <small>{routes[gate].target.kind === "arcade" ? gate : routes[gate].title}</small>
                   <strong>{game.name}</strong>
                 </div>
                 <span>

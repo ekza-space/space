@@ -11,6 +11,7 @@ import { catalog, gameLink } from "../arcade/catalog";
 import { GameIcon } from "../arcade/GameIcon";
 import { gamesByGate } from "./games";
 import { GameShelf } from "./GameShelf";
+import { IslandPicker } from "./IslandPicker";
 import "./hall.css";
 
 type Go = (hash: string, room?: string) => void;
@@ -31,7 +32,7 @@ function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home
     Dunes: "M2 19l7-11 6 11ZM12 13l3-4 7 10h-7M19 3a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
     Stellar: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 7c-4 5 12 14 17 10s-7-13-12-12",
     Relay: "M2 5h20v6H2zm0 9h20v6H2zM6 8h2m-2 9h2",
-    Amethyst: "M2 9l5-6h10l5 6-10 12ZM2 9h20M12 21 8 9l4-6 4 6-4 12",
+    Amethyst: catalog[gamesByGate.Amethyst].icon,
     Reef: "M3 17q4-5 8-1t10-1M3 11q4-5 8-1t10-1M3 5q4-5 8-1t10-1",
     Horizon: "M2 16h20m-17 4h14M6 16a6 6 0 0 1 12 0M12 3v3M3 7l2 2m16-2-2 2",
     Lagoon: "M12 2v20M3.3 7l17.4 10m0-10L3.3 17M9 4l3 3 3-3M9 20l3-3 3 3M4 10l3.5-.5L6 6M20 14l-3.5.5L18 18",
@@ -141,24 +142,25 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   const { map, first, near, explored } = useSyncExternalStore(session.subscribe, session.snapshot);
   const store = useEngineInputStore();
   const { openStandalone } = useExperience();
-  const [servers, setServers] = useState(false);
+  const [panel, setPanel] = useState<"servers" | "isles">();
   const [game, setGame] = useState<Gate>();
   const [error, setError] = useState(false);
   const play = (id: Gate) => {
     if (id === "Nightshift") return enter(id);
-    if (!enabled || game || servers) return;
+    if (!enabled || game || panel) return;
     releaseMovementInput(store);
     session.discover(id);
     go(gameLink(gamesByGate[id]));
   };
   const enter = (id: Gate) => {
-    if (!enabled || game || servers || (games && id !== "Nightshift")) return;
+    if (!enabled || game || panel || (games && id !== "Nightshift")) return;
     releaseMovementInput(store);
     const { target } = routes[id];
     if (target.kind === "release") { setGame(id); return; }
     session.discover(id);
     if (target.kind === "scene") go(target.hash);
-    if (target.kind === "servers") setServers(true);
+    if (target.kind === "arcade") go(gameLink(target.game));
+    if (target.kind === "servers" || target.kind === "isles") setPanel(target.kind);
   };
   useLayoutEffect(() => {
     session.enter = enter;
@@ -182,10 +184,10 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   useLayoutEffect(() => {
     releaseMovementInput(store);
     return () => releaseMovementInput(store);
-  }, [map, games, store]);
+  }, [map, games, panel, store]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.repeat || e.altKey || e.metaKey || e.ctrlKey || !enabled ||
+      if (e.defaultPrevented || e.repeat || e.altKey || e.metaKey || e.ctrlKey || !enabled || panel ||
         (e.target as HTMLElement)?.closest?.("input,textarea,[contenteditable=true]")) return;
       if (games) { if (e.key === "Escape") go(""); return; }
       if (e.code === "KeyG" && !map && near) play(near);
@@ -205,7 +207,8 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
       close={() => { session.map(false); go(""); }}
     />
   );
-  const mini = near && near !== "Nightshift" ? catalog[gamesByGate[near]] : null;
+  const mini = near && near !== "Nightshift" && routes[near].target.kind !== "arcade"
+    ? catalog[gamesByGate[near]] : null;
   return <>
     {map ? <MapView session={session} enter={enter} library={() => go("#games")}/> : enabled && <section className="hall-walk" aria-label="Portal Hall">
       <button type="button" className="hall-pill hall-planets" aria-label="Planet rooms"
@@ -237,7 +240,8 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
         <Symbol name="map"/> Choose a portal
       </button>}
     </section>}
-    {servers && <Servers go={go} close={() => setServers(false)}/>}
+    {panel === "isles" && <IslandPicker go={go} close={() => setPanel(undefined)}/>}
+    {panel === "servers" && <Servers go={go} close={() => setPanel(undefined)}/>}
     {game && <div className="hall-pill hall-wait" role="status">
       {error ? "Game unavailable" : "Opening game…"}
       <button onClick={() => { setError(false); setGame(undefined); }}>Close</button>

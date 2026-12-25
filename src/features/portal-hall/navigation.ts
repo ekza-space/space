@@ -1,3 +1,5 @@
+import { catalog, type GameId } from "../arcade/catalog";
+import { gamesByGate } from "./games";
 import layout from "./layout.json";
 import type { Vector3Tuple } from "../../engine/types";
 
@@ -12,19 +14,27 @@ export type ArcadeGate = keyof typeof layout.gates;
 type Destination =
   | { kind: "scene"; hash: string }
   | { kind: "release"; game: string }
+  | { kind: "arcade"; game: GameId }
+  | { kind: "isles" }
   | { kind: "servers" };
 type Entry = { title: string; detail: string; tint: string; target: Destination };
+
+function arcade(gate: ArcadeGate, detail: string): Entry {
+  const game = gamesByGate[gate];
+  const { name, accent } = catalog[game];
+  return { title: name, detail, tint: accent, target: { kind: "arcade", game } };
+}
 
 // Only the host interprets these destinations. The model never supplies an
 // executable URL and a game does not need to know about the lobby.
 export const routes: Record<Gate, Entry> = {
   Nightshift: { title: "Nightshift", detail: "Pier 09 · Solo FPS", tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
-  Origin:   { title: "Orbit Isles", detail: "Build a world", tint: "#77ffdf", target: { kind: "scene", hash: "#world=1" } },
+  Origin:   { title: "Orbit Isles", detail: "Build solo or together", tint: "#77ffdf", target: { kind: "isles" } },
   Forest:   { title: "Fablewood", detail: "Gather magic mushrooms", tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
-  Dunes:    { title: "Sandbox", detail: "Build together in a shared world", tint: "#ffd288", target: { kind: "scene", hash: "#world=3" } },
+  Dunes:    arcade("Dunes", "Push relics onto golden seals"),
   Stellar:  { title: "Computronium", detail: "Puzzle · walk on for Sunset Rise", tint: "#c6b9ff", target: { kind: "release", game: "computronium" } },
   Relay:    { title: "Servers", detail: "Join friends · walk on for Ice Run", tint: "#81dfff", target: { kind: "servers" } },
-  Amethyst: { title: "Petal Peaks", detail: "Build in the mountains", tint: "#ffbef9", target: { kind: "scene", hash: "#world=2" } },
+  Amethyst: arcade("Amethyst", "Bloom all nine flowers"),
   Reef:     { title: "Sky Trail", detail: "Build a trail", tint: "#8dfff7", target: { kind: "scene", hash: "#build" } },
   Horizon:  { title: "Sunset Rise", detail: "Jump between terraces", tint: "#ffb589", target: { kind: "scene", hash: "#run=sunset" } },
   Lagoon:   { title: "Ice Run", detail: "Follow the crystal path", tint: "#adf5ff", target: { kind: "scene", hash: "#run=ice" } },

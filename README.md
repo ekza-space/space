@@ -85,7 +85,7 @@ room has its original empty grass environment. Published room objects, the
 room designer, Studio previews, reviewed guest builds and other spaces keep
 their own scenes. Direct links launch the requested game without loading the hall.
 
-Walk through the arch to build, tap the destination button, or use **Map**.
+Walk through the starting arch to choose a world, tap its button, or use **Map**.
 **Enter** opens the selected destination immediately. **Visit gate** places
 your avatar on its approach bridge. The eye switches between third and first
 person. Desktop shortcuts include M for the map, V for the camera, E for the
@@ -100,19 +100,19 @@ renders a second view, up close at 256px on mobile or 512px on desktop.
 System reduced motion stops the shader clock. Opening the map hides the
 surfaces and stops the reflection pass.
 
-The nine original gates also offer a short game. Walk
-through as before, press **E** for the main destination or use **Play** /
-**G** for that gate's game. **Map → Games** or `/space/1#games` opens
-the shelf. With a game open, the grid button returns to all games.
+Walk through Dunes or Amethyst to open Sun Vault or Petal Pop directly.
+At the other original gates, use **E** for the main destination or **Play** /
+**G** for a short game. **Map → Games** or `/space/1#games` opens the shelf.
+With a game open, the grid button returns to all games.
 
 | Gate | Destination | Game and direct link | Objective |
 | --- | --- | --- | --- |
-| Origin | Orbit Isles | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
+| Origin | Orbit Isles · personal worlds and public Sandbox | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
 | Forest | Fablewood and Pine Run | [Glow Echo](https://space.ekza.io/space/1#game=lanterns) | Repeat three firefly patterns |
-| Dunes | Public Sandbox | [Sun Vault](https://space.ekza.io/space/1#game=vault) | Push two boxes onto seals |
+| Dunes | Sun Vault | [Sun Vault](https://space.ekza.io/space/1#game=vault) | Push two boxes onto seals |
 | Stellar | Computronium or walk on to Horizon | [Starfall](https://space.ekza.io/space/1#game=starfall) | Catch seven stars |
 | Relay | Servers and Bloom Garden or walk on to Lagoon | [Rush Post](https://space.ekza.io/space/1#game=courier) | Deliver three parcels in 45 seconds |
-| Amethyst | Petal peaks | [Petal Pop](https://space.ekza.io/space/1#game=bloom) | Open all nine flowers |
+| Amethyst | Petal Pop | [Petal Pop](https://space.ekza.io/space/1#game=bloom) | Open all nine flowers |
 | Reef | Sky Trail editor | [Tide Hop](https://space.ekza.io/space/1#game=tide) | Cross the crabs' path to the flag |
 | Horizon | Sunset Rise | [Solar Dash](https://space.ekza.io/space/1#game=dash) | Dodge cones and jump rails |
 | Lagoon | Ice Run | [Ice Drift](https://space.ekza.io/space/1#game=frost) | Slide through four crystals |
@@ -195,7 +195,7 @@ into layout.json and run the model alignment tests.
 
 ## Build together in the public Sandbox
 
-The Sandbox portal in Space 1 opens `/space/1#world=3`. Guests can add and
+In Space 1, **Orbit Isles → Public Sandbox** opens `/space/1#world=3`. Guests can add and
 remove each other's blocks without signing in. Use **Invite friends** to
 copy the live address. **Saved on server** confirms that all your submitted
 edits have been stored. An unavailable server leaves the map read-only.
@@ -213,7 +213,7 @@ WebKit to verify the terrain both visitors actually see.
 
 ## Build your own Orbit Isles
 
-Choose **Orbit Isles** in the hall, select **Build world** in another room or [open Mint lagoon](https://space.ekza.io/space/1#world=1).
+Choose a personal world under **Orbit Isles** in the hall, select **Build world** in another room or [open Mint lagoon](https://space.ekza.io/space/1#world=1).
 Use the title at the top to switch between **Mint lagoon**, **Petal peaks**
 and **Blank canvas**. Each is a separate personal sandbox. You keep the
 avatar selected in the room. These builds never edit the shared room.

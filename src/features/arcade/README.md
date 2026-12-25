@@ -21,8 +21,9 @@ own sessions.
    controls, the camera, the selected Ekza avatar and navigation.
 4. Add metadata and a literal dynamic import in `catalog.ts`. Give the
    game a stable ID because both links and personal bests use it. Pair
-   the entry with a gate in `../portal-hall/games.ts`. Adding a game
-   does not require another route branch in the main Space component.
+   the entry with a gate in `../portal-hall/games.ts`. To make this game the
+   gate's main destination, use `arcade(gate, detail)` in the hall's
+   `navigation.ts`. This also hides the duplicate Play button.
 5. Cover wins, failures, undo and timing as applicable in
    `tests/engine/arcade.test.ts`. Run `npm test` and the portal smoke
    test. The current shelf requires a one-to-one mapping of games to gates.
