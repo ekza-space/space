@@ -180,19 +180,23 @@
   text-align: left;
   gap: 16px;
   width: 100%;
-  padding: 15px 20px;
+  padding: 5px 20px;
   border: 1px solid #eaaa5759;
   border-radius: 18px;
   color: #ffbb63;
   margin-bottom: 14px;
-  background: linear-gradient(100deg, #12171cf5, #2a2926cf 64%, #714322a8),
-    repeating-linear-gradient(115deg, #6b502d 0 12px, #14191c 12px 24px);
+  background: linear-gradient(100deg, #10151ab0, #10151af5 31%, #10151a99),
+    #10151a url("./nightshift-pier.webp") center 31% / cover;
 }
 .shelf-night:hover { border-color: #ffbb63; }
 .shelf-night span { font-size: 12px; font-weight: 550; }
 .shelf-night strong { display: block; color: white; font-size: 21px; font-weight: 850; letter-spacing: -.6px; }
 .shelf-night b { margin-left: auto; font: bold 12px monospace; }
 @media (max-width: 400px) {
-  .shelf-night { padding: 12px; gap: 10px; }
-  .shelf-night b { font-size: 10px; }
+  .shelf-night { padding: 6px 12px; gap: 5px; }
+  .shelf-night img { width: 62px; }
+  .shelf-night b { font-size: 10px; white-space: nowrap; }
+}
+@media (max-width: 370px) {
+  .shelf-night b { display: none; }
 }

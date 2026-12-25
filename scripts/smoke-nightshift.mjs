@@ -28,6 +28,11 @@ async function play(url, touch) {
       if (/shader error|THREE.WebGLProgram|GL_INVALID_|framebuffer is incomplete/i.test(m.text()))
         errors.push(m.text().slice(0, 275));
     });
+    const media = [];
+    page.on("request", (req) => {
+      const path = new URL(req.url()).pathname;
+      if (/\/(?:orbit-kitten-|nightshift-demo-|NightWorld-|NightHud-)/.test(path)) media.push(path);
+    });
     await page.route("**/*", (r) => {
       const target = new URL(r.request().url());
       if (target.pathname.startsWith("/_vercel/")) return r.fulfill({ status: 204 });
@@ -45,13 +50,46 @@ async function play(url, touch) {
         path: join(process.env.NIGHTSHIFT_SHOTS, (touch ? "mobile" : "desktop") + suffix + ".png"),
       });
     };
-    await page.goto(url + "/space/1" + (touch ? "#nightshift" : "#games"), { waitUntil: "domcontentloaded" });
-    if (!touch) {
-      await button("Play Nightshift").click({ trial: true });
-      await capture("-shelf");
-      await tap("Play Nightshift");
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('html[data-ekza-scene="ready"]');
+    await page.waitForFunction(() => document.querySelector(".hall-night img")?.naturalWidth > 0);
+    if (touch) {
+      for (const [width, height] of [[320, 568], [568, 320], [844, 390], [390, 844]]) {
+        await page.setViewportSize({ width, height });
+        for (const name of ["Play Nightshift", "Watch Nightshift demo", "Planet rooms"]) {
+          await button(name).tap({ trial: true });
+          const box = await button(name).boundingBox();
+          assert.ok(box.width >= 44 && box.height >= 44, name + " at " + width);
+        }
+      }
     }
+    await capture("-home");
+    assert.deepEqual(media, [], "the hall should load only the cover images");
+    await tap("First person");
+    await button("Play Nightshift").waitFor({ state: "detached" });
+    await tap("Show avatar");
+    await tap("Watch Nightshift demo");
+    await page.waitForFunction(() => document.querySelector("dialog video")?.currentTime > 0.1);
+    assert.ok(media.length > 0 && media.every((path) => path.endsWith(".mp4")));
+    await capture("-demo");
+    const clip = await page.locator("dialog video").elementHandle();
+    await page.keyboard.press("m");
+    assert.equal(await page.locator(".hall-map").count(), 0);
+    if (touch) {
+      await page.setViewportSize({ width: 844, height: 390 });
+      await capture("-demo-wide");
+      await tap("Close demo");
+      await page.setViewportSize({ width: 390, height: 844 });
+      await tap("Watch Nightshift demo");
+    } else {
+      await page.keyboard.press("Escape");
+      await button("Watch Nightshift demo").waitFor();
+    }
+    assert.equal(await clip.evaluate((video) => video.paused), true);
+    await tap("Play Nightshift");
     await button("Deploy").waitFor();
+    assert.equal(new URL(page.url()).hash, "#nightshift");
+    assert.equal(await page.locator("dialog video").count(), 0);
     await page.waitForSelector('html[data-ekza-scene="ready"]');
     await page.waitForTimeout(800);
     await capture("-menu");
@@ -121,11 +159,29 @@ async function play(url, touch) {
     assert.equal(await page.locator(".ns").count(), 0);
     assert.equal(await page.locator("canvas").count(), 1);
     assert.equal(await page.evaluate(() => !!document.pointerLockElement), false);
+    if (touch) {
+      await page.goto(url + "/space/1#nightshift", { waitUntil: "domcontentloaded" });
+    } else {
+      await page.route("**/nightshift-demo-*.mp4", (route) => route.abort());
+      await tap("Watch Nightshift demo");
+      await page.getByRole("status").filter({ hasText: "You can still play" }).waitFor();
+      await tap("Play Nightshift");
+      await button("Deploy").waitFor();
+      await tap("Back to Portal Hall");
+      await tap("Portal map");
+      await tap("Games");
+      await button("Close games").waitFor();
+      await capture("-shelf");
+      await tap("Play Nightshift");
+    }
+    await button("Deploy").waitFor();
+    await tap("Back to Portal Hall");
+    await button("Portal map").waitFor();
     assert.deepEqual(errors, []);
     console.log(
       "PASS",
       touch ? "WebKit touch, portrait and landscape" : "Chromium Games, keyboard and mouse",
-      "Orbit Kitten, fire, reload, scope, grenade, pause, resume, blur and return",
+      "home, on-demand demo, Orbit Kitten, fire, reload, scope, grenade, pause, resume, blur and return",
     );
   } finally {
     await browser.close();

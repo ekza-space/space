@@ -156,6 +156,25 @@ test("surprise visits all nine approaches without repeating or auto-launching", 
   assert.equal(s.snapshot().explored.length, gates.length);
 });
 
+test("the hall feature stays at each guest's start when they walk or visit another gate", () => {
+  const guest = new HallSession();
+  guest.arrive(Array(12).fill(undefined));
+  const [x, y, z] = guest.spawn;
+  assert.ok(Math.abs(z - lobby[2]) > 2);
+  const initial = guest.snapshot();
+  assert.equal(initial.atStart, true);
+  guest.move([x, y + 1, z - 0.4]);
+  assert.equal(guest.snapshot(), initial);
+  guest.move([x, y, z - 3]);
+  assert.equal(guest.snapshot().atStart, false);
+  guest.move(guest.spawn);
+  assert.equal(guest.snapshot().atStart, true);
+  guest.go("Forest");
+  assert.equal(guest.snapshot().atStart, false);
+  guest.go(null);
+  assert.equal(guest.snapshot().atStart, true);
+});
+
 test("arrivals stand apart, keep their spot and never teleport on roster changes", () => {
   const first = new HallSession(), second = new HallSession(), third = new HallSession();
   first.arrive([]);

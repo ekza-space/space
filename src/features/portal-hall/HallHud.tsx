@@ -11,6 +11,7 @@ import { catalog, gameLink } from "../arcade/catalog";
 import { GameIcon } from "../arcade/GameIcon";
 import { gamesByGate } from "./games";
 import { GameShelf } from "./GameShelf";
+import { NightshiftCard, NightshiftDemo } from "./NightshiftFeature";
 import "./hall.css";
 
 type Go = (hash: string, room?: string) => void;
@@ -137,12 +138,19 @@ function MapView({ session, enter, library }: { library: () => void; session: Ha
 }
 
 export default function HallHud({ session, go, enabled, mobile, games }: Props) {
-  const { map, first, near, explored } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { map, first, near, explored, atStart } = useSyncExternalStore(session.subscribe, session.snapshot);
   const store = useEngineInputStore();
   const { openStandalone } = useExperience();
+  const [demo, setDemo] = useState(false);
   const [servers, setServers] = useState(false);
   const [game, setGame] = useState<Gate>();
   const [error, setError] = useState(false);
+  const nightshift = () => {
+    if (!enabled && !demo) return;
+    releaseMovementInput(store);
+    session.map(false);
+    go("#nightshift");
+  };
   const play = (id: Gate) => {
     if (!enabled || game || servers) return;
     releaseMovementInput(store);
@@ -150,7 +158,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
     go(gameLink(gamesByGate[id]));
   };
   const enter = (id: Gate) => {
-    if (!enabled || game || servers || games) return;
+    if (!enabled || game || servers || games || demo) return;
     releaseMovementInput(store);
     const { target } = routes[id];
     if (target.kind === "release") { setGame(id); return; }
@@ -180,10 +188,10 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   useLayoutEffect(() => {
     releaseMovementInput(store);
     return () => releaseMovementInput(store);
-  }, [map, games, store]);
+  }, [map, games, demo, store]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.repeat || e.altKey || e.metaKey || e.ctrlKey || !enabled ||
+      if (e.defaultPrevented || e.repeat || e.altKey || e.metaKey || e.ctrlKey || !enabled || demo ||
         (e.target as HTMLElement)?.closest?.("input,textarea,[contenteditable=true]")) return;
       if (games) { if (e.key === "Escape") go(""); return; }
       if (e.code === "KeyG" && !map && near) play(near);
@@ -196,15 +204,11 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+  if (demo) return <NightshiftDemo play={nightshift} close={() => setDemo(false)} />;
   if (games) return (
     <GameShelf
       play={play}
-      nightshift={() => {
-        if (!enabled) return;
-        releaseMovementInput(store);
-        session.map(false);
-        go("#nightshift");
-      }}
+      nightshift={nightshift}
       close={() => { session.map(false); go(""); }}
     />
   );
@@ -222,6 +226,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
           <Symbol name="map"/> Map
         </button>
       </div>
+      {atStart && !first && !game && !servers && <NightshiftCard play={nightshift} watch={() => setDemo(true)}/>}
       {near && mini ? <div className="hall-pill hall-enter" data-gate={near}>
       <button className="hall-main" onClick={() => enter(near)}
         aria-label={"Enter " + routes[near].title}>

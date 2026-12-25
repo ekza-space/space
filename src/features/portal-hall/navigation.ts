@@ -81,9 +81,9 @@ function discovered(): Gate[] {
   return [];
 }
 
-type View = { explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
+type View = { explored: Gate[]; map: boolean; first: boolean; near: Gate | null; atStart: boolean; preview: Gate | null; revision: number };
 export class HallSession {
-  private state: View = { explored: discovered(), map: false, first: false, near: "Origin", preview: null, revision: 0 };
+  private state: View = { explored: discovered(), map: false, first: false, near: "Origin", atStart: true, preview: null, revision: 0 };
   private listeners = new Set<() => void>();
   private arrival?: Vector3Tuple;
   // Run once per visit. A roster update or reconnect must never move a
@@ -131,13 +131,15 @@ export class HallSession {
     this.yaw = arrival.yaw;
     if (preview) this.discover(preview);
     this.inside = null;
-    this.patch({ map: false, preview, near: preview ?? "Origin", revision: this.state.revision + 1 });
+    this.patch({ map: false, preview, atStart: !preview, near: preview ?? "Origin", revision: this.state.revision + 1 });
   }
   move(position: Vector3Tuple) {
     const previous = this.position;
     this.position = position;
     const { near, enter } = locateGate(position);
-    if (near !== this.state.near) this.patch({ near });
+    const home = this.arrival ?? lobby;
+    const atStart = Math.hypot(position[0] - home[0], position[2] - home[2]) < 2;
+    if (near !== this.state.near || atStart !== this.state.atStart) this.patch({ near, atStart });
     const inside = this.inside;
     this.inside = enter;
     if (enter || inside) return inside === enter ? null : enter;

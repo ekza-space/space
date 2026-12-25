@@ -4,6 +4,7 @@ import { catalog } from "../arcade/catalog";
 import { GameIcon } from "../arcade/GameIcon";
 import { gamesByGate } from "./games";
 import { gates, routes, type Gate } from "./navigation";
+import kitten from "./nightshift-kitten.webp";
 import "./shelf.css";
 
 type ShelfProps = {
@@ -26,10 +27,7 @@ export function GameShelf({ play, close, nightshift }: ShelfProps) {
           </button>
         </header>
         <button className="shelf-night" onClick={nightshift} aria-label="Play Nightshift">
-          <svg width="35" height="35" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <circle cx="16" cy="16" r="11" />
-            <path d="M16 0v10m0 12v10M0 16h10m12 0h10M14 16h4" />
-          </svg>
+          <img src={kitten} alt="" width="80" height="80" />
           <span><strong>Nightshift</strong> Tactical FPS · Solo vs bots</span>
           <b>PIER 09　↗</b>
         </button>

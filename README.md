@@ -123,8 +123,12 @@ board. Escape pauses a round. Leaving discards an unfinished round.
 Only the best winning result is saved per device and game.
 See [adding an arcade game](src/features/arcade/README.md) for module boundaries.
 
-**Nightshift** is a separate solo first-person game. Open **Map → Games →
-Nightshift** or `/space/1#nightshift`, then choose **Deploy**. On Pier 09,
+[Nightshift](https://space.ekza.io/space/1#nightshift) is a solo first-person game.
+At the hall entrance, tap **Demo** to watch a nine-second gameplay clip or **Play**
+to meet Orbit Kitten. The card disappears as you walk away or switch to first
+person. **Map → Games → Nightshift** is available throughout the hall.
+The hall loads two cover images. Video loads on request and the 3D game
+loads when opened. Choose **Deploy** to begin the round. On Pier 09,
 eliminate all five guards or hold the amber uplink for three continuous
 seconds before the 105-second timer expires. The radar points north. It
 marks the uplink, nearby guards and guards who have just fired or taken a hit.
