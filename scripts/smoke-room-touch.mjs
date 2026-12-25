@@ -186,15 +186,26 @@ async function exercise(context, url, poses, peers, appearances) {
   await start();
   const heading = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]);
   const straight = heading(beforeTurn, last());
-  await touch("touchStart", walk, { id: 2, x: 270, y: 430 });
-  for (let x = 250; x >= 110; x -= 20) {
-    await touch("touchMove", walk, { id: 2, x, y: 430 });
+  // Reverse on the stick while the camera finger stays still. Walking back
+  // towards spawn also keeps the test on the finite floor on slow devices.
+  const look = { id: 2, x: 304, y: 430 };
+  await touch("touchStart", walk, look);
+  const reverse = { ...walk, y: pad.y + 34 };
+  await touch("touchMove", reverse, look);
+  await delay(350);
+  const held = last();
+  await until("walking while holding the view", () => distance(held, last()) > 0.7);
+  const backward = heading(held, last());
+  assert.ok(Math.cos(backward - straight) < -0.995, "reversing the stick rotated the camera");
+  console.log("PASS stick motion stays independent of a stationary camera touch");
+  for (let i = 1; i <= 6; i++) {
+    await touch("touchMove", { ...reverse, y: pad.y + (i % 2 ? 60 : 34) }, { ...look, x: look.x - 30 * i });
   }
   await delay(200);
   const turned = last();
   await until("walking after orbit", () => distance(turned, last()) > 0.7);
   await touch("touchCancel");
-  const angle = heading(turned, last()) - straight;
+  const angle = heading(turned, last()) - backward;
   assert.ok(Math.cos(angle) < 0.95, "swiping while walking should rotate the camera");
   await stationary();
   console.log("PASS simultaneous camera orbit, movement and touch cancellation");

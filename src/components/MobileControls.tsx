@@ -1,8 +1,16 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
+import type { PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { useEngineInputStore } from "../engine/input";
 import { createMobileInput, KNOB_SIZE, PAD_SIZE } from "../utils/mobileInput";
 import "./MobileControls.css";
+
+// OrbitControls listens on document while dragging the scene. Pointer
+// capture keeps the stick targeted, but its events still bubble there.
+// Let each control handle its touch first, then isolate it from the camera.
+function keepControlTouch(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType === "touch") event.stopPropagation();
+}
 
 type MobileControlsProps = {
   controlsEnabled: boolean;
@@ -57,7 +65,12 @@ export default function MobileControls({
   };
 
   return (
-    <div className="mobile-controls">
+    <div
+      className="mobile-controls"
+      onPointerMove={keepControlTouch}
+      onPointerUp={keepControlTouch}
+      onPointerCancel={keepControlTouch}
+    >
       <div
         className="relative rounded-full border border-white/20 bg-black/35 backdrop-blur"
         role="group"
