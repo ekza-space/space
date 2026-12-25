@@ -17,6 +17,39 @@ type HeaderProps = {
   online?: number;
 };
 
+function FullscreenButton({ close }: { close: () => void }) {
+  const [active, setActive] = useState(!!document.fullscreenElement);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    const sync = () => setActive(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+
+  if (!document.fullscreenEnabled || window.self !== window.top) return null;
+  const toggle = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      close();
+    } catch {
+      setError(true);
+    }
+  };
+  return (
+    <div>
+      <button type="button" onClick={toggle}
+        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#84fff0] text-sm font-bold text-[#102838]">
+        <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true">
+          <path d={active ? "M2 6h4V2m8 0v4h4M2 14h4v4m8 0v-4h4" : "M2 7V2h5m6 0h5v5M2 13v5h5m6 0h5v-5"} />
+        </svg>
+        {active ? "Exit full screen" : "Full screen"}
+      </button>
+      {error && <p className="mt-2 text-xs" role="status">Your browser could not switch display modes.</p>}
+    </div>
+  );
+}
+
 export default function Header({ activeScene, onSceneChange, studioPreview = false, hall = false, hallDetails, online = 0 }: HeaderProps) {
   const STORAGE_KEY = "ekza.ui.headerCollapsed";
   const [collapsed, setCollapsed] = useState(false);
@@ -161,6 +194,7 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
               </div>
 
               <div className="flex flex-col gap-3 px-3 pb-4">
+                <FullscreenButton close={() => setMobileMenuOpen(false)} />
                 {hallDetails}
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-white/70">Scene</span>

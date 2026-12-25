@@ -119,8 +119,12 @@ await withRoomServer(async ({ dir, url }) => {
     for (const old of ["Sandbox", "Petal Peaks"]) assert.equal(await button(old).count(), 0);
     await tap("Orbit Isles");
     await picker.waitFor();
-    for (const [width, height] of [[320,568], [568,320], [992,665]]) {
+    for (const [width, height] of [[320,568], [568,320], [402,874], [992,665]]) {
       await page.setViewportSize({width, height});
+      await picker.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const bounds = await picker.boundingBox();
+      if (height > width) assert.deepEqual(bounds, { x: 0, y: 0, width, height });
+      else assert.ok(bounds.width < width && bounds.height < height);
       const visible = await picker.locator("button").evaluateAll(buttons => buttons.every(b => {
         const r = b.getBoundingClientRect();
         return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth &&
