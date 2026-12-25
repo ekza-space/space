@@ -1,22 +1,122 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Ekza Space</title>
   <defs>
-    <radialGradient id="night" cx=".36" cy=".23" r=".88">
-      <stop stop-color="#4f37b5"/><stop offset="1" stop-color="#090921"/>
+    <!-- Human figure from ekza-visual-development/brand/logo/Sign/EKZA-Sign-White.svg -->
+    <path id="ekza-head" d="M300 66.5 A50.5 50.5 0 1 1 300 167.5 A50.5 50.5 0 1 1 300 66.5Z"/>
+    <path id="ekza-arms" d="M159 309 C159 252 220 176 300 176 C380 176 441 252 441 309 C441 325.5 430 336.5 415.5 336.5 C398.1 336.5 385.5 323.6 382.5 304 C376.5 264.8 341.5 233.5 300 233.5 C258.5 233.5 223.5 264.8 217.5 304 C214.5 323.6 201.9 336.5 184.5 336.5 C170 336.5 159 325.5 159 309Z"/>
+    <path id="ekza-legs" d="M231 303 C231 269.5 261 243 300 243 C339 243 369 269.5 369 303 V391 C369 407.29 355.79 420.5 339.5 420.5 C323.21 420.5 310 407.29 310 391 V301.5 C310 295.95 305.66 292 300 292 C294.34 292 290 295.95 290 301.5 V391 C290 407.29 276.79 420.5 260.5 420.5 C244.21 420.5 231 407.29 231 391Z"/>
+    <linearGradient id="sky" x1=".15" y1="0" x2=".88" y2="1">
+      <stop stop-color="#070927"/>
+      <stop offset=".42" stop-color="#04051c"/>
+      <stop offset=".85" stop-color="#170838"/>
+      <stop offset="1" stop-color="#09051a"/>
+    </linearGradient>
+    <radialGradient id="dawn" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(902 1870) rotate(-22) scale(1620 1300)">
+      <stop offset=".62" stop-color="#010318"/>
+      <stop offset=".79" stop-color="#0f0a38"/>
+      <stop offset=".88" stop-color="#301e85"/>
+      <stop offset=".92" stop-color="#5832ed"/>
+      <stop offset=".943" stop-color="#935afa"/>
+      <stop offset=".948" stop-color="#ffc3f9"/>
+      <stop offset=".951" stop-color="#baafff"/>
+      <stop offset=".958" stop-color="#6d56ff"/>
+      <stop offset=".973" stop-color="#2c21ce" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#1b1af0" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="ice" x2=".6" y2="1">
-      <stop stop-color="#c9fff9"/><stop offset="1" stop-color="#41c8ff"/>
+    <radialGradient id="aurora">
+      <stop stop-color="#1ddaff" stop-opacity=".63"/>
+      <stop offset=".34" stop-color="#007aff" stop-opacity=".72"/>
+      <stop offset=".72" stop-color="#1238fc" stop-opacity=".31"/>
+      <stop offset="1" stop-color="#1a1adb" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="flame">
+      <stop stop-color="#ff93cc" stop-opacity=".68"/>
+      <stop offset=".28" stop-color="#fb43ac" stop-opacity=".40"/>
+      <stop offset="1" stop-color="#ae19ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1=".14" y1=".29" x2=".9" y2=".68">
+      <stop stop-color="#ffffff"/><stop offset=".3" stop-color="#9dedff"/>
+      <stop offset=".7" stop-color="#cdccff"/><stop offset="1" stop-color="#fff1fb"/>
     </linearGradient>
-    <linearGradient id="iris" x2=".2" y2="1">
-      <stop stop-color="#9f99ff"/><stop offset="1" stop-color="#6f3efa"/>
+    <radialGradient id="pearl" cx=".39" cy=".32" r=".7">
+      <stop stop-color="#fff"/>
+      <stop offset=".26" stop-color="#fcffff"/>
+      <stop offset=".53" stop-color="#dce6ff"/>
+      <stop offset=".72" stop-color="#9dabf7"/>
+      <stop offset=".82" stop-color="#7262d5"/>
+      <stop offset=".91" stop-color="#f4bafc"/>
+      <stop offset="1" stop-color="#fff"/>
+    </radialGradient>
+    <radialGradient id="shoulders" cx=".5" cy=".89" r=".91">
+      <stop offset=".33" stop-color="#c990fd"/>
+      <stop offset=".4" stop-color="#8180db"/>
+      <stop offset=".54" stop-color="#b4c1fb"/>
+      <stop offset=".73" stop-color="#f6fbff"/>
+      <stop offset=".88" stop-color="#ffffff"/>
+      <stop offset=".96" stop-color="#d0eaff"/>
+      <stop offset="1" stop-color="#fff"/>
+    </radialGradient>
+    <linearGradient id="feet">
+      <stop stop-color="#89fcff"/>
+      <stop offset=".08" stop-color="#94b9ff"/>
+      <stop offset=".19" stop-color="#fff"/>
+      <stop offset=".29" stop-color="#f5f5ff"/>
+      <stop offset=".39" stop-color="#a2a6f1"/>
+      <stop offset=".5" stop-color="#5149bf"/>
+      <stop offset=".61" stop-color="#dfe5ff"/>
+      <stop offset=".71" stop-color="#fff"/>
+      <stop offset=".87" stop-color="#b6bafb"/>
+      <stop offset=".95" stop-color="#875cea"/>
+      <stop offset="1" stop-color="#ffc3f8"/>
     </linearGradient>
+    <linearGradient id="caps" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="white"/>
+      <stop offset=".18" stop-color="#f3faff" stop-opacity=".96"/>
+      <stop offset=".43" stop-color="#b5deff" stop-opacity="0"/>
+      <stop offset=".61" stop-color="#9794fc" stop-opacity="0"/>
+      <stop offset=".87" stop-color="#745be3" stop-opacity=".43"/>
+      <stop offset=".955" stop-color="#e6aeff" stop-opacity=".86"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="sides" x1="0" y1="0" x2="1" y2=".08">
+      <stop stop-color="#40eaff"/>
+      <stop offset=".09" stop-color="#37c6ff" stop-opacity=".44"/>
+      <stop offset=".26" stop-color="#89e8ff" stop-opacity="0"/>
+      <stop offset=".66" stop-color="#ecaaff" stop-opacity="0"/>
+      <stop offset=".95" stop-color="#ff77ca" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#ffd7ff"/>
+    </linearGradient>
+    <linearGradient id="glaze" x2=".18" y2="1">
+      <stop stop-color="#fff" stop-opacity=".15"/>
+      <stop offset=".35" stop-color="#fff" stop-opacity=".52"/>
+      <stop offset=".36" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glint">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="person" stroke="url(#edge)" stroke-width="1.2">
+      <use xlink:href="#ekza-head" y="-6" fill="url(#pearl)"/>
+      <use xlink:href="#ekza-head" y="-6" fill="url(#sides)"/>
+      <ellipse cx="279" cy="83" rx="24" ry="10" transform="rotate(-32 279 83)" fill="url(#glint)" stroke="none"/>
+      <use xlink:href="#ekza-arms" fill="url(#shoulders)"/>
+      <use xlink:href="#ekza-arms" fill="url(#sides)"/>
+      <use xlink:href="#ekza-arms" fill="url(#glaze)"/>
+      <use xlink:href="#ekza-legs" y="5" fill="url(#feet)"/>
+      <use xlink:href="#ekza-legs" y="5" fill="url(#caps)"/>
+    </g>
+    <filter id="shadow" x="-45%" y="-40%" width="190%" height="180%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="11"/>
+    </filter>
   </defs>
-  <rect width="1024" height="1024" fill="url(#night)"/>
-  <g stroke-linejoin="round" stroke-width="24">
-    <path d="M512 196 779 350 512 504 245 350Z" fill="#fff" stroke="#fff"/>
-    <path d="M237 390 492 537V834L237 686Z" fill="url(#ice)" stroke="url(#ice)"/>
-    <path d="M532 537 787 390V686L532 834Z" fill="url(#iris)" stroke="url(#iris)"/>
+  <g id="background">
+    <rect width="1024" height="1024" fill="url(#sky)"/>
+    <rect width="1024" height="1024" fill="url(#dawn)"/>
+    <ellipse cx="115" cy="772" rx="660" ry="448" fill="url(#aurora)" transform="rotate(-18 115 772)"/>
+    <ellipse cx="947" cy="504" rx="480" ry="375" fill="url(#flame)"/>
   </g>
-  <path d="M219 499C-133 831 283 830 691 605Q1100 372 805 324" fill="none" stroke="#161039" stroke-width="56"/>
-  <path d="M219 499C-133 831 283 830 691 605Q1100 372 805 324" fill="none" stroke="white" stroke-width="24"/>
-  <path d="M769 97Q779 178 856 184Q779 193 769 271Q760 193 682 184Q760 178 769 97" fill="#b8fff7"/>
+  <g transform="translate(512 512) scale(2.04) translate(-300 -243)">
+    <use xlink:href="#person" y="9" opacity=".68" filter="url(#shadow)"/>
+    <use xlink:href="#person"/>
+  </g>
 </svg>

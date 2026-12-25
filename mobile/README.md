@@ -87,6 +87,18 @@ exceeds 35 seconds in the foreground, Retry opens the last successful room.
 No query, fragment or account information is saved in the room preference.
 Use Home to return to room 1 if the last room is no longer available.
 
+## App icons
+
+`Space.svg` contains the human figure from the EKZA vector kit. The iOS
+icon uses the full artwork. Android uses the transparent figure so its
+adaptive mask and themed icon follow the silhouette. To regenerate both
+assets from this directory with librsvg and ImageMagick 7, run
+
+```sh
+rsvg-convert -w 3072 Space.svg | magick - -resize 1024x1024 -alpha off -strip PNG24:ios/EkzaSpace/Assets.xcassets/AppIcon.appiconset/Space.png
+rsvg-convert -i '#person' -w 1024 --keep-aspect-ratio Space.svg | magick - -resize 292x292 -gravity center -background none -extent 300x300 -strip PNG32:android/app/src/main/res/drawable-nodpi/space_art.png
+```
+
 ## iPhone
 
 Open `ios/EkzaSpace.xcodeproj` in Xcode. The shared scheme is EkzaSpace.
