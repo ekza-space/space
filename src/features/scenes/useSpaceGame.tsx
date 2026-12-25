@@ -30,6 +30,7 @@ type Props = {
   hash: string;
   go: (hash: string) => void;
   avatar: string;
+  nickname: string;
   avatarHeightScale?: number;
   strictAvatar: boolean;
   enabled: boolean;
@@ -40,7 +41,7 @@ export type GamePresence = { status: RoomStatus; players: number; retry: () => v
 
 // The host mounts one HUD and one world from the same session. A game
 // never needs to import another game's rules or control the room socket.
-export function useSpaceGame({ room, hash, go, ...player }: Props) {
+export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
   const planetId = room === "1" ? parsePlanet(hash) : undefined;
   const planet = useMemo(() => planetId !== undefined ? new PlanetSession(planetId) : null, [planetId]);
   const id = parseGame(hash, room);
@@ -85,7 +86,7 @@ export function useSpaceGame({ room, hash, go, ...player }: Props) {
         <PlanetHud key={hash} session={planet} go={go} presence={presence} enabled={player.enabled} />
       ),
       world: (onMovement: PlayerPoseCallback) => (
-        <PlanetWorld key={hash} session={planet} onMovement={onMovement} {...player} />
+        <PlanetWorld key={hash} session={planet} nickname={nickname} onMovement={onMovement} {...player} />
       ),
     };
   }
@@ -111,14 +112,15 @@ export function useSpaceGame({ room, hash, go, ...player }: Props) {
     };
   if (isles) {
     const key = publicSandbox ? "sandbox" : "world/" + isles.slot;
+    const presenceId = preview || route?.link || hash === PERSONAL_CANVAS ? undefined : room + "/world/" + isles.slot;
     return {
       key,
       sandbox: publicSandbox ? isles : undefined,
-      presenceId: preview || route?.link || hash === PERSONAL_CANVAS ? undefined : room + "/world/" + isles.slot,
+      presenceId,
       arrive: isles.arrive,
       hud: (presence: GamePresence) => <IslesHud key={key} session={isles} presence={presence} {...controls} />,
       world: (onMovement: PlayerPoseCallback) => (
-        <IslesWorld key={key} session={isles} onMovement={onMovement} {...player} />
+        <IslesWorld key={key} session={isles} nickname={presenceId ? nickname : ""} onMovement={onMovement} {...player} />
       ),
     };
   }

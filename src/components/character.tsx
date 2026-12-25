@@ -36,7 +36,7 @@ const DEFAULT_TEXT_FONT_URL = bundledLabelFont;
 
 // The shared renderer equalizes raw model bounds. Core supplies the world
 // baseline and composes stable model height with temporary instance scale.
-const NAME_GAP_FRAC = 0.45; // name gap above head, as a fraction of body height
+const NAME_GAP_FRAC = 0.18; // keep the label close to its avatar in crowded rooms
 const CHAT_GAP_FRAC = 1.1; // speech bubble gap above head
 const LABEL_SCALE_FRAC = 0.5; // name / bubble text height, as a fraction of body height
 

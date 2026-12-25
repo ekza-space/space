@@ -36,6 +36,7 @@ function Ground({ map }: { map: Uint8Array }) {
 }
 
 type Props = {
+  nickname: string;
   session: WorldSession;
   onMovement: (pose: PlayerPose) => void;
   avatar: string;
@@ -48,7 +49,7 @@ const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(h
 // Fit two neighbours in portrait without changing the zoom when a visitor
 // joins or overriding manual zoom when the screen rotates.
 const initialRange = (aspect: number) => clamp(6 / aspect, 8.8, 14);
-function Pilot({ session, onMovement, avatar, avatarHeightScale, strictAvatar, enabled }: Props) {
+function Pilot({ session, onMovement, avatar, nickname, avatarHeightScale, strictAvatar, enabled }: Props) {
   const view = useSyncExternalStore(session.subscribe, session.snapshot);
   const canvas = useThree((s) => s.gl.domElement);
   const set = useThree((s) => s.set),
@@ -235,6 +236,8 @@ function Pilot({ session, onMovement, avatar, avatarHeightScale, strictAvatar, e
   return (
     <>
       <Player
+        charName={nickname}
+        nameScale={0.26}
         charPath={avatar}
         avatarHeightScale={avatarHeightScale}
         strictAvatar={strictAvatar}

@@ -20,6 +20,7 @@ import Furniture from "./Furniture";
 import type { PlanetSession } from "./session";
 
 type Props = {
+  nickname: string;
   session: PlanetSession;
   avatar: string;
   avatarHeightScale?: number;
@@ -184,7 +185,7 @@ function Observatory({ id }: { id: number }) {
   );
 }
 
-function Studio({ session, avatar, avatarHeightScale, strictAvatar, enabled, onMovement }: Props) {
+function Studio({ session, avatar, nickname, avatarHeightScale, strictAvatar, enabled, onMovement }: Props) {
   const { spawn, strokes, room, panel, connected } = useSyncExternalStore(
     session.subscribe,
     session.snapshot,
@@ -243,6 +244,8 @@ function Studio({ session, avatar, avatarHeightScale, strictAvatar, enabled, onM
         maxPolarAngle={1.52}
       />
       <Player
+        charName={nickname}
+        nameScale={0.26}
         charPath={avatar}
         avatarHeightScale={avatarHeightScale}
         strictAvatar={strictAvatar}

@@ -51,8 +51,9 @@ function GuestWorld({ roomId }: { roomId: string }) {
     setFailedAvatar(undefined);
     if (!performance.getEntriesByName("ekza:avatar").length) performance.mark("ekza:avatar");
   }, []);
+  const nickname = "Guest";
   const session = useRoomSession({
-    spaceId: roomId, nickname: "Guest", avatar: avatar.url, avatarHeightScale: avatar.heightScale,
+    spaceId: roomId, nickname, avatar: avatar.url, avatarHeightScale: avatar.heightScale,
   });
   const { socketClient, roomStatus, presenceActive } = session;
   const clients = useMemo(() => guestRoster(session.clients), [session.clients]);
@@ -92,7 +93,7 @@ function GuestWorld({ roomId }: { roomId: string }) {
               hasRoomSnapshot={!!room}
               reportScene={room ? scene.report : undefined}
               sceneConfig={SCENE_CONFIG.space}
-              charName=""
+              charName={nickname}
               charPath={avatar.url}
               avatarHeightScale={avatar.heightScale}
               socketClient={socketClient}

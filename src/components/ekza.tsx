@@ -94,7 +94,11 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const goGame = useCallback((to: string) => {
     navigate({ pathname, search, hash: to }, { replace: true, state: to ? null : state });
   }, [navigate, pathname, search, state]);
-  const game = useSpaceGame({ room: inSpace ? spaceId : undefined, hash, go: goGame, avatar: charPath,
+  // Use one label for the local avatar, chat and peers. The guest suffix
+  // lasts for this session and never contains an account or device ID.
+  const [guest] = useState(() => "Guest " + (1000 + Math.floor(Math.random() * 9000)));
+  const nickname = charName.trim() || guest;
+  const game = useSpaceGame({ room: inSpace ? spaceId : undefined, hash, go: goGame, avatar: charPath, nickname,
     strictAvatar, avatarHeightScale, enabled: !gameplayBlocked });
   const showRoom = !experience.active && !game;
   const scene = useScenePhase(activeScene === "space" ? spaceId : undefined);
@@ -104,10 +108,6 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       ? spaceIdNumber
       : null
   );
-  // A temporary display name for other guests and chat. Never use an
-  // account, wallet, socket id or persistent browser id for the suffix.
-  const [guest] = useState(() => "Guest " + (1000 + Math.floor(Math.random() * 9000)));
-  const nickname = charName.trim() || guest;
   const roomProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
   const [roomDesignerRequested, setRoomDesignerRequested] = useState(false);
   const [avatarLoading, setAvatarLoading] = useState(false);
@@ -445,7 +445,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
               hasRoomSnapshot={roomSync.revision !== undefined}
               reportScene={scene.report}
               sceneConfig={sceneConfig}
-              charName={charName}
+              charName={nickname}
               charPath={charPath}
               avatarHeightScale={avatarHeightScale}
               socketClient={socketClient}
