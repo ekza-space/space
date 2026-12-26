@@ -19,7 +19,7 @@ function Lobby({ match }: { match: Match }) {
   return (
     <>
       <div className="ac-float ac-glass">
-        <button onClick={match.close}>
+        <button onClick={match.toStudy}>
           <Icon id="back" />К задачам
         </button>
         <button onClick={match.local}>Вдвоём</button>

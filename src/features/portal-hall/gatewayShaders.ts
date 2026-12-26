@@ -60,6 +60,33 @@ const output = /* glsl */ `
 `;
 
 const effects: Record<Gate, string> = {
+  Math: /* glsl */ `
+    vec2 grid = abs(fract(4.*p+.5)-.5);
+    float line = glow(min(grid.x,grid.y),50.);
+    float graph = glow(p.y-(1.4*p.x*p.x-.43),39.);
+    float x=.55*sin(t*.78);
+    float tangent = glow(p.y-(2.8*x*p.x-1.4*x*x-.43),58.);
+    vec3 col = vec3(.015,.125,.17)+vec3(.11,.87,.7)*(.21*line+graph+.78*glow(1.-r,12.));
+    col+=vec3(1.,.72,.24)*(tangent+1.5*glow(length(p-vec2(x,1.4*x*x-.43)),33.));
+    col+=vec3(.23,.94,.83)*glow(r-.87,145.);
+    paint(col,1.);
+  `,
+  Chess: /* glsl */ `
+    vec2 xy=vec2(p.x,p.y-.17)/(1.39-.5*p.y);
+    vec2 tiles=floor(xy*6.+vec2(0.,-.23*t));
+    float plaid=mod(tiles.x+tiles.y,2.);
+    vec3 col=mix(vec3(.11,.045,.23),vec3(.58,.36,.91),plaid);
+    col*=.4+.55*r;
+    col+=vec3(.81,.52,1.)*(glow(1.-r,11.)+glow(.92-r,121.)+.38*stars(11.*p));
+    paint(col,1.);
+  `,
+  Piano: /* glsl */ `
+    float h=.21+.43*abs(sin(t*1.6+floor(p.x*11.)*4.6));
+    float amp=step(abs(p.y),h)*(1.-smoothstep(.26,.46,abs(fract(p.x*11.)-.5)));
+    vec3 col=vec3(.14,.059,.11)+vec3(.99,.52,.11)*(.34*amp+.8*glow(1.-r,8.)+.7*stars(13.*p));
+    col+=vec3(1.,.91,.54)*glow(.92-r,135.);
+    paint(col,1.);
+  `,
   // Six twisting ribbons follow a luminous throat. Each band has its own
   // moving inner caustic and a halo against the navy background.
   Origin: /* glsl */ `

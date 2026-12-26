@@ -3,6 +3,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Chess } from "chess.js";
 import * as T from "three";
 import { canvasMap, dispose, Kit, type XYZ } from "../kit";
+import { useSeats } from "../Seats";
+import type { Academy } from "../session";
 import type { Match, Table } from "./match";
 
 const flat: XYZ = [-Math.PI / 2, 0, 0];
@@ -75,7 +77,9 @@ function Pod({
   x,
   z,
   size,
+  detailed,
 }: {
+  detailed: boolean;
   table?: Table;
   match: Match;
   x: number;
@@ -87,7 +91,12 @@ function Pod({
   const color = table?.result ? lilac : table?.black ? gold : mint;
   const occupied = !!table?.white,
     full = !!table?.black;
-  const scene = useMemo(() => furniture(occupied, full, color), [occupied, full, color]);
+  const Provider = useSeats();
+  const Seat = detailed ? Provider : null;
+  const scene = useMemo(
+    () => furniture(!Seat && occupied, !Seat && full, color),
+    [Seat, occupied, full, color],
+  );
   const board = useMemo(() => pieces(table?.fen), [table?.fen]);
   const title = !id
     ? "+  Новый стол"
@@ -132,6 +141,12 @@ function Pod({
     >
       <primitive object={scene} />
       <primitive object={board} />
+      {Seat && table?.white && (
+        <Seat id={table.white.id} at={[1.01, 0.54, 0]} yaw={Math.PI / 2} size={0.86} />
+      )}
+      {Seat && table?.black && (
+        <Seat id={table.black.id} at={[-1.01, 0.54, 0]} yaw={-Math.PI / 2} size={0.86} />
+      )}
       <mesh userData={cursor} position={[0, 0.62, 0]}>
         <boxGeometry args={[2.52, 1.35, 1.9]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
@@ -142,13 +157,20 @@ function Pod({
     </group>
   );
 }
-export function Lounge({ match }: { match: Match }) {
+export function Lounge({ match, session }: { match: Match; session: Academy }) {
+  const Seat = useSeats();
+  const { roster, xr, focus } = session.snapshot();
   const { tables, limit, status } = match.snapshot(),
     portrait = useThree((r) => r.size.width < r.size.height * 0.9);
   const desks: (Table | undefined)[] = [...tables];
   if (status === "ready" && tables.length < limit) desks.push(undefined);
   const count = desks.length;
-  if (!count) return null;
+  const seated = new Set(tables.flatMap((t) => [t.white?.id, t.black?.id]));
+  const visitors = Object.keys(roster?.peers ?? {})
+    .filter((id) => id !== roster?.id && !seated.has(id))
+    .sort();
+  const waiting = xr ? visitors : [undefined, ...visitors];
+  if (!count) return Seat && !xr ? <Seat at={[0, 0, 0]} yaw={Math.PI * 0.78} standing /> : null;
   const cols = Math.min(
       count,
       portrait ? Math.round(Math.sqrt(count * 0.69)) : count === 3 ? 3 : Math.round(Math.sqrt(count * 1.41)),
@@ -159,6 +181,22 @@ export function Lounge({ match }: { match: Match }) {
     Math.min(1.29, (portrait ? 3.5 : 5.74) / (2.88 * cols), (portrait ? 4.7 : 3.35) / (2.73 * rows));
   return (
     <group>
+      {Seat &&
+        !focus &&
+        waiting.slice(0, 4).map((id, i) => {
+          const sign = i % 2 === 0 ? -1 : 1;
+          const across = portrait ? 1.38 : cols > 1 ? 2.51 : 2.24;
+          return (
+            <Seat
+              key={id ?? "self"}
+              id={id}
+              at={[sign * across * match.hallScale, 0, (0.72 - Math.floor(i / 2) * 1.25) * match.hallScale]}
+              size={0.84 * Math.min(size, 1)}
+              yaw={sign * 1.21}
+              standing
+            />
+          );
+        })}
       {desks.map((t, i) => {
         const row = Math.floor(i / cols),
           width = Math.min(count - row * cols, cols);
@@ -166,6 +204,9 @@ export function Lounge({ match }: { match: Match }) {
           <Pod
             key={t?.id ?? 0}
             match={match}
+            // Cap the number of simultaneous skeletons in the overview.
+            // Opening any table always shows both full avatars.
+            detailed={i < 4}
             table={t}
             size={size}
             x={((i % cols) - (width - 1) / 2) * 2.88 * size}

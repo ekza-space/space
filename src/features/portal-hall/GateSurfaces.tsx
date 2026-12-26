@@ -2,7 +2,8 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { DoubleSide, PlaneGeometry, ShaderMaterial, UnsignedByteType, type Vector3Tuple } from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
-import { gates, sensors, type Gate, type HallSession } from "./navigation";
+import { isAcademyGate, gates, sensors, type Gate, type HallSession } from "./navigation";
+import { AcademyArch } from "./AcademyArch";
 import { spillFragment, surfaceFragment, surfaceVertex } from "./gatewayShaders";
 
 // Local cross-sections of the kit's inner rims. The screens are elliptical,
@@ -12,6 +13,7 @@ const small = [1.55, 3.79, 3.57, 1.68] as const;
 const tunnel = [2.23, 4.92, 4.62, 0] as const;
 const arch = [2.02, 4.69, 4.25, 0] as const;
 const rims = {
+  Math: [1.91,1.87,2.04,0], Piano: [1.91,1.87,2.04,0], Chess: [1.91,1.87,2.04,0],
   Nightshift: [2.61, 2.86, 2.86, 0],
   Origin: [5.506, 4.2, 4.2, 0], Forest: large, Dunes: large,
   Horizon: small, Lagoon: small, Stellar: tunnel, Relay: tunnel,
@@ -98,14 +100,17 @@ export default function GateSurfaces({ mobile, session, enabled }: Props) {
   return <group visible={!map}>
     {portals.map(gate => {
       const { id, position, scale, yaw, fragment } = gate;
-      return <group key={id} onClick={click}>
+      return <group key={id}>
+        {isAcademyGate(id) && <AcademyArch id={id} position={position} yaw={yaw}
+          enter={() => { if (enabled && !map) session.enter(id); }}/>}
+        <group onClick={click}>
         {id === "Reef" ? <Mirror mobile={mobile} gate={gate} time={uniforms.t}/> :
           <mesh name={id} position={position} rotation-y={yaw} scale={scale}>
             <planeGeometry args={[2, id === "Origin" ? 2.3 : 2]}/>
             <shaderMaterial transparent toneMapped={false} depthWrite={false} side={DoubleSide} forceSinglePass
               uniforms={uniforms} vertexShader={surfaceVertex} fragmentShader={fragment}/>
           </mesh>}
-      </group>;
+      </group></group>;
     })}
     {/* The other arches already have frames in the hall model. */}
     <mesh position={pier.position}>

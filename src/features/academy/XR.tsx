@@ -49,7 +49,7 @@ function matchControls(match: Match): Action[] {
     return [
       ...(status === "offline" ? [["Повтор", match.enter] as Action] : []),
       ["Вдвоём", match.local],
-      ["Задачи", match.close],
+      ["Задачи", match.toStudy],
     ];
   return [
     ["Поворот", match.flip],
@@ -95,7 +95,7 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
       ? [
           ...boardControls(chess),
           ...(duel ? [["Вдвоём", duel.local] as Action] : []),
-          ...(duel && s.connectClub ? [["Клуб", duel.enter] as Action] : []),
+          ...(duel && s.connectClub ? [["Клуб", duel.toClub] as Action] : []),
           ["Лекторий", () => s.go("#academy")],
           ["Рояль", () => s.go("#piano")],
           ["Выйти", leave],
@@ -106,7 +106,7 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
             ["Бах ›", () => piano.choose((midi + 1) % 15)],
             ["С начала", () => piano.jump(0)],
             ["Демо / стоп", piano.demo],
-            ["Шахматы", () => s.go("#chess")],
+            ["Шахматы", s.toChess],
             ["Лекторий", () => s.go("#academy")],
             ["Выйти", leave],
           ]
@@ -128,7 +128,7 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
                 },
               ],
               [state.caption ? "Стоп" : "Разбор", () => (state.caption ? s.cancelGuide?.() : startGuide(s))],
-              ["Шахматы", () => s.go("#chess")],
+              ["Шахматы", s.toChess],
               ["Рояль", () => s.go("#piano")],
               ["Выйти", leave],
             ];

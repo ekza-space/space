@@ -59,7 +59,11 @@ function orbit(model: T.Object3D) {
             start,
             at(s * 1.04, 0.26, 0.81),
             at(s * 1.36, 0.98, 0.79),
-            at((target.x - lean) / scale, (z - target.z - 0.13) / scale, (target.y - y + 0.122) / scale - 0.5635),
+            at(
+              (target.x - lean) / scale,
+              (z - target.z - 0.13) / scale,
+              (target.y - y + 0.122) / scale - 0.5635,
+            ),
           ]
         : [
             start,
@@ -137,7 +141,7 @@ function humanoid(model: T.Object3D) {
     });
   };
 }
-export function Pianist({ avatar, piano }: { avatar: string; piano: Practice }) {
+export function Pianist({ avatar, piano }: { avatar: string; piano?: Practice }) {
   // Never apply a rig-specific pose to an unrecognised skeleton or change a cached scene.
   const source = DEFAULT_AVATARS.find((a) => a.url === avatar) ?? ORBIT_AVATAR;
   const gltf = useLoader(GLTFLoader, source.url);
@@ -164,12 +168,13 @@ export function Pianist({ avatar, piano }: { avatar: string; piano: Practice }) 
     [actor],
   );
   useFrame(({ clock }, dt) => {
-    const { active } = piano.snapshot(),
+    const active = piano?.snapshot().active ?? [],
       t = clock.elapsedTime;
     if (actor.start < 0) actor.start = t;
-    const u = matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 1
-      : T.MathUtils.smoothstep(t - actor.start, 0, 1.24);
+    const u =
+      !piano || matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 1
+        : T.MathUtils.smoothstep(t - actor.start, 0, 1.24);
     actor.hands.forEach((hand, i) => {
       const notes = active.filter((n) => n.side === (i ? "right" : "left"));
       const last = notes[notes.length - 1],

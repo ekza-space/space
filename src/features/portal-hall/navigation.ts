@@ -3,10 +3,28 @@ import { gamesByGate } from "./games";
 import layout from "./layout.json";
 import type { Vector3Tuple } from "../../engine/types";
 
-// The straight bridge behind the arrival point ends on an unused round pad.
-// Its new gate is rendered in the client, outside the nine baked GLB arches.
+// These apertures stand on the level outer ring of the existing hall.
+// A short approach keeps both the landing and the trigger on walkable floor.
+export const academyGates = ["Math", "Chess", "Piano"] as const;
+export type AcademyGate = (typeof academyGates)[number];
+export function isAcademyGate(gate: string): gate is AcademyGate {
+  return academyGates.some(id => id === gate);
+}
+function academyGate(x: number, z: number, dx: number, dz: number) {
+  const d = Math.hypot(dx, dz);
+  return {
+    center: [x, 1.35, z],
+    forward: [dx / d, 0, dz / d],
+    halfExtents: [1.49, 1.45, .65],
+    kind: "destination",
+  };
+}
 export const sensors = {
+  Math: academyGate(-11.2, 6, -.58, -.81),
+  Chess: academyGate(-4.39, 10.36, -.57, -.82),
+  Piano: academyGate(8.92, 6.69, .84, -.54),
   ...layout.gates,
+  // The straight bridge behind the arrival point ends on an unused round pad.
   Nightshift: { center: [0, 1.2, 58], forward: [0, 0, 1], halfExtents: [2.45, 1.45, 0.85], kind: "destination" },
 };
 export type Gate = keyof typeof sensors;
@@ -28,6 +46,9 @@ function arcade(gate: ArcadeGate, detail: string): Entry {
 // Only the host interprets these destinations. The model never supplies an
 // executable URL and a game does not need to know about the lobby.
 export const routes: Record<Gate, Entry> = {
+  Math: { title: "Math studio", detail: "Simple Math · Calculus", tint: "#74ffe0", target: { kind: "scene", hash: "#academy" } },
+  Chess: { title: "Chess club", detail: "Play or watch live", tint: "#dfbcff", target: { kind: "scene", hash: "#club" } },
+  Piano: { title: "Grand piano", detail: "Vibe Piano · Bach", tint: "#ffce80", target: { kind: "scene", hash: "#piano" } },
   Nightshift: { title: "Nightshift", detail: "Pier 09 · Solo FPS", tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
   Origin:   { title: "Orbit Isles", detail: "Build solo or together", tint: "#77ffdf", target: { kind: "isles" } },
   Forest:   { title: "Fablewood", detail: "Gather magic mushrooms", tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
@@ -56,6 +77,10 @@ export function locateGate([x, y, z]: Vector3Tuple) {
       const automatic = kind === "destination" || id === "Origin" || id === "Amethyst" || id === "Reef";
       return { near: id, enter: automatic ? id : null };
     }
+    if (isAcademyGate(id)) {
+      // Preserve the straight route to Origin, including its original spawn.
+      if ((Math.abs(x) < 1.6 && z >= 0) || Math.hypot(dx, dz) > 6.3) continue;
+    }
     const range = Math.hypot(dx, dz);
     if (range < distance && (id === "Origin" ? range < 21 && across < 5.8 : range < 18)) {
       near = id;
@@ -67,7 +92,7 @@ export function locateGate([x, y, z]: Vector3Tuple) {
 
 export function approach(id: Gate) {
   const { center, forward, kind } = sensors[id];
-  const offset = kind === "transit" ? 16 : 12;
+  const offset = isAcademyGate(id) ? 3.8 : kind === "transit" ? 16 : 12;
   const spawn: Vector3Tuple = [center[0] - forward[0] * offset, 1.27, center[2] - forward[2] * offset];
   return { spawn, yaw: Math.atan2(-forward[0], -forward[2]) };
 }

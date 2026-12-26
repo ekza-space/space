@@ -60,9 +60,16 @@ export function reading(index: number, x: number) {
 export type Room = "math" | "piano" | "chess";
 export function academyRoom(room: string | undefined, hash: string): Room | null {
   if (room !== "1") return null;
-  return hash === "#academy" ? "math" : hash === "#piano" ? "piano" : hash === "#chess" ? "chess" : null;
+  return hash === "#academy"
+    ? "math"
+    : hash === "#piano"
+      ? "piano"
+      : hash === "#chess" || hash === "#club"
+        ? "chess"
+        : null;
 }
 type State = {
+  roster?: { id?: string; peers: import("../../world/types").RemoteClients; online: boolean };
   lesson: number;
   x: number;
   draw: number;
@@ -106,6 +113,8 @@ export class Academy {
   piano?: Practice;
   cancelGuide?: () => void;
   enterVR?: () => Promise<void>;
+  // The standalone club and native document have no Space route.
+  toChess = () => this.go(this.connectClub && this.state.roster ? "#club" : "#chess");
   go: (hash: string) => void = () => {};
   select = (index: number) => {
     this.cancelGuide?.();

@@ -123,13 +123,13 @@ board. Escape pauses a round. Leaving discards an unfinished round.
 Only the best winning result is saved per device and game.
 See [adding an arcade game](src/features/arcade/README.md) for module boundaries.
 
-The [Academy prototype](docs/academy.md) adds three destinations to
-**Map → Games**. Open **Math studio** at `/space/1#academy` for interactive
-calculus or **Grand piano** at `/space/1#piano` to play with MIDI and read
-the fifteen Bach inventions. **Chess Pocket** at `/space/1#chess` opens
-a 3D tactics table with five annotated games and an optional searchable
-archive. Play locally on one board or enter the live club to play and
-spectate at other tables. All three rooms support WebXR controllers.
+The [Academy](docs/academy.md) adds three gates to the starting platform in
+**Portal Hall**. Walk in, click an arch or choose it on **Map**. **Math studio**
+(`/space/1#academy`) has interactive calculus lessons. **Grand piano**
+(`/space/1#piano`) supports MIDI and fifteen Bach inventions. **Chess club**
+(`/space/1#club`) opens live tables for players and spectators. **Chess Pocket**
+(`/space/1#chess`) opens the tactics table with five annotated games and an
+optional archive. Each room uses your selected avatar and supports WebXR.
 The [mobile apps](mobile/README.md) include all three local worlds on first launch.
 
 [Nightshift](https://space.ekza.io/space/1#nightshift) is a solo first-person game.

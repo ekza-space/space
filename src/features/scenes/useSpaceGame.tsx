@@ -11,12 +11,10 @@ import { parseWorld, PERSONAL_CANVAS, SANDBOX, WorldSession } from "../orbit-isl
 import { courses, startCourse } from "../sky-trail/courses";
 import { TrailSession } from "../sky-trail/session";
 
-import { getSocketUrl } from "../../config/appConfig";
-import { clubConnection } from "../academy/chess/network";
 import { Academy, academyRoom } from "../academy/session";
 
 const AcademyHud = lazy(() => import("../academy/Hud"));
-const AcademyWorld = lazy(() => import("../academy/World"));
+const AcademyWorld = lazy(() => import("../academy/OnlineWorld"));
 const PlanetHud = lazy(() => import("../planets/Hud"));
 const PlanetWorld = lazy(() => import("../planets/World"));
 const ArcadeWorld = lazy(() => import("../arcade/ArcadeWorld"));
@@ -84,12 +82,7 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
   const controls = { leave: () => go(""), enabled: player.enabled };
   const studio = academyRoom(room, hash);
   const inAcademy = !!studio;
-  const academy = useMemo(() => {
-    if (!inAcademy) return null;
-    const session = new Academy();
-    if (import.meta.env.MODE !== "guest") session.connectClub = clubConnection(getSocketUrl());
-    return session;
-  }, [inAcademy]);
+  const academy = useMemo(() => inAcademy ? new Academy() : null, [inAcademy]);
   useLayoutEffect(() => {
     if (academy) {
       academy.go = go;
@@ -103,8 +96,11 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
   if (academy && studio)
     return {
       key: "academy",
+      academy,
+      presenceId: import.meta.env.MODE === "guest" ? undefined : "1/academy/" + studio,
+      returnGate: ({ math: "Math", chess: "Chess", piano: "Piano" } as const)[studio],
       hud: () => <AcademyHud session={academy} room={studio} {...controls} />,
-      world: <AcademyWorld session={academy} room={studio} avatar={player.avatar} />,
+      world: <AcademyWorld session={academy} room={studio} avatar={player.avatar} club={hash === "#club"} />,
     };
   if (planet) {
     return {

@@ -5,10 +5,13 @@ import { PIANO_KEYS, PIANO_KEYBOARD } from "../../src/features/academy/piano/key
 import { Practice, pieces, unpack } from "../../src/features/academy/piano/practice";
 import { decodePacket } from "../../src/features/academy/piano/midi";
 
-test("academy has three exact solo entry points in Space 1", () => {
+test("academy accepts only the Space 1 lecture, piano, puzzles and club routes", () => {
   assert.equal(academyRoom("1", "#academy"), "math");
   assert.equal(academyRoom("1", "#piano"), "piano");
   assert.equal(academyRoom("1", "#chess"), "chess");
+  assert.equal(academyRoom("1", "#club"), "chess");
+  assert.equal(academyRoom("2", "#club"), null);
+  assert.equal(academyRoom("1", "#clubhouse"), null);
   assert.equal(academyRoom("2", "#chess"), null);
   assert.equal(academyRoom("2", "#academy"), null);
   assert.equal(academyRoom("1", "#piano-any"), null);

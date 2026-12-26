@@ -140,6 +140,17 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     // account socket for saves, never an idle visitor in the hall.
     spaceId: inSpace ? (showRoom ? spaceId : game?.presenceId) : undefined,
   });
+  const academy = game?.academy;
+  useLayoutEffect(() => {
+    if (!academy) return;
+    // socketioxide gives namespaces on one connection the same player ID.
+    // The existing roster supplies the verified appearance for each seat.
+    academy.connectClub = socketClient && import.meta.env.MODE !== "guest"
+      ? () => socketClient.io.socket("/chess")
+      : undefined;
+    if (import.meta.env.MODE !== "guest")
+      academy.change({ roster: { id: localClientId, peers: clients, online: presenceActive } });
+  }, [academy, socketClient, localClientId, clients, presenceActive]);
   const planet = game?.planet;
   useEffect(() => {
     if (planet && socketClient && (!planet.id || presenceActive)) return planet.bind(socketClient);
@@ -449,7 +460,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
               charPath={charPath}
               avatarHeightScale={avatarHeightScale}
               socketClient={socketClient}
-              clients={clients}
+              clients={academy ? {} : clients}
               chatBubbles={chatBubbles}
               localClientId={localClientId}
               presenceActive={presenceActive}

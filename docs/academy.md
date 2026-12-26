@@ -1,11 +1,37 @@
 # Academy prototype
 
-From **Portal Hall → Map → Games** open **Math studio**, **Grand piano** or **Chess Pocket**.
-The routes are `/space/1#academy`, `/space/1#piano` and `/space/1#chess`. A stable session across
-the three hashes keeps the canvas and any immersive session alive. The same
-world and controls run in the portable file with Orbit. The standalone
-preview runs offline without a host menu, account or room server. The full
-chess archive has an optional download. The five guided games are bundled.
+In **Portal Hall** in Space 1, walk through a gate, click the arch, or open
+**Map**. **Visit gate** places you on the approach. Leaving the Academy
+returns you to the last gate. These links also work directly.
+
+| Gate | Route | Presence room |
+| --- | --- | --- |
+| Math studio | `/space/1#academy` | `1/academy/math` |
+| Grand piano | `/space/1#piano` | `1/academy/piano` |
+| Chess club | `/space/1#club` | `1/academy/chess` |
+| Chess Pocket via Games | `/space/1#chess` | `1/academy/chess` |
+
+A single Academy session keeps the canvas and any immersive session alive
+across these routes. The offline document uses Orbit and local controls.
+Five guided games are bundled. The full archive is an optional download.
+
+## Avatars and presence
+
+In **Avatars → Built-in**, select a model and press **Wear avatar**.
+The online rooms use the current Space selection. VRMs use the normalized
+humanoid skeleton for seated poses. Orbit has its own rig. Other readable
+GLBs stand beside a seat. A failed model can fall back to Orbit. A private
+file picked on this device stays local. Remote clients see the shareable
+identity provided by Space, subject to the same approval, account and
+availability checks as the hall.
+
+Each room has a separate roster. The lecture renders up to twelve students.
+At the piano the current user plays and up to six visitors appear as listeners.
+Lesson progress, MIDI and audio stay local to each participant. Close-up
+views hide bodies to keep the board and controls accessible. Chess positions
+are synchronized. The club overview shows up to four detailed tables and
+four waiting avatars. Additional tables use low-detail pieces and figures.
+Opening any occupied table resolves both appearances for players and spectators.
 
 ## Using the rooms
 
@@ -15,9 +41,7 @@ chess archive has an optional download. The five guided games are bundled.
   The cube lifts a trace off the board. **К задаче** opens the checkpoint,
   with feedback, a hint and a worked answer. **Конспект** includes a link to
   the full lesson. The link leaves the app only when followed.
-- **Рояль** seats the player automatically. Orbit and the bundled humanoid
-  rigs have local poses. Unknown rigs use Orbit for this prototype. Arm
-  targets follow the latest note on each side, without finger tracking.
+- **Рояль** seats the player automatically. Arm targets follow the latest note on each side, without finger tracking.
   **За клавиши** switches to the player's view. Drag the scene to orbit,
   use the wheel to zoom and double-click to reset the angle.
 - Choose the invention title, then both hands, one hand or free play.
@@ -76,8 +100,10 @@ Leaving the room or losing the connection during play forfeits the game.
 Names are unverified. There are no clocks, ratings, reconnection reservations
 or saved network games. Anyone in this hall can watch an occupied table.
 
-The client uses the existing Socket.IO endpoint and the separate `/chess`
-namespace, with a connection created only on entering the hall. Deploy the
+In Core the `/chess` namespace shares the main Socket.IO manager. The Rust
+server assigns both namespaces the same transport ID. A seat references a
+Space roster entry by this ID, never by an editable nickname. Entering the
+club connects the chess namespace and leaving it keeps the main socket. Deploy the
 matching `ekza-rust-server` with Core. A single server hosts up to 24 games
 in memory, serializes moves and sends versioned positions. Guest packages
 and the built-in offline library omit the connection. For development, set
@@ -86,6 +112,7 @@ server. From Core, run the integration test with the two checkouts as siblings.
 
 ```sh
 (cd ../ekza-rust-server && cargo build --locked --bin server)
+node scripts/smoke-academy-presence.mjs
 node scripts/smoke-chess-club.mjs
 ```
 

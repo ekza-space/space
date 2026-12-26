@@ -7,6 +7,7 @@ import type { Academy } from "../session";
 import { prototypes } from "./pieces";
 import { cell, top, labels, table } from "./table";
 import { match, type Match } from "./match";
+import { useSeats } from "../Seats";
 import { Lounge } from "./Lounge";
 import { study, Study } from "./study";
 import type { Path } from "./stories";
@@ -159,8 +160,41 @@ export default function Board({ session }: { session: Academy }) {
   const duel = match(session);
   const { view } = useSyncExternalStore(duel.subscribe, duel.snapshot);
   useEffect(() => duel.close, [duel]);
-  if (view === "lobby") return <Lounge match={duel} />;
+  if (view === "lobby") return <Lounge match={duel} session={session} />;
   return <Table key={view} chess={view === "study" ? study(session) : duel} session={session} />;
+}
+function Chairs({ session, duel }: { session: Academy; duel: Match }) {
+  const Seat = useSeats();
+  const { focus, xr, roster } = session.snapshot();
+  const { table, flipped } = duel.snapshot();
+  const chair = useMemo(() => {
+    const k = new Kit();
+    k.cyl([0, 0.233, 0], 0.07, 0.42, "#633729", 0.16, 12);
+    k.cyl([0, 0.06, 0], 0.26, 0.075, "#68382c", 0.29, 24);
+    k.cyl([0, 0.42, 0], 0.28, 0.085, "#dfb26c", 0.25, 24);
+    k.cyl([0, 0.47, 0], 0.267, 0.067, "#873431", 0.27, 24);
+    k.box([0, 0.69, 0.24], [0.48, 0.5, 0.084], "#6e352d", [-0.11, 0, 0]);
+    k.box([0, 0.938, 0.268], [0.49, 0.027, 0.09], "#dfb26c");
+    const model = k.finish();
+    return [model, model.clone()];
+  }, []);
+  useEffect(() => () => dispose(chair[0]), [chair]);
+  if (!Seat || focus) return null;
+  const players = table ? (flipped ? [table.black, table.white] : [table.white, table.black]) : [undefined];
+  return (
+    <>
+      {players.map((player, i) => {
+        if (player === null || (xr && (!player || player.id === roster?.id))) return null;
+        const sign = i === 0 ? 1 : -1;
+        return (
+          <group key={i} position={[-1.16 * sign, 0, 0.495 * sign]} rotation-y={-1.167 + i * Math.PI}>
+            <primitive object={chair[i]} />
+            <Seat at={[0, 0.581, 0]} id={player?.id} size={0.96} />
+          </group>
+        );
+      })}
+    </>
+  );
 }
 function Table({ session, chess }: { session: Academy; chess: Study | Match }) {
   const state = useSyncExternalStore<ReturnType<(Study | Match)["snapshot"]>>(
@@ -206,46 +240,49 @@ function Table({ session, chess }: { session: Academy; chess: Study | Match }) {
   }, [chess, ply, mode, playing]);
   const activate = (uv: T.Vector2) => chess.pick(squareAt(uv, flipped));
   return (
-    <group position={[0, top, 0]} scale={cell}>
-      <primitive object={furniture} />
-      <pointLight position={[-5.86, 1.94, -2.36]} color="#ffba72" intensity={0.41} distance={1.04} />
-      <mesh rotation={flat} position={[0, 0.003, 0]}>
-        <planeGeometry args={[9.2, 9.2]} />
-        <meshBasicMaterial map={squares} transparent depthWrite={false} toneMapped={false} />
-      </mesh>
-      <mesh
-        position={[0, 0.005, 0]}
-        rotation={flat}
-        userData={{ activate }}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (e.uv && e.delta < 6) activate(e.uv);
-        }}
-      >
-        <planeGeometry args={[8, 8]} />
-        <meshBasicMaterial depthWrite={false} colorWrite={false} />
-      </mesh>
-      {!blind && (
-        <>
-          <primitive object={marks} />
-          {chess.position.board
-            .flat()
-            .map(
-              (p) =>
-                p && (
-                  <Figure
-                    key={p.square + p.type + p.color}
-                    square={p.square}
-                    model={set.children.find((o) => o.userData.code === p.color + p.type)!}
-                    source={transition && origin(transition, p.square, diff < 0)}
-                    selected={selected === p.square}
-                    flip={flipped}
-                    chess={chess}
-                  />
-                ),
-            )}
-        </>
-      )}
-    </group>
+    <>
+      {session.snapshot().roster && <Chairs session={session} duel={match(session)} />}
+      <group position={[0, top, 0]} scale={cell}>
+        <primitive object={furniture} />
+        <pointLight position={[-5.86, 1.94, -2.36]} color="#ffba72" intensity={0.41} distance={1.04} />
+        <mesh rotation={flat} position={[0, 0.003, 0]}>
+          <planeGeometry args={[9.2, 9.2]} />
+          <meshBasicMaterial map={squares} transparent depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh
+          position={[0, 0.005, 0]}
+          rotation={flat}
+          userData={{ activate }}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (e.uv && e.delta < 6) activate(e.uv);
+          }}
+        >
+          <planeGeometry args={[8, 8]} />
+          <meshBasicMaterial depthWrite={false} colorWrite={false} />
+        </mesh>
+        {!blind && (
+          <>
+            <primitive object={marks} />
+            {chess.position.board
+              .flat()
+              .map(
+                (p) =>
+                  p && (
+                    <Figure
+                      key={p.square + p.type + p.color}
+                      square={p.square}
+                      model={set.children.find((o) => o.userData.code === p.color + p.type)!}
+                      source={transition && origin(transition, p.square, diff < 0)}
+                      selected={selected === p.square}
+                      flip={flipped}
+                      chess={chess}
+                    />
+                  ),
+              )}
+          </>
+        )}
+      </group>
+    </>
   );
 }

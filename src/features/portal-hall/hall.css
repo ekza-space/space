@@ -242,3 +242,22 @@
 @media(orientation:landscape) and (max-height:540px) {
   .hall-planets {top:calc(env(safe-area-inset-top) + 63px);left:calc(env(safe-area-inset-left) + 14px);}
 }
+
+.hall-academy {
+  position:fixed; z-index:8951; bottom:calc(env(safe-area-inset-bottom) + 17px);
+  display:flex; gap:8px; left:50%; transform:translateX(-50%);
+}
+.hall-academy .hall-pin { position:relative; transform:none; inset:auto; }
+@media(max-width:850px) {
+  .hall-academy { gap:4px }
+  .hall-academy .hall-pin {padding:0 10px;font-size:12px}
+  .hall-academy svg {display:none}
+}
+@media(max-width:630px) and (orientation:portrait) {
+  .hall-academy {bottom:calc(env(safe-area-inset-bottom) + 80px)}
+  .hall-academy .hall-pin {min-height:38px; padding:0 9px}
+}
+@media(orientation:landscape) and (max-height:520px) {
+ .hall-academy {bottom:calc(env(safe-area-inset-bottom) + 4px)}
+ .hall-academy .hall-pin {min-height:34px; padding:0 7px;font-size:11px}
+}

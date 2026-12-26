@@ -93,6 +93,14 @@ export class Match {
     this.disconnect();
     if (this.state.view !== "study") this.set({ ...initial, table: undefined, side: undefined });
   };
+  toStudy = () => {
+    this.close();
+    if (this.session.snapshot().roster) this.session.go("#chess");
+  };
+  toClub = () => {
+    if (this.session.snapshot().roster) this.session.toChess();
+    else this.enter();
+  };
   local = () => {
     this.disconnect();
     this.game = new Chess();
@@ -205,7 +213,7 @@ export class Match {
       return;
     }
     if (view === "seat" && table) this.send({ kind: "leave", table: table.id });
-    else this.close();
+    else this.toStudy();
   };
   resign = () => {
     if (this.state.table) this.send({ kind: "resign", table: this.state.table.id });

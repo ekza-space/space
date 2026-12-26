@@ -5,7 +5,7 @@ import { useExperience } from "../../experiences/ExperienceHost";
 import { catalogUrl } from "../../experiences/catalog";
 import { fetchCatalog } from "../../experiences/releases";
 import { PortalPrompt } from "../../components/scenes/PortalPrompt";
-import { gates, overhead, routes, sensors, type Gate, type HallSession } from "./navigation";
+import { academyGates, isAcademyGate, gates, overhead, routes, sensors, type Gate, type HallSession } from "./navigation";
 import { bookmark, invitation, invitationLimit, readServers, writeServers } from "./servers";
 import { catalog, gameLink } from "../arcade/catalog";
 import { GameIcon } from "../arcade/GameIcon";
@@ -26,6 +26,9 @@ function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home
     gate: "M7 21a10 10 0 1 1 10 0M10 21a6 8 0 1 1 4 0",
     home: "M2 11 12 2 22 11M5 9v12h5v-7h4v7h5V9",
     shuffle: "M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.5 0 2.7-1 3.8-2.5M14 8.5C15.1 7 16.5 6 18 6h3m-3-3 3 3-3 3",
+    Chess: "M5 21h14M6 17h12l-2-4 3-6-5 2-2-5-2 5-5-2 3 6-2 4M8 13h8",
+    Piano: "M2 5h20v14H2zM7 5v8h2V5m6 0v8h2V5m-9 8v6m8-6v6",
+    Math: "M2 12h20M12 2v20M3 4Q12 33 21 4",
     Nightshift: "M12 2v6m0 8v6M2 12h6m8 0h6M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 12h.01",
     Origin: "M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5",
     Forest: "M12 2 5 12h3l-5 6h18l-5-6h3ZM12 18v4",
@@ -112,7 +115,7 @@ function MapView({ session, enter, library }: { library: () => void; session: Ha
       <button className="hall-library" onClick={library}>Games</button>
     </div>
     {size.wide && <svg aria-hidden="true" className="hall-guides">
-      {gates.map(id => {
+      {gates.filter(id => !isAcademyGate(id)).map(id => {
         const { left, top } = size.project(sensors[id].center);
         const x = innerWidth / 2 + size.zoom * (sensors[id].center[2] + 7);
         return Math.abs(left - x) > 30 && <g key={id} stroke="#486f89">
@@ -121,7 +124,14 @@ function MapView({ session, enter, library }: { library: () => void; session: Ha
         </g>;
       })}
     </svg>}
-    {gates.map(id => <button key={id} data-gate={id} className="hall-pin" title={routes[id].detail}
+    <div className="hall-academy" role="group" aria-label="Academy">
+      {academyGates.map(id => <button key={id} className="hall-pin" data-gate={id} title={routes[id].detail}
+        data-explored={explored.includes(id)} style={{ color: routes[id].tint }}
+        onClick={() => visit ? session.go(id) : enter(id)}>
+        <Symbol name={id}/>{routes[id].title}
+      </button>)}
+    </div>
+    {gates.filter(id => !isAcademyGate(id)).map(id => <button key={id} data-gate={id} className="hall-pin" title={routes[id].detail}
       data-explored={explored.includes(id)}
       aria-description={explored.includes(id) ? "Explored" : routes[id].detail}
       style={{ ...size.project(sensors[id].center), color: routes[id].tint }}
@@ -146,7 +156,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   const [game, setGame] = useState<Gate>();
   const [error, setError] = useState(false);
   const play = (id: Gate) => {
-    if (id === "Nightshift") return enter(id);
+    if (id === "Nightshift" || isAcademyGate(id)) return enter(id);
     if (!enabled || game || panel) return;
     releaseMovementInput(store);
     session.discover(id);
@@ -208,7 +218,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
       close={() => { session.map(false); go(""); }}
     />
   );
-  const mini = near && near !== "Nightshift" && routes[near].target.kind !== "arcade"
+  const mini = near && near !== "Nightshift" && !isAcademyGate(near) && routes[near].target.kind !== "arcade"
     ? catalog[gamesByGate[near]] : null;
   return <>
     {map ? <MapView session={session} enter={enter} library={() => go("#games")}/> : enabled && <section className="hall-walk" aria-label="Portal Hall">

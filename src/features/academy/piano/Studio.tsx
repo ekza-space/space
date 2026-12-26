@@ -1,3 +1,4 @@
+import { useSeats } from "../Seats";
 import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import { useThree } from "@react-three/fiber";
 import { PMREMGenerator } from "three";
@@ -39,6 +40,7 @@ function Stand({ piano }: { piano: Practice }) {
 }
 export default function Studio({ session, avatar }: { session: Academy; avatar: string }) {
   const { focus, xr } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const Seat = useSeats();
   const piano = practice(session);
   const { active, needed, free } = useSyncExternalStore(piano.subscribe, piano.snapshot);
   // If the player switched halls in XR, the in-world controls can now bind the lazy piano.
@@ -73,7 +75,13 @@ export default function Studio({ session, avatar }: { session: Academy; avatar: 
         onPress={piano.press}
         onRelease={piano.release}
       />
-      {!focus && !xr && <Pianist avatar={avatar} piano={piano} />}
+      {!focus &&
+        !xr &&
+        (Seat ? (
+          <Seat at={[0, 1.14, 3.04]} size={1 / 0.49} piano={piano} />
+        ) : (
+          <Pianist avatar={avatar} piano={piano} />
+        ))}
     </group>
   );
 }

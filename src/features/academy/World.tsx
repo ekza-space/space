@@ -103,10 +103,12 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
     };
   }, [gl, drag, room, session, get]);
   useFrame(({ size, invalidate, frameloop }, dt) => {
-    const { xr, focus } = session.snapshot();
+    const { xr, focus, roster } = session.snapshot();
     const music = room === "piano",
       chess = room === "chess";
     const lobby = chess && session.match?.snapshot().view === "lobby";
+    const social = chess && !lobby && !focus && !!roster;
+    const audience = music && roster && Object.keys(roster.peers).length > 0;
     const scale = lobby ? session.match!.hallScale : 1;
     lens.far = 90 * scale;
     const parent = rig.current!;
@@ -125,7 +127,7 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
     drag.enter = focus || lobby ? 0 : Math.max(0, drag.enter - Math.min(dt, 0.1) / 1.22);
     const approach = drag.enter * drag.enter * (3 - 2 * drag.enter);
     const compact = narrow && size.height < 725;
-    const fov = lobby ? 55 : chess ? 36 : music ? (focus ? 59 : 43) : 40;
+    const fov = lobby ? 55 : social ? 42 : chess ? 36 : music ? (focus ? 59 : 43) : 40;
     const look = new T.Vector3(
       0,
       lobby ? 0.57 * scale : chess ? 0.923 : music ? (focus ? 1.02 : 0.82) : focus ? 2.05 : 1.48,
@@ -138,7 +140,9 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
           ? compact
             ? 3.15
             : 2.69
-          : 2.47 + approach * 0.97
+          : social
+            ? 3.61 + approach * 0.45
+            : 2.47 + approach * 0.97
         : music
           ? focus
             ? 1.19
@@ -154,7 +158,7 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
       : chess
         ? focus
           ? 1.562
-          : (narrow ? 0.94 : 0.81) + drag.el - approach * 0.58
+          : (social ? 0.65 : narrow ? 0.94 : 0.81) + drag.el - approach * 0.58
         : focus
           ? music
             ? 0.462
@@ -174,11 +178,15 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
       : chess
         ? focus
           ? 1.27
-          : 1.55
+          : social
+            ? 3.81
+            : 1.55
         : music
           ? focus
             ? 1.94
-            : 4.39
+            : audience
+              ? 5.42
+              : 4.39
           : focus
             ? 6.18
             : 8.11;

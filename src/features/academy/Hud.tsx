@@ -173,7 +173,7 @@ function LessonHud({ session: s }: { session: Academy }) {
 
 type Props = { session: Academy; room: Room; enabled: boolean; leave?: () => void };
 export default function AcademyHud({ session: s, room, enabled, leave }: Props) {
-  const { focus, notice, xr } = useSyncExternalStore(s.subscribe, s.snapshot);
+  const { focus, notice, xr, roster } = useSyncExternalStore(s.subscribe, s.snapshot);
   const music = room === "piano",
     chess = room === "chess";
   useLayoutEffect(() => {
@@ -198,7 +198,16 @@ export default function AcademyHud({ session: s, room, enabled, leave }: Props) 
             aria-label={embedded ? "К мирам" : "Вернуться в Portal Hall"}
           >
             <Icon id="back" />
-            <span>EKZA SPACE</span>
+            <span>
+              EKZA SPACE
+              {roster && (
+                <small className="ac-online">
+                  {roster.online
+                    ? "В зале · " + (Object.keys(roster.peers).filter((id) => id !== roster.id).length + 1)
+                    : "Нет связи"}
+                </small>
+              )}
+            </span>
           </button>
         ) : (
           <span className="ac-logo">
@@ -226,7 +235,7 @@ export default function AcademyHud({ session: s, room, enabled, leave }: Props) 
             <Icon id="keys" />
             Рояль
           </button>
-          <button aria-pressed={chess} onClick={() => s.go("#chess")}>
+          <button aria-pressed={chess} onClick={() => !chess && s.toChess()}>
             <Icon id="chess" />
             Шахматы
           </button>

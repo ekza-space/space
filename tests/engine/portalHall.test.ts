@@ -8,7 +8,7 @@ import { center, FINISH, START, starsOn, tileAt, WIDTH } from "../../src/feature
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { approach, gates, HallSession, lobby, locateGate, routes, sensors } from "../../src/features/portal-hall/navigation";
+import { academyGates, isAcademyGate, approach, gates, HallSession, lobby, locateGate, routes, sensors } from "../../src/features/portal-hall/navigation";
 import type { Vector3Tuple } from "../../src/engine/types";
 
 test("each authored portal, marker and spawn in the optimized hall agrees with the destination registry", () => {
@@ -18,7 +18,7 @@ test("each authored portal, marker and spawn in the optimized hall agrees with t
   const markers = root.nodes.filter((n: {name?: string}) => n.name?.startsWith("Trigger_"));
   assert.equal(markers.length, 9);
   assert.equal(arcadeGates.length, markers.length);
-  assert.deepEqual(gates.filter(id => id !== "Nightshift").sort(), [...arcadeGates].sort());
+  assert.deepEqual(gates.filter(id => id !== "Nightshift" && !isAcademyGate(id)).sort(), [...arcadeGates].sort());
   assert.equal(new Set(gates.map(id => JSON.stringify(routes[id].target))).size, gates.length);
   for (const id of arcadeGates) {
     const { role, id: name, ...spec } = markers.find((n: {name: string}) => n.name === "Trigger_" + id).extras;
@@ -171,7 +171,7 @@ test("a slow frame cannot skip a gate, but a respawn cannot enter one", () => {
   assert.equal(s.move([3,2,2]), null);
 });
 
-test("surprise visits all ten approaches without repeating or auto-launching", () => {
+test("surprise visits all approaches without repeating or auto-launching", () => {
   const s = new HallSession();
   s.enter = () => assert.fail("a preview should never launch a game");
   for (let i = 1; i <= gates.length; i++) {
@@ -223,4 +223,19 @@ test("arrivals stand apart, keep their spot and never teleport on roster changes
   const replacement = new HallSession();
   replacement.arrive([second.position]);
   assert.notDeepEqual(replacement.spawn, second.spawn);
+});
+
+test("Academy approaches lead to their own gates and preserve the arrival bridge", () => {
+  const targets = { Chess: "#club", Math: "#academy", Piano: "#piano" };
+  for (const id of academyGates) {
+    const hall = new HallSession();
+    hall.go(id);
+    assert.deepEqual(routes[id].target, { kind: "scene", hash: targets[id] });
+    assert.deepEqual(locateGate(hall.spawn), { near: id, enter: null });
+    assert.ok(Math.hypot(hall.spawn[0], hall.spawn[2]) < 14);
+    const { center, forward } = sensors[id];
+    // A long frame can skip the thin trigger while walking through the arch.
+    assert.equal(hall.move([center[0]+forward[0], 1.27, center[2]+forward[2]]), id);
+  }
+  for (let z = 18; z >= 2; z--) assert.equal(locateGate([0, 1.7, z]).enter, null);
 });
