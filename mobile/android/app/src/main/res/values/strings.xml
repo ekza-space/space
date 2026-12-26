@@ -11,9 +11,11 @@
     <string name="room_hint">Space number or invitation link</string>
     <string name="room_error">Enter a space number or a valid Ekza Space link</string>
     <string name="room_prompt">Go to space</string>
+    <string name="local_home">Мои миры · без интернета</string>
     <string-array name="room_menu">
         <item>Go to space…</item>
         <item>Home</item>
         <item>Reload</item>
+        <item>@string/local_home</item>
     </string-array>
 </resources>

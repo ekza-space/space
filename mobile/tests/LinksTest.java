@@ -7,6 +7,15 @@ class LinksTest {
     public static void main(String[] args) throws IOException {
         String host = "space-test.example.org";
         SpaceLink links = new SpaceLink(false, host);
+        for (LocalWorld world : LocalWorld.values()) {
+            assert LocalWorld.from(world.url()) == world;
+            assert LocalWorld.permits(world.url());
+            assert !links.trusted(world.url()) && links.shareable(world.url()) == null;
+        }
+        assert LocalWorld.permits(LocalWorld.FILE) && LocalWorld.permits(LocalWorld.HOME);
+        assert !LocalWorld.permits(LocalWorld.FILE + "?test=1");
+        assert !LocalWorld.permits(LocalWorld.FILE + "#untrusted");
+        assert !LocalWorld.permits(links.home);
         BufferedReader input = new BufferedReader(new InputStreamReader(System.in));
         String row;
         while ((row = input.readLine()) != null) {

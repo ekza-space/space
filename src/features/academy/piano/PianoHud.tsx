@@ -1,3 +1,4 @@
+import { embedded } from "../embedded";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Academy } from "../session";
 import { Icon } from "../Icon";
@@ -96,10 +97,12 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
         >
           <Icon id={audible ? "volume" : "mute"} />
         </button>
-        <button aria-pressed={panel === "midi" || !!transport} onClick={() => toggle("midi")}>
-          <Icon id="bluetooth" />
-          MIDI
-        </button>
+        {(!embedded || "requestMIDIAccess" in navigator || "bluetooth" in navigator) && (
+          <button aria-pressed={panel === "midi" || !!transport} onClick={() => toggle("midi")}>
+            <Icon id="bluetooth" />
+            MIDI
+          </button>
+        )}
       </div>
       {panel === "score" && <Reading piano={p} hide={() => setPanel(null)} />}
       {(panel === "midi" || panel === "info") && (
@@ -114,8 +117,8 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
             <>
               <h2>Подключить пианино</h2>
               <p>
-                Включите BLE MIDI на инструменте либо подключите его к системе по USB или Bluetooth. Выберите один
-                источник.
+                Включите BLE MIDI на инструменте либо подключите его к системе по USB или Bluetooth. Выберите
+                один источник.
               </p>
               <button className="ac-row" onClick={() => p.connect("Bluetooth")}>
                 <Icon id="bluetooth" />
@@ -140,26 +143,40 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
               <h2>Как играть</h2>
               <p>
                 Переключите вид, чтобы сесть за клавиши. Играйте мышью, на инструменте или на клавиатуре
-                компьютера. Нижний ряд начинается с Z, верхний с Q. Чёрные клавиши находятся рядом, в рядах S и 2.
+                компьютера. Нижний ряд начинается с Z, верхний с Q. Чёрные клавиши находятся рядом, в рядах S
+                и 2.
               </p>
               <p>
-                Мятным отмечены нужные клавиши, золотым те, что вы нажали. В разборе ноты ждут вас. Аккорд можно
-                сыграть по звуку. Для импровизации выберите свободную игру.
+                Мятным отмечены нужные клавиши, золотым те, что вы нажали. В разборе ноты ждут вас. Аккорд
+                можно сыграть по звуку. Для импровизации выберите свободную игру.
               </p>
               <p>
                 И. С. Бах, BWV {bwv}. Набор {credit}. {license}. Данные Vibe Piano преобразованы для показа по
                 тактам.
               </p>
-              <a href={url} target="_blank" rel="noreferrer">
-                Источник Mutopia ↗
-              </a>
-              {license !== "Public Domain" && (
+              {embedded ? (
+                <p style={{ overflowWrap: "anywhere" }}>
+                  Mutopia · {url}
+                  {license !== "Public Domain" && " · https://creativecommons.org/licenses/by-sa/3.0/"}
+                </p>
+              ) : (
                 <>
-                  {" "}
-                  ·{" "}
-                  <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">
-                    CC BY-SA 3.0 ↗
+                  <a href={url} target="_blank" rel="noreferrer">
+                    Источник Mutopia ↗
                   </a>
+                  {license !== "Public Domain" && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      <a
+                        href="https://creativecommons.org/licenses/by-sa/3.0/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        CC BY-SA 3.0 ↗
+                      </a>
+                    </>
+                  )}
                 </>
               )}
             </>

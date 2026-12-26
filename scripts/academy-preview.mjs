@@ -3,6 +3,9 @@
 import { build } from "esbuild";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
+const offline = process.argv.includes("--offline");
+const club = process.argv.includes("--club");
+if (offline && club) throw Error("Choose either --offline or --club");
 const file = process.argv[2] || "dist/academy.html";
 const bundle = await build({
   write: false,
@@ -14,12 +17,14 @@ const bundle = await build({
   format: "iife",
   target: "es2020",
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"production"' },
-  loader: { ".glb": "dataurl", ".woff2": "dataurl", ".woff": "dataurl" },
+  define: { "process.env.NODE_ENV": '"production"', __EKZA_OFFLINE__: String(offline) },
+  loader: { ".jpg": "dataurl", ".glb": "dataurl", ".woff2": "dataurl", ".woff": "dataurl" },
   stdin: {
     loader: "tsx",
     resolveDir: process.cwd(),
-    contents: `
+    contents: offline
+      ? 'import "./src/features/academy/offline/entry";'
+      : `
     import {createRoot} from "react-dom/client";
     import {useState,useEffect,Suspense} from "react";
     import {Canvas} from "@react-three/fiber";
@@ -30,8 +35,9 @@ const bundle = await build({
     import World from "./src/features/academy/World";
     ORBIT_AVATAR.url=model;
     const session=new Academy();
+    ${club ? 'import {clubConnection} from "./src/features/academy/chess/network"; if(location.protocol.startsWith("http"))session.connectClub=clubConnection(location.origin);' : ""}
     session.go=hash=>location.hash=hash;
-    const room=()=>academyRoom("1",location.hash)||${process.argv.includes("--chess") ? '"chess"' : '"math"'};
+    const room=()=>academyRoom("1",location.hash)||${club || process.argv.includes("--chess") ? '"chess"' : '"math"'};
     function Preview(){
       const [current,update]=useState(room);
       useEffect(()=>{
@@ -60,7 +66,18 @@ const packages = [
   "three",
   "vexflow",
   "chess.js",
-  "sql.js",
+  ...(offline ? [] : ["sql.js"]),
+  ...(club
+    ? [
+        "socket.io-client",
+        "engine.io-client",
+        "engine.io-parser",
+        "socket.io-parser",
+        "@socket.io/component-emitter",
+        "debug",
+        "ms",
+      ]
+    : []),
   "react-use-measure",
   "its-fine",
   "suspend-react",
@@ -69,11 +86,27 @@ const packages = [
 ];
 const notices = (
   await Promise.all(
-    packages.map(async (name) => name + "\n" + (await readFile("node_modules/" + name + "/LICENSE", "utf8"))),
+    packages.map(
+      async (name) =>
+        name +
+        "\n" +
+        (await readFile("node_modules/" + name + (name === "ms" ? "/license.md" : "/LICENSE"), "utf8")),
+    ),
   )
 ).join("\n\n");
 const pocket = await readFile("src/features/academy/chess/Chess-Pocket.LICENSE", "utf8");
-const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8">
+if (
+  offline &&
+  (code.includes("/socket.io") ||
+    code.includes("archive.sqlite.gz?v=") ||
+    code.includes("raw.githubusercontent.com/wotori/chess-pocket") ||
+    code.includes("wasmBinaryFile="))
+)
+  throw Error("Remote catalog in offline build");
+const policy = offline
+  ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src data: blob:; worker-src blob:; base-uri 'none'; form-action 'none'">`
+  : "";
+const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8">${policy}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EKZA Space · Лекторий, рояль и шахматы</title>
 <style>html,body,#app{width:100%;height:100%;margin:0;overflow:hidden;background:#0d1426}button,input,select{font:inherit}${style}</style></head>

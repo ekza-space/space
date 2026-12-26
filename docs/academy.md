@@ -1,7 +1,7 @@
 # Academy prototype
 
 From **Portal Hall → Map → Games** open **Math studio**, **Grand piano** or **Chess Pocket**.
-Solo routes are `/space/1#academy`, `/space/1#piano` and `/space/1#chess`. A stable session across
+The routes are `/space/1#academy`, `/space/1#piano` and `/space/1#chess`. A stable session across
 the three hashes keeps the canvas and any immersive session alive. The same
 world and controls run in the portable file with Orbit. The standalone
 preview runs offline without a host menu, account or room server. The full
@@ -38,7 +38,7 @@ chess archive has an optional download. The five guided games are bundled.
   a panel button or a key. The local reference space assumes the viewer
   is already facing forward. There is no physical keyboard alignment,
   headset-to-PC relay, hand tracking or shared performance.
-- Progress lives in the current Academy session. No classroom actions,
+- Browser progress lives in the current Academy session. Installed local worlds also save study progress on the device. No classroom actions,
   answers or MIDI messages are published to the room or a learning backend.
 
 ## Chess Pocket
@@ -59,7 +59,52 @@ load the pinned repository file on demand, or select the matching local
 Search by Latin surnames, event, year or numeric game ID. Choose an archive
 game before entering VR. In VR you can play on the board, request a hint,
 change puzzles, step through a game or return to the other rooms.
-There is no sign-in, online opponent, history sync or Cardputer pairing.
+The practice archive needs no sign-in or history sync.
+
+## Playing with other people
+
+**Вдвоём** opens a fresh board for two people sharing the device. Tap a piece,
+then a square. The rotation button changes perspectives. The four promotion
+choices appear when needed. **К задачам** closes the game and restores the study.
+The current game lasts until the room is closed or a new game is started.
+
+In the full client, **Клуб** opens the shared hall. Choose a public display
+name, then select **Новый стол** for White or an open chair for Black. A
+full table opens a live spectator view. The table list offers the same
+actions. **Сдаться** ends the game and **К столам** returns to the hall.
+Leaving the room or losing the connection during play forfeits the game.
+Names are unverified. There are no clocks, ratings, reconnection reservations
+or saved network games. Anyone in this hall can watch an occupied table.
+
+The client uses the existing Socket.IO endpoint and the separate `/chess`
+namespace, with a connection created only on entering the hall. Deploy the
+matching `ekza-rust-server` with Core. A single server hosts up to 24 games
+in memory, serializes moves and sends versioned positions. Guest packages
+and the built-in offline library omit the connection. For development, set
+`VITE_SOCKET_URL` to the server origin and allow the frontend origin on the
+server. From Core, run the integration test with the two checkouts as siblings.
+
+```sh
+(cd ../ekza-rust-server && cargo build --locked --bin server)
+node scripts/smoke-chess-club.mjs
+```
+
+For a standalone demonstration, build just the club and the single-page client.
+
+```sh
+node scripts/academy-preview.mjs dist/club/index.html --club
+(cd ../ekza-rust-server && cargo build --locked --bin chess_club)
+../ekza-rust-server/target/debug/chess_club 127.0.0.1 dist/club/index.html
+```
+
+Open `http://127.0.0.1:3001/` in two browsers. For a trusted private network,
+replace the address in both places with the host's private IPv4 address.
+The dedicated demo serves only that HTML and the chess namespace. LAN HTTP
+is for playtesting. WebXR and MIDI permissions may require a secure origin.
+The larger Chess Pocket archive is always optional.
+
+The embedded build is generated independently with `npm run mobile:offline`.
+See [mobile](../mobile/README.md) for the installation and offline checks.
 
 ## Source snapshots
 

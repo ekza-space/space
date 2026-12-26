@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useMemo, useSyncExternalStore } from "react";
 import { useThree } from "@react-three/fiber";
 import * as T from "three";
+import type { Match } from "./chess/match";
 import type { Study } from "./chess/study";
 import { startGuide } from "./guide";
 import { canvasMap } from "./kit";
@@ -35,10 +36,39 @@ function boardControls(chess: Study): Action[] {
   ];
 }
 
+function matchControls(match: Match): Action[] {
+  const { view, promotion, status, result, table } = match.snapshot();
+  if (promotion)
+    return [
+      ["Ферзь", () => match.pick(promotion, "q")],
+      ["Ладья", () => match.pick(promotion, "r")],
+      ["Слон", () => match.pick(promotion, "b")],
+      ["Конь", () => match.pick(promotion, "n")],
+    ];
+  if (view === "lobby")
+    return [
+      ...(status === "offline" ? [["Повтор", match.enter] as Action] : []),
+      ["Вдвоём", match.local],
+      ["Задачи", match.close],
+    ];
+  return [
+    ["Поворот", match.flip],
+    ...(view === "local" && result ? [["Реванш", match.local] as Action] : []),
+    [
+      view === "local" ? "Задачи" : view === "seat" && table?.black && !result ? "Сдаться" : "В зал",
+      match.leave,
+    ],
+  ];
+}
+
 function Panel({ session: s, room }: { session: Academy; room: Room }) {
   const state = useSyncExternalStore(s.subscribe, s.snapshot);
   const piano = room === "piano" ? s.piano : null;
   const chess = room === "chess" ? s.chess : null;
+  const duel = room === "chess" ? s.match : undefined;
+  const game = useSyncExternalStore(duel?.subscribe ?? s.subscribe, () => duel?.snapshot() ?? null);
+  const multiplayer = !!duel && game?.view !== "study";
+  const lobby = game?.view === "lobby";
   const board = useSyncExternalStore(chess?.subscribe ?? s.subscribe, () => chess?.snapshot() ?? null);
   const midi = useSyncExternalStore(piano?.subscribe ?? s.subscribe, () => piano?.snapshot().piece ?? -1);
   const { lesson, x, quiz, answer } = state;
@@ -52,50 +82,56 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
   const status = answer === item.exercise.answer ? "Верно!" : answer !== null ? "Попробуйте ещё раз" : "";
   const question = quiz ? item.exercise.text + "   " + status : state.caption || item.talk;
   const player = board && chess?.canPick ? "Ход " + chess.turn + " · " : "";
-  const label = chess
-    ? player + chess.instruction
-    : piano
-      ? "Инвенция № " + (midi + 1) + "   ·   " + piano.piece.title + "   ·   BWV " + piano.piece.bwv
-      : question;
-  const actions: Action[] = chess
-    ? [
-        ...boardControls(chess),
-        ["Лекторий", () => s.go("#academy")],
-        ["Рояль", () => s.go("#piano")],
-        ["Выйти", leave],
-      ]
-    : piano
+  const label = multiplayer
+    ? duel.instruction
+    : chess
+      ? player + chess.instruction
+      : piano
+        ? "Инвенция № " + (midi + 1) + "   ·   " + piano.piece.title + "   ·   BWV " + piano.piece.bwv
+        : question;
+  const actions: Action[] = multiplayer
+    ? [...matchControls(duel), ["Выйти", leave]]
+    : chess
       ? [
-          ["‹ Бах", () => piano.choose((midi + 14) % 15)],
-          ["Бах ›", () => piano.choose((midi + 1) % 15)],
-          ["С начала", () => piano.jump(0)],
-          ["Демо / стоп", piano.demo],
-          ["Шахматы", () => s.go("#chess")],
+          ...boardControls(chess),
+          ...(duel ? [["Вдвоём", duel.local] as Action] : []),
+          ...(duel && s.connectClub ? [["Клуб", duel.enter] as Action] : []),
           ["Лекторий", () => s.go("#academy")],
+          ["Рояль", () => s.go("#piano")],
           ["Выйти", leave],
         ]
-      : quiz
+      : piano
         ? [
-            ...item.options.map((n): [string, () => void] => [fmt(n), () => s.answer(n)]),
-            ["Назад", () => s.change({ quiz: false })],
-            ["Дальше", next],
+            ["‹ Бах", () => piano.choose((midi + 14) % 15)],
+            ["Бах ›", () => piano.choose((midi + 1) % 15)],
+            ["С начала", () => piano.jump(0)],
+            ["Демо / стоп", piano.demo],
+            ["Шахматы", () => s.go("#chess")],
+            ["Лекторий", () => s.go("#academy")],
             ["Выйти", leave],
           ]
-        : [
-            ["− 0,1", () => s.move(x - 0.1)],
-            ["+ 0,1", () => s.move(x + 0.1)],
-            [
-              "Задача",
-              () => {
-                s.cancelGuide?.();
-                s.change({ quiz: true });
-              },
-            ],
-            [state.caption ? "Стоп" : "Разбор", () => (state.caption ? s.cancelGuide?.() : startGuide(s))],
-            ["Шахматы", () => s.go("#chess")],
-            ["Рояль", () => s.go("#piano")],
-            ["Выйти", leave],
-          ];
+        : quiz
+          ? [
+              ...item.options.map((n): [string, () => void] => [fmt(n), () => s.answer(n)]),
+              ["Назад", () => s.change({ quiz: false })],
+              ["Дальше", next],
+              ["Выйти", leave],
+            ]
+          : [
+              ["− 0,1", () => s.move(x - 0.1)],
+              ["+ 0,1", () => s.move(x + 0.1)],
+              [
+                "Задача",
+                () => {
+                  s.cancelGuide?.();
+                  s.change({ quiz: true });
+                },
+              ],
+              [state.caption ? "Стоп" : "Разбор", () => (state.caption ? s.cancelGuide?.() : startGuide(s))],
+              ["Шахматы", () => s.go("#chess")],
+              ["Рояль", () => s.go("#piano")],
+              ["Выйти", leave],
+            ];
   row.current = actions;
   const labels = actions.map(([t]) => t).join("|");
   useLayoutEffect(() => {
@@ -121,7 +157,16 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
   }, [texture, label, labels, x, room, quiz]);
   return (
     <mesh
-      position={chess ? [0, 1.295, -0.719] : room === "piano" ? [0, 1.69, 0.502] : [0, 0.694, -0.794]}
+      scale={lobby ? 1.44 * duel!.hallScale : 1}
+      position={
+        lobby
+          ? [0, 2.17 * duel!.hallScale, -0.75 * duel!.hallScale]
+          : chess
+            ? [0, 1.295, -0.719]
+            : room === "piano"
+              ? [0, 1.69, 0.502]
+              : [0, 0.694, -0.794]
+      }
       rotation={[chess ? -0.1 : room === "piano" ? 0 : -0.24, 0, 0]}
       userData={{
         activate: (uv: T.Vector2) => {

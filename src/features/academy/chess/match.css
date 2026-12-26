@@ -1,0 +1,137 @@
+.ac-root .ch-club {
+  background: #90f7d8;
+  color: #11282d;
+}
+.ac-root .ch-club:hover {
+  background: #bcffe1;
+}
+.ac-root .ch-duel {
+  width: min(685px, calc(100% - 2 * var(--edge)));
+}
+.ch-duel-title,
+.ch-duel-bottom,
+.ch-duel-bottom > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ch-duel-title > div {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.ch-duel-title small,
+.ch-desk-list small {
+  color: var(--mint);
+  letter-spacing: 1.55px;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.ch-duel-title strong {
+  font-size: 21px;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: plaintext;
+}
+.ch-duel-title b {
+  text-align: right;
+  color: var(--gold);
+  font-size: 17px;
+}
+.ch-duel-bottom {
+  border-top: 1px solid #ffffff25;
+  margin-top: 12px;
+  padding-top: 10px;
+  font-size: 14px;
+}
+.ch-duel-bottom p {
+  margin: 0;
+  color: #d9e3eb;
+}
+.ch-duel-title input {
+  min-width: 0;
+  width: 165px;
+  border-radius: 12px;
+  border: 1px solid #ffffff38;
+  background: #ffffff0d;
+  font: inherit;
+  color: inherit;
+  padding: 9px 13px;
+  font-size: 16px;
+}
+.ch-desk-list .ac-row span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  unicode-bidi: plaintext;
+}
+.ch-desk-list b {
+  color: #90f7d8;
+}
+@media (max-width: 700px) {
+  .ch-duel-title strong {
+    font-size: 16px;
+  }
+  .ch-duel-title small {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .ch-duel-title b {
+    font-size: 14px;
+    max-width: 45%;
+  }
+  .ch-duel-bottom,
+  .ch-duel-bottom > div {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .ch-duel-bottom {
+    margin-top: 8px;
+    padding-top: 6px;
+  }
+  .ch-duel-title input {
+    width: 37%;
+  }
+  .ac-root .ch-duel-bottom button {
+    padding: 0 8px;
+    min-height: 36px;
+  }
+  .ch-lobby .ch-duel-bottom {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .ch-lobby .ch-duel-bottom > div {
+    margin-left: auto;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .ac-root .ch-duel {
+    width: 24vw;
+    left: 8px;
+    transform: none;
+    padding: 9px;
+    font-size: 12px;
+    max-height: 70dvh;
+    overflow: auto;
+  }
+  .ch-duel-title,
+  .ch-duel-bottom,
+  .ch-duel-bottom > div {
+    flex-wrap: wrap;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .ch-duel-title strong,
+  .ch-duel-title b {
+    font-size: 14px;
+    max-width: 100%;
+  }
+  .ch-duel-title input {
+    width: 100%;
+    padding: 5px;
+  }
+}

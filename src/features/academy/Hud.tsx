@@ -1,3 +1,4 @@
+import { embedded } from "./embedded";
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import "@fontsource-variable/manrope";
 import "@fontsource/caveat/600.css";
@@ -75,15 +76,17 @@ function LessonHud({ session: s }: { session: Academy }) {
             <>
               <h2>{item.title}</h2>
               <p>{item.notes}</p>
-              <a
-                target="_blank"
-                rel="noopener noreferrer"
-                href={
-                  "https://math.wotori.io/learning/algebra-5-11/module-" + (25 + i) + "/" + exercise.lesson
-                }
-              >
-                Полный урок в «Счётно» ↗
-              </a>
+              {!embedded && (
+                <a
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={
+                    "https://math.wotori.io/learning/algebra-5-11/module-" + (25 + i) + "/" + exercise.lesson
+                  }
+                >
+                  Полный урок в «Счётно» ↗
+                </a>
+              )}
             </>
           )}
         </aside>
@@ -189,7 +192,11 @@ export default function AcademyHud({ session: s, room, enabled, leave }: Props) 
     >
       <header className="ac-top">
         {leave ? (
-          <button className="ac-home ac-glass" onClick={leave} aria-label="Вернуться в Portal Hall">
+          <button
+            className="ac-home ac-glass"
+            onClick={leave}
+            aria-label={embedded ? "К мирам" : "Вернуться в Portal Hall"}
+          >
             <Icon id="back" />
             <span>EKZA SPACE</span>
           </button>
@@ -236,10 +243,12 @@ export default function AcademyHud({ session: s, room, enabled, leave }: Props) 
           >
             <Icon id={focus ? "collapse" : "expand"} />
           </button>
-          <button title="Открыть в VR" aria-label="Открыть в VR" onClick={() => void s.enterVR?.()}>
-            <Icon id="vr" />
-            <span>VR</span>
-          </button>
+          {!embedded && (
+            <button title="Открыть в VR" aria-label="Открыть в VR" onClick={() => void s.enterVR?.()}>
+              <Icon id="vr" />
+              <span>VR</span>
+            </button>
+          )}
         </div>
       </header>
       {notice && (

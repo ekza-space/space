@@ -95,3 +95,32 @@ enum SceneCheck {
         }
     }
 }
+
+// These are bundled entry points, never parsed as invitations or shared rooms.
+enum LocalWorld: String, CaseIterable {
+    case chess, piano, academy
+
+    var title: String {
+        switch self {
+        case .chess: return "Шахматы"
+        case .piano: return "Рояль"
+        case .academy: return "Лекторий"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .chess: return "5 задач · игра вдвоём"
+        case .piano: return "15 инвенций Баха"
+        case .academy: return "3 урока матанализа"
+        }
+    }
+
+    static func permits(_ url: URL, file: URL) -> Bool {
+        guard url.isFileURL, url.host == file.host, url.path == file.path,
+              url.query == nil, url.user == nil, url.password == nil, url.port == nil
+        else { return false }
+        guard let fragment = url.fragment else { return true }
+        return fragment == "home" || LocalWorld(rawValue: fragment) != nil
+    }
+}

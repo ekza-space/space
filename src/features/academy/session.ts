@@ -100,6 +100,9 @@ export class Academy {
     this.listeners.forEach((cb) => cb());
   };
   chess?: Study;
+  match?: import("./chess/match").Match;
+  connectClub?: () => import("socket.io-client").Socket;
+  nickname = "";
   piano?: Practice;
   cancelGuide?: () => void;
   enterVR?: () => Promise<void>;

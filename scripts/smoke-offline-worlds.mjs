@@ -1,0 +1,75 @@
+// Run from Core after npm run mobile:offline. No web server or cached profile.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+const { chromium, webkit } = createRequire(import.meta.url)(
+  process.env.PLAYWRIGHT_MODULE || "playwright-core",
+);
+const isWebKit = process.argv.includes("--webkit");
+const browser = await (isWebKit ? webkit : chromium).launch(
+  isWebKit
+    ? {}
+    : {
+        executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+        args: ["--enable-unsafe-swiftshader"],
+      },
+);
+try {
+  // WebKit's offline flag also blocks file URLs. Intercept every HTTP request.
+  const page = await browser.newPage({
+    offline: !isWebKit,
+    hasTouch: true,
+    viewport: { width: 393, height: 852 },
+    reducedMotion: "reduce",
+  });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("websocket", (socket) => errors.push(socket.url()));
+  await page.route(/^https?:/, (route) => {
+    errors.push(route.request().url());
+    return route.abort();
+  });
+  const app = pathToFileURL("mobile/offline/worlds.html").href;
+  const tap = (name) => page.getByRole("button", { name, exact: true }).tap();
+  const ready = async () => {
+    await page.locator("canvas").first().waitFor();
+    await page.locator(".local-opening").waitFor({ state: "detached" });
+    assert.equal(
+      await page
+        .locator("canvas")
+        .first()
+        .evaluate((c) => !!c.getContext("webgl2")),
+      true,
+    );
+  };
+  await page.goto(app);
+  await page.getByText("Шахматы", { exact: true }).tap();
+  await ready();
+  assert.equal(await page.getByText("Клуб", { exact: true }).count(), 0);
+  await tap("Партии");
+  assert.equal(await page.getByText("Весь архив", { exact: true }).count(), 0);
+  await tap("Закрыть");
+  await tap("Вдвоём");
+  for (const key of "e2e4e7e5") await page.keyboard.press(key);
+  await page.getByText("1… e5").waitFor();
+  await tap("К задачам");
+  await tap("Рояль");
+  await tap("Ноты");
+  await tap("Лекторий");
+  await tap("К задаче");
+  await tap("7");
+  await page.locator(".ac-lesson .ac-ok").waitFor();
+  await tap("К мирам");
+  await page.getByText("Мои миры").waitFor();
+  await page.goto(app + "#academy");
+  await page.reload();
+  await ready();
+  assert.deepEqual(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("ekza.local-worlds.v1")).passed),
+    [0],
+  );
+  assert.deepEqual(errors, []);
+  console.log("Bundled chess, hot seat, piano, calculus, local restore and offline isolation passed.");
+} finally {
+  await browser.close();
+}

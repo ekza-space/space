@@ -1,11 +1,15 @@
+import { embedded } from "../embedded";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Square } from "chess.js";
 import type { Academy } from "../session";
 import { Icon } from "../Icon";
 import { moveText, pieceName, study, type Study } from "./study";
 import { moments } from "./stories";
+import { match } from "./match";
+import { MatchHud } from "./MatchHud";
 import "./chess.css";
 
+declare const __EKZA_OFFLINE__: boolean;
 function Collection({ chess, close }: { chess: Study; close: () => void }) {
   const { passed, index } = useSyncExternalStore(chess.subscribe, chess.snapshot);
   const [archive, tab] = useState(index < 0);
@@ -32,10 +36,13 @@ function Collection({ chess, close }: { chess: Study; close: () => void }) {
     return () => clearTimeout(t);
   }, [text]);
   const load = async (file?: File) => {
+    const getLibrary =
+      typeof __EKZA_OFFLINE__ !== "undefined" && __EKZA_OFFLINE__ ? null : () => import("./library");
+    if (!getLibrary) return;
     wait(true);
     fail("");
     try {
-      const lib = await (await import("./library")).loadLibrary(file);
+      const lib = await (await getLibrary()).loadLibrary(file);
       if (!live.current) {
         lib.close();
         return;
@@ -63,14 +70,16 @@ function Collection({ chess, close }: { chess: Study; close: () => void }) {
           <Icon id="close" />
         </button>
       </header>
-      <div className="ch-tabs">
-        <button aria-pressed={!archive} onClick={() => tab(false)}>
-          Комбинации
-        </button>
-        <button aria-pressed={archive} onClick={() => tab(true)}>
-          Весь архив
-        </button>
-      </div>
+      {!embedded && (
+        <div className="ch-tabs">
+          <button aria-pressed={!archive} onClick={() => tab(false)}>
+            Комбинации
+          </button>
+          <button aria-pressed={archive} onClick={() => tab(true)}>
+            Весь архив
+          </button>
+        </div>
+      )}
       {!archive ? (
         <>
           <h2>Найди ход мастера</h2>
@@ -182,6 +191,15 @@ function Collection({ chess, close }: { chess: Study; close: () => void }) {
 }
 
 export default function ChessHud({ session, enabled }: { session: Academy; enabled: boolean }) {
+  const duel = match(session);
+  const { view } = useSyncExternalStore(duel.subscribe, duel.snapshot);
+  return view === "study" ? (
+    <StudyHud session={session} enabled={enabled} />
+  ) : (
+    <MatchHud match={duel} enabled={enabled} />
+  );
+}
+function StudyHud({ session, enabled }: { session: Academy; enabled: boolean }) {
   const chess = study(session);
   const value = useSyncExternalStore(chess.subscribe, chess.snapshot);
   const { mode, ply, hint, selected, promotion, index, playing, blind } = value;
@@ -225,7 +243,16 @@ export default function ChessHud({ session, enabled }: { session: Academy; enabl
   return (
     <>
       <div className="ac-float ac-glass">
+        {session.connectClub && (
+          <button className="ch-club" onClick={match(session).enter}>
+            Клуб
+          </button>
+        )}
+        <button onClick={match(session).local} title="Два игрока на одном устройстве">
+          Вдвоём
+        </button>
         <button
+          aria-label="Партии"
           onClick={() => {
             chess.pause();
             show(!panel);

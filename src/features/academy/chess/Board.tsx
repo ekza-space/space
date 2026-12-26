@@ -6,7 +6,9 @@ import { Kit, dispose, type XYZ } from "../kit";
 import type { Academy } from "../session";
 import { prototypes } from "./pieces";
 import { cell, top, labels, table } from "./table";
-import { study, type Study } from "./study";
+import { match, type Match } from "./match";
+import { Lounge } from "./Lounge";
+import { study, Study } from "./study";
 import type { Path } from "./stories";
 
 const files = "abcdefgh";
@@ -24,7 +26,7 @@ function squareAt(uv: T.Vector2, flip: boolean) {
     rank = Math.min(7, Math.floor(uv.y * 8));
   return (files[flip ? 7 - file : file] + (flip ? 8 - rank : rank + 1)) as Square;
 }
-function markings(chess: Study) {
+function markings(chess: Study | Match) {
   const { selected, flipped, options, mode, hint } = chess.snapshot();
   const k = new Kit(),
     { move, check } = chess.position;
@@ -64,6 +66,7 @@ function markings(chess: Study) {
       }
     }
   }
+  if (!(chess instanceof Study)) return k.finish();
   if (mode === "solved") {
     const paths = chess.story.lines;
     paths.forEach((path, i) => arch(path, i === paths.length - 1 ? rose : mint));
@@ -98,7 +101,7 @@ function Figure({
   square: Square;
   flip: boolean;
   selected: boolean;
-  chess: Study;
+  chess: Study | Match;
 }) {
   const ref = useRef<T.Group>(null),
     motion = useRef({ elapsed: 1, source: square });
@@ -122,10 +125,12 @@ function Figure({
       motion.current = { source, elapsed: 0 };
     }
   }, [source, flip, square]);
-  useFrame(({ gl }, dt) => {
+  useFrame(({ gl, frameloop, invalidate }, dt) => {
     if (motion.current.elapsed < 1) gl.shadowMap.needsUpdate = true;
     const m = motion.current;
-    m.elapsed = Math.min(1, m.elapsed + dt / 0.48);
+    // A demand-rendered board may have spent minutes on its last frame.
+    m.elapsed = Math.min(1, m.elapsed + (frameloop === "demand" ? Math.min(dt, 0.1) : dt) / 0.48);
+    if (frameloop === "demand" && m.elapsed < 1) invalidate();
     const t = m.elapsed,
       u = t * t * (3 - 2 * t);
     const start = point(m.source, flip);
@@ -151,12 +156,23 @@ function Figure({
   );
 }
 export default function Board({ session }: { session: Academy }) {
-  const chess = study(session);
-  const state = useSyncExternalStore(chess.subscribe, chess.snapshot);
+  const duel = match(session);
+  const { view } = useSyncExternalStore(duel.subscribe, duel.snapshot);
+  useEffect(() => duel.close, [duel]);
+  if (view === "lobby") return <Lounge match={duel} />;
+  return <Table key={view} chess={view === "study" ? study(session) : duel} session={session} />;
+}
+function Table({ session, chess }: { session: Academy; chess: Study | Match }) {
+  const state = useSyncExternalStore<ReturnType<(Study | Match)["snapshot"]>>(
+    chess.subscribe,
+    chess.snapshot,
+  );
   const gl = useThree((r) => r.gl);
+  const invalidate = useThree((r) => r.invalidate);
   useLayoutEffect(() => {
     gl.shadowMap.needsUpdate = true;
-  }, [state, gl]);
+    invalidate();
+  }, [state, gl, invalidate]);
   const { selected, ply, mode, flipped, blind, playing } = state;
   const furniture = useMemo(table, []);
   const squares = useMemo(() => labels(flipped), [flipped]);
@@ -171,19 +187,20 @@ export default function Board({ session }: { session: Academy }) {
   );
   useEffect(() => () => squares.dispose(), [squares]);
   useEffect(() => () => dispose(marks), [marks]);
-  const previous = useRef({ ply, frames: chess.frames });
+  const frames = chess instanceof Study ? chess.frames : undefined;
+  const previous = useRef({ ply, frames });
   const was = previous.current;
-  const diff = chess.frames === was.frames ? ply - was.ply : 0;
-  const transition = diff === 1 ? chess.position.move : diff === -1 ? chess.frames[was.ply].move : undefined;
+  const diff = frames === was.frames ? ply - was.ply : 0;
+  const transition = diff === 1 ? chess.position.move : diff === -1 ? frames?.[was.ply]?.move : undefined;
   useLayoutEffect(() => {
-    previous.current = { ply, frames: chess.frames };
-  }, [ply, chess.frames]);
+    previous.current = { ply, frames };
+  }, [ply, frames]);
   useLayoutEffect(() => {
     if (session.snapshot().xr) session.change({});
-    return chess.pause;
+    if (chess instanceof Study) return chess.pause;
   }, [session, chess]);
   useEffect(() => {
-    if (mode !== "reply" && !playing) return;
+    if (!(chess instanceof Study) || (mode !== "reply" && !playing)) return;
     const timer = setTimeout(chess.advance, mode === "reply" ? 1700 : 1450);
     return () => clearTimeout(timer);
   }, [chess, ply, mode, playing]);

@@ -43,3 +43,15 @@ precondition(SceneCheck.result("error:42", for: "42") == .failed)
 for marker in [nil, "", "loading:42", "ready:41", "error:41", "ready:", "unexpected"] {
     precondition(SceneCheck.result(marker, for: "42") == .waiting)
 }
+
+let file = URL(fileURLWithPath: "/offline/worlds.html")
+precondition(LocalWorld.permits(file, file: file))
+for fragment in ["academy", "piano", "chess", "home"] {
+    let candidate = URL(string: file.absoluteString + "#" + fragment)!
+    precondition(LocalWorld.permits(candidate, file: file))
+    precondition(SpaceLink.invitation(candidate) == nil && SpaceLink.shareable(candidate) == nil)
+}
+for value in ["https://space.ekza.io/space/1", "file:///offline/worlds.html#other",
+              "file:///offline/worlds.html?x=1", "file:///offline/another.html", "file://evil.example/another"] {
+    precondition(!LocalWorld.permits(URL(string: value)!, file: file))
+}

@@ -41,6 +41,10 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
   }, [lens, get, set]);
   useLayoutEffect(() => {
     const surface = gl.domElement;
+    const wake = () => {
+      if (get().frameloop === "demand") get().invalidate();
+    };
+    const off = session.subscribe(wake);
     const start = (e: PointerEvent) => {
       if (e.button !== 0 || session.snapshot().xr) return;
       if (
@@ -52,6 +56,7 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
       )
         return;
       drag.enter = 0;
+      wake();
       drag.id = e.pointerId;
       drag.x = e.clientX;
       drag.y = e.clientY;
@@ -67,16 +72,19 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
         room === "chess" ? -0.55 : -0.18,
         0.43,
       );
+      wake();
     };
     const end = () => {
       drag.id = -1;
     };
     const zoom = (e: WheelEvent) => {
       drag.zoom = T.MathUtils.clamp(drag.zoom * Math.exp(e.deltaY * 0.0007), 0.76, 1.22);
+      wake();
     };
     const reset = () => {
       drag.az = drag.el = 0;
       drag.zoom = 1;
+      wake();
     };
     surface.addEventListener("pointerdown", start);
     surface.addEventListener("wheel", zoom);
@@ -85,6 +93,7 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
     window.addEventListener("pointercancel", end);
     surface.addEventListener("dblclick", reset);
     return () => {
+      off();
       surface.removeEventListener("pointerdown", start);
       surface.removeEventListener("wheel", zoom);
       window.removeEventListener("pointermove", move);
@@ -92,14 +101,18 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
       window.removeEventListener("pointercancel", end);
       surface.removeEventListener("dblclick", reset);
     };
-  }, [gl, drag, room, session]);
-  useFrame(({ size }, dt) => {
+  }, [gl, drag, room, session, get]);
+  useFrame(({ size, invalidate, frameloop }, dt) => {
     const { xr, focus } = session.snapshot();
     const music = room === "piano",
       chess = room === "chess";
+    const lobby = chess && session.match?.snapshot().view === "lobby";
+    const scale = lobby ? session.match!.hallScale : 1;
+    lens.far = 90 * scale;
     const parent = rig.current!;
     if (xr || gl.xr.isPresenting) {
-      if (chess) parent.position.set(0, 1.52, 0.91);
+      if (lobby) parent.position.set(0, 2.1 * scale, 3.04 * scale);
+      else if (chess) parent.position.set(0, 1.52, 0.91);
       else parent.position.set(0, music ? 1.365 : 1.55, music ? 1.63 : 2.46);
       drag.enter = 0;
       drag.first = true;
@@ -109,39 +122,45 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
     const aspect = size.width / size.height,
       narrow = aspect < 0.94;
     // Approach the study table once. Interrupt on interaction or reduced motion.
-    drag.enter = focus ? 0 : Math.max(0, drag.enter - Math.min(dt, 0.1) / 1.22);
+    drag.enter = focus || lobby ? 0 : Math.max(0, drag.enter - Math.min(dt, 0.1) / 1.22);
     const approach = drag.enter * drag.enter * (3 - 2 * drag.enter);
     const compact = narrow && size.height < 725;
-    const fov = chess ? 36 : music ? (focus ? 59 : 43) : 40;
+    const fov = lobby ? 55 : chess ? 36 : music ? (focus ? 59 : 43) : 40;
     const look = new T.Vector3(
       0,
-      chess ? 0.923 : music ? (focus ? 1.02 : 0.82) : focus ? 2.05 : 1.48,
+      lobby ? 0.57 * scale : chess ? 0.923 : music ? (focus ? 1.02 : 0.82) : focus ? 2.05 : 1.48,
       chess ? 0.05 : music ? (focus ? 0.8 : 0.26) : -1.9,
     );
-    const radius = chess
-      ? focus
-        ? compact
-          ? 3.15
-          : 2.69
-        : 2.47 + approach * 0.97
-      : music
+    const radius = lobby
+      ? (focus ? 3.77 : 4.35) * scale
+      : chess
         ? focus
-          ? 1.19
-          : 4.71
-        : focus
-          ? 4.375
-          : 8.85;
+          ? compact
+            ? 3.15
+            : 2.69
+          : 2.47 + approach * 0.97
+        : music
+          ? focus
+            ? 1.19
+            : 4.71
+          : focus
+            ? 4.375
+            : 8.85;
     const azimuth = focus ? 0 : (music ? 0.96 : 0) + drag.az + approach * 0.63;
-    const elevation = chess
+    const elevation = lobby
       ? focus
-        ? 1.562
-        : (narrow ? 0.94 : 0.81) + drag.el - approach * 0.58
-      : focus
-        ? music
-          ? 0.462
-          : 0
-        : (music ? 0.315 : 0.076) + drag.el;
-    const distance = radius * (focus ? 1 : drag.zoom);
+        ? 1.54
+        : 0.74 + drag.el * 0.48
+      : chess
+        ? focus
+          ? 1.562
+          : (narrow ? 0.94 : 0.81) + drag.el - approach * 0.58
+        : focus
+          ? music
+            ? 0.462
+            : 0
+          : (music ? 0.315 : 0.076) + drag.el;
+    const distance = radius * (focus ? 1 : lobby ? Math.min(1.05, drag.zoom) : drag.zoom);
     const destination = new T.Vector3()
       .setFromSphericalCoords(distance, Math.PI / 2 - elevation, azimuth)
       .add(look);
@@ -150,27 +169,48 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
     lens.position.lerp(destination, alpha);
     drag.look.lerp(look, alpha);
     lens.lookAt(drag.look);
-    const minWidth = chess ? (focus ? 1.27 : 1.55) : music ? (focus ? 1.94 : 4.39) : focus ? 6.18 : 8.11;
+    const minWidth = lobby
+      ? (narrow ? 4.16 : 6.16) * scale
+      : chess
+        ? focus
+          ? 1.27
+          : 1.55
+        : music
+          ? focus
+            ? 1.94
+            : 4.39
+          : focus
+            ? 6.18
+            : 8.11;
     const viewH = Math.max(2 * radius * Math.tan((fov * Math.PI) / 360), minWidth / aspect);
     lens.aspect = aspect;
     lens.fov = T.MathUtils.lerp(lens.fov, (Math.atan(viewH / (2 * radius)) * 360) / Math.PI, alpha);
-    const offset = chess
-      ? compact
-        ? 0.082
+    const offset = lobby
+      ? 0.064
+      : chess
+        ? compact
+          ? 0.082
+          : narrow
+            ? 0.061
+            : 0.072
         : narrow
-          ? 0.061
-          : 0.072
-      : narrow
-        ? music
-          ? 0.11
-          : 0.087
-        : focus
-          ? 0.028
-          : music
-            ? 0.065
-            : 0.042;
+          ? music
+            ? 0.11
+            : 0.087
+          : focus
+            ? 0.028
+            : music
+              ? 0.065
+              : 0.042;
     lens.setViewOffset(size.width, size.height, 0, size.height * offset, size.width, size.height);
     lens.updateProjectionMatrix();
+    if (
+      frameloop === "demand" &&
+      (drag.enter > 0 ||
+        lens.position.distanceToSquared(destination) > 1e-8 ||
+        drag.look.distanceToSquared(look) > 1e-8)
+    )
+      invalidate();
     drag.first = false;
   });
   return (
@@ -186,7 +226,7 @@ export default function World({ session, room, avatar }: Props) {
   const music = room === "piano",
     chess = room === "chess";
   const set = useMemo(() => {
-    const environment = hall(music || chess);
+    const environment = hall(music || chess, chess);
     if (chess)
       environment.traverse((o) => {
         o.castShadow = false;
@@ -212,7 +252,10 @@ export default function World({ session, room, avatar }: Props) {
     return () => dispose(set);
   }, [gl, set]);
   const last = useRef(-1);
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dt) => {
+    const target = chess ? (session.match?.hallScale ?? 1) : 1;
+    const alpha = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1 - Math.exp(-dt * 12);
+    set.scale.setScalar(T.MathUtils.lerp(set.scale.x, target, alpha));
     if (clock.elapsedTime - last.current > (xr ? 0.18 : music ? 0.08 : 0.18)) {
       gl.shadowMap.needsUpdate = true;
       last.current = clock.elapsedTime;

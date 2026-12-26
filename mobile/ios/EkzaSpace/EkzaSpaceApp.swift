@@ -4,29 +4,37 @@ import WebKit
 @main
 struct EkzaSpaceApp: App {
     var body: some Scene {
-        WindowGroup { World().preferredColorScheme(.dark) }
+        WindowGroup { LocalLibrary().preferredColorScheme(.dark) }
     }
 }
 
-private struct World: View {
+struct World: View {
+    let initialURL: URL
+    let library: () -> Void
     @Environment(\.scenePhase) private var phase
     @StateObject private var browser = Browser()
     @State private var choosingRoom = false
     @State private var room = ""
 
+    init(initialURL: URL, library: @escaping () -> Void) {
+        self.initialURL = initialURL
+        self.library = library
+    }
+
     @ViewBuilder private var roomActions: some View {
-        Button("Go to space…", systemImage: "number") {
+        Button(action: library) { Label("Мои миры", systemImage: "square.grid.2x2") }
+        Button {
             room = ""
             choosingRoom = true
-        }
-        Button("Home", systemImage: "house") { browser.open(SpaceLink.home) }
-        Button("Reload", systemImage: "arrow.clockwise", action: browser.retry)
+        } label: { Label("Go to space…", systemImage: "number") }
+        Button { browser.open(SpaceLink.home) } label: { Label("Home", systemImage: "house") }
+        Button(action: browser.retry) { Label("Reload", systemImage: "arrow.clockwise") }
     }
 
     private var roomMenu: some View {
         Menu {
             Section(browser.title) {
-                Button("Back", systemImage: "chevron.backward") { browser.web.goBack() }
+                Button { browser.web.goBack() } label: { Label("Back", systemImage: "chevron.backward") }
                     .disabled(!browser.canGoBack)
                 roomActions
                 if let link = browser.link {
@@ -53,6 +61,7 @@ private struct World: View {
                 VStack(spacing: 16) {
                     Image(systemName: "globe").font(.largeTitle)
                     Text("Couldn’t open Ekza Space").font(.headline)
+                    Button("Мои миры · без интернета", action: library).buttonStyle(.bordered)
                     Button("Try again", action: browser.retry).buttonStyle(.borderedProminent)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity).background(.black)
             } else if browser.loading {
@@ -66,11 +75,7 @@ private struct World: View {
         }
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
-        .onOpenURL { url in
-            guard let destination = SpaceLink.invitation(url) else { return }
-            choosingRoom = false
-            browser.open(destination)
-        }
+        .onAppear { browser.open(initialURL) }
         .onChange(of: phase) { browser.setActive($0 == .active) }
         .alert("Go to space", isPresented: $choosingRoom) {
             TextField("Number or invitation link", text: $room)
@@ -130,7 +135,6 @@ private final class Browser: NSObject, ObservableObject, WKNavigationDelegate, W
                 Task { @MainActor in self?.canGoBack = view.canGoBack }
             }
         ]
-        open(recovery)
     }
 
     func open(_ url: URL) {

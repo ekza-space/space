@@ -6,7 +6,11 @@ targets:
   EkzaSpace:
     type: application
     platform: iOS
-    sources: [EkzaSpace]
+    sources:
+      - path: EkzaSpace
+      - path: ../offline
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.wotori.ekzaspace

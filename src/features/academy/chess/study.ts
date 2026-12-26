@@ -4,18 +4,19 @@ import type { Library } from "./library";
 import { moments, type Game } from "./stories";
 
 type Position = { board: ReturnType<Chess["board"]>; fen: string; move?: Move; check?: Square };
+export function positionOf(chess: Chess, move?: Move): Position {
+  const board = chess.board();
+  const check = chess.inCheck()
+    ? board.flat().find((p) => p?.color === chess.turn() && p.type === "k")?.square
+    : undefined;
+  return { board, check, move, fen: chess.fen() };
+}
 // Chess Pocket stores SAN, not a series of independent diagrams. Reconstruct the
 // positions once so scrubbing, castling, promotions and en passant agree.
 export function positions(game: Game) {
   const chess = new Chess();
   const frames: Position[] = [];
-  function append(move?: Move) {
-    const board = chess.board();
-    const check = chess.inCheck()
-      ? board.flat().find((p) => p?.color === chess.turn() && p.type === "k")?.square
-      : undefined;
-    frames.push({ board, check, move, fen: chess.fen() });
-  }
+  const append = (move?: Move) => frames.push(positionOf(chess, move));
   append();
   for (const san of game.moves.split(" ")) append(chess.move(san));
   return frames;
@@ -113,6 +114,18 @@ export class Study {
     this.game = story.game;
     this.set({ ...replay, index, ply: this.end - 3, mode: "puzzle", flipped: !!((this.end - 3) % 2) });
   };
+  // Only restore recorded positions. An interrupted automatic reply resumes
+  // after the recorded opponent move, without replaying a timer on launch.
+  restore(id: number, ply: number, replaying: boolean, completed: number[]) {
+    const index = moments.findIndex((m) => m.game.id === id);
+    if (index < 0) return;
+    this.choose(index);
+    this.set({ passed: moments.flatMap((m, i) => (completed.includes(m.game.id) ? [i] : [])) });
+    if (!Number.isInteger(ply) || ply < 0 || ply > this.end) return;
+    if (replaying) this.seek(ply);
+    else if (ply === this.end) this.set({ mode: "solved", ply });
+    else if (ply >= this.end - 2) this.set({ ply: this.end - 1 });
+  }
   another = () => this.choose((this.state.index + 1) % moments.length);
   open = (game: Game) => {
     const frames = positions(game);
