@@ -52,7 +52,7 @@ export function GameShelf({ play, close, nightshift, academy }: ShelfProps) {
             <circle cx="16" cy="16" r="11" />
             <path d="M16 0v10m0 12v10M0 16h10m12 0h10M14 16h4" />
           </svg>
-          <span><strong>{tr("Nightshift")}</strong> {tr("Tactical FPS · Solo vs bots")}</span>
+          <span><strong>{tr("Nightshift")}</strong> {tr("Tactical FPS · Solo / 2v2")}</span>
           <b>{tr("PIER 09 ↗")}</b>
         </button>
         <div className="shelf-grid">

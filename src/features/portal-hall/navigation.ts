@@ -34,7 +34,7 @@ export const routes: Record<Gate, Entry> = {
   Math: { title: tr("Math studio"), detail: tr("Simple Math · Calculus"), tint: "#74ffe0", target: { kind: "scene", hash: "#academy" } },
   Chess: { title: tr("Chess club"), detail: tr("Play or watch live"), tint: "#dfbcff", target: { kind: "scene", hash: "#club" } },
   Piano: { title: tr("Grand piano"), detail: tr("Vibe Piano · Bach"), tint: "#ffce80", target: { kind: "scene", hash: "#piano" } },
-  Nightshift: { title: tr("Nightshift"), detail: tr("Pier 09 · Solo FPS"), tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
+  Nightshift: { title: tr("Nightshift"), detail: tr("Pier 09 · Solo / 2v2"), tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
   Origin:   { title: tr("Magic portal"), detail: tr("Enter a random world"), tint: "#bff5ff", target: { kind: "random" } },
   Isles:    { title: tr("Orbit Isles"), detail: tr("Build solo or together"), tint: "#77ffdf", target: { kind: "isles" } },
   Forest:   { title: tr("Fablewood"), detail: tr("Gather magic mushrooms"), tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },

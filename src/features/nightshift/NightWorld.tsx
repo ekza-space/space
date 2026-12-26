@@ -71,7 +71,8 @@ export default function NightWorld({ session: s, enabled }: { session: Nightshif
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    const show = kitten.update(s, dt, aspect);
+    const show = !s.online && kitten.update(s, dt, aspect);
+    kitten.field.visible = !s.online;
     if (show) {
       camera.position.set(start.x, 1.35, start.z);
       camera.rotation.set(aspect <= 1 ? -0.239 : -0.018, 0, 0, "YXZ");
@@ -84,7 +85,7 @@ export default function NightWorld({ session: s, enabled }: { session: Nightshif
     team.group.visible = !show || aspect > 1;
     team.update(s);
     gl.render(scene, camera);
-    if (show || !s.zoom) {
+    if (show || (!s.zoom && (!s.online || s.health > 0))) {
       if (!show) view.update(s, aspect);
       const auto = gl.autoClear;
       gl.autoClear = false;

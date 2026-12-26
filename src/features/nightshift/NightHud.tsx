@@ -1,5 +1,9 @@
 import { tr } from "../../i18n";
-import { useRef, useSyncExternalStore, type PointerEvent } from "react";
+import { getSocketUrl } from "../../config/appConfig";
+import { nightInvite } from "../multiplayer/invite";
+import { Squads } from "./squads/session";
+import { Lobby, Objective } from "./squads/Lobby";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
 import { blocks, dist, relay } from "./layout";
 import { gear, roundSeconds, type Nightshift } from "./session";
@@ -45,19 +49,21 @@ function Radar({ s }: { s: Nightshift }) {
       ))}
       <circle cx={relay.x} cy={relay.z} r="2.2" stroke="#ffc35a" fill="#ffac3955" strokeWidth=".62" />
       {s.bots.map((b) =>
-        b.health && b.seen && (b.flash > 0 || b.hurt > 0 || dist(s.p, b) < 14) ? (
-          <circle key={b.index} cx={b.x} cy={b.z} r="1.24" fill="#ff6b43" />
+        b.health && b.seen && (b.friend || b.flash > 0 || b.hurt > 0 || dist(s.p, b) < 14) ? (
+          <circle key={b.index} cx={b.x} cy={b.z} r="1.24" fill={b.friend ? "#67fbee" : "#ff6b43"} />
         ) : null,
       )}
-      <circle
-        aria-label={tr("Orbit Kitten")}
-        cx={s.kitten.x}
-        cy={s.kitten.z}
-        r="1.35"
-        stroke="#0d2725"
-        strokeWidth=".34"
-        fill="#6dffe1"
-      />
+      {!s.online && (
+        <circle
+          aria-label={tr("Orbit Kitten")}
+          cx={s.kitten.x}
+          cy={s.kitten.z}
+          r="1.35"
+          stroke="#0d2725"
+          strokeWidth=".34"
+          fill="#6dffe1"
+        />
+      )}
       {s.kitten.mark > 0 && s.kitten.target?.health ? (
         <circle
           cx={s.kitten.target.x}
@@ -221,11 +227,17 @@ function Display({ s, mobile }: { s: Nightshift; mobile: boolean }) {
       <Radar s={s} />
       <div className="ns-clock">
         <b>{seconds(clock)}</b>
-        <span>
-          {s.kills} / {s.bots.length} {tr("DOWN")}
-        </span>
+        {!s.online && (
+          <span>
+            {s.kills} / {s.bots.length} {tr("DOWN")}
+          </span>
+        )}
       </div>
-      <div className="ns-target">{tr("◆ UPLINK")}　{Math.round(dist(s.p, relay))} {tr("m")}</div>
+      {s.online && <Objective game={s.online} />}
+      <div className="ns-target">
+        {s.online ? (s.online.attacking ? tr("Capture") : tr("Defend")) : tr("◆ UPLINK")}　
+        {Math.round(dist(s.p, relay))} {tr("m")}
+      </div>
       {s.kitten.mark > 1.18 && s.kitten.target?.health ? (
         <div className="ns-covered">{tr("Orbit Kitten / Cover fire")}</div>
       ) : null}
@@ -261,7 +273,7 @@ function Display({ s, mobile }: { s: Nightshift; mobile: boolean }) {
           </span>
         </div>
       )}
-      {mobile && <Touch s={s} />}
+      {mobile && !!s.health && <Touch s={s} />}
       <button className="ns-pause" aria-label={tr("Pause")} onClick={() => s.pause()}>
         <Icon name="pause" />
       </button>
@@ -271,20 +283,34 @@ function Display({ s, mobile }: { s: Nightshift; mobile: boolean }) {
 
 export default function NightHud({
   session: s,
+  hash,
+  nickname,
   enabled,
   leave,
 }: {
   session: Nightshift;
+  hash: string;
+  nickname: string;
   enabled: boolean;
   leave: () => void;
 }) {
   useSyncExternalStore(s.subscribe, s.snapshot);
   const mobile = useIsMobileUi();
   const { area, start, sound } = useInput(s, mobile, enabled);
+  const available = import.meta.env.MODE !== "guest";
+  const game = useMemo(() => new Squads(s, getSocketUrl()), [s]);
+  const [lobby, show] = useState(available && !!nightInvite(hash));
+  const initialName = useRef(nickname);
+  useEffect(() => {
+    const invite = nightInvite(hash);
+    if (available && invite) game.link.open("join", initialName.current, invite);
+    return game.close;
+  }, [available, game, hash]);
   const live = s.mode === "live",
     brief = s.mode === "briefing",
     paused = s.mode === "paused",
     won = s.mode === "won";
+  const menu = lobby && (!live || game.link.status !== "online" || !game.frame);
   return (
     <section
       className="ns"
@@ -295,7 +321,20 @@ export default function NightHud({
       data-mobile={mobile}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {live ? (
+      {menu ? (
+        <Lobby
+          game={game}
+          nickname={nickname}
+          hash={hash}
+          back={() => {
+            game.close();
+            show(false);
+          }}
+          start={start}
+          sound={sound}
+          paused={paused}
+        />
+      ) : live ? (
         <Display s={s} mobile={mobile} />
       ) : (
         <>
@@ -364,21 +403,45 @@ export default function NightHud({
                 {gear.map((g) => (
                   <span key={g.name}>{g.name}</span>
                 ))}
-                <span>{s.grenades} {tr("× FRAG")}</span>
+                <span>
+                  {s.grenades} {tr("× FRAG")}
+                </span>
               </div>
             ) : (
               <div className="ns-meta">
                 <span>
                   {s.kills} / {s.bots.length} {tr("DOWN")}
                 </span>
-                <span>{Math.round((s.hits / Math.max(1, s.shots)) * 100)}{tr("% HITS")}</span>
+                <span>
+                  {Math.round((s.hits / Math.max(1, s.shots)) * 100)}
+                  {tr("% HITS")}
+                </span>
                 <span>{seconds(Math.floor(s.elapsed))}</span>
               </div>
             )}
-            <button className="ns-deploy" onClick={start} disabled={!enabled}>
-              {brief ? tr("Deploy") : paused ? tr("Resume") : tr("Deploy again")}
-              <b aria-hidden="true">↗</b>
-            </button>
+            <div className="ns-deploy-row">
+              <button className="ns-deploy" onClick={start} disabled={!enabled}>
+                {brief ? tr("Deploy") : paused ? tr("Resume") : tr("Deploy again")}
+                <b aria-hidden="true">↗</b>
+              </button>
+              {available && !paused && (
+                <button
+                  className="ns-squads"
+                  disabled={!enabled}
+                  aria-label={tr("Play 2v2")}
+                  onClick={() => {
+                    sound();
+                    show(true);
+                  }}
+                >
+                  <svg viewBox="0 0 28 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <circle cx="10" cy="8" r="4" />
+                    <path d="M2 21v-2a8 6 0 0 1 16 0v2M17 5a4 4 0 0 1 0 7m3 2q6 1 6 7" />
+                  </svg>{" "}
+                  2 × 2
+                </button>
+              )}
+            </div>
           </div>
           <div className="ns-guide">
             {mobile ? (
