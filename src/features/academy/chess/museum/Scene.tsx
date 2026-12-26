@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
 import { dispose } from "../../kit";
@@ -76,11 +76,12 @@ function Lens({ m }: { m: Museum }) {
       const bottom = portrait ? Math.min(h * 0.45, 318) : 0;
       const span = Math.min(h - bottom - 40, w - panel);
       const r = (0.36 + (1.54 * h) / Math.max(1, span)) * drag.zoom * (screen ? 1.19 : 1);
-      const d = r * Math.cos(drag.tilt);
-      camera.position.set(Math.sin(drag.yaw) * d, 0.907 + r * Math.sin(drag.tilt), Math.cos(drag.yaw) * d);
+      const tilt = screen ? Math.max(0.25, drag.tilt - 0.24) : drag.tilt;
+      const d = r * Math.cos(tilt);
+      camera.position.set(Math.sin(drag.yaw) * d, 0.907 + r * Math.sin(tilt), Math.cos(drag.yaw) * d);
       camera.lookAt(0, 0.907, 0);
       camera.fov = 49;
-      camera.setViewOffset(w, h, panel / 2, bottom / 2 - 12, w, h);
+      camera.setViewOffset(w, h, panel / 2, bottom / 2 - 12 - (screen ? span * 0.056 : 0), w, h);
     } else {
       const target = angle(index);
       drag.a = drag.still ? target : T.MathUtils.damp(drag.a, target, 7, Math.min(dt, 0.1));
@@ -98,8 +99,18 @@ function Audience({ session }: { session: Academy }) {
   const Seat = useSeats();
   const { roster } = useSyncExternalStore(session.subscribe, session.snapshot);
   const { page, screen, index } = museum(session).snapshot();
-  if (!Seat || !roster) return null;
   const seated = page === "viewer";
+  const audience = useRef<T.Group>(null);
+  useFrame(({ camera }) => {
+    if (!audience.current) return;
+    const { x, z } = camera.position;
+    for (const child of audience.current.children) {
+      // A friend standing between the lens and the pieces would hide the board.
+      const pos = child.position;
+      child.visible = !seated || pos.x * x + pos.z * z < 0.45 * Math.hypot(x, z);
+    }
+  });
+  if (!Seat || !roster) return null;
   const guests =
     screen?.members ??
     (seated
@@ -111,12 +122,12 @@ function Audience({ session }: { session: Academy }) {
             .sort(),
         ].slice(0, 10));
   return (
-    <>
+    <group ref={audience}>
       {guests.map((id, i) => {
         const sign = i % 2 ? 1 : -1;
         const row = Math.floor(i / 2);
-        const x = sign * (seated ? 0.93 + (row % 3) * 0.63 : 1.55 + row * 0.36);
-        const z = seated ? -0.33 - Math.floor(row / 3) * 0.9 : -2.7 + row * 0.7;
+        const x = sign * (seated ? 0.49 + (row % 3) * 0.69 : 1.55 + row * 0.36);
+        const z = seated ? -1.22 - Math.floor(row / 3) * 0.9 : -2.7 + row * 0.7;
         const a = seated ? 0 : angle(index);
         return (
           <Seat
@@ -130,7 +141,7 @@ function Audience({ session }: { session: Academy }) {
           />
         );
       })}
-    </>
+    </group>
   );
 }
 

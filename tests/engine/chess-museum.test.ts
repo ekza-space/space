@@ -1,3 +1,5 @@
+import { EventEmitter } from "node:events";
+import type { Socket } from "socket.io-client";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Academy, academyRoom } from "../../src/features/academy/session";
@@ -56,4 +58,33 @@ test("saved UCI moves reconstruct a complete, validated SAN replay", () => {
   assert.equal(replay(game).result, "0–1");
   assert.throws(() => replay({ ...game, ply: 3 }));
   assert.throws(() => replay({ ...game, moves: "e2e5" }));
+});
+
+test("late playback or audience updates cannot pull a visitor back into a screening", () => {
+  const events = Object.assign(new EventEmitter(), { id: "host", connected: true, disconnect() {} });
+  const m = museum(new Academy());
+  const close = m.bind(() => events as unknown as Socket, "#museum");
+  m.view();
+  m.share();
+  const screen = {
+    code: "12345678abcdefgh",
+    game: m.snapshot().game,
+    ply: 3,
+    playing: true,
+    revision: 1,
+    members: ["host", "friend"],
+  };
+  events.emit("screen", screen);
+  assert.equal(m.host, true);
+  m.page("gallery");
+  events.emit("screen", { ...screen, ply: 4, revision: 2, members: ["host"] });
+  events.emit("screen", null);
+  assert.equal(m.snapshot().page, "gallery");
+  assert.equal(m.snapshot().screen, undefined);
+  m.view();
+  m.share();
+  m.page("archive");
+  events.emit("screen", { ...screen, code: "new0000000000000" });
+  assert.equal(m.snapshot().page, "archive");
+  close();
 });
