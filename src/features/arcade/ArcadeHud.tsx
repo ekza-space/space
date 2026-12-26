@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { useEngineInputStore } from "../../engine/input";
 import { releaseMovementInput } from "../../utils/useReleaseMovementInputOnHidden";
@@ -28,8 +29,8 @@ function Pads({ session }: { session: ArcadeSession }) {
       {(lanes ? arrows.filter((k) => k === "left" || k === "right") : arrows).map((direction) => (
         <button
           key={direction}
-          className={"arc-" + direction}
-          aria-label={"Move " + direction}
+          className={"arc-" + tr(direction)}
+          aria-label={(tr("Move") + " ") + direction}
           onPointerDown={(e) => {
             if (e.button === 0) {
               e.preventDefault();
@@ -68,7 +69,7 @@ function Pads({ session }: { session: ArcadeSession }) {
             if (e.detail === 0) input("action");
           }}
         >
-          {round.action}
+          {tr(round.action)}
         </button>
       )}
     </div>
@@ -154,16 +155,16 @@ export default function ArcadeHud({ session, leave, library, enabled }: Props) {
     >
       <div className="arc-bar">
         <div className="arc-group">
-          <button aria-label="Back to Portal Hall" onClick={leave}>
-            ←<span> Hall</span>
+          <button aria-label={tr("Back to Portal Hall")} onClick={leave}>
+            ←<span> {tr("Hall")}</span>
           </button>
-          <button aria-label="All games" onClick={library}>
+          <button aria-label={tr("All games")} onClick={library}>
             <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
               {[1, 11].flatMap((x) =>
                 [1, 11].map((y) => <rect x={x} y={y} key={x + "-" + y} width="6" height="6" rx="1.5" />),
               )}
             </svg>
-            <span> Games</span>
+            <span> {tr("Games")}</span>
           </button>
         </div>
         <h1>
@@ -172,12 +173,12 @@ export default function ArcadeHud({ session, leave, library, enabled }: Props) {
         </h1>
         <div className="arc-group">
           {playing && (
-            <button aria-label="Pause game" onClick={() => session.pause()}>
+            <button aria-label={tr("Pause game")} onClick={() => session.pause()}>
               Ⅱ
             </button>
           )}
           <button
-            aria-label="Restart game"
+            aria-label={tr("Restart game")}
             disabled={!enabled || !round}
             onClick={(e) => {
               e.currentTarget.blur();
@@ -191,15 +192,15 @@ export default function ArcadeHud({ session, leave, library, enabled }: Props) {
       <div className="arc-caption" aria-live="polite">
         {finished && status ? (
           <strong>
-            {phase === "won" ? "✦ Complete!" : "Round over"}　{status.counter}
+            {phase === "won" ? tr("✦ Complete!") : tr("Round over")}　{status.counter.replace(/^Round /, tr("Round") + " ")}
           </strong>
         ) : playing && status ? (
           <>
-            <strong>{status.counter}</strong>
-            <span>{status.instruction}</span>
+            <strong>{status.counter.replace(/^Round /, tr("Round") + " ")}</strong>
+            <span>{localInstruction(status.instruction)}</span>
           </>
         ) : (
-          <span>{phase === "unavailable" ? "Game unavailable" : game.description}</span>
+          <span>{phase === "unavailable" ? tr("Game unavailable") : game.description}</span>
         )}
       </div>
       <div className="arc-viewport" ref={slot} />
@@ -207,8 +208,8 @@ export default function ArcadeHud({ session, leave, library, enabled }: Props) {
         {playing ? (
           <>
             <div className="arc-help">
-              {round?.controls === "lanes" ? "← → to move" : "WASD or tap the board"}
-              {round?.action ? " · Space to " + round.action.toLowerCase() : ""}
+              {round?.controls === "lanes" ? tr("← → to move") : tr("WASD or tap the board")}
+              {round?.action ? (" " + tr("· Space to") + " ") + tr(round.action).toLowerCase() : ""}
             </div>
             <Pads session={session} />
           </>
@@ -219,29 +220,29 @@ export default function ArcadeHud({ session, leave, library, enabled }: Props) {
                 {phase === "won" && status?.record !== undefined
                   ? format(status.record)
                   : phase === "lost"
-                    ? "Try again?"
+                    ? tr("Try again?")
                     : phase === "paused"
-                      ? "Paused"
+                      ? tr("Paused")
                       : phase === "ready"
-                        ? "Ready?"
+                        ? tr("Ready?")
                         : phase === "loading"
-                          ? "Loading…"
-                          : "Could not load"}
+                          ? tr("Loading…")
+                          : tr("Could not load")}
               </strong>
               <small>
                 {best === undefined
                   ? game.unit === "moves"
-                    ? "Fewest moves"
-                    : "Quick play"
-                  : "Best " + format(best)}
-                {!local && " · Session only"}
+                    ? tr("Fewest moves")
+                    : tr("Quick play")
+                  : (tr("Best") + " ") + format(best)}
+                {!local && (" " + tr("· Session only"))}
               </small>
             </div>
             {phase === "unavailable" ? (
-              <button onClick={() => void session.load()}>Retry</button>
+              <button onClick={() => void session.load()}>{tr("Retry")}</button>
             ) : (
               <button className="arc-primary" disabled={!enabled || !round} onClick={play}>
-                {finished ? "Play again" : phase === "paused" ? "Resume" : "Play"}
+                {finished ? tr("Play again") : phase === "paused" ? tr("Resume") : tr("Play")}
               </button>
             )}
           </div>
@@ -249,4 +250,11 @@ export default function ArcadeHud({ session, leave, library, enabled }: Props) {
       </div>
     </section>
   );
+}
+
+// Game rules stay pure. Format their counters at the HUD boundary.
+function localInstruction(line:string) {
+  const match=line.match(/^(.*?) (\d+(?: \/ \d+)?)( lives)?$/);
+  if (!match) return tr(line);
+  return tr(match[1]) + " " + match[2] + (match[3] ? " "+tr("lives") : "");
 }

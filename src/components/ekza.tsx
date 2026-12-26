@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
@@ -413,20 +414,20 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       <>
         {!game && <RoomSyncNotice sync={roomSync} />}
         {canStartTrail && !inHall && (
-          <button type="button" aria-label="Build a world" className="space-world-entry"
+          <button type="button" aria-label={tr("Build a world")} className="space-world-entry"
             onClick={() => navigate({pathname, search, hash: worldPath(1)}, {replace: true})}>
             <svg width="23" height="23" viewBox="0 0 28 28" aria-hidden="true">
               <path d="m2 12 12-6 12 6-12 6z" fill="#fff1bd"/>
               <path d="m2 12 12 6v8L2 20z" fill="#8d61cf"/><path d="m26 12-12 6v8l12-6z" fill="#cb96ff"/>
               <path d="m15 1 1.6 5 4.4 1.5L16.6 9 15 14l-1.6-5L9 7.5 13.4 6Z" fill="white"/>
-            </svg>Build world
+            </svg>{tr("Build world")}
           </button>
         )}
         {canStartTrail && !inHall && (
-          <button type="button" aria-label="Build a trail" onClick={openTrail}
+          <button type="button" aria-label={tr("Build a trail")} onClick={openTrail}
             className="space-trail-entry fixed z-[8949] flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-100/60 bg-[#86ffdc] px-3 text-xs font-extrabold text-[#102939] shadow-lg active:scale-95">
             <span className="[&_svg]:h-6 [&_svg]:w-6"><Piece tool="grass" /></span>
-            Build trail
+            {tr("Build trail")}
           </button>
         )}
         {inHall && <Suspense fallback={null}>
@@ -435,7 +436,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
               { replace: true, state: room !== "1" ? { fromHall: true } : null })} />
         </Suspense>}
         {showRoom && spaceId && spaceId !== "1" && state?.fromHall && canStartTrail &&
-          <button className="hall-return" onClick={() => navigate("/space/1", { replace: true })}>← Portal Hall</button>}
+          <button className="hall-return" onClick={() => navigate("/space/1", { replace: true })}>{tr("← Portal Hall")}</button>}
         {game && <Suspense fallback={null}>
           {game.hud({ status: roomStatus, players: Object.keys(clients).length + 1, retry: retryRoom })}
         </Suspense>}
@@ -527,7 +528,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
                 className="h-3 w-3 animate-spin rounded-full border-2 border-white/25 border-t-cyan-300"
                 aria-hidden="true"
               />
-              Loading avatar…
+              {tr("Loading avatar…")}
             </div>
           </div>
         )}

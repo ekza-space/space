@@ -1,3 +1,4 @@
+import { tr } from "../../../i18n";
 import { useLayoutEffect, useRef, useState } from "react";
 import { type Flight, type Snapshot, number, running } from "./flight";
 import { windows } from "./session";
@@ -47,7 +48,7 @@ export default function Scope({ game, s }: { game: Flight; s: Snapshot }) {
         <svg
           width={w}
           height={h}
-          aria-label="Радар высоты и времени"
+          aria-label={tr("Радар высоты и времени")}
           onPointerDown={(e) => {
             if (phase === "aim") {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -121,7 +122,7 @@ export default function Scope({ game, s }: { game: Flight; s: Snapshot }) {
             <g transform={"translate(" + left + "," + field + ")"}>
               <rect y={field < 62 ? 3 : -24} width="76" height="21" rx="6" fill="#10364c" />
               <text x="8" y={field < 62 ? 18 : -9}>
-                Поле {number(q.field)}
+                {tr("Поле")} {number(q.field)}
               </text>
             </g>
           </g>
@@ -184,25 +185,25 @@ export default function Scope({ game, s }: { game: Flight; s: Snapshot }) {
       <div className="rd-tele">
         <span className="rd-beacon" />{" "}
         {phase === "hit"
-          ? "Стыковка"
+          ? tr("Стыковка")
           : phase === "miss"
-            ? "Разбор"
+            ? tr("Разбор")
             : phase === "sweep"
-              ? "Сканирование"
+              ? tr("Сканирование")
               : s.route.speed && running(s)
                 ? s.slow
-                  ? "Замедление"
-                  : "В полёте"
-                : "Радар"}{" "}
+                  ? tr("Замедление")
+                  : tr("В полёте")
+                : tr("Радар")}{" "}
         <b>t = {number(Math.floor(time * 100) / 100)}</b>
       </div>
       <div className="rd-footer">
         {running(s) && s.route.speed > 0 ? (
           <button aria-pressed={s.slow} onClick={() => game.slow()}>
-            {s.slow ? "Вернуть скорость" : "Замедлить ×4"}
+            {s.slow ? tr("Вернуть скорость") : tr("Замедлить ×4")}
           </button>
         ) : (
-          <span>h · высота　t · такт</span>
+          <span>{tr("h · высота t · такт")}</span>
         )}
       </div>
     </div>

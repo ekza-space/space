@@ -1,3 +1,4 @@
+import { tr, locale } from "../../../i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Academy } from "../session";
 import { embedded } from "../embedded";
@@ -58,7 +59,7 @@ function Glyph({
 }
 function Stars({ count }: { count: number }) {
   return (
-    <span className="rd-stars" aria-label={"Звёзд " + count + " из 3"}>
+    <span className="rd-stars" aria-label={(tr("Звёзд") + " ") + count + (" " + tr("из 3"))}>
       <b>{"★".repeat(count)}</b>
       {"★".repeat(3 - count)}
     </span>
@@ -72,15 +73,15 @@ function Notes({ s }: { s: Snapshot }) {
   return (
     <div className="rd-log">
       <div>
-        <small>Известно</small>
+        <small>{tr("Известно")}</small>
         <strong>a = {number(q.a)}</strong>
       </div>
       <div data-on={read1}>
-        <small>Замер 01</small>
+        <small>{tr("Замер 01")}</small>
         <strong>h(0) = {read1 ? r.h0 : "?"}</strong>
       </div>
       <div data-on={read2}>
-        <small>Замер 02</small>
+        <small>{tr("Замер 02")}</small>
         <strong>h(1) = {read2 ? r.h1 : "?"}</strong>
       </div>
     </div>
@@ -89,16 +90,16 @@ function Notes({ s }: { s: Snapshot }) {
 function Instrument({ s }: { s: Snapshot }) {
   const q = s.curve;
   const tip = {
-    first: "По двум точкам можно провести много парабол. Радар уже знает a, поэтому двух замеров хватит.",
-    sweep: "Пока ракета летит, часы радара отсчитывают один такт.",
-    second: "Время t = 0 обнуляет оба слагаемых с t. Остаётся только начальная высота c.",
-    decode: "Всего три коэффициента. Радар передал a, первый замер дал c. Второй поможет найти b.",
-    disc: "Уравнение h(t) = H описывает встречи. D показывает, сколько у него действительных корней.",
-    retune: "Выше вершины поле не пересечёт траекторию. В самой вершине будет одно касание.",
-    aim: "Нажми на график или сдвинь ползунок. Кольцо показывает, где и когда включится ловушка.",
-    fly: "Место встречи — общая точка параболы и прямой поля.",
-    hit: "Попробуй изменить высоту в лаборатории. Сколько точек встречи останется?",
-    miss: "Повтор начнётся с первого такта. Можно исправить расчёт на той же траектории.",
+    first: tr("По двум точкам можно провести много парабол. Радар уже знает a, поэтому двух замеров хватит."),
+    sweep: tr("Пока ракета летит, часы радара отсчитывают один такт."),
+    second: tr("Время t = 0 обнуляет оба слагаемых с t. Остаётся только начальная высота c."),
+    decode: tr("Всего три коэффициента. Радар передал a, первый замер дал c. Второй поможет найти b."),
+    disc: tr("Уравнение h(t) = H описывает встречи. D показывает, сколько у него действительных корней."),
+    retune: tr("Выше вершины поле не пересечёт траекторию. В самой вершине будет одно касание."),
+    aim: tr("Нажми на график или сдвинь ползунок. Кольцо показывает, где и когда включится ловушка."),
+    fly: tr("Место встречи — общая точка параболы и прямой поля."),
+    hit: tr("Попробуй изменить высоту в лаборатории. Сколько точек встречи останется?"),
+    miss: tr("Повтор начнётся с первого такта. Можно исправить расчёт на той же траектории."),
   }[s.phase];
   const dx = 23 * ((s.at / q.end) * 2 - 1),
     dy = -19 * (q.height(s.at) / q.max);
@@ -118,7 +119,7 @@ function Instrument({ s }: { s: Snapshot }) {
         <circle cx={dx} cy={dy} fill="#ffdb7b" r={3} />
       </svg>
       <div>
-        <small>Как это работает</small>
+        <small>{tr("Как это работает")}</small>
         <p>{tip}</p>
       </div>
     </div>
@@ -135,7 +136,7 @@ function Solution({ s }: { s: Snapshot }) {
       </div>
       {q.d >= 0 && (
         <div>
-          t = (−{q.b} ± {number(Math.sqrt(q.d))}) / ({number(2 * q.a)}) = {q.roots.map(number).join(" или ")}
+          t = (−{q.b} ± {number(Math.sqrt(q.d))}) / ({number(2 * q.a)}) = {q.roots.map(number).join((" " + tr("или") + " "))}
         </div>
       )}
     </div>
@@ -152,72 +153,72 @@ function Task({ s, game, ping }: { s: Snapshot; game: Flight; ping: ReturnType<t
   const hintText =
     wrong !== undefined
       ? phase === "decode"
-        ? "При t = 1 получаем a + b + c = " + r.h1 + ". Вычитание отрицательного a даёт плюс."
+        ? (tr("При t = 1 получаем a + b + c =") + " ") + r.h1 + tr(". Вычитание отрицательного a даёт плюс.")
         : phase === "disc"
-          ? "Сначала вычти H из c. Оба множителя в a · (c − H) отрицательны, поэтому произведение положительно."
+          ? tr("Сначала вычти H из c. Оба множителя в a · (c − H) отрицательны, поэтому произведение положительно.")
           : wrong > q.max
-            ? "Поле всё ещё выше вершины."
-            : "Это даст два пересечения. Подними поле до вершины."
+            ? tr("Поле всё ещё выше вершины.")
+            : tr("Это даст два пересечения. Подними поле до вершины.")
       : null;
   const message =
     phase === "first"
-      ? "Поймай почтовую ракету на высоте " +
+      ? (tr("Поймай почтовую ракету на высоте") + " ") +
         q.field +
-        ". Сними два показания радара, чтобы предсказать её путь."
+        tr(". Сними два показания радара, чтобы предсказать её путь.")
       : phase === "sweep"
-        ? "Следим за ракетой до следующего такта…"
+        ? tr("Следим за ракетой до следующего такта…")
         : phase === "second"
-          ? "В нулевой такт h(0) = c = " + r.h0 + ". Теперь измерь высоту через один такт."
+          ? (tr("В нулевой такт h(0) = c =") + " ") + r.h0 + tr(". Теперь измерь высоту через один такт.")
           : phase === "decode"
-            ? "Подставь t = 1. Получится h(1) = a + b + c. Какой коэффициент b?"
+            ? tr("Подставь t = 1. Получится h(1) = a + b + c. Какой коэффициент b?")
             : phase === "disc"
-              ? "Приравняй высоту полю H = " + q.field + ". Чему равен дискриминант уравнения?"
+              ? (tr("Приравняй высоту полю H =") + " ") + q.field + tr(". Чему равен дискриминант уравнения?")
               : phase === "retune"
-                ? "D = " + number(q.d) + ". Поле слишком высоко. На какой высоте оно коснётся вершины?"
+                ? "D = " + number(q.d) + tr(". Поле слишком высоко. На какой высоте оно коснётся вершины?")
                 : phase === "fly"
-                  ? "Ловушка включена. Проверяем, встретятся ли ракета и поле."
+                  ? tr("Ловушка включена. Проверяем, встретятся ли ракета и поле.")
                   : phase === "aim"
                     ? q.d === 0
-                      ? "D = 0. Единственный шанс в вершине."
+                      ? tr("D = 0. Единственный шанс в вершине.")
                       : q.roots[0] <= s.at
-                        ? "Первый корень уже в прошлом. Вычисли второй."
-                        : "D = " + q.d + ". Есть два такта встречи. Выбери один из них."
+                        ? tr("Первый корень уже в прошлом. Вычисли второй.")
+                        : "D = " + q.d + tr(". Есть два такта встречи. Выбери один из них.")
                     : phase === "hit"
-                      ? "При t = " +
+                      ? (tr("При t =") + " ") +
                         number(target) +
-                        " высота равна " +
+                        (" " + tr("высота равна") + " ") +
                         number(q.field) +
-                        ". Посылка доставлена на Параболу!"
+                        tr(". Посылка доставлена на Параболу!")
                       : s.expired
-                        ? "Для перехвата уже поздно. Вернись на первый такт и попробуй с замедлением."
-                        : "При t = " +
+                        ? tr("Для перехвата уже поздно. Вернись на первый такт и попробуй с замедлением.")
+                        : (tr("При t =") + " ") +
                           number(target) +
-                          " ракета на " +
+                          (" " + tr("ракета на") + " ") +
                           number(Math.abs(offset)) +
-                          (offset > 0 ? " выше" : " ниже") +
-                          " поля. Сдвинь прицел на один из корней.";
+                          (offset > 0 ? (" " + tr("выше")) : (" " + tr("ниже"))) +
+                          (" " + tr("поля. Сдвинь прицел на один из корней."));
   const title =
     phase === "first"
-      ? "Поймай ракету"
+      ? tr("Поймай ракету")
       : phase === "sweep"
-        ? "Есть сигнал"
+        ? tr("Есть сигнал")
         : phase === "second"
-          ? "Второй замер"
+          ? tr("Второй замер")
           : phase === "decode"
-            ? "Восстанови путь"
+            ? tr("Восстанови путь")
             : phase === "disc"
-              ? "Вычисли D"
+              ? tr("Вычисли D")
               : phase === "retune"
-                ? "Перестрой поле"
+                ? tr("Перестрой поле")
                 : phase === "aim"
-                  ? "Назначь такт"
+                  ? tr("Назначь такт")
                   : phase === "fly"
-                    ? "Перехват…"
+                    ? tr("Перехват…")
                     : phase === "hit"
-                      ? "Точно в цель!"
+                      ? tr("Точно в цель!")
                       : s.expired
-                        ? "Время вышло"
-                        : "Мимо поля";
+                        ? tr("Время вышло")
+                        : tr("Мимо поля");
   return (
     <>
       <div className="rd-task" aria-live="polite">
@@ -240,20 +241,20 @@ function Task({ s, game, ping }: { s: Snapshot; game: Flight; ping: ReturnType<t
             }}
           >
             <Glyph id="scope" />
-            {phase === "first" ? "Первый замер" : phase === "sweep" ? "Сканирование…" : "Второй замер"}
+            {phase === "first" ? tr("Первый замер") : phase === "sweep" ? tr("Сканирование…") : tr("Второй замер")}
           </button>
           <p className="rd-detail">
             {n === 0
-              ? "Первые два полёта без таймера."
+              ? tr("Первые два полёта без таймера.")
               : n === 1
-                ? "Прогноз траектории поможет найти касание."
+                ? tr("Прогноз траектории поможет найти касание.")
                 : n === 2
-                  ? "Новый прибор · регулятор высоты"
+                  ? tr("Новый прибор · регулятор высоты")
                   : n === 3
-                    ? "Новый прибор · прогноз до расчёта D"
+                    ? tr("Новый прибор · прогноз до расчёта D")
                     : n === 4
-                      ? "Точная наводка · полтакта"
-                      : "Новые данные при каждом запуске."}
+                      ? tr("Точная наводка · полтакта")
+                      : tr("Новые данные при каждом запуске.")}
           </p>
         </>
       )}
@@ -274,7 +275,7 @@ function Task({ s, game, ping }: { s: Snapshot; game: Flight; ping: ReturnType<t
             ) : (
               <>
                 h(t) = {formula(q)}
-                <small>t вершины = −b / (2a)</small>
+                <small>{tr("t вершины = −b / (2a)")}</small>
               </>
             )}
           </div>
@@ -309,7 +310,7 @@ function Task({ s, game, ping }: { s: Snapshot; game: Flight; ping: ReturnType<t
           </div>
           <div className="rd-adjust">
             <button
-              aria-label="На полтакта раньше"
+              aria-label={tr("На полтакта раньше")}
               disabled={phase === "fly" || !target}
               onClick={() => game.aim(target - 0.5)}
             >
@@ -319,7 +320,7 @@ function Task({ s, game, ping }: { s: Snapshot; game: Flight; ping: ReturnType<t
               t = {number(target)}
               <input
                 type="range"
-                aria-label="Такт перехвата"
+                aria-label={tr("Такт перехвата")}
                 min={0}
                 max={q.end}
                 step={0.5}
@@ -329,7 +330,7 @@ function Task({ s, game, ping }: { s: Snapshot; game: Flight; ping: ReturnType<t
               />
             </label>
             <button
-              aria-label="На полтакта позже"
+              aria-label={tr("На полтакта позже")}
               disabled={phase === "fly" || target === q.end}
               onClick={() => game.aim(target + 0.5)}
             >
@@ -345,7 +346,7 @@ function Task({ s, game, ping }: { s: Snapshot; game: Flight; ping: ReturnType<t
             }}
           >
             <Glyph id="launch" />
-            {phase === "fly" ? "В полёте" : target <= s.at ? "Выбери будущий такт" : "Перехватить"}
+            {phase === "fly" ? tr("В полёте") : target <= s.at ? tr("Выбери будущий такт") : tr("Перехватить")}
           </button>
         </>
       )}
@@ -354,7 +355,7 @@ function Task({ s, game, ping }: { s: Snapshot; game: Flight; ping: ReturnType<t
           <div className="rd-hint">{hint(s)}</div>
         ) : (
           <button className="rd-text" onClick={() => game.reveal()}>
-            Подсказка · −1 ★
+            {tr("Подсказка · −1 ★")}
           </button>
         ))}
       {over && (
@@ -366,20 +367,20 @@ function Task({ s, game, ping }: { s: Snapshot; game: Flight; ping: ReturnType<t
           >
             {phase === "hit"
               ? n === freeFlight
-                ? "Новая траектория"
+                ? tr("Новая траектория")
                 : n === freeFlight - 1
-                  ? "Свободный полёт"
-                  : "Следующий уровень"
-              : "Повторить попытку"}{" "}
+                  ? tr("Свободный полёт")
+                  : tr("Следующий уровень")
+              : tr("Повторить попытку")}{" "}
             →
           </button>
           {phase === "hit" && (
             <p className="rd-detail">
-              {s.saved ? "Лучший результат сохранён на устройстве." : "Звёзды доступны до выхода из игры."}
+              {s.saved ? tr("Лучший результат сохранён на устройстве.") : tr("Звёзды доступны до выхода из игры.")}
             </p>
           )}
           <button className="rd-text" onClick={() => game.select(n)}>
-            <Glyph id="restart" /> С начала уровня
+            <Glyph id="restart" /> {tr("С начала уровня")}
           </button>
         </>
       )}
@@ -442,32 +443,32 @@ export default function RadarConsole({ session, leave, enabled }: Props) {
   useEffect(() => () => audio.close(), [audio]);
   const home = leave ?? (() => session.go("#academy"));
   return (
-    <section className="rd-app" lang="ru" aria-label="Планета Парабола" data-phase={phase}>
+    <section className="rd-app" lang={locale} aria-label={tr("Планета Парабола")} data-phase={phase}>
       <header>
-        <button onClick={home} aria-label={embedded ? "К мирам" : "Вернуться в Portal Hall"}>
+        <button onClick={home} aria-label={embedded ? tr("К мирам") : tr("Вернуться в Portal Hall")}>
           <Glyph id="back" />
         </button>
         <div className="rd-brand">
-          <small>EKZA · ПЛАНЕТА</small>
-          <strong>Парабола</strong>
+          <small>{tr("EKZA · ПЛАНЕТА")}</small>
+          <strong>{tr("Парабола")}</strong>
         </div>
-        <button className="rd-levels" onClick={() => game.panel("levels")} aria-label="Уровни">
+        <button className="rd-levels" onClick={() => game.panel("levels")} aria-label={tr("Уровни")}>
           <Glyph id="list" />
           <span>{s.index === freeFlight ? "∞" : s.index + 1 + " / 5"}</span>
           <b>★ {s.scores.reduce((a, b) => a + b, 0)}</b>
         </button>
-        <button onClick={() => game.panel("book")} aria-label="Лаборатория">
+        <button onClick={() => game.panel("book")} aria-label={tr("Лаборатория")}>
           <Glyph id="guide" />
-          <span>Лаборатория</span>
+          <span>{tr("Лаборатория")}</span>
         </button>
         <button
           className="rd-audio"
           onClick={() => setSound(!sound)}
-          aria-label={sound ? "Выключить звук" : "Включить звук"}
+          aria-label={sound ? tr("Выключить звук") : tr("Включить звук")}
         >
           <Glyph id={sound ? "sound" : "mute"} />
         </button>
-        <button onClick={() => game.panel("pause")} aria-label="Пауза">
+        <button onClick={() => game.panel("pause")} aria-label={tr("Пауза")}>
           <Glyph id="pause" />
         </button>
       </header>
@@ -478,7 +479,7 @@ export default function RadarConsole({ session, leave, enabled }: Props) {
             {s.index === freeFlight ? "∞" : "0" + (s.index + 1)}　{s.route.title}
           </small>
           <span>
-            {s.route.speed ? (s.slow ? "¼ скорости" : number(s.route.speed) + " такт/с") : "Без спешки"}
+            {s.route.speed ? (s.slow ? tr("¼ скорости") : number(s.route.speed) + (" " + tr("такт/с"))) : tr("Без спешки")}
           </span>
         </div>
         <div className="rd-steps" aria-hidden="true">
@@ -501,9 +502,9 @@ export default function RadarConsole({ session, leave, enabled }: Props) {
         <Task s={s} game={game} ping={ping} />
         <Instrument s={s} />
         <footer>
-          <button onClick={()=>session.go("#duel")}>Башни 3D</button>
-          <button onClick={() => session.go("#academy")}>∫　Лекторий</button>
-          {!embedded && leave && <button onClick={() => session.go("#games")}>Все игры ↗</button>}
+          <button onClick={()=>session.go("#duel")}>{tr("Башни 3D")}</button>
+          <button onClick={() => session.go("#academy")}>{tr("∫ Лекторий")}</button>
+          {!embedded && leave && <button onClick={() => session.go("#games")}>{tr("Все игры ↗")}</button>}
         </footer>
       </aside>
       {panel && (
@@ -514,18 +515,18 @@ export default function RadarConsole({ session, leave, enabled }: Props) {
             e.preventDefault();
             game.panel();
           }}
-          aria-label={panel === "book" ? "Лаборатория" : panel === "pause" ? "Пауза" : "Уровни"}
+          aria-label={panel === "book" ? tr("Лаборатория") : panel === "pause" ? tr("Пауза") : tr("Уровни")}
         >
-          <button className="rd-close" aria-label="Закрыть" onClick={() => game.panel()}>
+          <button className="rd-close" aria-label={tr("Закрыть")} onClick={() => game.panel()}>
             <Glyph id="close" />
           </button>
           {panel === "book" ? (
             <Guide state={s} />
           ) : panel === "levels" ? (
             <>
-              <small>Парабола · Алгебра</small>
-              <h2>Выбери полёт</h2>
-              {[...routes, { title: "Свободный полёт" }].map((r, i) => (
+              <small>{tr("Парабола · Алгебра")}</small>
+              <h2>{tr("Выбери полёт")}</h2>
+              {[...routes, { title: tr("Свободный полёт") }].map((r, i) => (
                 <button
                   className="rd-row"
                   key={r.title}
@@ -538,32 +539,30 @@ export default function RadarConsole({ session, leave, enabled }: Props) {
                 </button>
               ))}
               <p>
-                Одна звезда за перехват, ещё по одной за точность с первой попытки и за полёт без подсказки. В
-                лаборатории звёзды не теряются.
+                {tr("Одна звезда за перехват, ещё по одной за точность с первой попытки и за полёт без подсказки. В лаборатории звёзды не теряются.")}
               </p>
             </>
           ) : (
             <>
-              <small>Парабола · {s.route.title}</small>
-              <h2>Пауза</h2>
+              <small>{tr("Парабола ·")} {s.route.title}</small>
+              <h2>{tr("Пауза")}</h2>
               <p>
-                Сними два сигнала, вычисли D и назначь встречу. Перетаскивай прицел по графику или выбери такт
-                стрелками ← →.
+                {tr("Сними два сигнала, вычисли D и назначь встречу. Перетаскивай прицел по графику или выбери такт стрелками ← →.")}
               </p>
               <button className="rd-row" onClick={() => game.select(s.index)}>
-                <Glyph id="restart" /> Начать заново
+                <Glyph id="restart" /> {tr("Начать заново")}
               </button>
               <button className="rd-row" onClick={() => game.panel("levels")}>
-                <Glyph id="list" /> Выбрать уровень
+                <Glyph id="list" /> {tr("Выбрать уровень")}
               </button>
               <button className="rd-row" onClick={() => setSound(!sound)}>
                 <Glyph id={sound ? "sound" : "mute"} />
-                {sound ? "Выключить звук" : "Включить звук"}
+                {sound ? tr("Выключить звук") : tr("Включить звук")}
               </button>
             </>
           )}
           <button className="rd-main" onClick={() => game.panel()}>
-            Продолжить
+            {tr("Продолжить")}
           </button>
         </dialog>
       )}

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { CuboidCollider, RigidBody, useRapier } from "@react-three/rapier";
@@ -142,7 +143,7 @@ function Pilot({ session, onMovement, avatar, nickname, avatarHeightScale, stric
       if (!click || click.point.distanceTo(point(e)) > 10 || session.snapshot().shared) return;
       const target = hit(pointer(e), click.button === 2);
       if (!target) {
-        session.message("Tap a block to build on it");
+        session.message(tr("Tap a block to build on it"));
         return;
       }
       if (session.edit(target.id, target.value) && burst.current) {

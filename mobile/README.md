@@ -1,19 +1,24 @@
 # Ekza Space on phones
 
-The native **Мои миры** library opens first. Three worlds work on the
+The native **My worlds** library opens first. Three worlds work on the
 first launch in airplane mode, before login or a connection to Ekza. WebGL 2
 is required for 3D. There is no service worker or first-run download.
 
-- **Шахматы** includes five combinations, replays and **Вдвоём** for
+- **Chess** includes five combinations, replays and **Two players** for
   two players sharing a board on one device.
-- **Рояль** includes a playable keyboard, fifteen inventions, notation
+- **Piano** includes a playable keyboard, fifteen inventions, notation
   and demo playback. Hardware MIDI support depends on the system WebView.
-- **Лекторий** includes three interactive lessons and checkpoints. Captions
-  continue to work if the device has no local Russian voice. **Перехват**
+- **Lecture hall** includes three interactive lessons and checkpoints. Captions
+  continue to work if the device has no local voice for the selected language. **Intercept**
   opens five algebra flights and a laboratory on planet Parabola.
-  **Башни 3D** offers a bot or two players on one screen. Both internal
+  **Towers 3D** offers a bot or two players on one screen. Both internal
   routes (`#radar` and `#duel`) belong to the same local world.
   Network play requires the hosted client with its multiplayer server.
+
+The native menus follow the system's app language. English, Russian and
+Simplified Chinese resources ship in the app. In the 3D worlds, the globe in
+the lecture topic list or Tower Duel menu changes the language and reloads
+the scene. The offline and hosted WebViews keep separate preferences.
 
 The back arrow returns to the library. It remembers the last local world.
 The local document uses device storage where available for completed
@@ -32,9 +37,9 @@ running Node process. For the standalone copy, open `offline/worlds.html`.
 
 ## Online rooms
 
-**Сетевые комнаты** and valid invitations load the hosted client over HTTPS.
+**Online rooms** and valid invitations load the hosted client over HTTPS.
 The online menu reopens the most recent working room, starting with
-[Space 1](https://space.ekza.io/space/1). Choose **Мои миры** from the room
+[Space 1](https://space.ekza.io/space/1). Choose **My worlds** from the room
 menu or the error screen to return to offline play. The multiplayer club
 needs the matching Core and Rust server deployed. See [Academy](../docs/academy.md).
 
@@ -171,7 +176,7 @@ for each upload.
 Install fresh with airplane mode enabled. Open all three cards before any
 online launch. Play both colours, hear a piano note, open the score and solve
 a lesson. Close and reopen the app. Check that the library and progress
-survive. In **Сетевые комнаты** check that a failed request offers a return
+survive. In **Online rooms** check that a failed request offers a return
 to local play. Repeat on a physical iPhone and Android device.
 
 The isolated file can also be tested from the Core root with Node 22,
@@ -194,7 +199,7 @@ room, confirm movement and chat propagate. A visible local world alone
 does not prove the realtime connection works.
 
 For a recovery test, enter room 2 and wait for the first frame. Return from
-the background, then restart the app. Choose **Сетевые комнаты** and verify room 2 is restored. On the test
+the background, then restart the app. Choose **Online rooms** and verify room 2 is restored. On the test
 site, block the entry script for room 3 or leave its scene marker at loading.
 Retry should reopen room 2. Repeat while terminating the WebView renderer.
 Confirm normal loading after rolling the site back to a version without markers.

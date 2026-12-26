@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { getAvatarModelBufferCacheStats } from "@ekza/avatar-renderer/model";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
@@ -109,7 +110,7 @@ export function useSceneQuality({
           pointerEvents: "none", zIndex: 9001, margin: 0, padding: 8,
         }}
       >
-        Sampling frames…
+        {tr("Sampling frames…")}
       </pre>
     ),
     monitor: (

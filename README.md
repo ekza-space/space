@@ -73,6 +73,24 @@ local supply fixture. Run `node scripts/smoke-planets.mjs` for protocol checks
 and `node scripts/smoke-planet-browser.mjs` for Chromium and mobile WebKit
 with Playwright and the browser binaries available.
 
+## Language
+
+Ekza Space supports English, Simplified Chinese and Russian. Use the globe in
+Portal Hall to select a language. The first visit follows the browser's
+preferred languages, with English as the fallback. The selection is saved
+locally. A link such as `/space/1?lang=zh#duel` opens that page in Chinese
+without overwriting the saved preference. Use `en`, `zh` or `ru`.
+
+Switching languages reloads the scene to rebuild the 3D signs, diagrams and
+lesson content. Choose a language before joining a match. Player names, chat
+messages and custom world data stay as entered. Lecture captions work without
+a speech engine. Narration uses a matching local voice when available.
+
+Keep new UI strings in `src/i18n/messages.json` using the source text as
+the key and the other two languages as values. Use numbered placeholders
+for dynamic values. Keep route IDs, input actions and network data independent
+of display text. Run `npm test` to validate the catalog and placeholders.
+
 ## Mobile apps
 
 See [iPhone and Android builds](mobile/README.md) for packaging, signing and device checks. Both apps load the deployed web client.

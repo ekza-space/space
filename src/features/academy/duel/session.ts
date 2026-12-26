@@ -1,3 +1,4 @@
+import { tr } from "../../../i18n";
 import type { Socket } from "socket.io-client";
 import type { Academy } from "../session";
 import {
@@ -118,7 +119,7 @@ export class Duel {
     const game = arena(this.state.level, Math.floor(Math.random() * 65536));
     game.pilots = [0, 1].map((i) => ({
       id: "",
-      name: mode === "pair" ? (i ? "Янтарь" : "Лазурь") : i === me ? "Вы" : "Бот",
+      name: mode === "pair" ? (i ? tr("Янтарь") : tr("Лазурь")) : i === me ? tr("Вы") : tr("Бот"),
     }));
     this.set({ mode, me, error: "", busy: false });
     this.startTurn(game);
@@ -212,8 +213,8 @@ export class Duel {
     this.closeSocket();
     this.set({ mode: "online", page: "lobby", games: [], connected: false, error: "", busy: false });
     const socket = (this.socket = this.session.connectDuel?.());
-    if (!socket) return this.offline("В этом режиме доступны бои с ботом и на одном устройстве.");
-    const fail = () => this.offline("Связь с ареной потеряна. Можно подключиться снова.");
+    if (!socket) return this.offline(tr("В этом режиме доступны бои с ботом и на одном устройстве."));
+    const fail = () => this.offline(tr("Связь с ареной потеряна. Можно подключиться снова."));
     socket.on("disconnect", fail);
     socket.on("connect_error", fail);
     socket.on("connect", () => {
@@ -223,7 +224,7 @@ export class Duel {
       this.clear();
       this.set({
         busy: false,
-        error: reason === "full" ? "Арена уже занята." : "Ход отклонён. Проверь очередь хода.",
+        error: reason === "full" ? tr("Арена уже занята.") : tr("Ход отклонён. Проверь очередь хода."),
       });
     });
     socket.on("arenas", ({ rev, games }: { rev: number; games: Arena[] }) => {
@@ -245,7 +246,7 @@ export class Duel {
         connected: true,
         me: g?.pilots.findIndex((p) => p.id === socket.id) ?? 0,
         ...(changed
-          ? { busy: false, error: gone && s.page === "battle" ? "Соперник вышел из боя." : "" }
+          ? { busy: false, error: gone && s.page === "battle" ? tr("Соперник вышел из боя.") : "" }
           : {}),
       });
       if (!g || g.pilots.length === 1) this.set({ page: "lobby", game: g ?? arena(3, 0) });
@@ -259,15 +260,15 @@ export class Duel {
     this.set({ busy: true, error: "" });
     this.clear();
     this.timeout = setTimeout(() => {
-      this.set({ busy: false, error: "Нет ответа. Попробуй ещё раз." });
+      this.set({ busy: false, error: tr("Нет ответа. Попробуй ещё раз.") });
     }, 7000);
     this.socket.emit("act", action);
   }
   create() {
-    this.send({ kind: "create", level: this.state.level, name: this.session.nickname || "Пилот" });
+    this.send({ kind: "create", level: this.state.level, name: this.session.nickname || tr("Пилот") });
   }
   join(id: number) {
-    this.send({ kind: "join", id, name: this.session.nickname || "Пилот" });
+    this.send({ kind: "join", id, name: this.session.nickname || tr("Пилот") });
   }
   private closeSocket() {
     this.clear();

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useMemo, useSyncExternalStore, useRef } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Group, DoubleSide, PlaneGeometry, ShaderMaterial, UnsignedByteType, type Vector3Tuple } from "three";
@@ -43,7 +44,7 @@ function Mirror({ mobile, time, gate }: { mobile: boolean; time: Clock; gate: Su
     const reflector = new Reflector(new PlaneGeometry(2, 2), {
       textureWidth: size, textureHeight: size, multisample: 0, clipBias: .002,
       shader: {
-        name: "ReefMirror",
+        name: tr("ReefMirror"),
         uniforms: { tDiffuse: { value: null }, color: { value: null }, textureMatrix: { value: null },
           reflectedMix: { value: 0 }, t: { value: 0 } },
         vertexShader: surfaceVertex, fragmentShader: gate.fragment,

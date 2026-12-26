@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Stars } from "@react-three/drei";
@@ -57,7 +58,7 @@ function Wall({ strokes, tint, open }: { strokes: Stroke[]; tint: string; open?:
       ctx.textAlign = "center";
       ctx.fillStyle = "#414477";
       ctx.font = "bold 40px system-ui";
-      ctx.fillText(canPaint ? "Tap to paint" : "A blank canvas", 480, 290);
+      ctx.fillText(canPaint ? tr("Tap to paint") : tr("A blank canvas"), 480, 290);
     }
     tex.needsUpdate = true;
   }, [strokes, tex, canPaint]);

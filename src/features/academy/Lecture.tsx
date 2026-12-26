@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import * as T from "three";
@@ -225,7 +226,7 @@ export default function Lecture({ session }: { session: Academy }) {
   );
   useEffect(() => {
     document.fonts
-      .load("600 64px Caveat", "Производная")
+      .load("600 64px Caveat", tr("Производная"))
       .then(() => {
         desk.last = "";
       })

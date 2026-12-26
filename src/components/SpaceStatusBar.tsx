@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useMemo, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { SpaceView } from "../chain/space/useSpaceProgram";
@@ -26,25 +27,25 @@ type SpaceStatusBarProps = {
 };
 
 const CONNECTION: Record<RoomStatus, string> = {
-  connecting: "Connecting…",
-  joining: "Joining space…",
-  online: "Online",
-  offline: "Offline · exploring locally",
-  failed: "Could not join · exploring locally",
-  superseded: "Active in another tab",
+  connecting: tr("Connecting…"),
+  joining: tr("Joining space…"),
+  online: tr("Online"),
+  offline: tr("Offline · exploring locally"),
+  failed: tr("Could not join · exploring locally"),
+  superseded: tr("Active in another tab"),
 };
 
 const short = (value: string) => `${value.slice(0, 4)}…${value.slice(-4)}`;
 
 const ROOM_ERROR_TEXT: Record<RoomErrorPayload["code"], string> = {
-  invalid_room: "This space id does not exist.",
-  chain_unavailable: "Solana RPC is unreachable — ownership can't be verified right now.",
-  auth_required: "Sign in with your wallet to edit.",
-  forbidden: "Only the holder of this space's NFT (or an editor) can change it.",
-  stale_revision: "Someone else changed this space. Check your edits.",
-  invalid_state: "The server refused that change.",
-  rate_limited: "Slow down — too many changes per second.",
-  storage_failed: "Room storage is unavailable. Try again.",
+  invalid_room: tr("This space id does not exist."),
+  chain_unavailable: tr("Solana RPC is unreachable — ownership can't be verified right now."),
+  auth_required: tr("Sign in with your wallet to edit."),
+  forbidden: tr("Only the holder of this space's NFT (or an editor) can change it."),
+  stale_revision: tr("Someone else changed this space. Check your edits."),
+  invalid_state: tr("The server refused that change."),
+  rate_limited: tr("Slow down — too many changes per second."),
+  storage_failed: tr("Room storage is unavailable. Try again."),
 };
 
 /**
@@ -81,39 +82,39 @@ export default function SpaceStatusBar({
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
       // clipboard blocked (insecure context) — select-and-copy fallback
-      window.prompt("Copy this space's link:", shareUrl);
+      window.prompt(tr("Copy this space's link:"), shareUrl);
     }
   };
 
   const holder = roomAccess?.holder ?? space?.owner.toBase58() ?? null;
   const isHolder = Boolean(publicKey && holder && publicKey.toBase58() === holder);
   const spaceName = space?.name?.trim();
-  const title = spaceName ? `Space #${spaceId} · ${spaceName}` : `Space #${spaceId}`;
+  const title = spaceName ? tr("Space #{0} · {1}", spaceId, spaceName) : tr("Space #{0}", spaceId);
 
   const action = useMemo(() => {
     if (canOpenEditor && !editorOpen) {
       return {
-        label: "Room Builder",
+        label: tr("Room Builder"),
         onClick: onOpenEditor,
         tone: "primary" as const,
       };
     }
     if (minted === false) {
-      return { label: "Test mint on devnet", onClick: onMint, tone: "primary" as const };
+      return { label: tr("Test mint on devnet"), onClick: onMint, tone: "primary" as const };
     }
     if (!connected) return null;
     if (authState.status === "authenticated") return null;
     if (authState.status === "unavailable") {
       return {
-        label: "Realtime offline",
+        label: tr("Realtime offline"),
         onClick: () => {},
         tone: "muted" as const,
       };
     }
     if (authState.status === "signing") {
-      return { label: "Confirm in wallet…", onClick: () => {}, tone: "muted" as const };
+      return { label: tr("Confirm in wallet…"), onClick: () => {}, tone: "muted" as const };
     }
-    return { label: "Sign in to edit", onClick: onSignIn, tone: "secondary" as const };
+    return { label: tr("Sign in to edit"), onClick: onSignIn, tone: "secondary" as const };
   }, [
     authState.status,
     canOpenEditor,
@@ -145,7 +146,7 @@ export default function SpaceStatusBar({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/35">
-            Current space
+            {tr("Current space")}
           </div>
           <div className="truncate text-sm font-semibold">{title}</div>
           <div role="status" className="flex flex-wrap items-center gap-x-2 text-xs">
@@ -154,29 +155,29 @@ export default function SpaceStatusBar({
             </span>
             {["offline", "failed", "superseded"].includes(roomStatus) && (
               <button type="button" onClick={onRetryRoom} className="py-2 font-semibold underline">
-                Retry
+                {tr("Retry")}
               </button>
             )}
           </div>
           <div className="mt-0.5 text-xs text-white/60">
-            {minted === null && "Checking ownership…"}
-            {minted === false && "Unclaimed — no owner yet."}
+            {minted === null && tr("Checking ownership…")}
+            {minted === false && tr("Unclaimed — no owner yet.")}
             {minted === true && holder && (
               <>
-                Owner {short(holder)}
-                {isHolder && <span className="ml-1 text-emerald-300">(you)</span>}
-                {roomAccess?.isOpen === false && <span className="ml-1">· private</span>}
+                {tr("Owner")} {short(holder)}
+                {isHolder && <span className="ml-1 text-emerald-300">{tr("(you)")}</span>}
+                {roomAccess?.isOpen === false && <span className="ml-1">{tr("· private")}</span>}
               </>
             )}
           </div>
           {authState.status === "authenticated" && (
             <div className="mt-0.5 text-[11px] text-emerald-300/80">
-              Signed in as {short(authState.wallet)}
+              {tr("Signed in as")} {short(authState.wallet)}
             </div>
           )}
           {authState.status === "rejected" && (
             <div className="mt-0.5 text-[11px] text-amber-200/80">
-              Signature rejected — you can still look around.
+              {tr("Signature rejected — you can still look around.")}
             </div>
           )}
         </div>
@@ -206,10 +207,10 @@ export default function SpaceStatusBar({
             onClick={handleShare}
             className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-white/85 transition-colors hover:bg-white/10"
           >
-            {copied ? "Link copied ✓" : "Share space"}
+            {copied ? tr("Link copied ✓") : tr("Share space")}
           </button>
           {canEdit && (
-            <span className="text-[11px] text-white/70">Publishing to IPFS is paused.</span>
+            <span className="text-[11px] text-white/70">{tr("Publishing to IPFS is paused.")}</span>
           )}
         </div>
       )}
@@ -221,7 +222,7 @@ export default function SpaceStatusBar({
             type="button"
             onClick={onDismissError}
             className="shrink-0 text-amber-100/70 hover:text-white"
-            aria-label="Dismiss"
+            aria-label={tr("Dismiss")}
           >
             ×
           </button>

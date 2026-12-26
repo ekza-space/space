@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useState } from "react";
 import { SPACE_AVATAR_INSTANCE_SCALE } from "../../features/scenes/sceneConfig";
 
@@ -138,7 +139,7 @@ export default function LabelTunePanel({
           marginBottom: 12,
         }}
       >
-        <b>Label tuner</b>
+        <b>{tr("Label tuner")}</b>
         <button
           type="button"
           onClick={() => setOpen(false)}
@@ -148,11 +149,11 @@ export default function LabelTunePanel({
         </button>
       </div>
       <div style={{ marginBottom: 12 }}>
-        <div style={{ marginBottom: 4 }}>Chat test (no server)</div>
+        <div style={{ marginBottom: 4 }}>{tr("Chat test (no server)")}</div>
         <input
           type="text"
           value={tune.chatText}
-          placeholder="type to preview a bubble…"
+          placeholder={tr("type to preview a bubble…")}
           onChange={(e) => setTune({ ...tune, chatText: e.target.value })}
           style={{
             width: "100%",
@@ -167,11 +168,11 @@ export default function LabelTunePanel({
           }}
         />
       </div>
-      <Row label="Avatar size" value={tune.avatarScale} min={0.1} max={4} step={0.05} onChange={(v) => set("avatarScale", v)} />
-      <Row label="Name height" value={tune.nameOff} min={-2} max={6} step={0.05} onChange={(v) => set("nameOff", v)} />
-      <Row label="Name size" value={tune.nameScale} min={0.05} max={4} step={0.05} onChange={(v) => set("nameScale", v)} />
-      <Row label="Chat height" value={tune.chatOff} min={-2} max={8} step={0.05} onChange={(v) => set("chatOff", v)} />
-      <Row label="Chat size" value={tune.chatScale} min={0.05} max={4} step={0.05} onChange={(v) => set("chatScale", v)} />
+      <Row label={tr("Avatar size")} value={tune.avatarScale} min={0.1} max={4} step={0.05} onChange={(v) => set("avatarScale", v)} />
+      <Row label={tr("Name height")} value={tune.nameOff} min={-2} max={6} step={0.05} onChange={(v) => set("nameOff", v)} />
+      <Row label={tr("Name size")} value={tune.nameScale} min={0.05} max={4} step={0.05} onChange={(v) => set("nameScale", v)} />
+      <Row label={tr("Chat height")} value={tune.chatOff} min={-2} max={8} step={0.05} onChange={(v) => set("chatOff", v)} />
+      <Row label={tr("Chat size")} value={tune.chatScale} min={0.05} max={4} step={0.05} onChange={(v) => set("chatScale", v)} />
       <button
         type="button"
         onClick={copy}
@@ -187,7 +188,7 @@ export default function LabelTunePanel({
           fontWeight: 700,
         }}
       >
-        {copied ? "✓ Copied!" : "Copy JSON"}
+        {copied ? tr("✓ Copied!") : tr("Copy JSON")}
       </button>
     </div>
   );

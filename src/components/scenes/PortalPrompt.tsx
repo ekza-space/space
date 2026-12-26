@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useRef } from "react";
 
 export type Portal = { url: URL; newTab: boolean };
@@ -19,12 +20,12 @@ export function PortalPrompt({ portal, dismiss }: { portal: Portal; dismiss: () 
       onCancel={dismiss}
     >
       <h2 id="portal-title" className="text-lg font-semibold">
-        {external ? "Open an external site?" : "Follow this portal?"}
+        {external ? tr("Open an external site?") : tr("Follow this portal?")}
       </h2>
       <p className="my-4 break-all text-cyan-200" dir="ltr">{portal.url.host}</p>
       <div className="flex justify-end gap-3 text-sm font-semibold">
         <button type="button" className="rounded-lg bg-white/10 px-4 py-3" onClick={dismiss}>
-          Stay here
+          {tr("Stay here")}
         </button>
         <a
           href={portal.url.href}
@@ -33,7 +34,7 @@ export function PortalPrompt({ portal, dismiss }: { portal: Portal; dismiss: () 
           className="rounded-lg bg-cyan-300 px-4 py-3 text-black"
           onClick={dismiss}
         >
-          Open link
+          {tr("Open link")}
         </a>
       </div>
     </dialog>

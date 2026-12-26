@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {
   Component,
   Suspense,
@@ -203,7 +204,7 @@ export function Occupant({
   const peer = !local ? roster?.peers[id!] : null;
   const path = useVerifiedAvatar(local ? avatar : peer?.avatar || ORBIT_AVATAR.url);
   const url = resolveAssetUrl(path) || ORBIT_AVATAR.url;
-  const name = (local ? session.nickname : peer?.nickname) || "Гость";
+  const name = (local ? session.nickname : peer?.nickname) || tr("Гость");
   const fallback = standing ? (
     <AvatarInstance url={ORBIT_AVATAR.url} rotationY={Math.PI} targetHeight={1.5} />
   ) : (
@@ -213,7 +214,7 @@ export function Occupant({
   );
   return (
     <group
-      name={"Academy visitor " + name}
+      name={(tr("Academy visitor") + " ") + name}
       userData={{ visitor: id ?? "self" }}
       position={at}
       rotation-y={yaw}

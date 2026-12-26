@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { ChatEntry } from "../../components/ChatPanel";
@@ -9,10 +10,10 @@ const CHAT_BUBBLE_MS = 5000;
 const CHAT_ACK_MS = 8000;
 type PendingChat = { input: string; socketId?: string };
 const SEND_ERRORS = {
-  rate_limited: "Sending too quickly. Wait a moment and try again.",
-  wrong_room: "You left the room. Your message was not sent.",
-  invalid_message: "Check your message and try again.",
-  unconfirmed: "Delivery unconfirmed. Check the conversation before resending.",
+  rate_limited: tr("Sending too quickly. Wait a moment and try again."),
+  wrong_room: tr("You left the room. Your message was not sent."),
+  invalid_message: tr("Check your message and try again."),
+  unconfirmed: tr("Delivery unconfirmed. Check the conversation before resending."),
 };
 const MAX_CHAT_LOG = 200;
 
@@ -70,7 +71,7 @@ export function useWorldChat({
     const message = chatInput.trim();
     if (!message) return;
 
-    const nickname = charName.trim() || "Unknown";
+    const nickname = charName.trim() || tr("Unknown");
     const attempt = { input: chatInput, socketId: socketClient.id };
     pending.current = attempt;
     setSending(true);
@@ -121,7 +122,7 @@ export function useWorldChat({
           : "";
       if (!nickname && id === socketClient.id && charName) nickname = charName;
       if (!nickname && id) nickname = clientsRef.current?.[id]?.nickname?.trim() || "";
-      if (!nickname) nickname = "Unknown";
+      if (!nickname) nickname = tr("Unknown");
 
       const receivedAt = Date.now();
       const messageKey = payload.messageId ?? ++messageCounter.current;

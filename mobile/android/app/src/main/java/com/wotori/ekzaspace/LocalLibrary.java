@@ -33,10 +33,10 @@ final class LocalLibrary extends ScrollView {
         TextView brand = label("EKZA SPACE", 13, MINT, true);
         brand.setLetterSpacing(0.16f);
         stack.addView(brand);
-        TextView heading = label("Мои миры", wide ? 26 : 35, WHITE, true);
+        TextView heading = label(context.getString(R.string.local_title), wide ? 26 : 35, WHITE, true);
         heading.setPadding(0, dp(wide ? 3 : 16), 0, 0);
         stack.addView(heading);
-        TextView detail = label("Можно играть без интернета", 15, PALE, false);
+        TextView detail = label(context.getString(R.string.local_subtitle), 15, PALE, false);
         detail.setPadding(0, 0, 0, dp(wide ? 8 : 20));
         stack.addView(detail);
         LinearLayout cards = new LinearLayout(context);
@@ -58,13 +58,17 @@ final class LocalLibrary extends ScrollView {
             words.setPadding(dp(17), 0, dp(8), 0);
             words.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                     new int[]{0xff141e32, 0xe5162036, 0x05162130, 0x00162134}));
-            if (world.id.equals(last)) words.addView(label("ПРОДОЛЖИТЬ", 10, MINT, true));
-            words.addView(label(world.title, 22, WHITE, true));
-            words.addView(label(world.detail, 14, PALE, false));
+            if (world.id.equals(last)) words.addView(label(context.getString(R.string.local_continue), 10, MINT, true));
+            String title = context.getString(world == LocalWorld.CHESS ? R.string.chess_title
+                    : world == LocalWorld.PIANO ? R.string.piano_title : R.string.math_title);
+            String description = context.getString(world == LocalWorld.CHESS ? R.string.chess_detail
+                    : world == LocalWorld.PIANO ? R.string.piano_detail : R.string.math_detail);
+            words.addView(label(title, 22, WHITE, true));
+            words.addView(label(description, 14, PALE, false));
             card.addView(words, new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));
             card.setOnClickListener(v -> open.accept(world));
             card.setFocusable(true);
-            card.setContentDescription(world.title + ". " + world.detail);
+            card.setContentDescription(title + ". " + description);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(wide ? 0 : MATCH_PARENT, dp(height), wide ? 1 : 0);
             if (wide && world.ordinal() > 0) lp.setMarginStart(dp(12));
             lp.bottomMargin = dp(wide ? 9 : 14);
@@ -75,8 +79,8 @@ final class LocalLibrary extends ScrollView {
         link.setOrientation(LinearLayout.VERTICAL);
         link.setBackground(surface(0xff1a2539));
         link.setPadding(dp(17), dp(10), dp(17), dp(10));
-        link.addView(label("Сетевые комнаты   ›", 17, WHITE, true));
-        link.addView(label("Нужен интернет", 13, PALE, false));
+        link.addView(label(context.getString(R.string.local_online) + "   ›", 17, WHITE, true));
+        link.addView(label(context.getString(R.string.local_internet), 13, PALE, false));
         link.setFocusable(true);
         link.setOnClickListener(v -> online.run());
         stack.addView(link);

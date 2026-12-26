@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { type ComponentProps, Suspense, lazy, useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import MobileControls from "../../components/MobileControls";
@@ -34,7 +35,7 @@ function Picker(props: ComponentProps<"select">) {
 export default function GuestApp() {
   const { pathname, search, hash } = useLocation();
   if (!rooms.size) {
-    return <main role="alert" className="p-8 text-white">Guest rooms are unavailable in this build.</main>;
+    return <main role="alert" className="p-8 text-white">{tr("Guest rooms are unavailable in this build.")}</main>;
   }
   const roomId = guestDestination(pathname, rooms);
   const path = "/space/" + roomId;
@@ -78,8 +79,8 @@ function GuestWorld({ roomId }: { roomId: string }) {
   const retry = ["offline", "failed", "superseded"].includes(roomStatus);
   const unavailable = !room && (room === null || retry);
   const scene = useScenePhase(roomId, unavailable ? "unavailable" : room ? "available" : "waiting");
-  const status = room === null ? "Room awaiting review" : online ? "Online"
-    : retry ? "Offline" : "Connecting…";
+  const status = room === null ? tr("Room awaiting review") : online ? tr("Online")
+    : retry ? tr("Offline") : tr("Connecting…");
 
   return (
     <EngineInputProvider>
@@ -117,18 +118,18 @@ function GuestWorld({ roomId }: { roomId: string }) {
           </Suspense>
         </SceneErrorBoundary>
         <header className="fixed left-[calc(env(safe-area-inset-left)+0.75rem)] right-[calc(env(safe-area-inset-right)+0.75rem)] top-[calc(env(safe-area-inset-top)+0.75rem)] z-[9000] flex flex-wrap items-center justify-between gap-2 text-white">
-          <Picker aria-label="Choose space" value={roomId}
+          <Picker aria-label={tr("Choose space")} value={roomId}
             onChange={event => navigate("/space/" + event.target.value)}>
-            {Array.from(rooms.keys(), id => <option value={id} key={id}>Space #{id}</option>)}
+            {Array.from(rooms.keys(), id => <option value={id} key={id}>{tr("Space #")}{id}</option>)}
           </Picker>
-          <Picker aria-label="Choose avatar" value={avatar.id}
+          <Picker aria-label={tr("Choose avatar")} value={avatar.id}
             onChange={event => setAvatar(DEFAULT_AVATARS.find(a => a.id === event.target.value) ?? FALLBACK_DEFAULT_AVATAR)}>
             {DEFAULT_AVATARS.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
           </Picker>
           <div role="status" className="flex w-full flex-wrap items-center gap-2 text-xs font-semibold">
             <span className="rounded-full bg-black/75 px-3 py-2">{status}</span>
-            {failedAvatar === avatar.url && <span className="rounded-full bg-black/75 px-3 py-2">Using a backup avatar</span>}
-            {retry && <button className={control + " px-3 text-sm"} onClick={session.retryRoom}>Reconnect</button>}
+            {failedAvatar === avatar.url && <span className="rounded-full bg-black/75 px-3 py-2">{tr("Using a backup avatar")}</span>}
+            {retry && <button className={control + " px-3 text-sm"} onClick={session.retryRoom}>{tr("Reconnect")}</button>}
           </div>
         </header>
         {mobile && <MobileControls key={roomId} controlsEnabled={!!room} />}

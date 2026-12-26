@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { WalletAdapterNetwork } from "@solana/wallet-adapter-base";
 import { NETWORK_LABEL, useNetwork, type EkzaNetwork } from "../config/network";
 
@@ -29,7 +30,7 @@ export default function NetworkSwitcher({ className = "" }: { className?: string
         isMainnet ? "border-emerald-400/40 bg-emerald-400/10" : "border-amber-300/40 bg-amber-300/10",
         className,
       ].join(" ")}
-      title="Solana cluster"
+      title={tr("Solana cluster")}
     >
       {OPTIONS.map((option) => (
         <button
@@ -39,8 +40,8 @@ export default function NetworkSwitcher({ className = "" }: { className?: string
           aria-pressed={option === network}
           title={
             option === WalletAdapterNetwork.Mainnet
-              ? "Mainnet is coming later; Space currently runs on Devnet"
-              : "Use Solana Devnet"
+              ? tr("Mainnet is coming later; Space currently runs on Devnet")
+              : tr("Use Solana Devnet")
           }
           className={[
             "rounded-full px-2.5 py-1 transition-colors",
@@ -52,7 +53,7 @@ export default function NetworkSwitcher({ className = "" }: { className?: string
           {NETWORK_LABEL[option]}
           {option === WalletAdapterNetwork.Mainnet && (
             <span className="ml-1 text-[9px] uppercase tracking-wide opacity-60">
-              soon
+              {tr("soon")}
             </span>
           )}
         </button>

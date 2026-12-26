@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import MobileControls from "../../components/MobileControls";
 import { useEngineInputStore } from "../../engine/input";
@@ -60,7 +61,7 @@ function Navigator({ session }: { session: ForestSession }) {
   const arrow = useRef<SVGSVGElement>(null);
   const distance = useRef<HTMLSpanElement>(null);
   const { won, crowns } = session.snapshot();
-  const compassLabel = full(session.snapshot()) ? "Face the Sun crown" : "Face the next mushroom";
+  const compassLabel = full(session.snapshot()) ? tr("Face the Sun crown") : tr("Face the next mushroom");
   useEffect(() => {
     const c = chart.current?.getContext("2d");
     if (!c) return;
@@ -100,8 +101,8 @@ function Navigator({ session }: { session: ForestSession }) {
     <div className="fw-nav">
       <button
         className="fw-map"
-        aria-label="Face the return portal"
-        title="Face the return portal"
+        aria-label={tr("Face the return portal")}
+        title={tr("Face the return portal")}
         onClick={() => {
           session.focus = gate;
         }}
@@ -109,7 +110,7 @@ function Navigator({ session }: { session: ForestSession }) {
         <canvas width="320" height="320" ref={chart} aria-hidden="true" />
       </button>
       {won ? (
-        <button className="fw-compass" aria-label="Collected crowns" onClick={() => session.guide(true)}>
+        <button className="fw-compass" aria-label={tr("Collected crowns")} onClick={() => session.guide(true)}>
           <Icon name="crown" />
           {crowns}
         </button>
@@ -156,7 +157,7 @@ function Guide({
     <dialog
       ref={ref}
       className="fw-guide"
-      aria-label="Fablewood field guide"
+      aria-label={tr("Fablewood field guide")}
       onCancel={(e) => {
         e.preventDefault();
         session.guide(false);
@@ -168,10 +169,10 @@ function Guide({
       <article>
         <div className="fw-heading">
           <div>
-            <small>FIELD GUIDE</small>
-            <h1>Fablewood</h1>
+            <small>{tr("FIELD GUIDE")}</small>
+            <h1>{tr("Fablewood")}</h1>
           </div>
-          <button onClick={() => session.guide(false)} aria-label="Close guide">
+          <button onClick={() => session.guide(false)} aria-label={tr("Close guide")}>
             ✕
           </button>
         </div>
@@ -187,38 +188,36 @@ function Guide({
           ))}
         </div>
         <p>
-          Walk up to mushrooms to pick them. Water a sprout to grow it in a second, or let it grow for a
-          minute. Walk away and come back to pick it again.
+          {tr("Walk up to mushrooms to pick them. Water a sprout to grow it in a second, or let it grow for a minute. Walk away and come back to pick it again.")}
         </p>
         <p>
-          Find three of each kind to grow a Sun crown on the hill. Tap the compass to face your next find.
+          {tr("Find three of each kind to grow a Sun crown on the hill. Tap the compass to face your next find.")}
         </p>
         <p>
-          Tap the map to face the purple portal in the meadow. Walk through it or tap the portal to return to
-          the hall.
+          {tr("Tap the map to face the purple portal in the meadow. Walk through it or tap the portal to return to the hall.")}
         </p>
         <div className="fw-heading">
           <span>
-            <Icon name="crown" /> {crowns} collected
+            <Icon name="crown" /> {crowns} {tr("collected")}
           </span>
-          <small>{saved ? "Saved on this device" : "This visit only"}</small>
+          <small>{saved ? tr("Saved on this device") : tr("This visit only")}</small>
         </div>
         {won && (
           <button className="fw-primary" onClick={() => session.again()}>
-            Start a new basket
+            {tr("Start a new basket")}
           </button>
         )}
         <div className="fw-places">
-          <button onClick={() => session.travel(meadow)}>Meadow</button>
+          <button onClick={() => session.travel(meadow)}>{tr("Meadow")}</button>
           <button onClick={() => session.travel(lookout)}>
-            <Icon name="hill" /> Hilltop
+            <Icon name="hill" /> {tr("Hilltop")}
           </button>
         </div>
         <div className="fw-extras">
           <button onClick={toggle} aria-pressed={sound}>
-            Sound {sound ? "on" : "off"}
+            {tr("Sound")} {sound ? "on" : "off"}
           </button>
-          <button onClick={run}>Pine Run ↗</button>
+          <button onClick={run}>{tr("Pine Run ↗")}</button>
         </div>
       </article>
     </dialog>
@@ -255,15 +254,15 @@ export default function ForestHud({ session, enabled, leave, run }: Props) {
   }, [session, enabled, guide, leave]);
   const picked = last && patches[last.id].kind;
   return (
-    <section aria-label="Fablewood" className="fw-ui">
+    <section aria-label={tr("Fablewood")} className="fw-ui">
       <div className="fw-top">
-        <button onClick={leave} aria-label="Leave Fablewood">
+        <button onClick={leave} aria-label={tr("Leave Fablewood")}>
           <Icon name="back" />
-          <b>Hall</b>
+          <b>{tr("Hall")}</b>
         </button>
-        <button className="fw-basket" aria-label="Open field guide" onClick={() => session.guide(true)}>
+        <button className="fw-basket" aria-label={tr("Open field guide")} onClick={() => session.guide(true)}>
           <span className="fw-title">
-            <Icon name="guide" /> Fablewood
+            <Icon name="guide" /> {tr("Fablewood")}
           </span>
           {basket.map((n, i) => (
             <span className="fw-count" key={i} aria-label={caps[i].name + " " + n + " / " + need}>
@@ -281,18 +280,18 @@ export default function ForestHud({ session, enabled, leave, run }: Props) {
       <div className="fw-notice" role="status">
         {won ? (
           <button className="fw-primary" onClick={() => session.again()}>
-            <Icon name="crown" /> Sun crown found · Play again
+            <Icon name="crown" /> {tr("Sun crown found · Play again")}
           </button>
         ) : full(view) ? (
           <button className="fw-primary" onClick={() => session.travel(lookout)}>
-            <Icon name="hill" /> Find the Sun crown · Hilltop
+            <Icon name="hill" /> {tr("Find the Sun crown · Hilltop")}
           </button>
         ) : notice && (picked !== null || (view.start === meadow && basket.every((n) => !n))) ? (
           <span key={last?.at}>
             {picked === null ? (
-              "Walk up to mushrooms to pick them"
+              tr("Walk up to mushrooms to pick them")
             ) : last?.watered ? (
-              "Watered! Step away, then return"
+              tr("Watered! Step away, then return")
             ) : (
               <>
                 <Cap kind={picked} />
@@ -303,15 +302,15 @@ export default function ForestHud({ session, enabled, leave, run }: Props) {
         ) : null}
       </div>
       {sprout !== null && enabled && !guide && (
-        <button className="fw-water fw-primary" aria-label="Water sprout" onClick={() => session.water()}>
-          <Icon name="water" /> Water{!mobile && " · E"}
+        <button className="fw-water fw-primary" aria-label={tr("Water sprout")} onClick={() => session.water()}>
+          <Icon name="water" /> {tr("Water")}{!mobile && " · E"}
         </button>
       )}
       {guide && <Guide session={session} run={run} sound={sound} toggle={() => setSound((s) => !s)} />}
       {mobile ? (
         <MobileControls controlsEnabled={enabled && !guide} />
       ) : (
-        <div className="fw-keys">WASD to move　·　Space to jump　·　Drag to look</div>
+        <div className="fw-keys">{tr("WASD to move · Space to jump · Drag to look")}</div>
       )}
     </section>
   );

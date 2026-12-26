@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useState } from "react";
 import { fetchCatalog, type ExperienceRelease } from "./releases";
 
@@ -19,12 +20,16 @@ export function useExperienceCatalog() {
       try {
         const { entries: releases } = await fetchCatalog(catalogUrl(), controller.signal);
         if (controller.signal.aborted) return;
-        setEntries(releases.filter((release) => release.listed));
+        setEntries(releases.filter((release) => release.listed).map((release) =>
+          release.id === "computronium" && release.title === "Компьютрониум · Первая привычка"
+            ? { ...release, title: tr("Компьютрониум · Первая привычка") }
+            : release
+        ));
         setError(null);
       } catch (err) {
         if (controller.signal.aborted) return;
         setEntries([]);
-        setError(err instanceof Error ? err.message : "Каталог игр недоступен.");
+        setError(err instanceof Error ? err.message : tr("Каталог игр недоступен."));
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }

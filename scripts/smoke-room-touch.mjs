@@ -283,7 +283,7 @@ async function exercise(context, url, poses, peers, appearances) {
   await game.waitFor();
   await tap(game);
   await page.waitForSelector('[data-experience-status="error"]');
-  await page.getByText("Этот выпуск игры отозван.", { exact: true }).waitFor();
+  await page.getByText("This release has been revoked.", { exact: true }).waitFor();
   await button("Jump").waitFor({ state: "hidden" });
   const beforeReturn = poses.length;
   await visit("2");

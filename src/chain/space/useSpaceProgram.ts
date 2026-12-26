@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnchorProvider, Program, BN } from "@coral-xyz/anchor";
 import { useAnchorWallet, useConnection, useWallet } from "@solana/wallet-adapter-react";
@@ -115,7 +116,7 @@ export function useSpaceProgram() {
   /** Mint `spaceId` with the connected wallet. Returns the tx signature. */
   const mintSpace = useCallback(
     async (spaceId: number): Promise<{ signature: string; mint: PublicKey }> => {
-      if (!writeClient || !publicKey) throw new Error("Connect a wallet first.");
+      if (!writeClient || !publicKey) throw new Error(tr("Connect a wallet first."));
       const { tx, mintKp } = await writeClient.buildMintSpaceTx(spaceId, publicKey);
       const signature = await sendTransaction(tx as Transaction, connection, {
         signers: [mintKp],
@@ -131,7 +132,7 @@ export function useSpaceProgram() {
       spaceId: number,
       args: { name?: string | null; spaceConfigUri?: string | null; isOpen?: boolean | null; addEditor?: PublicKey | null; removeEditor?: PublicKey | null }
     ) => {
-      if (!writeClient) throw new Error("Connect a wallet first.");
+      if (!writeClient) throw new Error(tr("Connect a wallet first."));
       await writeClient.updateSpaceSettings(spaceId, args);
     },
     [writeClient]

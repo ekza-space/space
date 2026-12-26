@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		83DF42035520740AEC8F1D01 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 83DF42035520740AEC8F1D02 /* Localizable.strings */; };
 		61EDC43E8E9200AA73AA7601 /* LocalLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61EDC43E8E9200AA73AA7602 /* LocalLibrary.swift */; };
 		61EDC43E8E9200AA73AA7603 /* offline in Resources */ = {isa = PBXBuildFile; fileRef = 61EDC43E8E9200AA73AA7604 /* offline */; };
 		1B885053B3A0B0B99141AAA4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1A23D23A11B5345E50F6411E /* Assets.xcassets */; };
@@ -23,6 +24,9 @@
 		3947A3B5BDF5842BA2D39A7B /* EkzaSpaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EkzaSpaceApp.swift; sourceTree = "<group>"; };
 		819D4AF1B863DA1A8C927B42 /* EkzaSpace.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = EkzaSpace.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D99ADF6EF38D339B4A68B642 /* SpaceLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceLink.swift; sourceTree = "<group>"; };
+		83DF42035520740AEC8F1D03 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		83DF42035520740AEC8F1D04 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ru"; path = "ru.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		83DF42035520740AEC8F1D05 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -39,6 +43,7 @@
 			children = (
 				1A23D23A11B5345E50F6411E /* Assets.xcassets */,
 				3947A3B5BDF5842BA2D39A7B /* EkzaSpaceApp.swift */,
+				83DF42035520740AEC8F1D02 /* Localizable.strings */,
 				61EDC43E8E9200AA73AA7602 /* LocalLibrary.swift */,
 				094DCC12803C1B532B9E95B8 /* PrivacyInfo.xcprivacy */,
 				D99ADF6EF38D339B4A68B642 /* SpaceLink.swift */,
@@ -96,6 +101,8 @@
 			knownRegions = (
 				Base,
 				en,
+				ru,
+				"zh-Hans",
 			);
 			mainGroup = 7BC59EE8E536CF5BCC42A7B8;
 			minimizedProjectReferenceProxies = 1;
@@ -115,12 +122,26 @@
 			buildActionMask = 2147483647;
 			files = (
 				1B885053B3A0B0B99141AAA4 /* Assets.xcassets in Resources */,
+				83DF42035520740AEC8F1D01 /* Localizable.strings in Resources */,
 				61EDC43E8E9200AA73AA7603 /* offline in Resources */,
 				470E78446E28D0186F340536 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		83DF42035520740AEC8F1D02 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				83DF42035520740AEC8F1D03 /* en */,
+				83DF42035520740AEC8F1D04 /* ru */,
+				83DF42035520740AEC8F1D05 /* zh-Hans */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin PBXSourcesBuildPhase section */
 		BE968271328FC1D437FB0585 /* Sources */ = {

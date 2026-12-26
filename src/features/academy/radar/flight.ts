@@ -1,12 +1,13 @@
+import { tr } from "../../../i18n";
 // A fictional courier flies in beats and grid units. The beacon transmits a;
 // two independent samples can then determine the other two coefficients.
 export type Signal = { a: number; h0: number; h1: number; field: number };
 export const routes = [
-  { title: "Первый контакт", a: -1, h0: 3, h1: 10, field: 15, speed: 0 },
-  { title: "Касание", a: -1, h0: 4, h1: 13, field: 29, speed: 0 },
-  { title: "Выше звёзд", a: -1, h0: 5, h1: 12, field: 24, speed: 0.06 },
-  { title: "Поздний сигнал", a: -2, h0: 3, h1: 17, field: 17, speed: 0.1 },
-  { title: "Полтакта", a: -2, h0: 4, h1: 19, field: 34, speed: 0.15 },
+  { title: tr("Первый контакт"), a: -1, h0: 3, h1: 10, field: 15, speed: 0 },
+  { title: tr("Касание"), a: -1, h0: 4, h1: 13, field: 29, speed: 0 },
+  { title: tr("Выше звёзд"), a: -1, h0: 5, h1: 12, field: 24, speed: 0.06 },
+  { title: tr("Поздний сигнал"), a: -2, h0: 3, h1: 17, field: 17, speed: 0.1 },
+  { title: tr("Полтакта"), a: -2, h0: 4, h1: 19, field: 34, speed: 0.15 },
 ];
 export const freeFlight = routes.length;
 export function generate(random = Math.random) {
@@ -15,7 +16,7 @@ export function generate(random = Math.random) {
   const h0 = 3 + Math.floor(random() * 5);
   const gap = Math.floor(random() * 5) - 1;
   return {
-    title: "Свободный полёт",
+    title: tr("Свободный полёт"),
     a,
     h0,
     h1: h0 + a * (1 - 2 * peak),
@@ -114,13 +115,13 @@ export function hint(s: Snapshot) {
   const { curve: q, route: r } = s;
   if (s.phase === "decode") return "b = " + r.h1 + " − " + r.h0 + " + " + -r.a + " = " + q.b;
   if (s.phase === "disc") return "D = " + q.b ** 2 + " − " + 4 * q.a * (q.c - q.field) + " = " + q.d;
-  if (s.phase === "retune") return "Вершина в t = " + number(q.peak) + ". Высота " + number(q.max) + ".";
+  if (s.phase === "retune") return (tr("Вершина в t =") + " ") + number(q.peak) + (tr(". Высота") + " ") + number(q.max) + ".";
   return (
-    "Впереди " +
+    (tr("Впереди") + " ") +
     q.roots
       .filter((t) => t > s.at)
       .map((t) => "t = " + number(t))
-      .join(" или ") +
+      .join((" " + tr("или") + " ")) +
     "."
   );
 }

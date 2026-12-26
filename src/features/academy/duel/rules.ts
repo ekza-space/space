@@ -1,3 +1,4 @@
+import { tr } from "../../../i18n";
 // Abstract puzzle coordinates. X advances one square per beat. On the first
 // two levels the curve lies on the board. The third adds a cubic Z offset.
 export type Player = { id: string; name: string };
@@ -15,7 +16,7 @@ export type Arena = {
   ready: boolean[];
 };
 export type Levels = 1 | 2 | 3;
-export const levels = ["Прямая", "Парабола", "Вираж в 3D"];
+export const levels = [tr("Прямая"), tr("Парабола"), tr("Вираж в 3D")];
 export const levelOf = (turn: number) => (Math.floor(turn / 2) + 1) as Levels;
 export const fmt = (n: number) => String(n).replace("-", "−");
 export function arena(level: number, seed: number): Arena {
@@ -108,7 +109,7 @@ export function defendStep(q: Puzzle) {
       2 * q.k
     : "t = (" + q.gate + " − " + q.c + ") / " + q.b;
   const reading = q.k ? "b = " + q.h(1) + " − " + q.c + " + " + q.k + " = " + q.b + ". " : "";
-  return reading + rootText + " = " + q.roots.map(fmt).join(" или ") + ".";
+  return reading + rootText + " = " + q.roots.map(fmt).join((" " + tr("или") + " ")) + ".";
 }
 // Both launchers use one coordinate system. The counter reaches the gate
 // on the selected beat even if its depth or the incoming height differs.

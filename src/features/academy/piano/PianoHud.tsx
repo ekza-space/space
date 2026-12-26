@@ -1,3 +1,4 @@
+import { tr } from "../../../i18n";
 import { embedded } from "../embedded";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Academy } from "../session";
@@ -18,8 +19,8 @@ function Reading({ piano: p, hide }: { piano: Practice; hide: () => void }) {
   );
   return (
     <div className="ac-sheet">
-      <canvas ref={canvas} aria-label={"Ноты, такт " + (bar + 1)} />
-      <button aria-label="Свернуть ноты" onClick={hide}>
+      <canvas ref={canvas} aria-label={(tr("Ноты, такт") + " ") + (bar + 1)} />
+      <button aria-label={tr("Свернуть ноты")} onClick={hide}>
         <Icon id="close" />
       </button>
     </div>
@@ -86,12 +87,12 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
   return (
     <>
       <div className="ac-float ac-glass">
-        <button aria-label="Об инструменте" onClick={() => toggle("info")}>
+        <button aria-label={tr("Об инструменте")} onClick={() => toggle("info")}>
           <Icon id="info" />
         </button>
         <button
-          title={audible ? "Выключить звук" : "Включить звук"}
-          aria-label="Звук"
+          title={audible ? tr("Выключить звук") : tr("Включить звук")}
+          aria-label={tr("Звук")}
           aria-pressed={audible}
           onClick={p.sound}
         >
@@ -108,17 +109,16 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
       {(panel === "midi" || panel === "info") && (
         <aside className="ac-pop ac-glass">
           <header>
-            <small>Vibe Piano · 88 клавиш</small>
-            <button aria-label="Закрыть" onClick={() => setPanel(null)}>
+            <small>{tr("Vibe Piano · 88 клавиш")}</small>
+            <button aria-label={tr("Закрыть")} onClick={() => setPanel(null)}>
               <Icon id="close" />
             </button>
           </header>
           {panel === "midi" ? (
             <>
-              <h2>Подключить пианино</h2>
+              <h2>{tr("Подключить пианино")}</h2>
               <p>
-                Включите BLE MIDI на инструменте либо подключите его к системе по USB или Bluetooth. Выберите
-                один источник.
+                {tr("Включите BLE MIDI на инструменте либо подключите его к системе по USB или Bluetooth. Выберите один источник.")}
               </p>
               <button className="ac-row" onClick={() => p.connect("Bluetooth")}>
                 <Icon id="bluetooth" />
@@ -127,32 +127,28 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
               </button>
               <button className="ac-row" onClick={() => p.connect("MIDI")}>
                 <Icon id="keys" />
-                Системный MIDI
+                {tr("Системный MIDI")}
                 <Icon id="next" />
               </button>
               {device && <p role="status">{device}</p>}
               {transport && (
                 <button className="ac-row" onClick={p.input.close}>
-                  Отключить
+                  {tr("Отключить")}
                 </button>
               )}
-              <p>Если инструмент звучит сам, отключите звук в зале. Для VR подключитесь до входа в шлем.</p>
+              <p>{tr("Если инструмент звучит сам, отключите звук в зале. Для VR подключитесь до входа в шлем.")}</p>
             </>
           ) : (
             <>
-              <h2>Как играть</h2>
+              <h2>{tr("Как играть")}</h2>
               <p>
-                Переключите вид, чтобы сесть за клавиши. Играйте мышью, на инструменте или на клавиатуре
-                компьютера. Нижний ряд начинается с Z, верхний с Q. Чёрные клавиши находятся рядом, в рядах S
-                и 2.
+                {tr("Переключите вид, чтобы сесть за клавиши. Играйте мышью, на инструменте или на клавиатуре компьютера. Нижний ряд начинается с Z, верхний с Q. Чёрные клавиши находятся рядом, в рядах S и 2.")}
               </p>
               <p>
-                Мятным отмечены нужные клавиши, золотым те, что вы нажали. В разборе ноты ждут вас. Аккорд
-                можно сыграть по звуку. Для импровизации выберите свободную игру.
+                {tr("Мятным отмечены нужные клавиши, золотым те, что вы нажали. В разборе ноты ждут вас. Аккорд можно сыграть по звуку. Для импровизации выберите свободную игру.")}
               </p>
               <p>
-                И. С. Бах, BWV {bwv}. Набор {credit}. {license}. Данные Vibe Piano преобразованы для показа по
-                тактам.
+                {tr("И. С. Бах, BWV")} {bwv}{tr(". Набор")} {credit}. {license}{tr(". Данные Vibe Piano преобразованы для показа по тактам.")}
               </p>
               {embedded ? (
                 <p style={{ overflowWrap: "anywhere" }}>
@@ -162,7 +158,7 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
               ) : (
                 <>
                   <a href={url} target="_blank" rel="noreferrer">
-                    Источник Mutopia ↗
+                    {tr("Источник Mutopia ↗")}
                   </a>
                   {license !== "Public Domain" && (
                     <>
@@ -186,12 +182,12 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
       <section className="ac-panel ac-glass">
         <div className="ac-song">
           <label className="ac-title">
-            <small>И. С. Бах · BWV {bwv}</small>
+            <small>{tr("И. С. Бах · BWV")} {bwv}</small>
             <strong>
-              Инвенция № {piece + 1} <Icon id="down" />
+              {tr("Инвенция № {0}", piece + 1)} <Icon id="down" />
             </strong>
             <select
-              aria-label="Инвенция"
+              aria-label={tr("Инвенция")}
               value={piece}
               onChange={(e) => {
                 p.choose(+e.target.value);
@@ -208,12 +204,12 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
           <div className="ac-status">
             <b className={wrong && !free ? "ac-warn" : ""}>
               {free
-                ? played || "Свободная игра"
+                ? played || tr("Свободная игра")
                 : done
-                  ? "Инвенция сыграна"
+                  ? tr("Инвенция сыграна")
                   : demo
                     ? played || title
-                    : (wrong ? "Попробуйте " : "Сыграйте ") + needed.map(noteName).join(" + ")}
+                    : (wrong ? (tr("Попробуйте") + " ") : (tr("Сыграйте") + " ")) + needed.map(noteName).join(" + ")}
             </b>
             <span>
               {title} · {p.piece.meter}
@@ -221,7 +217,7 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
           </div>
           <div className="ac-modes">
             <select
-              aria-label="Режим игры"
+              aria-label={tr("Режим игры")}
               value={free ? "free" : hand}
               onChange={(e) => {
                 if (e.target.value === "free") p.mode();
@@ -229,30 +225,30 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
                 e.target.blur();
               }}
             >
-              <option value="both">Обе руки</option>
-              <option value="right">Правая</option>
-              <option value="left">Левая</option>
-              <option value="free">Свободная игра</option>
+              <option value="both">{tr("Обе руки")}</option>
+              <option value="right">{tr("Правая")}</option>
+              <option value="left">{tr("Левая")}</option>
+              <option value="free">{tr("Свободная игра")}</option>
             </select>
             <button onClick={() => toggle("score")} aria-pressed={panel === "score"}>
               <Icon id="music" />
-              Ноты
+              {tr("Ноты")}
             </button>
           </div>
         </div>
         <div className="ac-tools">
-          <button title="С начала" aria-label="С начала" onClick={() => p.jump(0)}>
+          <button title={tr("С начала")} aria-label={tr("С начала")} onClick={() => p.jump(0)}>
             <Icon id="again" />
           </button>
           <div className="ac-bars">
-            <button aria-label="Назад на такт" disabled={!p.bar} onClick={() => p.jump(p.bar - 1)}>
+            <button aria-label={tr("Назад на такт")} disabled={!p.bar} onClick={() => p.jump(p.bar - 1)}>
               <Icon id="prev" />
             </button>
             <span>
               {p.bar + 1} / {p.count}
             </span>
             <button
-              aria-label="Вперёд на такт"
+              aria-label={tr("Вперёд на такт")}
               disabled={p.bar + 1 === p.count}
               onClick={() => p.jump(p.bar + 1)}
             >
@@ -261,7 +257,7 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
           </div>
           <input
             type="range"
-            aria-label="Такт"
+            aria-label={tr("Такт")}
             min="0"
             max={p.count - 1}
             value={p.bar}
@@ -269,7 +265,7 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
             onPointerUp={(e) => e.currentTarget.blur()}
           />
           <select
-            aria-label="Темп"
+            aria-label={tr("Темп")}
             value={tempo}
             onChange={(e) => {
               p.tempo(+e.target.value);
@@ -284,13 +280,13 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
           </select>
           <button className="ac-primary" onClick={p.demo}>
             <Icon id={demo ? "pause" : "play"} />
-            {demo ? "Пауза" : "Демо"}
+            {demo ? tr("Пауза") : tr("Демо")}
           </button>
         </div>
       </section>
       {!focus && (
         <button className="ac-seat ac-glass" onClick={() => session.change({ focus: true })}>
-          За клавиши
+          {tr("За клавиши")}
           <Icon id="next" />
         </button>
       )}

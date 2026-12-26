@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useLayoutEffect, useRef, useMemo, useSyncExternalStore } from "react";
 import { useThree } from "@react-three/fiber";
 import * as T from "three";
@@ -13,26 +14,26 @@ function boardControls(chess: Study): Action[] {
   const { mode, ply, playing, hint, promotion } = chess.snapshot();
   if (promotion)
     return [
-      ["Ферзь", () => chess.pick(promotion, "q")],
-      ["Ладья", () => chess.pick(promotion, "r")],
-      ["Слон", () => chess.pick(promotion, "b")],
-      ["Конь", () => chess.pick(promotion, "n")],
-      ["К партии", () => chess.seek(ply)],
+      [tr("Ферзь"), () => chess.pick(promotion, "q")],
+      [tr("Ладья"), () => chess.pick(promotion, "r")],
+      [tr("Слон"), () => chess.pick(promotion, "b")],
+      [tr("Конь"), () => chess.pick(promotion, "n")],
+      [tr("К партии"), () => chess.seek(ply)],
     ];
   if (mode === "replay")
     return [
-      ["‹ Ход", () => chess.seek(ply - 1)],
-      ["Ход ›", () => chess.seek(ply + 1)],
-      [playing ? "Пауза" : "Авто", chess.autoplay],
-      [chess.next ? "Угадать" : "Сначала", chess.next ? chess.guess : () => chess.seek(0)],
-      ["Задача", chess.another],
+      [tr("‹ Ход"), () => chess.seek(ply - 1)],
+      [tr("Ход ›"), () => chess.seek(ply + 1)],
+      [playing ? tr("Пауза") : tr("Авто"), chess.autoplay],
+      [chess.next ? tr("Угадать") : tr("Сначала"), chess.next ? chess.guess : () => chess.seek(0)],
+      [tr("Задача"), chess.another],
     ];
   const guessing = mode === "guess" || mode === "found";
   return [
-    ...(chess.canPick ? [[hint === 2 ? "Скрыть" : hint ? "Показать" : "Намёк", chess.clue] as Action] : []),
-    [guessing ? "К партии" : "Партия", () => chess.seek(guessing ? ply : 0)],
-    ["Поворот", chess.flip],
-    ["Дальше", chess.another],
+    ...(chess.canPick ? [[hint === 2 ? tr("Скрыть") : hint ? tr("Показать") : tr("Намёк"), chess.clue] as Action] : []),
+    [guessing ? tr("К партии") : tr("Партия"), () => chess.seek(guessing ? ply : 0)],
+    [tr("Поворот"), chess.flip],
+    [tr("Дальше"), chess.another],
   ];
 }
 
@@ -40,22 +41,22 @@ function matchControls(match: Match): Action[] {
   const { view, promotion, status, result, table } = match.snapshot();
   if (promotion)
     return [
-      ["Ферзь", () => match.pick(promotion, "q")],
-      ["Ладья", () => match.pick(promotion, "r")],
-      ["Слон", () => match.pick(promotion, "b")],
-      ["Конь", () => match.pick(promotion, "n")],
+      [tr("Ферзь"), () => match.pick(promotion, "q")],
+      [tr("Ладья"), () => match.pick(promotion, "r")],
+      [tr("Слон"), () => match.pick(promotion, "b")],
+      [tr("Конь"), () => match.pick(promotion, "n")],
     ];
   if (view === "lobby")
     return [
-      ...(status === "offline" ? [["Повтор", match.enter] as Action] : []),
-      ["Вдвоём", match.local],
-      ["Задачи", match.toStudy],
+      ...(status === "offline" ? [[tr("Повтор"), match.enter] as Action] : []),
+      [tr("Вдвоём"), match.local],
+      [tr("Задачи"), match.toStudy],
     ];
   return [
-    ["Поворот", match.flip],
-    ...(view === "local" && result ? [["Реванш", match.local] as Action] : []),
+    [tr("Поворот"), match.flip],
+    ...(view === "local" && result ? [[tr("Реванш"), match.local] as Action] : []),
     [
-      view === "local" ? "Задачи" : view === "seat" && table?.black && !result ? "Сдаться" : "В зал",
+      view === "local" ? tr("Задачи") : view === "seat" && table?.black && !result ? tr("Сдаться") : tr("В зал"),
       match.leave,
     ],
   ];
@@ -79,58 +80,58 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
   const xr = useThree((st) => st.gl.xr);
   const next = () => s.select((lesson + 1) % lessons.length);
   const leave = () => void xr.getSession()?.end();
-  const status = answer === item.exercise.answer ? "Верно!" : answer !== null ? "Попробуйте ещё раз" : "";
+  const status = answer === item.exercise.answer ? tr("Верно!") : answer !== null ? tr("Попробуйте ещё раз") : "";
   const question = quiz ? item.exercise.text + "   " + status : state.caption || item.talk;
-  const player = board && chess?.canPick ? "Ход " + chess.turn + " · " : "";
+  const player = board && chess?.canPick ? (tr("Ход") + " ") + chess.turn + " · " : "";
   const label = multiplayer
     ? duel.instruction
     : chess
       ? player + chess.instruction
       : piano
-        ? "Инвенция № " + (midi + 1) + "   ·   " + piano.piece.title + "   ·   BWV " + piano.piece.bwv
+        ? (tr("Инвенция №") + " ") + (midi + 1) + "   ·   " + piano.piece.title + "   ·   BWV " + piano.piece.bwv
         : question;
   const actions: Action[] = multiplayer
-    ? [...matchControls(duel), ["Выйти", leave]]
+    ? [...matchControls(duel), [tr("Выйти"), leave]]
     : chess
       ? [
           ...boardControls(chess),
-          ...(duel ? [["Вдвоём", duel.local] as Action] : []),
-          ...(duel && s.connectClub ? [["Клуб", duel.toClub] as Action] : []),
-          ["Лекторий", () => s.go("#academy")],
-          ["Рояль", () => s.go("#piano")],
-          ["Выйти", leave],
+          ...(duel ? [[tr("Вдвоём"), duel.local] as Action] : []),
+          ...(duel && s.connectClub ? [[tr("Клуб"), duel.toClub] as Action] : []),
+          [tr("Лекторий"), () => s.go("#academy")],
+          [tr("Рояль"), () => s.go("#piano")],
+          [tr("Выйти"), leave],
         ]
       : piano
         ? [
-            ["‹ Бах", () => piano.choose((midi + 14) % 15)],
-            ["Бах ›", () => piano.choose((midi + 1) % 15)],
-            ["С начала", () => piano.jump(0)],
-            ["Демо / стоп", piano.demo],
-            ["Шахматы", s.toChess],
-            ["Лекторий", () => s.go("#academy")],
-            ["Выйти", leave],
+            [tr("‹ Бах"), () => piano.choose((midi + 14) % 15)],
+            [tr("Бах ›"), () => piano.choose((midi + 1) % 15)],
+            [tr("С начала"), () => piano.jump(0)],
+            [tr("Демо / стоп"), piano.demo],
+            [tr("Шахматы"), s.toChess],
+            [tr("Лекторий"), () => s.go("#academy")],
+            [tr("Выйти"), leave],
           ]
         : quiz
           ? [
               ...item.options.map((n): [string, () => void] => [fmt(n), () => s.answer(n)]),
-              ["Назад", () => s.change({ quiz: false })],
-              ["Дальше", next],
-              ["Выйти", leave],
+              [tr("Назад"), () => s.change({ quiz: false })],
+              [tr("Дальше"), next],
+              [tr("Выйти"), leave],
             ]
           : [
               ["− 0,1", () => s.move(x - 0.1)],
               ["+ 0,1", () => s.move(x + 0.1)],
               [
-                "Задача",
+                tr("Задача"),
                 () => {
                   s.cancelGuide?.();
                   s.change({ quiz: true });
                 },
               ],
-              [state.caption ? "Стоп" : "Разбор", () => (state.caption ? s.cancelGuide?.() : startGuide(s))],
-              ["Шахматы", s.toChess],
-              ["Рояль", () => s.go("#piano")],
-              ["Выйти", leave],
+              [state.caption ? tr("Стоп") : tr("Разбор"), () => (state.caption ? s.cancelGuide?.() : startGuide(s))],
+              [tr("Шахматы"), s.toChess],
+              [tr("Рояль"), () => s.go("#piano")],
+              [tr("Выйти"), leave],
             ];
   row.current = actions;
   const labels = actions.map(([t]) => t).join("|");
@@ -197,7 +198,7 @@ export function Immersive({ session, room }: { session: Academy; room: Room }) {
     engine.addEventListener("sessionend", finish);
     session.enterVR = async () => {
       if (!navigator.xr) {
-        session.change({ notice: "Для VR откройте зал в браузере шлема с WebXR через HTTPS или localhost." });
+        session.change({ notice: tr("Для VR откройте зал в браузере шлема с WebXR через HTTPS или localhost.") });
         return;
       }
       let immersive: XRSession | undefined;
@@ -217,7 +218,7 @@ export function Immersive({ session, room }: { session: Academy; room: Room }) {
         if (immersive) void immersive.end().catch(() => {});
         session.change({
           xr: false,
-          notice: "Сеанс VR не запущен. Проверьте подключение шлема и разрешение WebXR.",
+          notice: tr("Сеанс VR не запущен. Проверьте подключение шлема и разрешение WebXR."),
         });
       }
     };

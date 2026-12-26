@@ -1,3 +1,4 @@
+import { tr } from "../../../i18n";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Chess } from "chess.js";
@@ -99,8 +100,8 @@ function Pod({
   );
   const board = useMemo(() => pieces(table?.fen), [table?.fen]);
   const title = !id
-    ? "+  Новый стол"
-    : "№ " + id + "  ·  " + (table?.result ? "Итог" : full ? "Смотреть" : "Сесть");
+    ? tr("+ Новый стол")
+    : "№ " + id + "  ·  " + (table?.result ? tr("Итог") : full ? tr("Смотреть") : tr("Сесть"));
   const tag = useMemo(() => {
     const map = canvasMap(512, 120),
       ctx = map.image.getContext("2d")!;

@@ -1,11 +1,12 @@
+import { tr } from "../../i18n";
 import type { Game } from "./contract";
 
 // No eager imports of any rules or scene. A URL can only select an
 // explicit member of this list, never a module path.
 export const catalog = {
   circuit: {
-    name: "Light Loop",
-    description: "Light every tile in a single trail. Step back to undo.",
+    name: tr("Light Loop"),
+    description: tr("Light every tile in a single trail. Step back to undo."),
     accent: "#7affdc",
     background: "#164966",
     unit: "moves",
@@ -13,8 +14,8 @@ export const catalog = {
     load: () => import("./games/circuit"),
   },
   lanterns: {
-    name: "Glow Echo",
-    description: "Watch the fireflies, then repeat their order. Three rounds.",
+    name: tr("Glow Echo"),
+    description: tr("Watch the fireflies, then repeat their order. Three rounds."),
     accent: "#dcff83",
     background: "#124c43",
     unit: "s",
@@ -22,8 +23,8 @@ export const catalog = {
     load: () => import("./games/lanterns"),
   },
   vault: {
-    name: "Sun Vault",
-    description: "Push both relics onto the golden seals. You can undo a push.",
+    name: tr("Sun Vault"),
+    description: tr("Push both relics onto the golden seals. You can undo a push."),
     accent: "#ffd078",
     background: "#874635",
     unit: "moves",
@@ -31,8 +32,8 @@ export const catalog = {
     load: () => import("./games/vault"),
   },
   starfall: {
-    name: "Starfall",
-    description: "Catch seven falling stars before three slip past you.",
+    name: tr("Starfall"),
+    description: tr("Catch seven falling stars before three slip past you."),
     accent: "#ffe582",
     background: "#493579",
     unit: "misses",
@@ -40,8 +41,8 @@ export const catalog = {
     load: () => import("./games/starfall"),
   },
   courier: {
-    name: "Rush Post",
-    description: "Pick up each box and reach its flag. Three deliveries in 45 seconds.",
+    name: tr("Rush Post"),
+    description: tr("Pick up each box and reach its flag. Three deliveries in 45 seconds."),
     accent: "#8fe5ff",
     background: "#163973",
     unit: "s",
@@ -49,8 +50,8 @@ export const catalog = {
     load: () => import("./games/courier"),
   },
   bloom: {
-    name: "Petal Pop",
-    description: "Bloom every flower. Tapping one flips it and its four neighbours.",
+    name: tr("Petal Pop"),
+    description: tr("Bloom every flower. Tapping one flips it and its four neighbours."),
     accent: "#ffb2e2",
     background: "#713263",
     unit: "moves",
@@ -58,8 +59,8 @@ export const catalog = {
     load: () => import("./games/bloom"),
   },
   tide: {
-    name: "Tide Hop",
-    description: "Cross the crab lanes and reach the flag. Rest on the sandbars.",
+    name: tr("Tide Hop"),
+    description: tr("Cross the crab lanes and reach the flag. Rest on the sandbars."),
     accent: "#7effed",
     background: "#006580",
     unit: "s",
@@ -67,8 +68,8 @@ export const catalog = {
     load: () => import("./games/tide"),
   },
   dash: {
-    name: "Solar Dash",
-    description: "Change lanes around cones and jump over the striped rails. Survive twelve gates.",
+    name: tr("Solar Dash"),
+    description: tr("Change lanes around cones and jump over the striped rails. Survive twelve gates."),
     accent: "#ffae66",
     background: "#913660",
     unit: "hits",
@@ -76,8 +77,8 @@ export const catalog = {
     load: () => import("./games/dash"),
   },
   frost: {
-    name: "Ice Drift",
-    description: "Slide until you hit a rock or an edge. Collect all four crystals.",
+    name: tr("Ice Drift"),
+    description: tr("Slide until you hit a rock or an edge. Collect all four crystals."),
     accent: "#a5eaff",
     background: "#374b92",
     unit: "moves",

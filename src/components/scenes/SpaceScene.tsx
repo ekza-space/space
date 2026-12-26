@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { CuboidCollider, RigidBody, useRapier } from "@react-three/rapier";
 import { useFrame } from "@react-three/fiber";
 import { Vector3, type Group } from "three";
@@ -416,7 +417,8 @@ export default function SpaceScene({
       {playingLevel && controlsEnabled && !portal && !active && !editingRoom && (
         <button
           type="button"
-          aria-label="Return to start"
+          data-return-to-start=""
+          aria-label={tr("Return to start")}
           onClick={() => {
             releaseMovementInput(virtualControls);
             setRespawnRequest(value => value + 1);
@@ -428,7 +430,7 @@ export default function SpaceScene({
               : "bottom-[calc(env(safe-area-inset-bottom)+1rem)]",
           ].join(" ")}
         >
-          ↺ Start
+          {tr("↺ Start")}
         </button>
       )}
       {quality.overlay}
@@ -579,7 +581,7 @@ export default function SpaceScene({
               } = clients[client];
               if (!position) return null;
               const chatMessage = chatBubbles[client]?.message;
-              const name = (hall || workshop) && (!nickname || nickname === "Unknown") ? "Guest" : nickname;
+              const name = (hall || workshop) && (!nickname || nickname === "Unknown") ? tr("Guest") : nickname;
               const visitor = avatar && name ? (
                 <Character
                   key={client}

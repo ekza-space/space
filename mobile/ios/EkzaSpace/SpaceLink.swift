@@ -102,17 +102,17 @@ enum LocalWorld: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .chess: return "Шахматы"
-        case .piano: return "Рояль"
-        case .academy: return "Лекторий"
+        case .chess: return NSLocalizedString("Chess", comment: "Offline library")
+        case .piano: return NSLocalizedString("Piano", comment: "Offline library")
+        case .academy: return NSLocalizedString("Lecture hall", comment: "Offline library")
         }
     }
 
     var detail: String {
         switch self {
-        case .chess: return "5 задач · игра вдвоём"
-        case .piano: return "15 инвенций Баха"
-        case .academy: return "Матанализ и игра «Перехват»"
+        case .chess: return NSLocalizedString("5 puzzles · two players", comment: "Offline library")
+        case .piano: return NSLocalizedString("15 Bach inventions", comment: "Offline library")
+        case .academy: return NSLocalizedString("Calculus and radar games", comment: "Offline library")
         }
     }
 

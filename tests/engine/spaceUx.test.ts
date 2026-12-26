@@ -31,7 +31,7 @@ describe("Space UI failure and HUD states", () => {
 
     const mintSource = source("src/components/mint/MintPage.tsx");
     assert.match(mintSource, /config === null && !loadError/);
-    assert.match(mintSource, />\s*Retry\s*</);
+    assert.match(mintSource, />\s*\{tr\("Retry"\)\}\s*</);
     assert.match(mintSource, /role="alert"/);
   });
 
@@ -47,7 +47,7 @@ describe("Space UI failure and HUD states", () => {
     assert.match(chatSource, /embedded \? "w-full" : "fixed bottom-4 left-4/);
     assert.match(statusSource, /placement === "stack" && "relative w-full"/);
     assert.match(statusSource, /Current space/);
-    assert.match(statusSource, /`Space #\$\{spaceId\} · \$\{spaceName\}`/);
+    assert.match(statusSource, /tr\("Space #\{0\} · \{1\}", spaceId, spaceName\)/);
     assert.match(appSource, /mobileUi && !chatOpen && !roomDesignerOpen/);
     assert.match(appSource, /useBuilderPanel\(roomDesignerOpen\)/);
     assert.match(appSource, /editingRoom = roomDesignerOpen && !!RoomDesignerPanel/);

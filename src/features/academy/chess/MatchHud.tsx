@@ -1,3 +1,4 @@
+import { tr } from "../../../i18n";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Square } from "chess.js";
 import { Icon } from "../Icon";
@@ -7,7 +8,7 @@ import "./match.css";
 
 function players(table: Table) {
   return (
-    (table.white?.name ?? "Белые") + "  —  " + (table.black?.name ?? (table.result ? "Чёрные" : "Свободно"))
+    (table.white?.name ?? tr("Белые")) + "  —  " + (table.black?.name ?? (table.result ? tr("Чёрные") : tr("Свободно")))
   );
 }
 function Lobby({ match }: { match: Match }) {
@@ -20,17 +21,17 @@ function Lobby({ match }: { match: Match }) {
     <>
       <div className="ac-float ac-glass">
         <button onClick={match.toStudy}>
-          <Icon id="back" />К задачам
+          <Icon id="back" />{tr("К задачам")}
         </button>
-        <button onClick={match.local}>Вдвоём</button>
+        <button onClick={match.local}>{tr("Вдвоём")}</button>
       </div>
       {list && (
-        <aside role="dialog" aria-label="Столы клуба" className="ac-glass ac-pop ch-desk-list">
+        <aside role="dialog" aria-label={tr("Столы клуба")} className="ac-glass ac-pop ch-desk-list">
           <header>
             <small>
-              Шахматный клуб · {tables.length} / {limit}
+              {tr("Шахматный клуб ·")} {tables.length} / {limit}
             </small>
-            <button aria-label="Закрыть" onClick={() => show(false)}>
+            <button aria-label={tr("Закрыть")} onClick={() => show(false)}>
               <Icon id="close" />
             </button>
           </header>
@@ -39,30 +40,30 @@ function Lobby({ match }: { match: Match }) {
               <span>
                 № {t.id}　{players(t)}
               </span>
-              <b>{t.black || t.result ? "Смотреть" : "Сесть"}</b>
+              <b>{t.black || t.result ? tr("Смотреть") : tr("Сесть")}</b>
             </button>
           ))}
           {tables.length < limit && (
             <button className="ac-row" onClick={() => match.open(0)} disabled={busy}>
-              + Новый стол
+              {tr("+ Новый стол")}
             </button>
           )}
         </aside>
       )}
-      <section className="ac-panel ac-glass ch-duel ch-lobby" aria-label="Шахматный клуб">
+      <section className="ac-panel ac-glass ch-duel ch-lobby" aria-label={tr("Шахматный клуб")}>
         <div className="ch-duel-title">
           <div>
-            <small>{ready ? "За столами · " + count : "EKZA SPACE"}</small>
-            <strong>Шахматный клуб</strong>
+            <small>{ready ? (tr("За столами ·") + " ") + count : "EKZA SPACE"}</small>
+            <strong>{tr("Шахматный клуб")}</strong>
           </div>
           {ready && (
             <input
               maxLength={18}
-              aria-label="Имя в клубе"
+              aria-label={tr("Имя в клубе")}
               defaultValue={match.name}
               onChange={(e) => (match.name = e.target.value)}
               onFocus={(e) => e.target.select()}
-              placeholder="Ваше имя"
+              placeholder={tr("Ваше имя")}
             />
           )}
         </div>
@@ -71,21 +72,21 @@ function Lobby({ match }: { match: Match }) {
             {error ||
               (ready
                 ? !tables.length
-                  ? "Откройте стол, чтобы сыграть белыми."
-                  : "Выберите стол в зале или в списке."
+                  ? tr("Откройте стол, чтобы сыграть белыми.")
+                  : tr("Выберите стол в зале или в списке.")
                 : match.instruction)}
           </p>
           {ready ? (
             <div>
-              {!!tables.length && <button onClick={() => show(true)}>Столы · {tables.length}</button>}
+              {!!tables.length && <button onClick={() => show(true)}>{tr("Столы ·")} {tables.length}</button>}
               {waiting ? (
                 <button className="ac-primary" disabled={busy} onClick={() => match.open(waiting.id)}>
-                  Сесть за № {waiting.id}
+                  {tr("Сесть за №")} {waiting.id}
                 </button>
               ) : (
                 tables.length < limit && (
                   <button className="ac-primary" disabled={busy} onClick={() => match.open(0)}>
-                    Новый стол
+                    {tr("Новый стол")}
                   </button>
                 )
               )}
@@ -93,7 +94,7 @@ function Lobby({ match }: { match: Match }) {
           ) : (
             status === "offline" && (
               <button className="ac-primary" onClick={match.enter}>
-                Повторить
+                {tr("Повторить")}
               </button>
             )
           )}
@@ -139,36 +140,36 @@ export function MatchHud({ match, enabled }: { match: Match; enabled: boolean })
         {!live && (
           <button onClick={match.leave} disabled={busy}>
             <Icon id="back" />
-            {local ? "К задачам" : "В зал"}
+            {local ? tr("К задачам") : tr("В зал")}
           </button>
         )}
-        <button title="Повернуть доску" aria-label="Повернуть доску" onClick={match.flip}>
+        <button title={tr("Повернуть доску")} aria-label={tr("Повернуть доску")} onClick={match.flip}>
           <Icon id="flip" />
         </button>
       </div>
-      <section aria-label="Партия" className="ac-panel ac-glass ch-duel">
+      <section aria-label={tr("Партия")} className="ac-panel ac-glass ch-duel">
         <div className="ch-duel-title">
           <div>
             <small>
               {local
-                ? "На одном устройстве"
-                : "Стол № " +
+                ? tr("На одном устройстве")
+                : (tr("Стол №") + " ") +
                   table?.id +
                   " · " +
-                  (watch ? "Зритель" : side === "w" ? "Вы за белых" : "Вы за чёрных")}
+                  (watch ? tr("Зритель") : side === "w" ? tr("Вы за белых") : tr("Вы за чёрных"))}
             </small>
-            <strong>{table ? players(table) : "Белые — Чёрные"}</strong>
+            <strong>{table ? players(table) : tr("Белые — Чёрные")}</strong>
           </div>
           <b role="status">{match.instruction}</b>
         </div>
         <div className="ch-duel-bottom">
           {confirm ? (
             <>
-              <p>{local ? "Начать партию заново?" : "Сдаться и завершить партию?"}</p>
+              <p>{local ? tr("Начать партию заново?") : tr("Сдаться и завершить партию?")}</p>
               <div>
-                <button onClick={() => ask(false)}>Отмена</button>
+                <button onClick={() => ask(false)}>{tr("Отмена")}</button>
                 <button className="ac-primary" disabled={busy} onClick={reset}>
-                  Да
+                  {tr("Да")}
                 </button>
               </div>
             </>
@@ -184,27 +185,27 @@ export function MatchHud({ match, enabled }: { match: Match; enabled: boolean })
             <>
               <p>
                 {table && !table.black && !result
-                  ? "Другой игрок может сесть за этот стол в клубе."
+                  ? tr("Другой игрок может сесть за этот стол в клубе.")
                   : selected
-                    ? "Выбрано поле " + selected
+                    ? (tr("Выбрано поле") + " ") + selected
                     : ply
                       ? match.note
                       : live
-                        ? "Выход из зала завершит партию"
-                        : "Выберите фигуру, затем поле"}
+                        ? tr("Выход из зала завершит партию")
+                        : tr("Выберите фигуру, затем поле")}
               </p>
               {local ? (
                 <button disabled={!ply} onClick={() => (result ? reset() : ask(true))}>
                   <Icon id="again" />
-                  Новая партия
+                  {tr("Новая партия")}
                 </button>
               ) : live ? (
                 <button disabled={busy} onClick={() => ask(true)}>
-                  Сдаться
+                  {tr("Сдаться")}
                 </button>
               ) : (
                 <button className="ac-primary" onClick={match.leave} disabled={busy}>
-                  {watch || result ? "К столам" : "Встать"}
+                  {watch || result ? tr("К столам") : tr("Встать")}
                 </button>
               )}
             </>

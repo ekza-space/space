@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Ekza Space</string>
+    <string name="retry">Не удалось открыть Ekza Space · Повторить</string>
+    <string name="back">Назад</string>
+    <string name="share">Поделиться</string>
+    <string name="share_space">Поделиться комнатой</string>
+    <string name="room_actions">Действия с комнатой</string>
+    <string name="room_title">Комната %1$s</string>
+    <string name="no_browser">Браузер недоступен</string>
+    <string name="join">Войти</string>
+    <string name="room_hint">Номер комнаты или ссылка-приглашение</string>
+    <string name="room_error">Введите номер комнаты или действительную ссылку Ekza Space</string>
+    <string name="room_prompt">Перейти в комнату</string>
+    <string name="local_home">Мои миры · без интернета</string>
+    <string name="local_title">Мои миры</string>
+    <string name="local_subtitle">Можно играть без интернета</string>
+    <string name="local_continue">ПРОДОЛЖИТЬ</string>
+    <string name="local_online">Сетевые комнаты</string>
+    <string name="local_internet">Нужен интернет</string>
+    <string name="chess_title">Шахматы</string>
+    <string name="chess_detail">5 задач · игра вдвоём</string>
+    <string name="piano_title">Рояль</string>
+    <string name="piano_detail">15 инвенций Баха</string>
+    <string name="math_title">Лекторий</string>
+    <string name="math_detail">Матанализ и игры с радаром</string>
+    <string name="go">Перейти в комнату…</string>
+    <string name="home">На главную</string>
+    <string name="reload">Перезагрузить</string>
+    <string-array name="room_menu">
+        <item>@string/go</item>
+        <item>@string/home</item>
+        <item>@string/reload</item>
+        <item>@string/local_home</item>
+    </string-array>
+</resources>

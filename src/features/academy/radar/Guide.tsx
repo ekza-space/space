@@ -1,3 +1,4 @@
+import { tr } from "../../../i18n";
 import { useState } from "react";
 import { formula, number, solve, type Snapshot } from "./flight";
 
@@ -20,14 +21,13 @@ export function Guide({ state: s }: { state: Snapshot }) {
   const d = q.d;
   return (
     <>
-      <small>Лаборатория · время остановлено</small>
-      <h2>Где встретятся линии?</h2>
+      <small>{tr("Лаборатория · время остановлено")}</small>
+      <h2>{tr("Где встретятся линии?")}</h2>
       <p>
-        Высота ракеты меняется по закону <b>h(t) = at² + bt + c</b>. Радар знает a. Первый замер в t = 0 даёт
-        c. Из второго вычти c и a, чтобы найти b.
+        {tr("Высота ракеты меняется по закону")} <b>h(t) = at² + bt + c</b>{tr(". Радар знает a. Первый замер в t = 0 даёт c. Из второго вычти c и a, чтобы найти b.")}
       </p>
       <div className="rd-sandbox">
-        <svg viewBox="0 0 320 178" aria-label="Эксперимент с высотой поля">
+        <svg viewBox="0 0 320 178" aria-label={tr("Эксперимент с высотой поля")}>
           <path d="M160 35v143" stroke="#7186c3" strokeDasharray="4 5" />
           <path d={path} fill="none" stroke="#ffe0a2" strokeWidth="2.5" />
           <path d={"M0 " + heights(q.field) + "H320"} stroke="#73ffe1" strokeWidth="2" />
@@ -38,13 +38,13 @@ export function Guide({ state: s }: { state: Snapshot }) {
             D = {number(d)}
           </text>
           <text x="307" y="24" textAnchor="end" fill="white" fontSize="13">
-            {d > 0 ? "Две встречи" : d === 0 ? "Касание" : "Встречи нет"}
+            {d > 0 ? tr("Две встречи") : d === 0 ? tr("Касание") : tr("Встречи нет")}
           </text>
         </svg>
         <label>
-          Высота поля H = {number(q.field)}
+          {tr("Высота поля H =")} {number(q.field)}
           <input
-            aria-label="Высота поля в лаборатории"
+            aria-label={tr("Высота поля в лаборатории")}
             type="range"
             min={-5}
             max={5}
@@ -52,20 +52,18 @@ export function Guide({ state: s }: { state: Snapshot }) {
             onChange={(e) => set(+e.target.value)}
           />
         </label>
-        <small>Сдвигай поле. Что меняется при переходе через вершину?</small>
+        <small>{tr("Сдвигай поле. Что меняется при переходе через вершину?")}</small>
       </div>
       <p>
-        Решаем <b>h(t) = H</b>. Переносим H влево. Свободный член теперь <b>c − H</b>, поэтому D = b² − 4a(c −
-        H).
+        {tr("Решаем")} <b>h(t) = H</b>{tr(". Переносим H влево. Свободный член теперь")} <b>c − H</b>{tr(", поэтому D = b² − 4a(c − H).")}
       </p>
       <p>
-        <b>D &gt; 0</b> даёт два корня, <b>D = 0</b> один, а при <b>D &lt; 0</b> действительных корней нет.
-        Для перехвата подходит только будущий такт.
+        <b>D &gt; 0</b> {tr("даёт два корня,")} <b>D = 0</b> {tr("один, а при")} <b>D &lt; 0</b> {tr("действительных корней нет. Для перехвата подходит только будущий такт.")}
       </p>
       <p className="rd-eq">t = (−b ± √D) / (2a)</p>
       {s.phase !== "first" && s.phase !== "sweep" && s.phase !== "second" && (
         <p>
-          В этом полёте h(t) = {formula(q)}. Вершина при t = −b / (2a) = {number(q.peak)}.
+          {tr("В этом полёте h(t) =")} {formula(q)}{tr(". Вершина при t = −b / (2a) =")} {number(q.peak)}.
         </p>
       )}
     </>

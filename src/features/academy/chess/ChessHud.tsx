@@ -1,3 +1,4 @@
+import { tr } from "../../../i18n";
 import { embedded } from "../embedded";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Square } from "chess.js";
@@ -53,37 +54,37 @@ function Collection({ chess, close }: { chess: Study; close: () => void }) {
     } catch (e) {
       fail(
         e instanceof Error && e.message === "version"
-          ? "Подойдёт архив Chess Pocket из 79 921 партии. Версия файла отличается."
-          : "Архив не загрузился. Откройте файл Chess Pocket с устройства или проверьте соединение и HTTPS.",
+          ? tr("Подойдёт архив Chess Pocket из 79 921 партии. Версия файла отличается.")
+          : tr("Архив не загрузился. Откройте файл Chess Pocket с устройства или проверьте соединение и HTTPS."),
       );
     } finally {
       wait(false);
     }
   };
   return (
-    <aside className="ac-pop ac-glass ch-collection" role="dialog" aria-label="Партии Chess Pocket">
+    <aside className="ac-pop ac-glass ch-collection" role="dialog" aria-label={tr("Партии Chess Pocket")}>
       <header>
         <small>
-          Chess Pocket · {passed.length} из {moments.length} решено
+          Chess Pocket · {passed.length} {tr("из")} {moments.length} {tr("решено")}
         </small>
-        <button onClick={close} aria-label="Закрыть">
+        <button onClick={close} aria-label={tr("Закрыть")}>
           <Icon id="close" />
         </button>
       </header>
       {!embedded && (
         <div className="ch-tabs">
           <button aria-pressed={!archive} onClick={() => tab(false)}>
-            Комбинации
+            {tr("Комбинации")}
           </button>
           <button aria-pressed={archive} onClick={() => tab(true)}>
-            Весь архив
+            {tr("Весь архив")}
           </button>
         </div>
       )}
       {!archive ? (
         <>
-          <h2>Найди ход мастера</h2>
-          <p>Сделайте два хода за одного из игроков. Соперник ответит так, как в партии.</p>
+          <h2>{tr("Найди ход мастера")}</h2>
+          <p>{tr("Сделайте два хода за одного из игроков. Соперник ответит так, как в партии.")}</p>
           {moments.map((entry, i) => (
             <button
               className="ac-row"
@@ -104,16 +105,15 @@ function Collection({ chess, close }: { chess: Study; close: () => void }) {
         </>
       ) : !library ? (
         <>
-          <h2>79 921 партия</h2>
+          <h2>{tr("79 921 партия")}</h2>
           <p>
-            Выберите игру из картотеки Chess Pocket за 1848–2026 годы. Остановите просмотр на любом ходу и
-            попробуйте угадать следующий.
+            {tr("Выберите игру из картотеки Chess Pocket за 1848–2026 годы. Остановите просмотр на любом ходу и попробуйте угадать следующий.")}
           </p>
           <button className="ac-primary" disabled={busy} onClick={() => void load()}>
-            {busy ? "Загрузка…" : "Загрузить с GitHub · 13 МБ"}
+            {busy ? tr("Загрузка…") : tr("Загрузить с GitHub · 13 МБ")}
           </button>
           <button className="ac-row" disabled={busy} onClick={() => chooseFile.current?.click()}>
-            Открыть файл SQLite или GZ
+            {tr("Открыть файл SQLite или GZ")}
             <Icon id="book" />
           </button>
           <input
@@ -127,8 +127,7 @@ function Collection({ chess, close }: { chess: Study; close: () => void }) {
             }}
           />
           <p>
-            Подойдёт выгрузка SQLite из Chess Pocket или файл data/archive.sqlite.gz из репозитория. Данные
-            откроются на этом устройстве.
+            {tr("Подойдёт выгрузка SQLite из Chess Pocket или файл data/archive.sqlite.gz из репозитория. Данные откроются на этом устройстве.")}
           </p>
         </>
       ) : (
@@ -136,8 +135,8 @@ function Collection({ chess, close }: { chess: Study; close: () => void }) {
           <input
             type="search"
             autoFocus
-            aria-label="Поиск по архиву"
-            placeholder="Фамилия латиницей, турнир, год или ID"
+            aria-label={tr("Поиск по архиву")}
+            placeholder={tr("Фамилия латиницей, турнир, год или ID")}
             value={text}
             onChange={(e) => update(e.target.value)}
           />
@@ -151,7 +150,7 @@ function Collection({ chess, close }: { chess: Study; close: () => void }) {
                     chess.open(library.game(row.id));
                     close();
                   } catch {
-                    fail("Не удалось прочитать запись этой партии.");
+                    fail(tr("Не удалось прочитать запись этой партии."));
                   }
                 }}
               >
@@ -166,16 +165,16 @@ function Collection({ chess, close }: { chess: Study; close: () => void }) {
                 <Icon id="next" />
               </button>
             ))}
-            {!results.length && <p>По этому запросу партий нет.</p>}
+            {!results.length && <p>{tr("По этому запросу партий нет.")}</p>}
           </div>
           <header>
             <button disabled={!offset} onClick={() => page(offset - 20)}>
               <Icon id="prev" />
-              Назад
+              {tr("Назад")}
             </button>
             {1 + offset / 20}
             <button disabled={results.length < 21} onClick={() => page(offset + 20)}>
-              Далее
+              {tr("Далее")}
               <Icon id="next" />
             </button>
           </header>
@@ -245,14 +244,14 @@ function StudyHud({ session, enabled }: { session: Academy; enabled: boolean }) 
       <div className="ac-float ac-glass">
         {session.connectClub && (
           <button className="ch-club" onClick={match(session).toClub}>
-            Клуб
+            {tr("Клуб")}
           </button>
         )}
-        <button onClick={match(session).local} title="Два игрока на одном устройстве">
-          Вдвоём
+        <button onClick={match(session).local} title={tr("Два игрока на одном устройстве")}>
+          {tr("Вдвоём")}
         </button>
         <button
-          aria-label="Партии"
+          aria-label={tr("Партии")}
           onClick={() => {
             chess.pause();
             show(!panel);
@@ -260,21 +259,21 @@ function StudyHud({ session, enabled }: { session: Academy; enabled: boolean }) 
           aria-pressed={panel}
         >
           <Icon id="book" />
-          <span>Партии</span>
+          <span>{tr("Партии")}</span>
         </button>
-        <button aria-label="Повернуть доску" title="Повернуть доску" onClick={chess.flip}>
+        <button aria-label={tr("Повернуть доску")} title={tr("Повернуть доску")} onClick={chess.flip}>
           <Icon id="flip" />
         </button>
       </div>
       {panel && <Collection chess={chess} close={() => show(false)} />}
       <section
         className={"ac-glass ac-panel ch-panel" + (replay ? " ch-replay" : "")}
-        aria-label="Chess Pocket"
+        aria-label={tr("Chess Pocket")}
       >
         <div className="ch-story">
           <button
             className="ac-title"
-            aria-label="Выбрать комбинацию"
+            aria-label={tr("Выбрать комбинацию")}
             onClick={() => {
               chess.pause();
               show(true);
@@ -289,14 +288,14 @@ function StudyHud({ session, enabled }: { session: Academy; enabled: boolean }) 
           <div aria-live="polite">
             <b className={complete || mode === "found" ? "ac-ok" : ""}>
               {complete
-                ? "Мат · " + moveText(chess.position.move)
+                ? (tr("Мат ·") + " ") + moveText(chess.position.move)
                 : mode === "reply"
-                  ? "Ответ соперника"
+                  ? tr("Ответ соперника")
                   : replay
-                    ? "Ход партии"
+                    ? tr("Ход партии")
                     : mode === "found"
-                      ? "Ход найден"
-                      : Math.floor(ply / 2) + 1 + ". Ход " + chess.turn}
+                      ? tr("Ход найден")
+                      : tr("{0}. Ход {1}", Math.floor(ply / 2) + 1, chess.turn)}
             </b>
             <p className={value.feedback ? "ac-warn" : ""}>{message}</p>
           </div>
@@ -310,24 +309,24 @@ function StudyHud({ session, enabled }: { session: Academy; enabled: boolean }) 
             ))
           ) : replay ? (
             <>
-              <button onClick={() => chess.seek(0)} aria-label="К началу партии">
+              <button onClick={() => chess.seek(0)} aria-label={tr("К началу партии")}>
                 <Icon id="again" />
               </button>
-              <button onClick={() => chess.seek(ply - 1)} aria-label="Предыдущий ход" disabled={ply === 0}>
+              <button onClick={() => chess.seek(ply - 1)} aria-label={tr("Предыдущий ход")} disabled={ply === 0}>
                 <Icon id="prev" />
               </button>
-              <button onClick={chess.autoplay} aria-label={playing ? "Остановить показ" : "Автопоказ"}>
+              <button onClick={chess.autoplay} aria-label={playing ? tr("Остановить показ") : tr("Автопоказ")}>
                 <Icon id={playing ? "pause" : "play"} />
               </button>
               <button
                 onClick={() => chess.seek(ply + 1)}
-                aria-label="Следующий ход"
+                aria-label={tr("Следующий ход")}
                 disabled={ply === chess.end}
               >
                 <Icon id="next" />
               </button>
               <input
-                aria-label="Позиция в партии"
+                aria-label={tr("Позиция в партии")}
                 type="range"
                 min={0}
                 max={chess.end}
@@ -335,29 +334,29 @@ function StudyHud({ session, enabled }: { session: Academy; enabled: boolean }) 
                 onChange={(e) => chess.seek(+e.target.value)}
               />
               <button aria-pressed={blind} onClick={chess.see}>
-                {blind ? "К доске" : "Вслепую"}
+                {blind ? tr("К доске") : tr("Вслепую")}
               </button>
               <button onClick={chess.guess} className="ac-primary" disabled={ply === chess.end}>
-                Угадать ход
+                {tr("Угадать ход")}
               </button>
-              {index >= 0 && <button onClick={() => chess.choose(index)}>К задаче</button>}
+              {index >= 0 && <button onClick={() => chess.choose(index)}>{tr("К задаче")}</button>}
             </>
           ) : (
             <>
               <button onClick={() => chess.seek(solving ? ply : 0)}>
                 <Icon id={solving ? "prev" : "play"} />
-                {solving ? "К партии" : "Вся партия"}
+                {solving ? tr("К партии") : tr("Вся партия")}
               </button>
               {complete && (
-                <button onClick={() => chess.choose(index)} aria-label="Повторить">
+                <button onClick={() => chess.choose(index)} aria-label={tr("Повторить")}>
                   <Icon id="again" />
                 </button>
               )}
               <span className="ch-between">
                 {solving ? (
-                  "Chess Pocket"
+                  tr("Chess Pocket")
                 ) : !value.passed.length && mode === "puzzle" && ply === chess.end - 3 && !selected ? (
-                  <span className="ch-learn">Выберите фигуру, затем поле</span>
+                  <span className="ch-learn">{tr("Выберите фигуру, затем поле")}</span>
                 ) : (
                   <>
                     <i className={ply >= chess.end - 2 ? "played" : ""} />
@@ -368,18 +367,18 @@ function StudyHud({ session, enabled }: { session: Academy; enabled: boolean }) 
               </span>
               {complete ? (
                 <button className="ac-primary" onClick={chess.another}>
-                  Дальше
+                  {tr("Дальше")}
                   <Icon id="next" />
                 </button>
               ) : mode === "found" ? (
                 <button className="ac-primary" onClick={chess.guess} disabled={!chess.next}>
-                  Ещё ход
+                  {tr("Ещё ход")}
                   <Icon id="next" />
                 </button>
               ) : (
                 <button className="ac-primary" onClick={chess.clue} disabled={mode === "reply"}>
                   <Icon id="bulb" />
-                  {hint === 2 ? "Скрыть" : hint ? "Показать ход" : "Подсказка"}
+                  {hint === 2 ? tr("Скрыть") : hint ? tr("Показать ход") : tr("Подсказка")}
                 </button>
               )}
             </>

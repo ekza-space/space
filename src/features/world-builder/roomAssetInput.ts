@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 // Match the Rust room protocol. Limits are UTF-8 bytes on the wire.
 export const ROOM_OBJECT_LIMIT = 200;
 const encoder = new TextEncoder();
@@ -37,5 +38,5 @@ export function modelLabelFromUrl(value: string): string {
   } catch {
     // A literal percent sign may be part of the file name.
   }
-  return roomLabel(label.replace(/\.(glb|gltf)$/i, "").replace(/\p{Cc}/gu, "").trim()) || "Model";
+  return roomLabel(label.replace(/\.(glb|gltf)$/i, "").replace(/\p{Cc}/gu, "").trim()) || tr("Model");
 }

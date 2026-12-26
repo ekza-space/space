@@ -13,7 +13,7 @@ await withRoomServer(async ({ dir, url }) => {
   process.env.VITE_SOCKET_URL = url;
   await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
   const browser = await webkit.launch({ executablePath: process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE });
-  const page = await browser.newPage({ viewport: { width: 992, height: 665 }, hasTouch: true, isMobile: true });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 992, height: 665 }, hasTouch: true, isMobile: true });
   const errors = [], writes = [], hallAssets = [], guests = [];
   page.setDefaultTimeout(25_000);
   page.on("pageerror", error => errors.push(error.message));
@@ -118,7 +118,7 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Return to start");
     await visit("Magic portal");
     for (const [name, hash] of [["Chess club", "#club"], ["Grand piano", "#piano"], ["Math studio", "#academy"]]) {
-      await walk(name, "Вернуться в Portal Hall", hash);
+      await walk(name, "Return to Portal Hall", hash);
       await button("Enter " + name).waitFor();
     }
     await walk("Orbit Isles", isles, "#world=1");
@@ -247,7 +247,7 @@ await withRoomServer(async ({ dir, url }) => {
     await visit("Computronium");
     await page.keyboard.press("e");
     await page.locator('[data-experience-status="ready"]').waitFor();
-    await tap("Выйти из игры");
+    await tap("Exit game");
     await button("Portal map").waitFor();
     await visit("Servers");
     await tap("Enter Servers");

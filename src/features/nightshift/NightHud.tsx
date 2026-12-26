@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useRef, useSyncExternalStore, type PointerEvent } from "react";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
 import { blocks, dist, relay } from "./layout";
@@ -37,7 +38,7 @@ const seconds = (n: number) => Math.floor(n / 60) + ":" + String(n % 60).padStar
 
 function Radar({ s }: { s: Nightshift }) {
   return (
-    <svg className="ns-radar" viewBox="-25 -25 50 50" aria-label="Pier 09 radar">
+    <svg className="ns-radar" viewBox="-25 -25 50 50" aria-label={tr("Pier 09 radar")}>
       <path d="M0 -25V25M-25 0H25" stroke="#ffffff30" strokeWidth=".27" />
       {blocks.map((b, i) => (
         <rect key={i} x={b.x - b.w * 0.5} y={b.z - b.d * 0.5} width={b.w} height={b.d} fill="#ced6d454" />
@@ -49,7 +50,7 @@ function Radar({ s }: { s: Nightshift }) {
         ) : null,
       )}
       <circle
-        aria-label="Orbit Kitten"
+        aria-label={tr("Orbit Kitten")}
         cx={s.kitten.x}
         cy={s.kitten.z}
         r="1.35"
@@ -112,7 +113,7 @@ function Touch({ s }: { s: Nightshift }) {
     <div className="ns-touch">
       <div className="ns-sweep" {...aim} />
       <div
-        aria-label="Move"
+        aria-label={tr("Move")}
         className="ns-stick"
         onPointerDown={(e) => {
           if (stick.current !== undefined) return;
@@ -133,7 +134,7 @@ function Touch({ s }: { s: Nightshift }) {
       </div>
       <button
         className="ns-fire"
-        aria-label="Fire"
+        aria-label={tr("Fire")}
         {...aim}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -150,7 +151,7 @@ function Touch({ s }: { s: Nightshift }) {
       </button>
       <button
         className="ns-aim"
-        aria-label="Aim"
+        aria-label={tr("Aim")}
         aria-pressed={s.aiming}
         onClick={() => {
           s.aiming = !s.aiming;
@@ -159,18 +160,18 @@ function Touch({ s }: { s: Nightshift }) {
       >
         <Icon name="aim" />
       </button>
-      <button className="ns-jump" aria-label="Jump" onPointerDown={() => s.jump()}>
+      <button className="ns-jump" aria-label={tr("Jump")} onPointerDown={() => s.jump()}>
         <Icon name="jump" />
       </button>
-      <button className="ns-swap" aria-label="Switch weapon" onClick={() => s.select(s.active ? 0 : 1)}>
+      <button className="ns-swap" aria-label={tr("Switch weapon")} onClick={() => s.select(s.active ? 0 : 1)}>
         <Icon name="swap" />
       </button>
-      <button className="ns-load" aria-label="Reload" onClick={() => s.load()}>
+      <button className="ns-load" aria-label={tr("Reload")} onClick={() => s.load()}>
         <Icon name="reload" />
       </button>
       <button
         className="ns-grenade"
-        aria-label="Throw grenade"
+        aria-label={tr("Throw grenade")}
         disabled={!s.grenades}
         onClick={() => s.toss()}
       >
@@ -185,15 +186,15 @@ function Display({ s, mobile }: { s: Nightshift; mobile: boolean }) {
   const clock = Math.max(0, Math.ceil(roundSeconds - s.elapsed));
   const action =
     s.reload > 0
-      ? "Reloading"
+      ? tr("Reloading")
       : s.swap > 0
         ? ""
         : s.active && s.cooldown > 0.2
-          ? "Cycling bolt"
+          ? tr("Cycling bolt")
           : s.capture
-            ? "Connecting"
+            ? tr("Connecting")
             : s.mag[s.active] === 0
-              ? "Empty"
+              ? tr("Empty")
               : "";
   const percent =
     s.reload > 0
@@ -221,12 +222,12 @@ function Display({ s, mobile }: { s: Nightshift; mobile: boolean }) {
       <div className="ns-clock">
         <b>{seconds(clock)}</b>
         <span>
-          {s.kills} / {s.bots.length} DOWN
+          {s.kills} / {s.bots.length} {tr("DOWN")}
         </span>
       </div>
-      <div className="ns-target">◆　UPLINK　{Math.round(dist(s.p, relay))} m</div>
+      <div className="ns-target">{tr("◆ UPLINK")}　{Math.round(dist(s.p, relay))} {tr("m")}</div>
       {s.kitten.mark > 1.18 && s.kitten.target?.health ? (
-        <div className="ns-covered">Orbit Kitten　/　Cover fire</div>
+        <div className="ns-covered">{tr("Orbit Kitten / Cover fire")}</div>
       ) : null}
       {action && (
         <div className="ns-progress">
@@ -256,12 +257,12 @@ function Display({ s, mobile }: { s: Nightshift; mobile: boolean }) {
             </span>
           ))}
           <span>
-            <kbd>G</kbd> Frag × {s.grenades}
+            <kbd>{tr("G")}</kbd> {tr("Frag ×")} {s.grenades}
           </span>
         </div>
       )}
       {mobile && <Touch s={s} />}
-      <button className="ns-pause" aria-label="Pause" onClick={() => s.pause()}>
+      <button className="ns-pause" aria-label={tr("Pause")} onClick={() => s.pause()}>
         <Icon name="pause" />
       </button>
     </>
@@ -288,7 +289,7 @@ export default function NightHud({
     <section
       className="ns"
       ref={area}
-      aria-label="Nightshift"
+      aria-label={tr("Nightshift")}
       data-live={live}
       data-showcase={brief || won}
       data-mobile={mobile}
@@ -299,8 +300,8 @@ export default function NightHud({
       ) : (
         <>
           <div className="ns-nav">
-            <button onClick={leave} aria-label="Back to Portal Hall">
-              <Icon name="back" /> Portal Hall
+            <button onClick={leave} aria-label={tr("Back to Portal Hall")}>
+              <Icon name="back" /> {tr("Portal Hall")}
             </button>
             <button
               onClick={() => {
@@ -308,7 +309,7 @@ export default function NightHud({
                 sound();
                 s.update();
               }}
-              aria-label={s.sound ? "Mute sound" : "Enable sound"}
+              aria-label={s.sound ? tr("Mute sound") : tr("Enable sound")}
             >
               <Icon name={s.sound ? "sound" : "mute"} />
             </button>
@@ -316,7 +317,7 @@ export default function NightHud({
           {(brief || won) && (
             <button
               className="ns-kitten"
-              aria-label="Make Orbit Kitten jump"
+              aria-label={tr("Make Orbit Kitten jump")}
               onClick={() => {
                 s.greetings++;
                 s.update();
@@ -330,70 +331,70 @@ export default function NightHud({
                   <ellipse cx="20" cy="10" rx="2.3" ry="3.1" />
                   <path d="M12 10C8 10 3 17 6 20c2 2 4 0 6 0s4 2 6 0c3-3-2-10-6-10Z" />
                 </svg>
-                Orbit Kitten
+                {tr("Orbit Kitten")}
               </span>
             </button>
           )}
           <div className="ns-brief">
             <div className="ns-kicker">
-              <i /> PIER 09　/　SOLO + ALLY
+              <i /> {tr("PIER 09 / SOLO + ALLY")}
             </div>
             <h1>
               {brief
-                ? "Nightshift"
+                ? tr("Nightshift")
                 : paused
-                  ? "Paused"
+                  ? tr("Paused")
                   : won
-                    ? "Secured"
+                    ? tr("Secured")
                     : !s.health
-                      ? "Eliminated"
-                      : "Time up"}
+                      ? tr("Eliminated")
+                      : tr("Time up")}
             </h1>
             <p>
               {brief || paused
-                ? "Clear five guards or hold the uplink for 3 seconds. Find the amber ring on your radar."
+                ? tr("Clear five guards or hold the uplink for 3 seconds. Find the amber ring on your radar.")
                 : won
                   ? s.wonByLink
-                    ? "Uplink secured. The terminal is yours."
-                    : "All guards down. Terminal secured."
-                  : "Regroup and try a different route through the yard."}
+                    ? tr("Uplink secured. The terminal is yours.")
+                    : tr("All guards down. Terminal secured.")
+                  : tr("Regroup and try a different route through the yard.")}
             </p>
             {brief ? (
               <div className="ns-meta">
                 {gear.map((g) => (
                   <span key={g.name}>{g.name}</span>
                 ))}
-                <span>{s.grenades} × FRAG</span>
+                <span>{s.grenades} {tr("× FRAG")}</span>
               </div>
             ) : (
               <div className="ns-meta">
                 <span>
-                  {s.kills} / {s.bots.length} DOWN
+                  {s.kills} / {s.bots.length} {tr("DOWN")}
                 </span>
-                <span>{Math.round((s.hits / Math.max(1, s.shots)) * 100)}% HITS</span>
+                <span>{Math.round((s.hits / Math.max(1, s.shots)) * 100)}{tr("% HITS")}</span>
                 <span>{seconds(Math.floor(s.elapsed))}</span>
               </div>
             )}
             <button className="ns-deploy" onClick={start} disabled={!enabled}>
-              {brief ? "Deploy" : paused ? "Resume" : "Deploy again"}
+              {brief ? tr("Deploy") : paused ? tr("Resume") : tr("Deploy again")}
               <b aria-hidden="true">↗</b>
             </button>
           </div>
           <div className="ns-guide">
             {mobile ? (
-              "Left stick to move　 /　 Swipe to look　 /　 Hold fire"
+              tr("Left stick to move / Swipe to look / Hold fire")
             ) : (
               <>
                 {[
-                  "WASD Move",
+                  tr("WASD Move"),
                   "Shift Sprint",
-                  "Space Jump",
-                  "LMB Fire",
-                  "RMB Aim",
-                  "1/2 Switch",
-                  "R Reload",
-                  "G Frag",
-                  "Esc Pause",
+                  tr("Space Jump"),
+                  tr("LMB Fire"),
+                  tr("RMB Aim"),
+                  tr("1/2 Switch"),
+                  tr("R Reload"),
+                  tr("G Frag"),
+                  tr("Esc Pause"),
                 ].map((t) => {
                   const [key, label] = t.split(" ");
                   return (

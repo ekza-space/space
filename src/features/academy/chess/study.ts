@@ -1,3 +1,4 @@
+import { tr } from "../../../i18n";
 import { Chess, type Move, type Square, type PieceSymbol } from "chess.js";
 import type { Academy } from "../session";
 import type { Library } from "./library";
@@ -39,15 +40,15 @@ type State = {
 const clear = { selected: undefined, options: [], hint: 0, feedback: "", promotion: undefined };
 const replay = { ...clear, playing: false, blind: false, mode: "replay" as const };
 export const pieceName: Record<PieceSymbol, string> = {
-  k: "король",
-  q: "ферзь",
-  n: "конь",
-  p: "пешка",
-  b: "слон",
-  r: "ладья",
+  k: tr("король"),
+  q: tr("ферзь"),
+  n: tr("конь"),
+  p: tr("пешка"),
+  b: tr("слон"),
+  r: tr("ладья"),
 };
 export const moveText = (m?: Move) =>
-  m ? m.before.split(" ")[5] + (m.color === "w" ? ". " : "… ") + m.san : "Начало партии";
+  m ? m.before.split(" ")[5] + (m.color === "w" ? ". " : "… ") + m.san : tr("Начало партии");
 export class Study {
   game = moments[0].game;
   frames = positions(this.game);
@@ -85,26 +86,26 @@ export class Study {
     return this.frames[this.state.ply + 1]?.move;
   }
   get turn() {
-    return this.state.ply % 2 ? "чёрных" : "белых";
+    return this.state.ply % 2 ? tr("чёрных") : tr("белых");
   }
   get instruction() {
     const { mode, ply, hint, feedback, selected, promotion } = this.state;
-    if (promotion) return "Выберите фигуру для превращения.";
+    if (promotion) return tr("Выберите фигуру для превращения.");
     if (feedback) return feedback;
-    if (mode === "reply") return "Верно! " + moveText(this.position.move) + ". Смотрите ответ соперника.";
+    if (mode === "reply") return (tr("Верно!") + " ") + moveText(this.position.move) + tr(". Смотрите ответ соперника.");
     if (mode === "solved") return this.story.finish;
-    if (mode === "found") return "Верно! В партии сыграно " + moveText(this.position.move) + ".";
+    if (mode === "found") return (tr("Верно! В партии сыграно") + " ") + moveText(this.position.move) + ".";
     if (mode === "replay")
       return moveText(this.position.move) + (ply === this.end ? "  ·  " + this.game.result : "");
-    if (hint === 2) return "Сыграйте " + moveText(this.next) + " по золотой дуге.";
+    if (hint === 2) return (tr("Сыграйте") + " ") + moveText(this.next) + (" " + tr("по золотой дуге."));
     if (mode === "guess" && hint && selected)
-      return "Ищите ход с поля " + selected + ". Выберите одно из отмеченных полей.";
+      return (tr("Ищите ход с поля") + " ") + selected + tr(". Выберите одно из отмеченных полей.");
     if (mode === "puzzle" && hint) return this.story.clues[ply === this.end - 3 ? 0 : 1];
     if (selected)
       return (
-        "Выбрано поле " + selected + ". Укажите, куда пойдёт " + pieceName[this.state.options[0].piece] + "."
+        (tr("Выбрано поле") + " ") + selected + (tr(". Укажите, куда пойдёт") + " ") + pieceName[this.state.options[0].piece] + "."
       );
-    if (mode === "guess") return "Найдите следующий ход из партии. Выберите фигуру, затем поле.";
+    if (mode === "guess") return tr("Найдите следующий ход из партии. Выберите фигуру, затем поле.");
     return ply === this.end - 3 ? this.story.question : this.story.reply;
   }
   choose = (index: number) => {
@@ -186,8 +187,8 @@ export class Study {
       else
         this.set({
           feedback: selected
-            ? "Сюда пойти нельзя. Выберите отмеченное поле."
-            : "Выберите фигуру " + this.turn + ", у которой есть ход.",
+            ? tr("Сюда пойти нельзя. Выберите отмеченное поле.")
+            : (tr("Выберите фигуру") + " ") + this.turn + tr(", у которой есть ход."),
         });
       return;
     }
@@ -205,7 +206,7 @@ export class Study {
       this.set({
         promotion: undefined,
         hint: Math.min(1, hint),
-        feedback: played.san + " — допустимый ход. В партии сыграли иначе. Попробуйте ещё.",
+        feedback: played.san + (" " + tr("— допустимый ход. В партии сыграли иначе. Попробуйте ещё.")),
       });
       return;
     }

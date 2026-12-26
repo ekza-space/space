@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
@@ -80,44 +81,44 @@ export default function DefaultAvatarPicker({ tab, onTab, current, passport, onC
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}
       className="avatar-dialog"
       aria-modal="true"
-      aria-label="Choose your avatar"
+      aria-label={tr("Choose your avatar")}
     >
       <div className="av-window">
         <div style={{ display: "contents" }} ref={library} aria-hidden={authOpen || undefined}>
           <header className="av-header">
             {browsing ? <Icon name="orbit" size={28} /> :
-              <button type="button" aria-label="Back to avatars" onClick={() => onTab("Ekza Hub")}><Icon name="left" /></button>}
-            <h2 ref={heading} tabIndex={-1} className="outline-none">{browsing ? "Avatars" : tab === "Import" ? "Your VRM" : "Purchased"}</h2>
+              <button type="button" aria-label={tr("Back to avatars")} onClick={() => onTab("Ekza Hub")}><Icon name="left" /></button>}
+            <h2 ref={heading} tabIndex={-1} className="outline-none">{browsing ? tr("Avatars") : tab === "Import" ? tr("Your VRM") : tr("Purchased")}</h2>
             {browsing && <>
               <button type="button" className="av-account" onClick={() => account ? setAccountView("profile") : signIn()}>
-                {account ? "Account" : "Sign in"}
+                {account ? tr("Account") : tr("Sign in")}
               </button>
-              <button type="button" aria-label="Import" title="Import your VRM" onClick={() => onTab("Import")}>
-                <Icon name="upload" /><span>Import</span>
+              <button type="button" aria-label={tr("Import")} title={tr("Import your VRM")} onClick={() => onTab("Import")}>
+                <Icon name="upload" /><span>{tr("Import")}</span>
               </button>
-              {passport && <button type="button" aria-label="Purchased" title="Purchased avatars" onClick={() => onTab("Purchased")}>
-                <Icon name="bag" /><span>Purchased</span>
+              {passport && <button type="button" aria-label={tr("Purchased")} title={tr("Purchased avatars")} onClick={() => onTab("Purchased")}>
+                <Icon name="bag" /><span>{tr("Purchased")}</span>
               </button>}
             </>}
-            <button type="button" className="av-close" aria-label="Close" onClick={onClose}><Icon name="close" size={23} /></button>
+            <button type="button" className="av-close" aria-label={tr("Close")} onClick={onClose}><Icon name="close" size={23} /></button>
           </header>
           {browsing && <AvatarWardrobe current={current} onClose={onClose} signIn={signIn} />}
         </div>
         {authOpen && <div className="av-auth">
-          <section ref={panel} tabIndex={-1} aria-label="Ekza Hub" className="outline-none">
+          <section ref={panel} tabIndex={-1} aria-label={tr("Ekza Hub")} className="outline-none">
             <Icon name="orbit" size={48} />
-            <h3>{account ? account.account.username : "One Ekza account"}</h3>
+            <h3>{account ? account.account.username : tr("One Ekza account")}</h3>
             {account ? <>
-              <p role="status">{wardrobe === "saving" ? "Saving avatar…" : wardrobe === "saved"
-                ? "Avatar saved to your Ekza account." : wardrobe === "local"
-                ? "Avatar sync is unavailable. Your current choice is on this device."
-                : "Choose a built-in or Hub avatar to save it to your account."}</p>
-              <button className="av-out" type="button" onClick={() => void ekza.logout()}>Sign out of Space</button>
+              <p role="status">{wardrobe === "saving" ? tr("Saving avatar…") : wardrobe === "saved"
+                ? tr("Avatar saved to your Ekza account.") : wardrobe === "local"
+                ? tr("Avatar sync is unavailable. Your current choice is on this device.")
+                : tr("Choose a built-in or Hub avatar to save it to your account.")}</p>
+              <button className="av-out" type="button" onClick={() => void ekza.logout()}>{tr("Sign out of Space")}</button>
             </> : <>
-              {!pairing && <p>Play as a guest with any built-in avatar. Sign in to wear Hub models, import your own or use a purchased avatar.</p>}
+              {!pairing && <p>{tr("Play as a guest with any built-in avatar. Sign in to wear Hub models, import your own or use a purchased avatar.")}</p>}
               <HubSignIn />
             </>}
-            <button type="button" className="av-back" onClick={back}>Back to avatars</button>
+            <button type="button" className="av-back" onClick={back}>{tr("Back to avatars")}</button>
           </section>
         </div>}
         {!browsing && account && <div className="av-extra">
@@ -143,7 +144,7 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
     const normalized = normalizeAvatarUrl(customUrlInput);
     if (!normalized) {
       setCustomUrlError(
-        "Enter an https:// or ipfs:// link to a .vrm/.glb/.gltf file."
+        tr("Enter an https:// or ipfs:// link to a .vrm/.glb/.gltf file.")
       );
       return;
     }
@@ -174,34 +175,34 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-4 sm:px-6 sm:pb-6">
       <div className="mb-5 rounded-xl border border-dashed border-white/15 bg-white/5 p-3">
         <div className="text-xs font-semibold text-white/70">
-          Use your own VRM
+          {tr("Use your own VRM")}
         </div>
         <p className="mt-1 text-xs leading-5 text-white/55">
-          Get free VRM avatars from{" "}
+          {tr("Get free VRM avatars from")}{" "}
           <a
             href="https://hub.vroid.com/"
             target="_blank"
             rel="noreferrer"
             className="text-cyan-200 underline hover:text-cyan-100"
           >
-            VRoid Hub
+            {tr("VRoid Hub")}
           </a>{" "}
-          or another source you have permission to use. Other players receive the link.{filePickerAvailable ? " You can also pick a local file that stays on this device." : ""}
+          {tr("or another source you have permission to use. Other players receive the link.")}{filePickerAvailable ? (" " + tr("You can also pick a local file that stays on this device.")) : ""}
         </p>
 
         {hasCustomAvatar && (
           <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-cyan-300/30 bg-cyan-400/10 px-3 py-2 text-xs text-cyan-100">
             <span className="truncate">
               {activeSessionFile
-                ? "Custom avatar active (this device/session only)"
-                : "Custom avatar active (saved)"}
+                ? tr("Custom avatar active (this device/session only)")
+                : tr("Custom avatar active (saved)")}
             </span>
             <button
               type="button"
               onClick={() => { selectDefaultAvatar(selectedId); ekza.saveChoice("builtin:" + selectedId); }}
               className="shrink-0 rounded-md border border-cyan-300/40 px-2 py-1 font-semibold hover:bg-cyan-400/20"
             >
-              Reset
+              {tr("Reset")}
             </button>
           </div>
         )}
@@ -220,7 +221,7 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
                 handleUseCustomUrl();
               }
             }}
-            placeholder="https://… or ipfs://… (.vrm)"
+            placeholder={tr("https://… or ipfs://… (.vrm)")}
             className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-cyan-300/50"
           />
           <button
@@ -229,7 +230,7 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
             disabled={!customUrlInput.trim()}
             className="min-h-[44px] shrink-0 rounded-lg border border-cyan-300/35 px-3 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
           >
-            Use link
+            {tr("Use link")}
           </button>
         </div>
         {customUrlError && (
@@ -239,7 +240,7 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
         {filePickerAvailable && (
           <div className="mt-2 flex items-center gap-2">
             <label className="relative flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-lg border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white/80 hover:bg-white/10 focus-within:ring-2 focus-within:ring-cyan-300">
-              Choose a .vrm file…
+              {tr("Choose a .vrm file…")}
               <input
                 type="file"
                 accept=".vrm"
@@ -251,7 +252,7 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
               />
             </label>
             <span className="text-[11px] text-white/55">
-              Only you see this file. Other players see a built-in avatar.
+              {tr("Only you see this file. Other players see a built-in avatar.")}
             </span>
           </div>
         )}
@@ -259,12 +260,12 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
       <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-violet-300/25 bg-violet-400/10 p-3">
         <div className="min-w-0">
           <div className="text-sm font-semibold text-violet-100">
-            Wallet avatar
+            {tr("Wallet avatar")}
           </div>
           <div className="mt-1 text-xs leading-5 text-white/55">
             {connected && publicKey
-              ? `Wallet ${publicKey.toBase58().slice(0, 4)}…${publicKey.toBase58().slice(-4)}`
-              : "Connect Phantom to use the avatar saved in your wallet."}
+              ? tr("Wallet {0}…{1}", publicKey.toBase58().slice(0, 4), publicKey.toBase58().slice(-4))
+              : tr("Connect Phantom to use the avatar saved in your wallet.")}
           </div>
         </div>
         <button
@@ -272,13 +273,13 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
           onClick={handleUseProfileAvatar}
           className="shrink-0 rounded-lg border border-violet-200/35 bg-violet-300/10 px-3 py-2 text-xs font-semibold text-violet-100 transition-colors hover:bg-violet-300/20"
         >
-          {avatarSource === "profile" ? "Profile preferred" : "Use profile NFT"}
+          {avatarSource === "profile" ? tr("Profile preferred") : tr("Use profile NFT")}
         </button>
       </div>
 
       <div className="mb-3 text-[11px] leading-5 text-white/60">
-        Orbit and its animations by Ekza.{" "}
-        {DEFAULT_AVATAR_ATTRIBUTION.collection} by{" "}
+        {tr("Orbit and its animations by Ekza.")}{" "}
+        {DEFAULT_AVATAR_ATTRIBUTION.collection} {tr("by")}{" "}
         {DEFAULT_AVATAR_ATTRIBUTION.author} ({DEFAULT_AVATAR_ATTRIBUTION.license}) ·{" "}
         <a
           href={DEFAULT_AVATAR_ATTRIBUTION.sourceUrl}
@@ -286,21 +287,21 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
           rel="noreferrer"
           className="text-cyan-200 underline underline-offset-2 hover:text-cyan-100"
         >
-          source
+          {tr("source")}
         </a>
       </div>
 
       <div className="mt-3 text-[11px] leading-5 text-white/60">
-        {DEFAULT_AVATAR_ATTRIBUTION.collection} animations by Quaternius{" "}
+        {DEFAULT_AVATAR_ATTRIBUTION.collection} {tr("animations by Quaternius")}{" "}
         <a
           href="https://quaternius.com/packs/universalanimationlibrary.html"
           target="_blank"
           rel="noreferrer"
           className="text-cyan-200 underline underline-offset-2 hover:text-cyan-100"
         >
-          Universal Animation Library
+          {tr("Universal Animation Library")}
         </a>{" "}
-        (CC0).
+        {tr("(CC0).")}
       </div>
     </div>
   );

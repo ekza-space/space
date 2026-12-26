@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useState } from "react";
 import { requestPropLibrary, useEkza } from "../ekza/store";
 import { canPlace, props } from "./catalog";
@@ -40,19 +41,19 @@ export default function PropStore({
   }, [account, connected, attempt]);
   const owned = account && connected && licenses?.account === account ? licenses.ids : [];
   return (
-    <section className="prop-shop" data-compact={compact} aria-label="Ekza Hub props">
+    <section className="prop-shop" data-compact={compact} aria-label={tr("Ekza Hub props")}>
       <div className="prop-heading">
-        <strong>Orbit Living</strong>
+        <strong>{tr("Orbit Living")}</strong>
         <a href={hub + "/explore?type=map_prop&game=ekza-space"} target="_blank" rel="noopener noreferrer">
-          Ekza Hub ↗
+          {tr("Ekza Hub ↗")}
         </a>
       </div>
       {hasPaid && (!account || failed) && (
         <small>
           {!account ? (
-            "Sign in to Hub to use purchases."
+            tr("Sign in to Hub to use purchases.")
           ) : (
-            <button onClick={() => retry((v) => v + 1)}>Check purchases again</button>
+            <button onClick={() => retry((v) => v + 1)}>{tr("Check purchases again")}</button>
           )}
         </small>
       )}
@@ -61,9 +62,9 @@ export default function PropStore({
           const free = item.priceMinor === 0,
             granted = canPlace(item, owned);
           const tag = free
-            ? "Free"
+            ? tr("Free")
             : granted
-              ? "Owned"
+              ? tr("Owned")
               : new Intl.NumberFormat("en", { currency: item.currency, style: "currency" }).format(
                   item.priceMinor / 100,
                 );
@@ -73,14 +74,14 @@ export default function PropStore({
               key={item.id}
               disabled={disabled || !granted}
               title={item.author + " · " + item.license + " · " + item.category}
-              aria-label={(granted ? "Add " : "Locked ") + item.title}
+              aria-label={(granted ? (tr("Add") + " ") : (tr("Locked") + " ")) + item.title}
               onClick={() => onPlace(item.id)}
             >
               <img src={"/room-props/" + item.id + ".png"} alt="" draggable={false} />
               <span>{item.title}</span>
               <small>
                 {tag}
-                {free ? " · " + item.license.replace("-1.0", "") : granted ? "" : " · Locked"}
+                {free ? " · " + item.license.replace("-1.0", "") : granted ? "" : (" " + tr("· Locked"))}
               </small>
             </button>
           );

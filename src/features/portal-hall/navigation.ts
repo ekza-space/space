@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { catalog, gameLink, type GameId } from "../arcade/catalog";
 import { gamesByGate } from "./games";
 import layout from "./layout.json";
@@ -30,20 +31,20 @@ function arcade(gate: ArcadeGate, detail: string): Entry {
 // Only the host interprets these destinations. The model never supplies an
 // executable URL and a game does not need to know about the lobby.
 export const routes: Record<Gate, Entry> = {
-  Math: { title: "Math studio", detail: "Simple Math · Calculus", tint: "#74ffe0", target: { kind: "scene", hash: "#academy" } },
-  Chess: { title: "Chess club", detail: "Play or watch live", tint: "#dfbcff", target: { kind: "scene", hash: "#club" } },
-  Piano: { title: "Grand piano", detail: "Vibe Piano · Bach", tint: "#ffce80", target: { kind: "scene", hash: "#piano" } },
-  Nightshift: { title: "Nightshift", detail: "Pier 09 · Solo FPS", tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
-  Origin:   { title: "Magic portal", detail: "Enter a random world", tint: "#bff5ff", target: { kind: "random" } },
-  Isles:    { title: "Orbit Isles", detail: "Build solo or together", tint: "#77ffdf", target: { kind: "isles" } },
-  Forest:   { title: "Fablewood", detail: "Gather magic mushrooms", tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
-  Dunes:    arcade("Dunes", "Push relics onto golden seals"),
-  Stellar:  { title: "Computronium", detail: "Puzzle · walk on for Sunset Rise", tint: "#c6b9ff", target: { kind: "release", game: "computronium" } },
-  Relay:    { title: "Servers", detail: "Join friends · walk on for Ice Run", tint: "#81dfff", target: { kind: "servers" } },
-  Amethyst: arcade("Amethyst", "Bloom all nine flowers"),
-  Reef:     { title: "Sky Trail", detail: "Build a trail", tint: "#8dfff7", target: { kind: "scene", hash: "#build" } },
-  Horizon:  { title: "Sunset Rise", detail: "Jump between terraces", tint: "#ffb589", target: { kind: "scene", hash: "#run=sunset" } },
-  Lagoon:   { title: "Ice Run", detail: "Follow the crystal path", tint: "#adf5ff", target: { kind: "scene", hash: "#run=ice" } },
+  Math: { title: tr("Math studio"), detail: tr("Simple Math · Calculus"), tint: "#74ffe0", target: { kind: "scene", hash: "#academy" } },
+  Chess: { title: tr("Chess club"), detail: tr("Play or watch live"), tint: "#dfbcff", target: { kind: "scene", hash: "#club" } },
+  Piano: { title: tr("Grand piano"), detail: tr("Vibe Piano · Bach"), tint: "#ffce80", target: { kind: "scene", hash: "#piano" } },
+  Nightshift: { title: tr("Nightshift"), detail: tr("Pier 09 · Solo FPS"), tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
+  Origin:   { title: tr("Magic portal"), detail: tr("Enter a random world"), tint: "#bff5ff", target: { kind: "random" } },
+  Isles:    { title: tr("Orbit Isles"), detail: tr("Build solo or together"), tint: "#77ffdf", target: { kind: "isles" } },
+  Forest:   { title: tr("Fablewood"), detail: tr("Gather magic mushrooms"), tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
+  Dunes:    arcade("Dunes", tr("Push relics onto golden seals")),
+  Stellar:  { title: tr("Computronium"), detail: tr("Puzzle · walk on for Sunset Rise"), tint: "#c6b9ff", target: { kind: "release", game: "computronium" } },
+  Relay:    { title: tr("Servers"), detail: tr("Join friends · walk on for Ice Run"), tint: "#81dfff", target: { kind: "servers" } },
+  Amethyst: arcade("Amethyst", tr("Bloom all nine flowers")),
+  Reef:     { title: tr("Sky Trail"), detail: tr("Build a trail"), tint: "#8dfff7", target: { kind: "scene", hash: "#build" } },
+  Horizon:  { title: tr("Sunset Rise"), detail: tr("Jump between terraces"), tint: "#ffb589", target: { kind: "scene", hash: "#run=sunset" } },
+  Lagoon:   { title: tr("Ice Run"), detail: tr("Follow the crystal path"), tint: "#adf5ff", target: { kind: "scene", hash: "#run=ice" } },
 };
 
 export const gates = Object.keys(routes) as Gate[];

@@ -1,3 +1,4 @@
+import { tr } from "../../../i18n";
 // Web-only subset of wotori/piano lib/bleMidi.ts, same channel message decoder.
 const MIDI_SERVICE = "03b80e5a-ede8-4b33-a751-6ce34ec4c700";
 const MIDI_CHARACTERISTIC = "7772e5db-3868-4112-a1a9-f2669d106bf3";
@@ -101,12 +102,12 @@ export class MidiInput {
     this.close();
     const current = this.epoch,
       alive = () => this.epoch === current;
-    this.status("Выберите инструмент…", kind);
+    this.status(tr("Выберите инструмент…"), kind);
     try {
-      if (!window.isSecureContext) throw new Error("Для MIDI откройте приложение через HTTPS или localhost.");
+      if (!window.isSecureContext) throw new Error(tr("Для MIDI откройте приложение через HTTPS или localhost."));
       if (kind === "MIDI") {
         if (!navigator.requestMIDIAccess)
-          throw new Error("В этом браузере нет Web MIDI. Попробуйте Bluetooth или клавиши компьютера.");
+          throw new Error(tr("В этом браузере нет Web MIDI. Попробуйте Bluetooth или клавиши компьютера."));
         const access = await navigator.requestMIDIAccess();
         if (!alive()) return;
         const inputs = new Set<MIDIInput>();
@@ -132,7 +133,7 @@ export class MidiInput {
               if (alive() && event.data) this.send(event.data, input.id);
             };
           });
-          this.status([...inputs].map((i) => i.name || "MIDI").join(", ") || "Ожидаю MIDI-устройство", kind);
+          this.status([...inputs].map((i) => i.name || "MIDI").join(", ") || tr("Ожидаю MIDI-устройство"), kind);
         };
         access.onstatechange = bind;
         this.detach = () => {
@@ -143,7 +144,7 @@ export class MidiInput {
         return;
       }
       const bluetooth = (navigator as Browser).bluetooth;
-      if (!bluetooth) throw new Error("Web Bluetooth недоступен. Подключите пианино в системе и выберите MIDI.");
+      if (!bluetooth) throw new Error(tr("Web Bluetooth недоступен. Подключите пианино в системе и выберите MIDI."));
       const device = await bluetooth.requestDevice({ filters: [{ services: [MIDI_SERVICE] }] });
       if (!alive()) return;
       this.device = device;
@@ -151,7 +152,7 @@ export class MidiInput {
       const lost = () => {
         if (alive() && !device.gatt.connected) {
           this.close();
-          this.status("Связь с пианино прервана. Подключите его снова.");
+          this.status(tr("Связь с пианино прервана. Подключите его снова."));
         }
       };
       const receive = () => {
@@ -188,7 +189,7 @@ export class MidiInput {
       this.status(
         e instanceof Error && !(e instanceof DOMException)
           ? e.message
-          : "Не удалось подключиться. Проверьте доступ и режим MIDI на инструменте.",
+          : tr("Не удалось подключиться. Проверьте доступ и режим MIDI на инструменте."),
       );
     }
   };

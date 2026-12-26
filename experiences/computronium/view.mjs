@@ -1,9 +1,62 @@
 import { createSession, growthChoices, heatOf } from "./model.mjs";
 
+// Releases are self-contained. Keep the saved simulation state language independent.
+const gameLanguage = typeof document === "undefined" ? "ru" : document.documentElement.lang.split("-")[0];
+const gameMessages = {
+  "Автономия": {"en":"Autonomy","zh":"自主运行"},
+  "Вернуть один ход": {"en":"Undo a move","zh":"撤销一步"},
+  "Ветвь выросла на одну клетку.": {"en":"The branch grew by one cell.","zh":"分支长了一格。"},
+  "Ветвь достигла края пластины.": {"en":"The branch reached the edge of the plate.","zh":"分支已到达晶板边缘。"},
+  "Грани остывают.": {"en":"The facets are cooling.","zh":"晶面正在降温。"},
+  "Думать": {"en":"Think","zh":"思考"},
+  "Замкнуть кольцо": {"en":"Close the ring","zh":"闭合环路"},
+  "Запиши два действия. Затем замкни верхнее кольцо.": {"en":"Record two actions, then close the top ring.","zh":"记录两个动作，然后闭合上环。"},
+  "Звук вкл.": {"en":"Sound on","zh":"声音已开"},
+  "Звук выкл.": {"en":"Sound off","zh":"声音已关"},
+  "Импульс прошёл по кристаллу.": {"en":"A pulse passed through the crystal.","zh":"脉冲穿过了晶体。"},
+  "К холодной жиле": {"en":"Reach the cool vein","zh":"伸向冷脉"},
+  "Кольцо замкнулось. Смотри, что он повторит.": {"en":"The ring is closed. Watch what repeats.","zh":"环路已闭合。看看哪些动作会重复。"},
+  "Компьютрониум": {"en":"Computronium","zh":"计算晶体"},
+  "Кристалл выжил, но породил слишком мало мыслей.": {"en":"The crystal survived but produced too few thoughts.","zh":"晶体存活了，但产生的思绪太少。"},
+  "Круг {0} из 3": {"en":"Loop {0} of 3","zh":"第 {0} 圈，共 3 圈"},
+  "Мысли": {"en":"Thoughts","zh":"思绪"},
+  "Назад на ход": {"en":"Step back","zh":"退一步"},
+  "Новый кристалл": {"en":"New crystal","zh":"新晶体"},
+  "Обучение": {"en":"Learning","zh":"学习"},
+  "Остыть": {"en":"Cool","zh":"降温"},
+  "Отпустить": {"en":"Let go","zh":"放手"},
+  "Память": {"en":"Memory","zh":"记忆"},
+  "Пара записана. Замкни кольцо или сначала дотянись до холода.": {"en":"Two actions recorded. Close the ring or reach the cool vein first.","zh":"已记录两个动作。闭合环路，或先连通冷脉。"},
+  "Первая команда записана. Выбери ещё одну.": {"en":"First command recorded. Choose another.","zh":"已记录第一条指令。再选一条。"},
+  "Первая привычка": {"en":"The First Habit","zh":"第一个习惯"},
+  "Первый повтор": {"en":"First cycle","zh":"首次循环"},
+  "Перегрев": {"en":"Overheated","zh":"过热"},
+  "Привычка готова": {"en":"Habit formed","zh":"习惯已形成"},
+  "Привычка готова. Отпусти кристалл на три круга.": {"en":"Habit formed. Let the crystal run for three cycles.","zh":"习惯已形成。让晶体自行运行三轮。"},
+  "Расти": {"en":"Grow","zh":"生长"},
+  "Сингулярность": {"en":"Singularity","zh":"奇点"},
+  "Такт": {"en":"Beat","zh":"节拍"},
+  "Твой ход": {"en":"Your turn","zh":"轮到你了"},
+  "Теперь твой ход. Он станет третьей командой.": {"en":"Your turn. This will be the third command.","zh":"轮到你了。这将是第三条指令。"},
+  "Тепло": {"en":"Heat","zh":"热量"},
+  "Тишина": {"en":"Silence","zh":"寂静"},
+  "Три круга без вмешательства.": {"en":"Three cycles without intervention.","zh":"让它独自运行三轮。"},
+  "Три круга. Твой ритм живёт сам.": {"en":"Three cycles complete. Your pattern runs on its own.","zh":"三轮完成。你的节奏已能自行延续。"},
+  "Удлинить ветвь": {"en":"Extend the branch","zh":"延长分支"},
+  "Холод пошёл по ветви к ядру.": {"en":"Cooling flows along the branch to the core.","zh":"冷气沿着分支传到核心。"},
+  "Ядро перегрелось. Измени один ход и посмотри, выживет ли оно.": {"en":"The core overheated. Change one move and see if it survives.","zh":"核心过热了。改一步，看看晶体能否存活。"},
+  "∿ Думать": {"en":"∿ Think","zh":"∿ 思考"},
+  "◌ Остыть": {"en":"◌ Cool","zh":"◌ 降温"}
+};
+function gameText(source) {
+  return gameMessages[source]?.[gameLanguage] ?? source;
+}
+
+
 const tile = .305;
 const world = ([x,y,z]) => [x*tile, y*tile-.28, z*tile];
 const marks = {think:"∿", cool:"◌", grow:"⑂"};
-const names = {think:"Думать", cool:"Остыть", grow:"Расти"};
+const names = {think:gameText("Думать"), cool:gameText("Остыть"), grow:gameText("Расти")};
 const faces = [
   [[1,0,0],[0,1,0],[0,0,1]], [[-1,0,0],[0,0,1],[0,1,0]],
   [[0,1,0],[0,0,1],[1,0,0]], [[0,-1,0],[1,0,0],[0,0,1]],
@@ -317,29 +370,29 @@ export function createExperience({React, THREE, fiber}) {
     }
     const manual=state.phase==="learn"||state.phase==="intervene";
     const ended=["won","lost","quiet"].includes(state.phase);
-    const phases={learn:"Обучение",rehearse:"Первый повтор",intervene:"Твой ход",ready:"Привычка готова",auto:"Автономия",won:"Сингулярность",lost:"Перегрев",quiet:"Тишина"};
+    const phases={learn:gameText("Обучение"),rehearse:gameText("Первый повтор"),intervene:gameText("Твой ход"),ready:gameText("Привычка готова"),auto:gameText("Автономия"),won:gameText("Сингулярность"),lost:gameText("Перегрев"),quiet:gameText("Тишина")};
     const tape=state.memory.length ? [...state.memory,state.third] : [...state.history];
     while (tape.length<3) tape.push(null);
     const btn=(label,onClick,details={})=>h("button",{type:"button",onClick,...details},label);
     const choices=growthChoices(state);
-    return h("div",{className:"ctm-hud",lang:"ru"},
+    return h("div",{className:"ctm-hud",lang:gameLanguage},
       h("style",null,STYLE),
       h("header",{className:"ctm-head"},
-        h("div",null,h("strong",null,"Компьютрониум"),h("span",{className:"ctm-subtitle"},"Первая привычка")),
-        h("div",{className:"ctm-tools"},btn(muted?"Звук выкл.":"Звук вкл.",sound,{"aria-pressed":!muted}))),
+        h("div",null,h("strong",null,gameText("Компьютрониум")),h("span",{className:"ctm-subtitle"},gameText("Первая привычка"))),
+        h("div",{className:"ctm-tools"},btn(muted?gameText("Звук выкл."):gameText("Звук вкл."),sound,{"aria-pressed":!muted}))),
       h("div",{className:"ctm-gauges"},
-        h("span",null,"Такт ",h("b",null,String(state.turn).padStart(2,"0"))),
-        h("span",null,"Мысли ",h("b",null,String(state.thoughts).padStart(2,"0"))),
-        h("span",{className:heatOf(state)>=9?"ctm-hot":""},"Тепло ",h("b",null,heatOf(state)+" / 12"))),
+        h("span",null,gameText("Такт") + " ",h("b",null,String(state.turn).padStart(2,"0"))),
+        h("span",null,gameText("Мысли") + " ",h("b",null,String(state.thoughts).padStart(2,"0"))),
+        h("span",{className:heatOf(state)>=9?"ctm-hot":""},gameText("Тепло") + " ",h("b",null,heatOf(state)+" / 12"))),
       h("section",{className:"ctm-dock"},
-        h("div",{className:"ctm-status"},h("strong",null,phases[state.phase]),h("span",{"aria-live":"polite"},state.phase==="auto"?"Круг "+Math.min(3,Math.floor(state.beat/3)+1)+" из 3":state.note)),
-        h("div",{className:"ctm-memory","aria-label":"Память"},h("small",null,"Память"),...tape.map((a,i)=>h("span",{key:i,className:(a?"":"ctm-empty ")+((state.phase==="auto"||state.phase==="rehearse")&&state.beat%tape.length===i?"ctm-playing":"")},a?marks[a.op]+" "+names[a.op]:"· · ·"))),
+        h("div",{className:"ctm-status"},h("strong",null,phases[state.phase]),h("span",{"aria-live":"polite"},state.phase==="auto"?gameText("Круг {0} из 3").replace("{0}",Math.min(3,Math.floor(state.beat/3)+1)):gameText(state.note))),
+        h("div",{className:"ctm-memory","aria-label":gameText("Память")},h("small",null,gameText("Память")),...tape.map((a,i)=>h("span",{key:i,className:(a?"":"ctm-empty ")+((state.phase==="auto"||state.phase==="rehearse")&&state.beat%tape.length===i?"ctm-playing":"")},a?marks[a.op]+" "+names[a.op]:"· · ·"))),
         manual&&h("div",{className:"ctm-actions"},
-          btn("∿  Думать",()=>session.act({op:"think"})), btn("◌  Остыть",()=>session.act({op:"cool"})),
-          ...choices.map(c=>btn(c.name,()=>session.act({op:"grow",target:c.id}),{key:c.id,disabled:!c.enabled,className:c.id==="vein"?"ctm-cold":c.id==="bridge"?"ctm-bridge":""}))),
-        state.phase==="ready"&&btn("Отпустить",()=>session.act({op:"release"}),{className:"ctm-main"}),
-        (ended||state.phase==="ready")&&h("div",{className:"ctm-actions"},btn("Вернуть один ход",session.rewind,{disabled:!session.canRewind()}),btn("Новый кристалл",session.reset)),
-        state.phase==="learn"&&state.turn>0&&h("button",{className:"ctm-undo",onClick:session.rewind,type:"button"},"Назад на ход")));
+          btn(gameText("∿ Думать"),()=>session.act({op:"think"})), btn(gameText("◌ Остыть"),()=>session.act({op:"cool"})),
+          ...choices.map(c=>btn(gameText(c.name),()=>session.act({op:"grow",target:c.id}),{key:c.id,disabled:!c.enabled,className:c.id==="vein"?"ctm-cold":c.id==="bridge"?"ctm-bridge":""}))),
+        state.phase==="ready"&&btn(gameText("Отпустить"),()=>session.act({op:"release"}),{className:"ctm-main"}),
+        (ended||state.phase==="ready")&&h("div",{className:"ctm-actions"},btn(gameText("Вернуть один ход"),session.rewind,{disabled:!session.canRewind()}),btn(gameText("Новый кристалл"),session.reset)),
+        state.phase==="learn"&&state.turn>0&&h("button",{className:"ctm-undo",onClick:session.rewind,type:"button"},gameText("Назад на ход"))));
   }
   return {Scene,Hud,createSession};
 }

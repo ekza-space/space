@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import type { ScenePhase } from "./SceneFrame";
 
@@ -60,13 +61,13 @@ export function SceneProgress({ phase }: { phase: ScenePhase }) {
   if (phase === "ready") return null;
   return (
     <div role="status" className="fixed inset-0 z-[9400] flex flex-col items-center justify-center gap-4 bg-[#05060a] p-6 text-center text-white">
-      {phase === "loading" && "Preparing your space…"}
-      {phase === "recovering" && "Restoring 3D…"}
+      {phase === "loading" && tr("Preparing your space…")}
+      {phase === "recovering" && tr("Restoring 3D…")}
       {phase === "error" && (
         <>
-          <span>The space could not start.</span>
+          <span>{tr("The space could not start.")}</span>
           <button type="button" className="rounded-lg bg-cyan-300 px-4 py-3 text-black" onClick={() => window.location.reload()}>
-            Reload space
+            {tr("Reload space")}
           </button>
         </>
       )}

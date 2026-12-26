@@ -1,3 +1,5 @@
+import { LanguagePicker } from "../../i18n/LanguagePicker";
+import { tr } from "../../i18n";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useEngineInputStore } from "../../engine/input";
 import { releaseMovementInput } from "../../utils/useReleaseMovementInputOnHidden";
@@ -69,33 +71,33 @@ function Servers({ go, close }: { go: Go; close: () => void }) {
     return () => dialog?.close();
   }, [external]);
   if (external) return <PortalPrompt portal={{ url: external, newTab: true }} dismiss={() => setExternal(undefined)}/>;
-  return <dialog ref={ref} className="hall-servers" aria-modal="true" aria-label="Join a server" onCancel={close}>
-    <button className="hall-close" aria-label="Close" onClick={close}>×</button>
-    <h2>Join a server</h2>
-    <p>Visit a friend's Ekza space or open their game in a separate browser tab.</p>
-    {saved.length > 0 && <section aria-label="My servers">
-      <h3>On this device</h3>
+  return <dialog ref={ref} className="hall-servers" aria-modal="true" aria-label={tr("Join a server")} onCancel={close}>
+    <button className="hall-close" aria-label={tr("Close")} onClick={close}>×</button>
+    <h2>{tr("Join a server")}</h2>
+    <p>{tr("Visit a friend's Ekza space or open their game in a separate browser tab.")}</p>
+    {saved.length > 0 && <section aria-label={tr("My servers")}>
+      <h3>{tr("On this device")}</h3>
       {saved.map(item => {
-        const title = item.startsWith("https://") ? item.slice(8) : "Space #" + item;
+        const title = item.startsWith("https://") ? item.slice(8) : tr("Space #") + item;
         return <div key={item} className="hall-saved">
           <button onClick={() => visit(invitation(item, location.origin))}><Symbol name="gate"/> {title}</button>
-          <button aria-label={"Unpin " + title} onClick={() => update(saved.filter(s => s !== item))}>×</button>
+          <button aria-label={(tr("Unpin") + " ") + title} onClick={() => update(saved.filter(s => s !== item))}>×</button>
         </div>;
       })}
     </section>}
-    {failed && <p role="status">Storage is unavailable on this device.</p>}
+    {failed && <p role="status">{tr("Storage is unavailable on this device.")}</p>}
     <form onSubmit={e => { e.preventDefault(); visit(target); }}>
-      <label htmlFor="hall-address">Space number or HTTPS invitation</label>
-      <input id="hall-address" placeholder="42 or https://…" value={input} maxLength={invitationLimit} autoComplete="off"
+      <label htmlFor="hall-address">{tr("Space number or HTTPS invitation")}</label>
+      <input id="hall-address" placeholder={tr("42 or https://…")} value={input} maxLength={invitationLimit} autoComplete="off"
         autoCapitalize="off" spellCheck={false} onChange={e => setInput(e.target.value)}/>
-      {input && !target && <p role="status">Enter a valid space number or HTTPS address.</p>}
+      {input && !target && <p role="status">{tr("Enter a valid space number or HTTPS address.")}</p>}
       <button className="hall-action" disabled={!target}>
-        {target?.kind === "external" ? "Review " + target.url.host : target ? "Join Space #" + target.room : "Join space"}
+        {target?.kind === "external" ? (tr("Review") + " ") + target.url.host : target ? tr("Join Space #") + target.room : tr("Join space")}
       </button>
       {pin && !saved.includes(pin) && saved.length < 12 &&
-        <button className="hall-practice" type="button" onClick={() => update([pin, ...saved])}>Pin to my servers</button>}
+        <button className="hall-practice" type="button" onClick={() => update([pin, ...saved])}>{tr("Pin to my servers")}</button>}
     </form>
-    <button className="hall-practice" onClick={() => go("#run=garden")}>Play Bloom Garden solo <Symbol name="go"/></button>
+    <button className="hall-practice" onClick={() => go("#run=garden")}>{tr("Play Bloom Garden solo")} <Symbol name="go"/></button>
   </dialog>;
 }
 
@@ -108,12 +110,12 @@ function MapView({ session, enter, library }: { library: () => void; session: Ha
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  return <section className="hall-map" aria-label="Portal map">
-    <button className="hall-pill hall-back" onClick={() => session.map(false)}><Symbol name="back"/> Walk</button>
+  return <section className="hall-map" aria-label={tr("Portal map")}>
+    <button className="hall-pill hall-back" onClick={() => session.map(false)}><Symbol name="back"/> {tr("Walk")}</button>
     <div className="hall-pill hall-switch">
-      <button aria-pressed={!visit} onClick={() => setVisit(false)}>Enter</button>
-      <button aria-pressed={visit} onClick={() => setVisit(true)}>Visit gate</button>
-      <button className="hall-library" onClick={library}>Games</button>
+      <button aria-pressed={!visit} onClick={() => setVisit(false)}>{tr("Enter")}</button>
+      <button aria-pressed={visit} onClick={() => setVisit(true)}>{tr("Visit gate")}</button>
+      <button className="hall-library" onClick={library}>{tr("Games")}</button>
     </div>
     <svg aria-hidden="true" className="hall-guides">
       {gates.map(id => {
@@ -128,17 +130,17 @@ function MapView({ session, enter, library }: { library: () => void; session: Ha
     </svg>
     {gates.map(id => <button key={id} data-gate={id} className="hall-pin" title={routes[id].detail}
       data-explored={explored.includes(id)}
-      aria-description={explored.includes(id) ? "Explored" : routes[id].detail}
+      aria-description={explored.includes(id) ? tr("Explored") : routes[id].detail}
       style={{ ...size.pins[id], color: routes[id].tint }}
       onClick={() => visit ? session.go(id) : enter(id)}>
       <Symbol name={id}/>{routes[id].title}
     </button>)}
-    <button className="hall-pill hall-random" onClick={() => session.surprise()} aria-label="Surprise me"
-      title="Visit a new gate">
-      <Symbol name="shuffle"/><span>Surprise me<small>{explored.length} / {gates.length} explored</small></span>
+    <button className="hall-pill hall-random" onClick={() => session.surprise()} aria-label={tr("Surprise me")}
+      title={tr("Visit a new gate")}>
+      <Symbol name="shuffle"/><span>{tr("Surprise me")}<small>{explored.length} / {gates.length} {tr("explored")}</small></span>
     </button>
-    <button className="hall-pill hall-home" onClick={() => session.go(null)} aria-label="Return to start">
-      <Symbol name="home"/> Start
+    <button className="hall-pill hall-home" onClick={() => session.go(null)} aria-label={tr("Return to start")}>
+      <Symbol name="home"/> {tr("Start")}
     </button>
   </section>;
 }
@@ -187,7 +189,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
     fetchCatalog(catalogUrl(), signal).then(({ entries }) => {
       if (signal.aborted) return;
       const entry = entries.find(e => e.listed && e.id === target.game);
-      if (!entry) throw new Error("Game unavailable");
+      if (!entry) throw new Error(tr("Game unavailable"));
       session.discover(game);
       openStandalone(entry.releaseId, entry.id);
     }).catch(() => { if (!signal.aborted) setError(true); });
@@ -223,45 +225,46 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   const mini = near && hasArcade(near) && routes[near].target.kind !== "arcade"
     ? catalog[gamesByGate[near]] : null;
   return <>
-    {map ? <MapView session={session} enter={enter} library={() => go("#games")}/> : enabled && <section className="hall-walk" aria-label="Portal Hall">
-      <button type="button" className="hall-pill hall-planets" aria-label="Planet rooms"
+    {map ? <MapView session={session} enter={enter} library={() => go("#games")}/> : enabled && <section className="hall-walk" aria-label={tr("Portal Hall")}>
+      <button type="button" className="hall-pill hall-planets" aria-label={tr("Planet rooms")}
         onClick={() => { releaseMovementInput(store); go("#planets"); }}>
-        <Symbol name="Stellar"/> Planets <small>Rent free</small>
+        <Symbol name="Stellar"/> {tr("Planets")} <small>{tr("Rent free")}</small>
       </button>
       <div className="hall-pill hall-tools">
-        <button onClick={() => session.camera()} aria-label={first ? "Show avatar" : "First person"}
-          title="Switch camera (V)" aria-pressed={first}><Symbol name="eye"/></button>
-        <button className="hall-action" onClick={() => session.map(true)} aria-label="Portal map" title="Portal map (M)">
-          <Symbol name="map"/> Map
+        <LanguagePicker />
+        <button onClick={() => session.camera()} aria-label={first ? tr("Show avatar") : tr("First person")}
+          title={tr("Switch camera (V)")} aria-pressed={first}><Symbol name="eye"/></button>
+        <button className="hall-action" onClick={() => session.map(true)} aria-label={tr("Portal map")} title={tr("Portal map (M)")}>
+          <Symbol name="map"/> <span>{tr("Map")}</span>
         </button>
       </div>
       {near ? <div className="hall-pill hall-enter" data-gate={near}>
       <button className="hall-main" onClick={() => enter(near)}
-        aria-label={"Enter " + routes[near].title}>
+        aria-label={(tr("Enter") + " ") + routes[near].title}>
         <span className="hall-emblem" style={{ color: routes[near].tint }}><Symbol name={near} /></span>
         <span>{routes[near].title}<small>{near === "Origin"
-          ? (mobile ? "Tap for a random world" : "Walk in for a random world")
+          ? (mobile ? tr("Tap for a random world") : tr("Walk in for a random world"))
           : routes[near].detail}</small></span>
         <span className="hall-action">{!mobile && "E"}<Symbol name="go"/></span>
       </button>
-      {near === "Math" && <button className="hall-play" aria-label="Play Tower Duel" onClick={() => play(near)}>
+      {near === "Math" && <button className="hall-play" aria-label={tr("Play Tower Duel")} onClick={() => play(near)}>
         <Symbol name="Math" />
-        <span><small>Play{mobile ? "" : " · G"}</small>Towers 3D</span>
+        <span><small>{tr("Play")}{mobile ? "" : " · G"}</small>{tr("Towers 3D")}</span>
       </button>}
-      {mini && <button className="hall-play" aria-label={"Play "+mini.name} title={mini.description} onClick={() => play(near)}>
+      {mini && <button className="hall-play" aria-label={tr("Play") + " "+mini.name} title={mini.description} onClick={() => play(near)}>
         <GameIcon game={mini} />
-        <span><small>Play{mobile ? "" : " · G"}</small>{mini.name}</span>
+        <span><small>{tr("Play")}{mobile ? "" : " · G"}</small>{mini.name}</span>
       </button>}
       </div> :
       <button className="hall-pill hall-enter" onClick={() => session.map(true)}>
-        <Symbol name="map"/> Choose a portal
+        <Symbol name="map"/> {tr("Choose a portal")}
       </button>}
     </section>}
     {panel === "isles" && <IslandPicker go={go} close={() => setPanel(undefined)}/>}
     {panel === "servers" && <Servers go={go} close={() => setPanel(undefined)}/>}
     {game && <div className="hall-pill hall-wait" role="status">
-      {error ? "Game unavailable" : "Opening game…"}
-      <button onClick={() => { setError(false); setGame(undefined); }}>Close</button>
+      {error ? tr("Game unavailable") : tr("Opening game…")}
+      <button onClick={() => { setError(false); setGame(undefined); }}>{tr("Close")}</button>
     </div>}
   </>;
 }

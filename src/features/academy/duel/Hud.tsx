@@ -1,3 +1,5 @@
+import { LanguagePicker } from "../../../i18n/LanguagePicker";
+import { tr, locale } from "../../../i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { Academy } from "../session";
 import { embedded } from "../embedded";
@@ -8,10 +10,10 @@ import "./duel.css";
 
 type State = ReturnType<Duel["snapshot"]>;
 type Props = { s: State; game: Duel };
-const names = ["Лазурь", "Янтарь"];
+const names = [tr("Лазурь"), tr("Янтарь")];
 function LevelsBar({ game, s }: Props) {
   return (
-    <div className="tw-levels" role="group" aria-label="Начать с уровня">
+    <div className="tw-levels" role="group" aria-label={tr("Начать с уровня")}>
       {levels.map((name, i) => (
         <button key={i} aria-pressed={s.level === i + 1} onClick={() => game.level((i + 1) as Levels)}>
           <b>{i + 1}</b>
@@ -26,29 +28,28 @@ function Welcome({ game, s }: Props) {
   return (
     <div className="tw-welcome">
       <div>
-        <small>Парабола　/　Математическая дуэль</small>
-        <h1>Битва башен</h1>
+        <small>{tr("Парабола / Математическая дуэль")}</small>
+        <h1>{tr("Битва башен")}</h1>
         <p>
-          Попади в маяк соперника или защити свой встречной ракетой. За раунд — очко. После каждого раунда
-          меняйтесь ролями.
+          {tr("Попади в маяк соперника или защити свой встречной ракетой. За раунд — очко. После каждого раунда меняйтесь ролями.")}
         </p>
       </div>
       <div>
         <LevelsBar game={game} s={s} />
         <div className="tw-actions">
           <button className="tw-primary" onClick={() => game.local("bot")}>
-            С ботом <span>↗</span>
+            {tr("С ботом")} <span>↗</span>
           </button>
-          <button onClick={() => game.local("pair")}>Вдвоём</button>
+          <button onClick={() => game.local("pair")}>{tr("Вдвоём")}</button>
           {!embedded && roster && (
             <button className="tw-link" onClick={() => game.network()}>
-              По сети
+              {tr("По сети")}
             </button>
           )}
         </div>
         <div className="tw-links">
-          <button onClick={() => game.local("bot", 1)}>Начать с защиты</button>
-          <button onClick={() => game.session.go("#radar")}>Тренажёр радара ↗</button>
+          <button onClick={() => game.local("bot", 1)}>{tr("Начать с защиты")}</button>
+          <button onClick={() => game.session.go("#radar")}>{tr("Тренажёр радара ↗")}</button>
         </div>
       </div>
     </div>
@@ -60,10 +61,10 @@ function Lobby({ s, game }: Props) {
   return (
     <div className="tw-lobby">
       <div>
-        <small>Арена　/　Один на один</small>
-        <h2>{waiting ? "Ждём соперника · №" + s.game.id : "Сетевая дуэль"}</h2>
+        <small>{tr("Арена / Один на один")}</small>
+        <h2>{waiting ? tr("Ждём соперника · №") + s.game.id : tr("Сетевая дуэль")}</h2>
         {waiting ? (
-          <p>Попроси друга открыть «Битву башен», выбрать «По сети» и зайти на арену №{s.game.id}.</p>
+          <p>{tr("Попроси друга открыть «Битву башен», выбрать «По сети» и зайти на арену №")}{s.game.id}.</p>
         ) : (
           <LevelsBar s={s} game={game} />
         )}
@@ -73,22 +74,22 @@ function Lobby({ s, game }: Props) {
           !waiting && (
             <>
               <button className="tw-primary" disabled={s.busy} onClick={() => game.create()}>
-                Открыть арену
+                {tr("Открыть арену")}
               </button>
               {available.map((g) => (
                 <button key={g.id} disabled={s.busy} onClick={() => game.join(g.id)}>
-                  В бой · №{g.id} · {g.pilots[0].name} · {levels[Math.floor(g.turn / 2)]}
+                  {tr("В бой · №")}{g.id} · {g.pilots[0].name} · {levels[Math.floor(g.turn / 2)]}
                 </button>
               ))}
-              {!available.length && <p>Открытых арен пока нет. Создай первую.</p>}
+              {!available.length && <p>{tr("Открытых арен пока нет. Создай первую.")}</p>}
             </>
           )
         ) : s.error ? (
-          <button onClick={() => game.network()}>Подключиться снова</button>
+          <button onClick={() => game.network()}>{tr("Подключиться снова")}</button>
         ) : (
-          <p>Связываемся с ареной…</p>
+          <p>{tr("Связываемся с ареной…")}</p>
         )}
-        <button onClick={game.home}>{waiting ? "Закрыть арену" : "К режимам"}</button>
+        <button onClick={game.home}>{waiting ? tr("Закрыть арену") : tr("К режимам")}</button>
       </div>
     </div>
   );
@@ -117,7 +118,7 @@ function Dial({
   return (
     <div className="tw-dial">
       <button
-        aria-label={"Уменьшить " + kind}
+        aria-label={(tr("Уменьшить") + " ") + kind}
         disabled={s.busy || s[kind] <= min}
         onClick={() => game.adjust(kind, s[kind] - 1)}
       >
@@ -130,7 +131,7 @@ function Dial({
         </strong>
       </div>
       <button
-        aria-label={"Увеличить " + kind}
+        aria-label={(tr("Увеличить") + " ") + kind}
         disabled={s.busy || s[kind] >= max}
         onClick={() => game.adjust(kind, s[kind] + 1)}
       >
@@ -152,16 +153,16 @@ function Controls({ game, s }: Props) {
   const goal = attack ? "h(" + q.duration + ") = " + target : "h(t) = " + target;
   const choices =
     q.level === 1
-      ? ["Сигнал А", "Сигнал Б"]
+      ? [tr("Сигнал А"), tr("Сигнал Б")]
       : q.level === 2
-        ? ["Низкая дуга", "Высокая дуга"]
-        : ["Вираж +", "Вираж −"];
+        ? [tr("Низкая дуга"), tr("Высокая дуга")]
+        : [tr("Вираж +"), tr("Вираж −")];
   const depth = "z(t) = " + (q.curve < 0 ? "−" : "") + "t(6 − t)(t − 3) / 2";
   if (phase === "scan" || phase === "flight") {
     return (
       <div className="tw-scan">
-        <small>{phase === "scan" ? "Радар · два замера" : "Наблюдение"}</small>
-        <h2>{phase === "scan" ? "Первая ракета в воздухе" : g.block ? "Встречный пуск" : "Полёт к маяку"}</h2>
+        <small>{phase === "scan" ? tr("Радар · два замера") : tr("Наблюдение")}</small>
+        <h2>{phase === "scan" ? tr("Первая ракета в воздухе") : g.block ? tr("Встречный пуск") : tr("Полёт к маяку")}</h2>
         <p>
           h(0) = {q.c}　·　h(1) = {q.h(1, g.shot!.b)}
         </p>
@@ -173,47 +174,42 @@ function Controls({ game, s }: Props) {
     const hit = g.block && who !== g.turn % 2;
     const done = g.turn === 5;
     const outcome =
-      g.score[0] === g.score[1] ? "Ничья" : "Победа · " + g.pilots[g.score[0] > g.score[1] ? 0 : 1].name;
+      g.score[0] === g.score[1] ? tr("Ничья") : (tr("Победа ·") + " ") + g.pilots[g.score[0] > g.score[1] ? 0 : 1].name;
     let detail = "";
-    if (!g.block)
-      detail = "Вместо h = " + q.end + " вышло " + q.h(q.duration, g.shot!.b) + ". " + attackStep(q);
-    else {
+    if (!g.block) {
+      detail = tr("Вместо h = {0} вышло h = {1}.", q.end, q.h(q.duration, g.shot!.b)) + " " + attackStep(q);
+    } else {
       const { t, z } = g.block;
-      detail =
-        "При t = " +
-        t +
-        " высота " +
-        q.h(t) +
-        " " +
-        (q.h(t) === q.gate ? "совпала с полем." : "вместо " + q.gate + ".");
-      if (q.curve) detail += " Глубина ракеты " + fmt(q.z(t)) + ", прицела " + fmt(z) + ".";
-      if (!hit)
-        detail +=
-          " Подходит " +
-          q.future.map((v) => "t = " + v + (q.curve ? ", z = " + fmt(q.z(v)) : "")).join(" или ") +
-          ".";
+      detail = q.h(t) === q.gate
+        ? tr("При t = {0} высота {1} совпала с полем.", t, q.h(t))
+        : tr("При t = {0} высота {1} вместо {2}.", t, q.h(t), q.gate);
+      if (q.curve) detail += " " + tr("Глубина ракеты {0}, прицела {1}.", fmt(q.z(t)), fmt(z));
+      if (!hit) {
+        const solutions = q.future.map((v) => "t = " + v + (q.curve ? ", z = " + fmt(q.z(v)) : ""));
+        detail += " " + tr("Подходит {0}.", solutions.join(" " + tr("или") + " "));
+      }
     }
     const ready = g.ready[s.me];
     return (
       <div className="tw-round">
         <div data-team={who}>
           <small>
-            {g.pilots[who].name}　+1 · {hit ? "Перехват" : g.block ? "Маяк поражён" : "Атака мимо"}
+            {g.pilots[who].name}　+1 · {hit ? tr("Перехват") : g.block ? tr("Маяк поражён") : tr("Атака мимо")}
           </small>
-          <h2>{done ? outcome : hit ? "Башня спасена!" : g.block ? "Пробой щита!" : "Ракета прошла мимо"}</h2>
+          <h2>{done ? outcome : hit ? tr("Башня спасена!") : g.block ? tr("Пробой щита!") : tr("Ракета прошла мимо")}</h2>
           <p>{detail}</p>
         </div>
         <div className="tw-actions">
           <button disabled={ready} onClick={() => game.replay()}>
-            ↻ Повтор
+            {tr("↻ Повтор")}
           </button>
           {done ? (
             <button className="tw-primary" onClick={game.home}>
-              К режимам
+              {tr("К режимам")}
             </button>
           ) : (
             <button className="tw-primary" disabled={ready || s.busy} onClick={() => game.ready()}>
-              {ready ? "Ждём соперника…" : "Сменить роли →"}
+              {ready ? tr("Ждём соперника…") : tr("Сменить роли →")}
             </button>
           )}
         </div>
@@ -224,18 +220,18 @@ function Controls({ game, s }: Props) {
     <div className="tw-round" data-team={active}>
       <div className="tw-question">
         <small>
-          {names[active]}　/　{attack ? "Атака" : "Защита"}　·　{g.pilots[active].name}
+          {names[active]}　/　{attack ? tr("Атака") : tr("Защита")}　·　{g.pilots[active].name}
         </small>
-        <h2>{attack ? "Попади в маяк" : q.curve ? "Совмести такт и глубину" : "Перехвати ракету"}</h2>
+        <h2>{attack ? tr("Попади в маяк") : q.curve ? tr("Совмести такт и глубину") : tr("Перехвати ракету")}</h2>
         <p>
           {attack
-            ? "Выбери маршрут и найди b, чтобы в такт " + q.duration + " попасть на высоту " + q.end + "."
-            : "Радар · h(0) = " +
+            ? (tr("Выбери маршрут и найди b, чтобы в такт") + " ") + q.duration + (" " + tr("попасть на высоту") + " ") + q.end + "."
+            : (tr("Радар · h(0) =") + " ") +
               q.c +
               " · h(1) = " +
               q.h(1) +
               " · " +
-              (q.k ? "Найди b, t > 1" : "Ищи t > 1")}
+              (q.k ? tr("Найди b, t > 1") : tr("Ищи t > 1"))}
         </p>
         <div className="tw-math">
           <b>{goal}</b>
@@ -261,33 +257,33 @@ function Controls({ game, s }: Props) {
           )}
           <div className="tw-actions">
             {attack ? (
-              <Dial name="Коэффициент" kind="b" min={b0 - 2} max={b0 + 3} game={game} s={s} />
+              <Dial name={tr("Коэффициент")} kind="b" min={b0 - 2} max={b0 + 3} game={game} s={s} />
             ) : (
               <>
-                <Dial name="Такт" kind="t" min={2} max={q.duration - 1} game={game} s={s} />
-                {!!q.curve && <Dial name="Глубина" kind="z" min={-5} max={5} game={game} s={s} />}
+                <Dial name={tr("Такт")} kind="t" min={2} max={q.duration - 1} game={game} s={s} />
+                {!!q.curve && <Dial name={tr("Глубина")} kind="z" min={-5} max={5} game={game} s={s} />}
               </>
             )}
           </div>
           <div className="tw-actions">
             <button aria-pressed={s.hints} onClick={() => game.hint()}>
-              Разбор
+              {tr("Разбор")}
             </button>
             <button className="tw-primary" disabled={s.busy} onClick={() => game.launch()}>
-              {attack ? "Пуск" : "Встречный пуск"} <span>↗</span>
+              {attack ? tr("Пуск") : tr("Встречный пуск")} <span>↗</span>
             </button>
           </div>
           {s.hints && (
             <div role="status" className="tw-solve">
               {attack ? attackStep(q) : defendStep(q)}
-              {!attack && !!q.curve && " Для t = " + s.t + " получаем z = " + fmt(q.z(s.t)) + "."}
+              {!attack && !!q.curve && " " + tr("Для t = {0} получаем z = {1}.", s.t, fmt(q.z(s.t)))}
             </div>
           )}
         </div>
       ) : (
         <div className="tw-scan">
-          <h2>Ход соперника</h2>
-          <p>{attack ? "Следи за запуском ракеты." : "Сейчас защищается другая башня."}</p>
+          <h2>{tr("Ход соперника")}</h2>
+          <p>{attack ? tr("Следи за запуском ракеты.") : tr("Сейчас защищается другая башня.")}</p>
         </div>
       )}
     </div>
@@ -344,32 +340,33 @@ export default function BattleHud({
   }, [enabled, s, game, inGame]);
   const view = (az: number, tilt: number, flat = false) => Object.assign(cam, { az, tilt, flat, zoom: 1 });
   return (
-    <section className="tw-app" lang="ru" data-view={s.page} data-phase={s.phase}>
+    <section className="tw-app" lang={locale} data-view={s.page} data-phase={s.phase}>
       <header>
         <button
           className="tw-back"
-          aria-label={inGame ? "Покинуть бой" : "Выйти из арены"}
+          aria-label={inGame ? tr("Покинуть бой") : tr("Выйти из арены")}
           onClick={inGame ? game.home : (leave ?? (() => session.go("#radar")))}
         >
           ←
         </button>
         <div className="tw-name">
           <small>EKZA SPACE</small>
-          <strong>Битва башен</strong>
+          <strong>{tr("Битва башен")}</strong>
         </div>
         {inGame && <Score s={s} />}
         <div className="tw-right">
+          {s.page === "home" && <LanguagePicker />}
           {inGame ? (
             <div>
-              <small>Раунд {s.game.turn + 1} / 6</small>
+              <small>{tr("Раунд")} {s.game.turn + 1} / 6</small>
               <strong>{levels[Math.floor(s.game.turn / 2)]}</strong>
             </div>
           ) : (
-            <button onClick={() => session.go("#academy")}>∫ Лекторий</button>
+            <button onClick={() => session.go("#academy")}>{tr("∫ Лекторий")}</button>
           )}
           <button
             className="tw-sound"
-            aria-label={s.muted ? "Включить звук" : "Выключить звук"}
+            aria-label={s.muted ? tr("Включить звук") : tr("Выключить звук")}
             onClick={() => game.mute()}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -407,9 +404,9 @@ export default function BattleHud({
       >
         {inGame && (
           <div className="tw-camera">
-            <button onClick={() => view(0, 0, true)}>Сбоку</button>
+            <button onClick={() => view(0, 0, true)}>{tr("Сбоку")}</button>
             <button onClick={() => view(-0.5, 0.51)}>3D</button>
-            <button onClick={() => view(0, Math.PI / 2, true)}>Сверху</button>
+            <button onClick={() => view(0, Math.PI / 2, true)}>{tr("Сверху")}</button>
           </div>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 // A pool lives exactly as long as its RoomObjects. Only duplicated placements in
 // this room share a source. Each placement pays for geometry submitted per frame.
 const MiB = 1024 * 1024;
@@ -75,7 +76,7 @@ export class RoomModelPool<T> {
     // queue releases its slot only once the underlying task actually stops.
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     const ready = new Promise<ModelSource<T>>((resolve, reject) => {
-      const cancel = () => reject(new Error("Room model cancelled or timed out"));
+      const cancel = () => reject(new Error(tr("Room model cancelled or timed out")));
       signal.addEventListener("abort", cancel, { once: true });
       this.loads.schedule(signal, async () => {
         try {
@@ -83,7 +84,7 @@ export class RoomModelPool<T> {
           if (signal.aborted) return model.dispose();
           if (this.memory + model.memory > MODEL_LIMITS.roomMemory) {
             model.dispose();
-            throw new Error("Room model memory limit");
+            throw new Error(tr("Room model memory limit"));
           }
           this.memory += model.memory;
           job.source = model;
@@ -106,10 +107,10 @@ export class RoomModelPool<T> {
     let released = false;
     let admitted = false;
     const ready = entry.ready.then((model) => {
-      if (released) throw new Error("Room model removed");
+      if (released) throw new Error(tr("Room model removed"));
       if (this.triangles + model.triangles > MODEL_LIMITS.roomTriangles ||
           this.draws + model.draws > MODEL_LIMITS.roomDraws) {
-        throw new Error("Room geometry limit");
+        throw new Error(tr("Room geometry limit"));
       }
       this.triangles += model.triangles;
       this.draws += model.draws;

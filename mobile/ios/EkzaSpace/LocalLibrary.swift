@@ -44,8 +44,8 @@ struct LocalLibrary: View {
                         Text("EKZA SPACE").tracking(2.4).font(.footnote.weight(.heavy))
                     }.foregroundStyle(Color.mint)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Мои миры").font(wide ? .title2.bold() : .largeTitle.bold())
-                        Text("Можно играть без интернета").foregroundStyle(.secondary).font(.subheadline)
+                        Text("My worlds").font(wide ? .title2.bold() : .largeTitle.bold())
+                        Text("Play without an internet connection").foregroundStyle(.secondary).font(.subheadline)
                     }
                     let layout = wide ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 14))
                     layout {
@@ -62,8 +62,8 @@ struct LocalLibrary: View {
                         HStack(spacing: 13) {
                             Image(systemName: "globe").foregroundStyle(Color.mint).font(.title2)
                             VStack(alignment: .leading) {
-                                Text("Сетевые комнаты").font(.headline)
-                                Text("Нужен интернет").font(.caption).foregroundStyle(.secondary)
+                                Text("Online rooms").font(.headline)
+                                Text("Internet required").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Image(systemName: "chevron.right").foregroundStyle(.secondary)
@@ -96,7 +96,7 @@ struct LocalLibrary: View {
                                    .init(color: .clear, location: 0.87)], startPoint: .leading, endPoint: .trailing)
             VStack(alignment: .leading, spacing: 5) {
                 if last == world.rawValue {
-                    Text("ПРОДОЛЖИТЬ").font(.caption2.weight(.bold)).tracking(1).foregroundStyle(Color.mint)
+                    Text("CONTINUE").font(.caption2.weight(.bold)).tracking(1).foregroundStyle(Color.mint)
                 }
                 Text(world.title).font(.title2.bold())
                 Text(world.detail).font(.subheadline)
@@ -120,8 +120,8 @@ private struct InstalledWorld: View {
                              failure: { failed = true }).ignoresSafeArea()
             } else {
                 VStack(spacing: 16) {
-                    Text("Не удалось открыть встроенный мир")
-                    Button("К мирам", action: leave).buttonStyle(.borderedProminent)
+                    Text("Couldn’t open the offline world")
+                    Button("Back to worlds", action: leave).buttonStyle(.borderedProminent)
                 }
             }
         }.statusBarHidden(true).persistentSystemOverlays(.hidden)

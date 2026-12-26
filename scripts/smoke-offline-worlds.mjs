@@ -22,6 +22,7 @@ try {
   // WebKit's offline flag also blocks file URLs. Intercept every HTTP request.
   const page = await browser.newPage({
     offline: !isWebKit,
+    locale: "ru-RU",
     hasTouch: true,
     viewport: { width: 393, height: 852 },
     reducedMotion: "reduce",
@@ -74,6 +75,18 @@ try {
     await page.evaluate(() => JSON.parse(localStorage.getItem("ekza.local-worlds.v1")).passed),
     [0],
   );
+  // Switch languages in a fresh offline WebView and reopen the same saved lesson.
+  await page.goto(app + "#home");
+  for (const [code, shelf, lesson] of [["zh", "我的世界", "导数"], ["en", "My worlds", "Derivative"]]) {
+    await page.locator(".local-home .ek-language select").selectOption(code);
+    await page.getByText(shelf, { exact: true }).waitFor();
+    await page.goto(app + "#academy");
+    await ready();
+    await page.getByText(lesson, { exact: true }).first().waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.lang.split("-")[0]), code);
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("ekza.local-worlds.v1")).passed), [0]);
+    await page.goto(app + "#home");
+  }
   assert.deepEqual(errors, []);
   console.log("Bundled chess, hot seat, piano, calculus, local restore and offline isolation passed.");
 } finally {

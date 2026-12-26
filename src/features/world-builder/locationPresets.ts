@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { RoomEnvironmentId, RoomProgramState } from "./types";
 
 type RoomPresetState = Omit<RoomProgramState, "updatedAt">;
@@ -12,9 +13,9 @@ export type RoomLocationPreset = {
 export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
   {
     id: "castle-fort",
-    label: "Stone Castle",
+    label: tr("Stone Castle"),
     description:
-      "Minimal castle layout built from the built-in primitives for quick composition.",
+      tr("Minimal castle layout built from the built-in primitives for quick composition."),
     state: {
       version: 1,
       environmentId: "studio-grid" as RoomEnvironmentId,
@@ -22,7 +23,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-ground-01",
           kind: "cube",
-          label: "Castle Platform",
+          label: tr("Castle Platform"),
           position: [0, -0.35, -6],
           rotation: [0, 0, 0],
           scale: [14, 0.7, 16],
@@ -31,7 +32,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-wall-left-01",
           kind: "cube",
-          label: "Wall Left",
+          label: tr("Wall Left"),
           position: [-5.5, 0.95, -6],
           rotation: [0, 0, 0],
           scale: [2, 2.2, 16],
@@ -40,7 +41,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-wall-right-01",
           kind: "cube",
-          label: "Wall Right",
+          label: tr("Wall Right"),
           position: [5.5, 0.95, -6],
           rotation: [0, 0, 0],
           scale: [2, 2.2, 16],
@@ -49,7 +50,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-wall-front-01",
           kind: "cube",
-          label: "Wall Front",
+          label: tr("Wall Front"),
           position: [0, 0.95, 0.5],
           rotation: [0, 0, 0],
           scale: [18, 2.2, 2],
@@ -58,7 +59,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-center-keep-body",
           kind: "cube",
-          label: "Keep Body",
+          label: tr("Keep Body"),
           position: [0, 1.2, -6.8],
           rotation: [0, 0, 0],
           scale: [5, 3, 6],
@@ -67,7 +68,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-center-keep-roof",
           kind: "cone",
-          label: "Keep Roof",
+          label: tr("Keep Roof"),
           position: [0, 2.95, -6.8],
           rotation: [0, 0, 0],
           scale: [2.4, 1.8, 2.4],
@@ -76,7 +77,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-tower-front-left",
           kind: "cube",
-          label: "Tower",
+          label: tr("Tower"),
           position: [-3.2, 2.1, -8.8],
           rotation: [0, 0, 0],
           scale: [1.6, 4.2, 1.6],
@@ -85,7 +86,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-tower-front-right",
           kind: "cube",
-          label: "Tower",
+          label: tr("Tower"),
           position: [3.2, 2.1, -8.8],
           rotation: [0, 0, 0],
           scale: [1.6, 4.2, 1.6],
@@ -94,7 +95,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-tower-front-left-roof",
           kind: "cone",
-          label: "Tower Roof",
+          label: tr("Tower Roof"),
           position: [-3.2, 4.2, -8.8],
           rotation: [0, 0, 0],
           scale: [1.1, 1, 1.1],
@@ -103,7 +104,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-tower-front-right-roof",
           kind: "cone",
-          label: "Tower Roof",
+          label: tr("Tower Roof"),
           position: [3.2, 4.2, -8.8],
           rotation: [0, 0, 0],
           scale: [1.1, 1, 1.1],
@@ -112,7 +113,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-gate-arch",
           kind: "torus",
-          label: "Gate Marker",
+          label: tr("Gate Marker"),
           position: [0, 1.05, 0.6],
           rotation: [Math.PI / 2, 0, 0],
           scale: [1.6, 1.2, 0.25],
@@ -121,7 +122,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "castle-flagstaff",
           kind: "cone",
-          label: "Flag",
+          label: tr("Flag"),
           position: [0, 4.2, -5.7],
           rotation: [0, 0, 0],
           scale: [0.35, 1.6, 0.35],
@@ -132,9 +133,9 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
   },
   {
     id: "neon-cradle",
-    label: "Neon Cradle",
+    label: tr("Neon Cradle"),
     description:
-      "Floating circular platform with bright accents, suitable for showcase shots.",
+      tr("Floating circular platform with bright accents, suitable for showcase shots."),
     state: {
       version: 1,
       environmentId: "cosmic-grass" as RoomEnvironmentId,
@@ -142,7 +143,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "cradle-core",
           kind: "sphere",
-          label: "Core Orb",
+          label: tr("Core Orb"),
           position: [0, 1.2, -6],
           rotation: [0, 0, 0],
           scale: [1.6, 1.6, 1.6],
@@ -151,7 +152,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "cradle-rim-01",
           kind: "torus",
-          label: "Rim",
+          label: tr("Rim"),
           position: [0, 0.95, -6],
           rotation: [Math.PI / 2, 0, 0],
           scale: [4.8, 4.8, 0.25],
@@ -160,7 +161,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "cradle-rim-column-left",
           kind: "cube",
-          label: "Rim Column",
+          label: tr("Rim Column"),
           position: [-2.7, 0.45, -6],
           rotation: [0, 0, 0],
           scale: [0.4, 1.2, 0.4],
@@ -169,7 +170,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "cradle-rim-column-right",
           kind: "cube",
-          label: "Rim Column",
+          label: tr("Rim Column"),
           position: [2.7, 0.45, -6],
           rotation: [0, 0, 0],
           scale: [0.4, 1.2, 0.4],
@@ -178,7 +179,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "cradle-lights-a",
           kind: "cone",
-          label: "Light Cone",
+          label: tr("Light Cone"),
           position: [-1.4, 1.8, -5.8],
           rotation: [0, 0, 0],
           scale: [0.32, 1.15, 0.32],
@@ -187,7 +188,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "cradle-lights-b",
           kind: "cone",
-          label: "Light Cone",
+          label: tr("Light Cone"),
           position: [1.4, 1.8, -5.8],
           rotation: [0, 0, 0],
           scale: [0.32, 1.15, 0.32],
@@ -198,9 +199,9 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
   },
   {
     id: "arena-hex",
-    label: "Hex Arena",
+    label: tr("Hex Arena"),
     description:
-      "Compact hex-grid arena shape with stacked cones and corner markers.",
+      tr("Compact hex-grid arena shape with stacked cones and corner markers."),
     state: {
       version: 1,
       environmentId: "empty-space" as RoomEnvironmentId,
@@ -208,7 +209,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "arena-floor",
           kind: "cube",
-          label: "Arena Floor",
+          label: tr("Arena Floor"),
           position: [0, 0.3, -6],
           rotation: [0, 0, 0],
           scale: [10, 0.2, 10],
@@ -217,7 +218,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "arena-core",
           kind: "sphere",
-          label: "Arena Marker",
+          label: tr("Arena Marker"),
           position: [0, 1.1, -6],
           rotation: [0, 0, 0],
           scale: [0.65, 0.65, 0.65],
@@ -226,7 +227,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "arena-column-nw",
           kind: "cone",
-          label: "Arena Pin",
+          label: tr("Arena Pin"),
           position: [-2.6, 0.95, -4.2],
           rotation: [0, 0, 0],
           scale: [0.55, 1.1, 0.55],
@@ -235,7 +236,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "arena-column-ne",
           kind: "cone",
-          label: "Arena Pin",
+          label: tr("Arena Pin"),
           position: [2.6, 0.95, -4.2],
           rotation: [0, 0, 0],
           scale: [0.55, 1.1, 0.55],
@@ -244,7 +245,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "arena-column-se",
           kind: "cone",
-          label: "Arena Pin",
+          label: tr("Arena Pin"),
           position: [2.6, 0.95, -7.8],
           rotation: [0, 0, 0],
           scale: [0.55, 1.1, 0.55],
@@ -253,7 +254,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "arena-column-sw",
           kind: "cone",
-          label: "Arena Pin",
+          label: tr("Arena Pin"),
           position: [-2.6, 0.95, -7.8],
           rotation: [0, 0, 0],
           scale: [0.55, 1.1, 0.55],
@@ -262,7 +263,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "arena-halo-left",
           kind: "torus",
-          label: "Boundary Halo",
+          label: tr("Boundary Halo"),
           position: [-3.6, 1.6, -6],
           rotation: [Math.PI / 2, 0, Math.PI / 6],
           scale: [0.9, 0.9, 0.18],
@@ -271,7 +272,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "arena-halo-right",
           kind: "torus",
-          label: "Boundary Halo",
+          label: tr("Boundary Halo"),
           position: [3.6, 1.6, -6],
           rotation: [Math.PI / 2, 0, -Math.PI / 6],
           scale: [0.9, 0.9, 0.18],
@@ -282,9 +283,9 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
   },
   {
     id: "castle-hall",
-    label: "Castle Courtyard",
+    label: tr("Castle Courtyard"),
     description:
-      "More detailed castle courtyard with a gate tower, keep walls, and guard towers.",
+      tr("More detailed castle courtyard with a gate tower, keep walls, and guard towers."),
     state: {
       version: 1,
       environmentId: "studio-grid" as RoomEnvironmentId,
@@ -292,7 +293,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-ground",
           kind: "cube",
-          label: "Courtyard Ground",
+          label: tr("Courtyard Ground"),
           position: [0, -0.3, -6],
           rotation: [0, 0, 0],
           scale: [18, 0.6, 18],
@@ -301,7 +302,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-platform",
           kind: "cube",
-          label: "Main Platform",
+          label: tr("Main Platform"),
           position: [0, 0.9, -6],
           rotation: [0, 0, 0],
           scale: [8, 0.6, 8],
@@ -310,7 +311,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-outer-wall-front",
           kind: "cube",
-          label: "Outer Wall",
+          label: tr("Outer Wall"),
           position: [0, 2.7, 1.7],
           rotation: [0, 0, 0],
           scale: [18, 3.8, 1.2],
@@ -319,7 +320,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-outer-wall-left",
           kind: "cube",
-          label: "Outer Wall",
+          label: tr("Outer Wall"),
           position: [-8.1, 2.7, -6],
           rotation: [0, 0, 0],
           scale: [1.2, 3.8, 16.8],
@@ -328,7 +329,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-outer-wall-right",
           kind: "cube",
-          label: "Outer Wall",
+          label: tr("Outer Wall"),
           position: [8.1, 2.7, -6],
           rotation: [0, 0, 0],
           scale: [1.2, 3.8, 16.8],
@@ -337,7 +338,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-inner-wall-left",
           kind: "cube",
-          label: "Keep Wall",
+          label: tr("Keep Wall"),
           position: [-3.2, 2.1, -6.6],
           rotation: [0, 0, 0],
           scale: [0.8, 2.9, 8.8],
@@ -346,7 +347,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-inner-wall-right",
           kind: "cube",
-          label: "Keep Wall",
+          label: tr("Keep Wall"),
           position: [3.2, 2.1, -6.6],
           rotation: [0, 0, 0],
           scale: [0.8, 2.9, 8.8],
@@ -355,7 +356,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-gate-column-left",
           kind: "cone",
-          label: "Watchtower Column",
+          label: tr("Watchtower Column"),
           position: [-0.8, 3.4, 1.4],
           rotation: [0, 0, 0],
           scale: [0.55, 2.8, 0.55],
@@ -364,7 +365,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-gate-column-right",
           kind: "cone",
-          label: "Watchtower Column",
+          label: tr("Watchtower Column"),
           position: [0.8, 3.4, 1.4],
           rotation: [0, 0, 0],
           scale: [0.55, 2.8, 0.55],
@@ -373,7 +374,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-keep",
           kind: "cube",
-          label: "Keep Core",
+          label: tr("Keep Core"),
           position: [0, 1.6, -9.2],
           rotation: [0, 0, 0],
           scale: [4.5, 2.9, 4.2],
@@ -382,7 +383,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-keep-roof",
           kind: "cone",
-          label: "Keep Roof",
+          label: tr("Keep Roof"),
           position: [0, 3.5, -9.2],
           rotation: [0, 0, 0],
           scale: [1.9, 1.2, 1.9],
@@ -391,7 +392,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-tower-left",
           kind: "cube",
-          label: "Tower",
+          label: tr("Tower"),
           position: [-5.8, 2.9, -10],
           rotation: [0, 0, 0],
           scale: [1.2, 4, 1.2],
@@ -400,7 +401,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-tower-left-roof",
           kind: "cone",
-          label: "Tower Roof",
+          label: tr("Tower Roof"),
           position: [-5.8, 5.0, -10],
           rotation: [0, 0, 0],
           scale: [0.95, 0.8, 0.95],
@@ -409,7 +410,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-tower-right",
           kind: "cube",
-          label: "Tower",
+          label: tr("Tower"),
           position: [5.8, 2.9, -10],
           rotation: [0, 0, 0],
           scale: [1.2, 4, 1.2],
@@ -418,7 +419,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "courtyard-tower-right-roof",
           kind: "cone",
-          label: "Tower Roof",
+          label: tr("Tower Roof"),
           position: [5.8, 5.0, -10],
           rotation: [0, 0, 0],
           scale: [0.95, 0.8, 0.95],
@@ -429,9 +430,9 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
   },
   {
     id: "industrial-outpost",
-    label: "Industrial Outpost",
+    label: tr("Industrial Outpost"),
     description:
-      "Modular outpost style with platform, antennas, and beacon markers for gameplay scenes.",
+      tr("Modular outpost style with platform, antennas, and beacon markers for gameplay scenes."),
     state: {
       version: 1,
       environmentId: "cosmic-grass" as RoomEnvironmentId,
@@ -439,7 +440,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-base",
           kind: "cube",
-          label: "Outpost Floor",
+          label: tr("Outpost Floor"),
           position: [0, 0.05, -6],
           rotation: [0, 0, 0],
           scale: [12, 0.45, 10],
@@ -448,7 +449,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-core-plate",
           kind: "cube",
-          label: "Central Hub",
+          label: tr("Central Hub"),
           position: [0, 1.0, -6],
           rotation: [0, 0, 0],
           scale: [4, 0.9, 4],
@@ -457,7 +458,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-core-top",
           kind: "torus",
-          label: "Energy Ring",
+          label: tr("Energy Ring"),
           position: [0, 1.78, -6],
           rotation: [Math.PI / 2, 0, 0],
           scale: [2.2, 2.2, 0.35],
@@ -466,7 +467,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-billboard",
           kind: "cone",
-          label: "Beacon",
+          label: tr("Beacon"),
           position: [0, 2.2, -6],
           rotation: [0, 0, 0],
           scale: [0.35, 1.4, 0.35],
@@ -475,7 +476,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-radar-left",
           kind: "sphere",
-          label: "Radar Unit",
+          label: tr("Radar Unit"),
           position: [-3.8, 1.3, -7.4],
           rotation: [0, 0, 0],
           scale: [0.7, 0.7, 0.7],
@@ -484,7 +485,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-radar-right",
           kind: "sphere",
-          label: "Radar Unit",
+          label: tr("Radar Unit"),
           position: [3.8, 1.3, -7.4],
           rotation: [0, 0, 0],
           scale: [0.7, 0.7, 0.7],
@@ -493,7 +494,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-dock-a",
           kind: "cube",
-          label: "Dock Leg",
+          label: tr("Dock Leg"),
           position: [-4.2, 0.48, -1.8],
           rotation: [0, 0, 0],
           scale: [1.1, 1.0, 2.8],
@@ -502,7 +503,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-dock-b",
           kind: "cube",
-          label: "Dock Leg",
+          label: tr("Dock Leg"),
           position: [4.2, 0.48, -1.8],
           rotation: [0, 0, 0],
           scale: [1.1, 1.0, 2.8],
@@ -511,7 +512,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-rim-a",
           kind: "cube",
-          label: "Support Pillar",
+          label: tr("Support Pillar"),
           position: [-1.9, 0.9, -2.9],
           rotation: [0, 0, 0],
           scale: [0.35, 1.4, 0.35],
@@ -520,7 +521,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-rim-b",
           kind: "cube",
-          label: "Support Pillar",
+          label: tr("Support Pillar"),
           position: [1.9, 0.9, -2.9],
           rotation: [0, 0, 0],
           scale: [0.35, 1.4, 0.35],
@@ -529,7 +530,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-antenna-a",
           kind: "cone",
-          label: "Antenna",
+          label: tr("Antenna"),
           position: [-2.6, 1.95, -6.8],
           rotation: [0, 0, 0],
           scale: [0.32, 1.15, 0.32],
@@ -538,7 +539,7 @@ export const ROOM_LOCATION_PRESETS: RoomLocationPreset[] = [
         {
           id: "outpost-antenna-b",
           kind: "cone",
-          label: "Antenna",
+          label: tr("Antenna"),
           position: [2.6, 1.95, -6.8],
           rotation: [0, 0, 0],
           scale: [0.32, 1.15, 0.32],

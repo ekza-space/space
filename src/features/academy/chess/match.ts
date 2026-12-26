@@ -1,3 +1,4 @@
+import { tr } from "../../../i18n";
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from "chess.js";
 import type { Socket } from "socket.io-client";
 import type { Academy } from "../session";
@@ -15,19 +16,19 @@ export type Table = {
 };
 type Club = { revision: number; limit: number; tables: Table[] };
 const results = {
-  draw: "Ничья",
-  whiteMate: "Мат · победили белые",
-  blackMate: "Мат · победили чёрные",
-  whiteLeft: "Белые сдались · победили чёрные",
-  blackLeft: "Чёрные сдались · победили белые",
+  draw: tr("Ничья"),
+  whiteMate: tr("Мат · победили белые"),
+  blackMate: tr("Мат · победили чёрные"),
+  whiteLeft: tr("Белые сдались · победили чёрные"),
+  blackLeft: tr("Чёрные сдались · победили белые"),
 };
 const errors: Record<string, string> = {
-  rate: "Слишком быстро. Попробуйте ещё раз.",
-  turn: "Сейчас ход соперника",
-  illegal: "Недопустимый ход",
-  occupied: "Место уже занято",
-  seat: "Место недоступно",
-  full: "Все столы заняты",
+  rate: tr("Слишком быстро. Попробуйте ещё раз."),
+  turn: tr("Сейчас ход соперника"),
+  illegal: tr("Недопустимый ход"),
+  occupied: tr("Место уже занято"),
+  seat: tr("Место недоступно"),
+  full: tr("Все столы заняты"),
 };
 type State = {
   view: "study" | "local" | "lobby" | "seat" | "watch";
@@ -111,7 +112,7 @@ export class Match {
     if (!this.session.connectClub) return;
     this.disconnect();
     const socket = (this.socket = this.session.connectClub());
-    if (!this.name) this.name = this.session.nickname || "Гость";
+    if (!this.name) this.name = this.session.nickname || tr("Гость");
     this.set({ ...initial, table: undefined, side: undefined, view: "lobby", status: "connecting" });
     // An interrupted session never silently rejoins a seat under a new ID.
     const unavailable = () => {
@@ -121,13 +122,13 @@ export class Match {
         table: undefined,
         side: undefined,
         view: "lobby",
-        error: "Связь с клубом потеряна. Можно играть вдвоём на этом устройстве.",
+        error: tr("Связь с клубом потеряна. Можно играть вдвоём на этом устройстве."),
       });
     };
     socket.on("disconnect", unavailable);
     socket.on("connect_error", unavailable);
     socket.on("reject", (reason: string) =>
-      this.set({ ...clear, error: errors[reason] || "Стол недоступен" }),
+      this.set({ ...clear, error: errors[reason] || tr("Стол недоступен") }),
     );
     socket.on("club", (room: Club) => {
       if (room.revision <= this.revision) return;
@@ -152,7 +153,7 @@ export class Match {
               ...clear,
               side: undefined,
               table: undefined,
-              error: this.state.view === "watch" ? "Партия завершена. Стол освободился." : "",
+              error: this.state.view === "watch" ? tr("Партия завершена. Стол освободился.") : "",
             }
           : {}),
       });
@@ -235,16 +236,16 @@ export class Match {
   get instruction() {
     const { view, table, result, promotion, error } = this.state;
     if (error || result) return error || result;
-    if (promotion) return "Выберите фигуру для превращения";
+    if (promotion) return tr("Выберите фигуру для превращения");
     if (view === "lobby")
       return this.state.status === "ready"
-        ? "Выберите стол, чтобы сесть или посмотреть партию"
-        : "Подключаемся к клубу…";
-    if (table && !table.black) return "Ждём второго игрока";
-    const turn = this.game.turn() === "w" ? "Ход белых" : "Ход чёрных";
+        ? tr("Выберите стол, чтобы сесть или посмотреть партию")
+        : tr("Подключаемся к клубу…");
+    if (table && !table.black) return tr("Ждём второго игрока");
+    const turn = this.game.turn() === "w" ? tr("Ход белых") : tr("Ход чёрных");
     return (
-      (view === "seat" ? (this.state.side === this.game.turn() ? "Ваш ход" : "Ход соперника") : turn) +
-      (this.position.check ? " · шах" : "")
+      (view === "seat" ? (this.state.side === this.game.turn() ? tr("Ваш ход") : tr("Ход соперника")) : turn) +
+      (this.position.check ? (" " + tr("· шах")) : "")
     );
   }
   get note() {

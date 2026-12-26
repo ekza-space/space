@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useLayoutEffect, useRef } from "react";
 import { materials, THEMES } from "../orbit-isles/model";
 import { personalWorldPath, SANDBOX } from "../orbit-isles/session";
@@ -38,13 +39,13 @@ export function IslandPicker({ go, close }: { go: (hash: string) => void; close:
     return () => dialog?.close();
   }, []);
   return (
-    <dialog ref={ref} className="hall-isles" aria-label="Orbit Isles" aria-modal="true" onCancel={close}>
-      <button className="hall-close" aria-label="Close" onClick={close}>
+    <dialog ref={ref} className="hall-isles" aria-label={tr("Orbit Isles")} aria-modal="true" onCancel={close}>
+      <button className="hall-close" aria-label={tr("Close")} onClick={close}>
         ×
       </button>
-      <h2>Orbit Isles</h2>
+      <h2>{tr("Orbit Isles")}</h2>
       <h3>
-        My worlds <span>Only you can edit</span>
+        {tr("My worlds")} <span>{tr("Only you can edit")}</span>
       </h3>
       <div className="hall-islands">
         {THEMES.map((name, index) => (
@@ -56,7 +57,7 @@ export function IslandPicker({ go, close }: { go: (hash: string) => void; close:
       </div>
       <button
         className="hall-shared"
-        aria-label="Public Sandbox"
+        aria-label={tr("Public Sandbox")}
         aria-describedby="sandbox-access"
         onClick={() => go(SANDBOX)}
       >
@@ -74,7 +75,7 @@ export function IslandPicker({ go, close }: { go: (hash: string) => void; close:
           <path d="M3 26a9 9 0 0 1 18 0M21 6a5 5 0 0 1 0 10m2 2q6 1 6 8" />
         </svg>
         <span>
-          Public Sandbox <small id="sandbox-access">Anyone can add or remove blocks.</small>
+          {tr("Public Sandbox")} <small id="sandbox-access">{tr("Anyone can add or remove blocks.")}</small>
         </span>
         <svg
           aria-hidden="true"

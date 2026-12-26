@@ -1,14 +1,18 @@
 // Confirm that a real server agrees with the browser's puzzle rules.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import ts from "typescript";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 import { io } from "socket.io-client";
 import { withRoomServer, until } from "./testing/room-server.mjs";
 const path = new URL("../src/features/academy/duel/rules.ts", import.meta.url);
-const { outputText } = ts.transpileModule(await readFile(path, "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+const { outputFiles } = await build({
+  entryPoints: [fileURLToPath(path)],
+  bundle: true,
+  write: false,
+  platform: "node",
+  format: "esm",
 });
-const { puzzle } = await import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
+const { puzzle } = await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64"));
 await withRoomServer(
   async ({ url, origin }) => {
     const clients = [];

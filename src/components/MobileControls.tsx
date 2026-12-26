@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { PointerEvent } from "react";
 import { flushSync } from "react-dom";
@@ -74,7 +75,7 @@ export default function MobileControls({
       <div
         className="relative rounded-full border border-white/20 bg-black/35 backdrop-blur"
         role="group"
-        aria-label="Movement joystick"
+        aria-label={tr("Movement joystick")}
         style={{ gridArea: "stick", width: PAD_SIZE, height: PAD_SIZE }}
         onPointerDown={(event) => input.down(event, event.currentTarget)}
         onPointerMove={input.move}
@@ -104,7 +105,7 @@ export default function MobileControls({
           }}
           className="rounded-xl border border-white/20 bg-black/55 text-sm font-semibold text-white backdrop-blur active:bg-black/75"
         >
-          Chat
+          {tr("Chat")}
         </button>
       )}
       <button
@@ -121,7 +122,7 @@ export default function MobileControls({
         }}
         className="rounded-xl border border-white/20 bg-black/55 text-sm font-semibold text-white backdrop-blur active:bg-black/75"
       >
-        Jump
+        {tr("Jump")}
       </button>
     </div>
   );

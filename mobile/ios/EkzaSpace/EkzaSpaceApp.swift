@@ -22,7 +22,7 @@ struct World: View {
     }
 
     @ViewBuilder private var roomActions: some View {
-        Button(action: library) { Label("Мои миры", systemImage: "square.grid.2x2") }
+        Button(action: library) { Label("My worlds", systemImage: "square.grid.2x2") }
         Button {
             room = ""
             choosingRoom = true
@@ -61,7 +61,7 @@ struct World: View {
                 VStack(spacing: 16) {
                     Image(systemName: "globe").font(.largeTitle)
                     Text("Couldn’t open Ekza Space").font(.headline)
-                    Button("Мои миры · без интернета", action: library).buttonStyle(.bordered)
+                    Button("My worlds · offline", action: library).buttonStyle(.bordered)
                     Button("Try again", action: browser.retry).buttonStyle(.borderedProminent)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity).background(.black)
             } else if browser.loading {
@@ -113,7 +113,7 @@ private final class Browser: NSObject, ObservableObject, WKNavigationDelegate, W
 
     var title: String {
         guard let link, link.path.hasPrefix("/space/") else { return "Ekza Space" }
-        return "Space " + link.lastPathComponent
+        return String(format: NSLocalizedString("Space %@", comment: "Room number"), link.lastPathComponent)
     }
 
     override init() {

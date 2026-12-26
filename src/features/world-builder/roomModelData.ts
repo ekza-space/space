@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { MODEL_LIMITS } from "./roomModelPool";
 import { HEADER_BYTES, inlineHeaders, textureBudget } from "./roomTexture";
 
@@ -16,7 +17,7 @@ type Document = {
 
 function bounded(value: number, max: number) {
   if (!Number.isSafeInteger(value) || value < 0 || value > max) {
-    throw new Error("Room model exceeds size limit");
+    throw new Error(tr("Room model exceeds size limit"));
   }
   return value;
 }
@@ -29,7 +30,7 @@ export function inspectModel(data: ArrayBuffer) {
   let bin: Uint8Array | undefined;
   if (view.getUint32(0, true) === 0x46546c67) {
     if (view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== data.byteLength ||
-        view.getUint32(16, true) !== 0x4e4f534a) throw new Error("Invalid GLB");
+        view.getUint32(16, true) !== 0x4e4f534a) throw new Error(tr("Invalid GLB"));
     text = new Uint8Array(data, 20, view.getUint32(12, true));
     const chunk = 20 + text.byteLength;
     if (chunk + 8 <= view.byteLength && view.getUint32(chunk + 4, true) === 0x004e4942) {
@@ -68,7 +69,7 @@ export function inspectModel(data: ArrayBuffer) {
   const resources = new Set<string>();
   for (const part of [...(doc.buffers ?? []), ...(doc.images ?? [])]) {
     if (part.uri === undefined) continue;
-    if (typeof part.uri !== "string" || !part.uri) throw new Error("Invalid glTF resource");
+    if (typeof part.uri !== "string" || !part.uri) throw new Error(tr("Invalid glTF resource"));
     // Inline resources are already included in the main document byte limit.
     if (!/^data:/i.test(part.uri)) resources.add(part.uri);
   }
@@ -82,7 +83,7 @@ export function inspectModel(data: ArrayBuffer) {
     let length = HEADER_BYTES;
     if (image.bufferView !== undefined) {
       const part = doc.bufferViews?.[image.bufferView];
-      if (!part || !doc.buffers?.[part.buffer]) throw new Error("Invalid room texture buffer");
+      if (!part || !doc.buffers?.[part.buffer]) throw new Error(tr("Invalid room texture buffer"));
       if (part.extensions?.EXT_meshopt_compression) continue;
       uri = doc.buffers[part.buffer].uri;
       offset = bounded(part.byteOffset ?? 0, MODEL_LIMITS.download);
@@ -121,15 +122,15 @@ export async function fetchModelData(url: string, signal: AbortSignal) {
   };
   signal.addEventListener("abort", dispose, { once: true });
   async function read(target: URL) {
-    if (signal.aborted) throw new Error("Room model cancelled");
+    if (signal.aborted) throw new Error(tr("Room model cancelled"));
     if (target.protocol !== "https:" && !(target.protocol === "http:" &&
         (target.hostname === "localhost" || target.hostname === "127.0.0.1"))) {
-      throw new Error("Invalid room model URL");
+      throw new Error(tr("Invalid room model URL"));
     }
     const response = await fetch(target, { signal, credentials: "omit" });
     if (!response.ok || !response.body || Number(response.headers.get("content-length")) > remaining) {
       await response.body?.cancel();
-      throw new Error("Room model download rejected");
+      throw new Error(tr("Room model download rejected"));
     }
     const stream = response.body.getReader();
     const chunks: Uint8Array<ArrayBuffer>[] = [];
@@ -147,12 +148,12 @@ export async function fetchModelData(url: string, signal: AbortSignal) {
   }
   try {
     const data = await (await read(new URL(url))).arrayBuffer();
-    if (signal.aborted) throw new Error("Room model cancelled");
+    if (signal.aborted) throw new Error(tr("Room model cancelled"));
     const plan = inspectModel(data);
     for (const uri of plan.resources) {
       const resource = await read(new URL(uri, url));
       await plan.checkSidecar(uri, resource);
-      if (signal.aborted) throw new Error("Room model cancelled");
+      if (signal.aborted) throw new Error(tr("Room model cancelled"));
       blobs.set(uri, URL.createObjectURL(resource));
     }
     return {
@@ -162,7 +163,7 @@ export async function fetchModelData(url: string, signal: AbortSignal) {
         if (blob) return blob;
         // Three creates temporary blob URLs for GLB-embedded images.
         if (/^(data|blob):/i.test(resource)) return resource;
-        throw new Error("Unexpected model dependency");
+        throw new Error(tr("Unexpected model dependency"));
       },
       dispose,
     };

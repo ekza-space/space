@@ -108,7 +108,7 @@ const policy = offline
   : "";
 const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8">${policy}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>EKZA Space · Битва башен, лекторий, Перехват, рояль и шахматы</title>
+<title>Ekza Space</title>
 <style>html,body,#app{width:100%;height:100%;margin:0;overflow:hidden;background:#0d1426}button,input,select{font:inherit}${style}</style></head>
 <body><template id="third-party-notices">${(notices + "\nChess Pocket\n" + pocket).replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</template><div id="app"></div><script>${process.argv.includes("--duel") ? 'if (!location.hash) location.hash = "duel";' : process.argv.includes("--radar") ? 'if (!location.hash) location.hash = "radar";' : ""}${code.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
 await mkdir(dirname(file), { recursive: true });

@@ -1,12 +1,13 @@
-import pieces from "./inventions.json";
+import { tr } from "../../../i18n";
+import sourcePieces from "./inventions.json";
 import { MidiInput, type Transport } from "./midi";
 import type { Academy } from "../session";
 
-export { pieces };
+export const pieces = sourcePieces.map(piece => ({ ...piece, title: tr(piece.title) }));
 export type Piece = (typeof pieces)[number];
 export type Hand = "both" | "left" | "right";
 export const noteName = (m: number) =>
-  ["До", "До♯", "Ре", "Ре♯", "Ми", "Фа", "Фа♯", "Соль", "Соль♯", "Ля", "Ля♯", "Си"][m % 12] +
+  [tr("До"), tr("До♯"), tr("Ре"), tr("Ре♯"), tr("Ми"), tr("Фа"), tr("Фа♯"), tr("Соль"), tr("Соль♯"), tr("Ля"), tr("Ля♯"), tr("Си")][m % 12] +
   (Math.floor(m / 12) - 1);
 export function unpack(row: number[], hand: Hand = "both") {
   const notes = [];

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useState } from "react";
 
 type Panel = typeof import("./RoomDesignerPanel").default;
@@ -29,11 +30,11 @@ export function BuilderLoadNotice({ failed, onClose }: { failed: boolean; onClos
   return (
     <div className="fixed right-4 top-24 z-[2100] w-[min(320px,calc(100vw-2rem))] rounded-xl border border-white/15 bg-black/90 p-4 text-sm text-white">
       <div role={failed ? "alert" : "status"} className="font-semibold">
-        {failed ? "Room Builder is unavailable" : "Loading Room Builder…"}
+        {failed ? tr("Room Builder is unavailable") : tr("Loading Room Builder…")}
       </div>
-      {failed && <p className="mt-2 text-white/75">Check your connection. If this continues, reload the page after saving your work.</p>}
+      {failed && <p className="mt-2 text-white/75">{tr("Check your connection. If this continues, reload the page after saving your work.")}</p>}
       <button type="button" onClick={onClose} className="mt-3 min-h-[44px] rounded-lg bg-cyan-400 px-4 font-semibold text-black">
-        Back to world
+        {tr("Back to world")}
       </button>
     </div>
   );
