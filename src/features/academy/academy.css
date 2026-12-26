@@ -707,3 +707,20 @@
     max-width: 41vh;
   }
 }
+
+.ac-chess nav button[aria-pressed="true"] { background: #d3b9fa; color: #211731; }
+@media(max-width:940px) {
+  .ac-top nav button {padding: 0 11px;}
+  .ac-top .ac-logo span, .ac-top .ac-home span { display:none; }
+}
+@media(max-width:615px) {
+  .ac-top nav button {font-size:12px; padding: 0 7px;}
+  .ac-top nav button svg {display:none;}
+  .ac-top nav {left:calc(50% - 14px);}
+}
+@media(max-width:370px) {
+  .ac-top nav button {font-size:11px; padding:0 4px;}
+  .ac-top nav {gap:0;left:calc(50% - 11px);}
+  .ac-top .ac-view button {padding: 0 5px;}
+  .ac-root .ac-home {width:32px;}
+}

@@ -9,7 +9,13 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODUL
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
   args: process.env.ACADEMY_VULKAN
-    ? ["--enable-gpu", "--use-gl=angle", "--use-angle=vulkan", "--disable-vulkan-surface", "--enable-features=Vulkan"]
+    ? [
+        "--enable-gpu",
+        "--use-gl=angle",
+        "--use-angle=vulkan",
+        "--disable-vulkan-surface",
+        "--enable-features=Vulkan",
+      ]
     : ["--enable-unsafe-swiftshader"],
 });
 try {
@@ -47,7 +53,7 @@ try {
     window.midi = (...bytes) => input.onmidimessage({ data: new Uint8Array(bytes) });
   });
   const button = (name) => page.getByRole("button", { name, exact: true });
-  await page.goto(pathToFileURL(process.argv[2] || "dist/academy.html").href);
+  await page.goto(pathToFileURL(process.argv[2] || "dist/academy.html").href + "#academy");
   await page.getByLabel("Точка на графике").fill("-1.5");
   await page.getByText("f′(−1,5) = −3").waitFor();
   for (const answer of ["7", "−1", "8"]) {
@@ -80,6 +86,46 @@ try {
   await page.locator(".ac-sheet canvas").waitFor();
   await button("Демо").click();
   await button("Пауза").click();
+  // Switch from the mobile piano, then play both white moves on the actual board.
+  await button("Шахматы").click();
+  await button("Подсказка").click();
+  await button("Показать ход").click();
+  await page.getByText(/Сыграйте 16\. Qb8/).waitFor();
+  await button("Скрыть").click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))),
+  );
+  // Click d8 while the black knight may still be passing above it.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.mouse.click(535, 425);
+  await page.getByText(/Выбрано поле b3/).waitFor();
+  await page.mouse.click(566, 226);
+  await page.getByText("17. Ход белых").waitFor();
+  await page.mouse.click(678, 558);
+  await page.getByText(/Выбрано поле d1/).waitFor();
+  await page.mouse.click(688, 225);
+  await page.getByText("Мат · 17. Rd8#").waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button("Дальше").click();
+  await button("Вся партия").click();
+  await button("Вслепую").click();
+  await button("Следующий ход").click();
+  await page.getByText("1. Nf3").waitFor();
+  await button("Угадать ход").click();
+  await page.keyboard.type("g8f6");
+  await page.getByText("Ход найден").waitFor();
+  if (process.env.CHESS_POCKET_FILE) {
+    await button("Партии").click();
+    await button("Весь архив").click();
+    await page.locator(".ch-collection input[type=file]").setInputFiles(process.env.CHESS_POCKET_FILE);
+    await page.getByLabel("Поиск по архиву").fill("26031");
+    await page.getByRole("button", { name: /Spassky.*Fischer.*26031/ }).click();
+    await button("Следующий ход").click();
+    await page.getByText("1. e4").waitFor();
+  }
+  await button("Лекторий").click();
+  await page.getByLabel("Точка на графике").waitFor();
 
   // Exercise VexFlow in a browser with real canvas metrics, isolated from the 3D renderer.
   const engraving = await build({
@@ -118,7 +164,7 @@ try {
   assert.deepEqual(await tab.evaluate(() => window.checkScores()), { bars: 489, steps: 5721 });
   assert.deepEqual(errors, []);
   console.log(
-    "Academy offline preview, three exercises, BLE and system MIDI doubles, 489 bars and 5721 cursors passed.",
+    "Academy offline preview, three exercises, chess mate and replay, BLE and system MIDI doubles, 489 bars and 5721 cursors passed.",
   );
 } finally {
   await browser.close();

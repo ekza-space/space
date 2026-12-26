@@ -218,3 +218,13 @@
   .shelf-academy button { font-size: 14px; padding: 10px 6px; justify-content: center; gap: 6px; }
   .shelf-academy small { display: none; }
 }
+.shelf-academy button:nth-child(3) { background: linear-gradient(110deg, #423454, #182030); border-color: #c299ef80; }
+.shelf-academy button:nth-child(3) b { color: #dec2ff; }
+.shelf-academy button:nth-child(3):hover { border-color: white; }
+@media (max-width: 1030px) {
+  .shelf-academy small { display: none; }
+}
+@media (max-width: 530px) {
+  .shelf-academy { gap: 6px; }
+  .shelf-academy button { flex-direction: column; font-size: 12px; }
+}

@@ -1,13 +1,45 @@
 import { useEffect, useLayoutEffect, useRef, useMemo, useSyncExternalStore } from "react";
 import { useThree } from "@react-three/fiber";
 import * as T from "three";
+import type { Study } from "./chess/study";
 import { startGuide } from "./guide";
 import { canvasMap } from "./kit";
 import { type Academy, type Room, fmt, lessons } from "./session";
 
+type Action = [string, () => void];
+
+function boardControls(chess: Study): Action[] {
+  const { mode, ply, playing, hint, promotion } = chess.snapshot();
+  if (promotion)
+    return [
+      ["Ферзь", () => chess.pick(promotion, "q")],
+      ["Ладья", () => chess.pick(promotion, "r")],
+      ["Слон", () => chess.pick(promotion, "b")],
+      ["Конь", () => chess.pick(promotion, "n")],
+      ["К партии", () => chess.seek(ply)],
+    ];
+  if (mode === "replay")
+    return [
+      ["‹ Ход", () => chess.seek(ply - 1)],
+      ["Ход ›", () => chess.seek(ply + 1)],
+      [playing ? "Пауза" : "Авто", chess.autoplay],
+      [chess.next ? "Угадать" : "Сначала", chess.next ? chess.guess : () => chess.seek(0)],
+      ["Задача", chess.another],
+    ];
+  const guessing = mode === "guess" || mode === "found";
+  return [
+    ...(chess.canPick ? [[hint === 2 ? "Скрыть" : hint ? "Показать" : "Намёк", chess.clue] as Action] : []),
+    [guessing ? "К партии" : "Партия", () => chess.seek(guessing ? ply : 0)],
+    ["Поворот", chess.flip],
+    ["Дальше", chess.another],
+  ];
+}
+
 function Panel({ session: s, room }: { session: Academy; room: Room }) {
   const state = useSyncExternalStore(s.subscribe, s.snapshot);
   const piano = room === "piano" ? s.piano : null;
+  const chess = room === "chess" ? s.chess : null;
+  const board = useSyncExternalStore(chess?.subscribe ?? s.subscribe, () => chess?.snapshot() ?? null);
   const midi = useSyncExternalStore(piano?.subscribe ?? s.subscribe, () => piano?.snapshot().piece ?? -1);
   const { lesson, x, quiz, answer } = state;
   const item = lessons[lesson];
@@ -19,40 +51,53 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
   const leave = () => void xr.getSession()?.end();
   const status = answer === item.exercise.answer ? "Верно!" : answer !== null ? "Попробуйте ещё раз" : "";
   const question = quiz ? item.exercise.text + "   " + status : state.caption || item.talk;
-  const label = piano
-    ? "Инвенция № " + (midi + 1) + "   ·   " + piano.piece.title + "   ·   BWV " + piano.piece.bwv
-    : question;
-  const actions: Array<[string, () => void]> = piano
+  const player = board && chess?.canPick ? "Ход " + chess.turn + " · " : "";
+  const label = chess
+    ? player + chess.instruction
+    : piano
+      ? "Инвенция № " + (midi + 1) + "   ·   " + piano.piece.title + "   ·   BWV " + piano.piece.bwv
+      : question;
+  const actions: Action[] = chess
     ? [
-        ["‹ Бах", () => piano.choose((midi + 14) % 15)],
-        ["Бах ›", () => piano.choose((midi + 1) % 15)],
-        ["С начала", () => piano.jump(0)],
-        ["Демо / стоп", piano.demo],
+        ...boardControls(chess),
         ["Лекторий", () => s.go("#academy")],
+        ["Рояль", () => s.go("#piano")],
         ["Выйти", leave],
       ]
-    : quiz
+    : piano
       ? [
-          ...item.options.map((n): [string, () => void] => [fmt(n), () => s.answer(n)]),
-          ["Назад", () => s.change({ quiz: false })],
-          ["Дальше", next],
+          ["‹ Бах", () => piano.choose((midi + 14) % 15)],
+          ["Бах ›", () => piano.choose((midi + 1) % 15)],
+          ["С начала", () => piano.jump(0)],
+          ["Демо / стоп", piano.demo],
+          ["Шахматы", () => s.go("#chess")],
+          ["Лекторий", () => s.go("#academy")],
           ["Выйти", leave],
         ]
-      : [
-          ["− 0,1", () => s.move(x - 0.1)],
-          ["+ 0,1", () => s.move(x + 0.1)],
-          [
-            "Задача",
-            () => {
-              s.cancelGuide?.();
-              s.change({ quiz: true });
-            },
-          ],
-          [state.caption ? "Стоп" : "Разбор", () => (state.caption ? s.cancelGuide?.() : startGuide(s))],
-          ["Рояль", () => s.go("#piano")],
-          ["Выйти", leave],
-        ];
+      : quiz
+        ? [
+            ...item.options.map((n): [string, () => void] => [fmt(n), () => s.answer(n)]),
+            ["Назад", () => s.change({ quiz: false })],
+            ["Дальше", next],
+            ["Выйти", leave],
+          ]
+        : [
+            ["− 0,1", () => s.move(x - 0.1)],
+            ["+ 0,1", () => s.move(x + 0.1)],
+            [
+              "Задача",
+              () => {
+                s.cancelGuide?.();
+                s.change({ quiz: true });
+              },
+            ],
+            [state.caption ? "Стоп" : "Разбор", () => (state.caption ? s.cancelGuide?.() : startGuide(s))],
+            ["Шахматы", () => s.go("#chess")],
+            ["Рояль", () => s.go("#piano")],
+            ["Выйти", leave],
+          ];
   row.current = actions;
+  const labels = actions.map(([t]) => t).join("|");
   useLayoutEffect(() => {
     const c = texture.image.getContext("2d")!;
     c.fillStyle = "#101928";
@@ -65,25 +110,27 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
       c.fillText(label.slice(0, center), 768, 83, 1470);
       c.fillText(label.slice(center + 1), 768, 143, 1470);
     } else c.fillText(label, 768, 114, 1470);
+    const width = 1536 / row.current.length;
     row.current.forEach(([text], i) => {
-      c.fillStyle = i === 4 ? "#f6c575" : "#244850";
-      c.fillRect(13 + 252 * i, 200, 240, 133);
-      c.fillStyle = i === 4 ? "#12162a" : "#fff";
-      c.fillText(text, 133 + 252 * i, 282, 219);
+      c.fillStyle = i === row.current.length - 2 ? "#f6c575" : "#244850";
+      c.fillRect(7 + width * i, 200, width - 14, 133);
+      c.fillStyle = i === row.current.length - 2 ? "#12162a" : "#fff";
+      c.fillText(text, (i + 0.5) * width, 282, width - 27);
     });
     texture.needsUpdate = true;
-  }, [texture, label, x, room, quiz]);
+  }, [texture, label, labels, x, room, quiz]);
   return (
     <mesh
-      position={room === "piano" ? [0, 1.69, 0.502] : [0, 0.694, -0.794]}
-      rotation={[room === "piano" ? 0 : -0.24, 0, 0]}
+      position={chess ? [0, 1.295, -0.719] : room === "piano" ? [0, 1.69, 0.502] : [0, 0.694, -0.794]}
+      rotation={[chess ? -0.1 : room === "piano" ? 0 : -0.24, 0, 0]}
       userData={{
         activate: (uv: T.Vector2) => {
-          if (uv.y < 0.47) row.current[Math.min(5, Math.floor(uv.x * 6))][1]();
+          if (uv.y < 0.47)
+            row.current[Math.min(row.current.length - 1, Math.floor(uv.x * row.current.length))][1]();
         },
       }}
     >
-      <planeGeometry args={room === "piano" ? [1.21, 0.29] : [3.8, 0.91]} />
+      <planeGeometry args={chess ? [1.67, 0.4] : room === "piano" ? [1.21, 0.29] : [3.8, 0.91]} />
       <meshBasicMaterial toneMapped={false} map={texture} />
     </mesh>
   );
@@ -99,6 +146,7 @@ export function Immersive({ session, room }: { session: Academy; room: Room }) {
     let live = true;
     const finish = () => {
       session.piano?.stop();
+      session.chess?.pause();
       session.change({ xr: false });
     };
     engine.addEventListener("sessionend", finish);

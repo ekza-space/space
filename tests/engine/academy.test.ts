@@ -5,9 +5,11 @@ import { PIANO_KEYS, PIANO_KEYBOARD } from "../../src/features/academy/piano/key
 import { Practice, pieces, unpack } from "../../src/features/academy/piano/practice";
 import { decodePacket } from "../../src/features/academy/piano/midi";
 
-test("academy has two exact solo entry points in Space 1", () => {
+test("academy has three exact solo entry points in Space 1", () => {
   assert.equal(academyRoom("1", "#academy"), "math");
   assert.equal(academyRoom("1", "#piano"), "piano");
+  assert.equal(academyRoom("1", "#chess"), "chess");
+  assert.equal(academyRoom("2", "#chess"), null);
   assert.equal(academyRoom("2", "#academy"), null);
   assert.equal(academyRoom("1", "#piano-any"), null);
   assert.equal(academyRoom(undefined, "#piano"), null);

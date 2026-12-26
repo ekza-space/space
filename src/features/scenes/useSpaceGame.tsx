@@ -86,6 +86,10 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
   useLayoutEffect(() => {
     if (academy) academy.go = go;
   }, [academy, go]);
+  useEffect(() => () => {
+    academy?.chess?.library?.close();
+    if (academy?.chess) academy.chess.library = undefined;
+  }, [academy]);
   if (academy && studio)
     return {
       key: "academy",

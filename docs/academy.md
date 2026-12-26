@@ -1,10 +1,11 @@
 # Academy prototype
 
-From **Portal Hall → Map → Games** open **Math studio** or **Grand piano**.
-Solo routes are `/space/1#academy` and `/space/1#piano`. A stable session across
-the two hashes keeps the canvas and any immersive session alive. The same
+From **Portal Hall → Map → Games** open **Math studio**, **Grand piano** or **Chess Pocket**.
+Solo routes are `/space/1#academy`, `/space/1#piano` and `/space/1#chess`. A stable session across
+the three hashes keeps the canvas and any immersive session alive. The same
 world and controls run in the portable file with Orbit. The standalone
-preview has no host menu, account, room server or remote assets.
+preview runs offline without a host menu, account or room server. The full
+chess archive has an optional download. The five guided games are bundled.
 
 ## Using the rooms
 
@@ -40,8 +41,38 @@ preview has no host menu, account, room server or remote assets.
 - Progress lives in the current Academy session. No classroom actions,
   answers or MIDI messages are published to the room or a learning backend.
 
+## Chess Pocket
+
+Open **Шахматы** and select a piece, then a square. You can also type two
+coordinates such as `b3`, `b8`. The table takes you to the last three plies of
+a recorded game. Find two moves for one side, with the recorded reply between
+them. Mint dots mark legal destinations and red rings mark captures.
+**Подсказка** selects the source piece. **Показать ход** draws a gold arc.
+The final position shows how the pieces support one another and give check.
+A different legal move keeps the position intact. There is no engine evaluation.
+
+**Вся партия** opens the full replay. Scrub or use the arrow keys to step.
+**Вслепую** hides the pieces. **Угадать ход** turns the next ply into a quiz.
+**Партии** switches puzzles or opens the archive. From **Весь архив** you can
+load the pinned repository file on demand, or select the matching local
+`archive.sqlite.gz` or exported SQLite file. The file stays in the browser.
+Search by Latin surnames, event, year or numeric game ID. Choose an archive
+game before entering VR. In VR you can play on the board, request a hint,
+change puzzles, step through a game or return to the other rooms.
+There is no sign-in, online opponent, history sync or Cardputer pairing.
+
 ## Source snapshots
 
+- [Chess Pocket](https://github.com/wotori/chess-pocket/tree/694186432032dc2184f58881889944d8c70fc471)
+  supplied the position replay and local archive logic. See
+  [code license](../src/features/academy/chess/Chess-Pocket.LICENSE).
+  The five main lines are Chess Pocket IDs 47538, 25263, 63921, 37523
+  and 12716. The 79,921-game catalog comes from the same
+  [snapshot](https://github.com/wotori/chess-pocket/blob/694186432032dc2184f58881889944d8c70fc471/data/SOURCES.md)
+  compiled from PGN Mentor. Third-party data is separate from the MIT code.
+  `chess.js` validates the moves. The SQLite reader is loaded only when
+  requested in the integrated build. Both import paths verify the file
+  before opening it. The lessons and 3D models are original to this scene.
 - `wotori/simple_math` at `7719f24f95d973f665ad5c376a7baad4609ba8b5`.
   Modules 25–27 of `lib/module-guides.json` inform the new examples and
   short explanations. Checkpoints m25-001, m26-001 and m27-003 keep their
@@ -85,12 +116,15 @@ node scripts/academy-preview.mjs
 
 Open `dist/academy.html` directly for the offline scene. To test permissions
 on localhost use `npm run preview` after the build and open the printed
-origin at `/academy.html`. The two hash routes use the integrated client.
+origin at `/academy.html`. All three hash routes use the integrated client.
+To start the portable file in the chess room, run
+`node scripts/academy-preview.mjs dist/academy.html --chess`.
 
 With Playwright Core and Chromium on the test machine, run
 `node scripts/smoke-academy.mjs`. Set `PLAYWRIGHT_MODULE` and
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` for installations outside the project.
-The check rejects network dependencies, runs all three checkpoints, tests
+The check rejects network dependencies, runs all three checkpoints, solves the Morphy combination on the 3D board, tests
 two simulated hardware inputs and verifies the cursor order across every
-measure. Repeat the connection, note-off, pedal, disconnect and headset
+measure. Set `CHESS_POCKET_FILE` to the archive path to include the SQLite
+import and search test. Repeat the connection, note-off, pedal, disconnect and headset
 checks with physical devices before shipping.

@@ -5,10 +5,19 @@ import "./academy.css";
 import { startGuide } from "./guide";
 import { Icon } from "./Icon";
 import { lessons, fmt, reading, type Academy, type Room } from "./session";
+const ChessHud = lazy(() => import("./chess/ChessHud"));
 const PianoHud = lazy(() => import("./piano/PianoHud"));
 
 function LessonHud({ session: s }: { session: Academy }) {
-  const { lesson: i, x, caption, volume, quiz, answer, passed } = useSyncExternalStore(s.subscribe, s.snapshot);
+  const {
+    lesson: i,
+    x,
+    caption,
+    volume,
+    quiz,
+    answer,
+    passed,
+  } = useSyncExternalStore(s.subscribe, s.snapshot);
   useEffect(() => () => s.cancelGuide?.(), [s]);
   const item = lessons[i],
     { exercise } = item;
@@ -69,7 +78,9 @@ function LessonHud({ session: s }: { session: Academy }) {
               <a
                 target="_blank"
                 rel="noopener noreferrer"
-                href={"https://math.wotori.io/learning/algebra-5-11/module-" + (25 + i) + "/" + exercise.lesson}
+                href={
+                  "https://math.wotori.io/learning/algebra-5-11/module-" + (25 + i) + "/" + exercise.lesson
+                }
               >
                 Полный урок в «Счётно» ↗
               </a>
@@ -160,7 +171,8 @@ function LessonHud({ session: s }: { session: Academy }) {
 type Props = { session: Academy; room: Room; enabled: boolean; leave?: () => void };
 export default function AcademyHud({ session: s, room, enabled, leave }: Props) {
   const { focus, notice, xr } = useSyncExternalStore(s.subscribe, s.snapshot);
-  const music = room === "piano";
+  const music = room === "piano",
+    chess = room === "chess";
   useLayoutEffect(() => {
     s.change({ focus: false, notice: "" });
   }, [s, room]);
@@ -170,7 +182,11 @@ export default function AcademyHud({ session: s, room, enabled, leave }: Props) 
     return () => clearTimeout(id);
   }, [s, notice]);
   return (
-    <div className={"ac-root " + (music ? "ac-music" : "") + (focus ? " ac-focus" : "")} lang="ru" hidden={xr}>
+    <div
+      className={"ac-root " + (music ? "ac-music" : chess ? "ac-chess" : "") + (focus ? " ac-focus" : "")}
+      lang="ru"
+      hidden={xr}
+    >
       <header className="ac-top">
         {leave ? (
           <button className="ac-home ac-glass" onClick={leave} aria-label="Вернуться в Portal Hall">
@@ -195,7 +211,7 @@ export default function AcademyHud({ session: s, room, enabled, leave }: Props) 
           </span>
         )}
         <nav className="ac-glass" aria-label="Залы">
-          <button aria-pressed={!music} onClick={() => s.go("#academy")}>
+          <button aria-pressed={room === "math"} onClick={() => s.go("#academy")}>
             <Icon id="math" />
             Лекторий
           </button>
@@ -203,11 +219,19 @@ export default function AcademyHud({ session: s, room, enabled, leave }: Props) 
             <Icon id="keys" />
             Рояль
           </button>
+          <button aria-pressed={chess} onClick={() => s.go("#chess")}>
+            <Icon id="chess" />
+            Шахматы
+          </button>
         </nav>
         <div className="ac-view ac-glass">
           <button
-            aria-label={focus ? "Общий план" : music ? "Вид от первого лица" : "Приблизить доску"}
-            title={focus ? "Общий план" : music ? "Сесть за клавиши" : "Приблизить доску"}
+            aria-label={
+              focus ? "Общий план" : chess ? "Вид сверху" : music ? "Вид от первого лица" : "Приблизить доску"
+            }
+            title={
+              focus ? "Общий план" : chess ? "Вид сверху" : music ? "Сесть за клавиши" : "Приблизить доску"
+            }
             onClick={() => s.change({ focus: !focus })}
           >
             <Icon id={focus ? "collapse" : "expand"} />
@@ -223,7 +247,11 @@ export default function AcademyHud({ session: s, room, enabled, leave }: Props) 
           {notice}
         </div>
       )}
-      {music ? (
+      {chess ? (
+        <Suspense fallback={null}>
+          <ChessHud session={s} enabled={enabled} />
+        </Suspense>
+      ) : music ? (
         <Suspense fallback={null}>
           <PianoHud session={s} enabled={enabled} />
         </Suspense>

@@ -6,6 +6,7 @@ import { dispose } from "./kit";
 import type { Academy, Room } from "./session";
 import Lecture from "./Lecture";
 import { Immersive } from "./XR";
+const Board = lazy(() => import("./chess/Board"));
 const Studio = lazy(() => import("./piano/Studio"));
 
 type Props = { session: Academy; room: Room; avatar: string };
@@ -15,7 +16,19 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
   const lens = useMemo(() => new T.PerspectiveCamera(42, 1, 0.025, 90), []);
   const rig = useRef<T.Group>(null);
   const drag = useMemo(
-    () => ({ id: -1, x: 0, y: 0, dx: 0, dy: 0, az: 0, el: 0, zoom: 1, first: true, look: new T.Vector3() }),
+    () => ({
+      id: -1,
+      x: 0,
+      y: 0,
+      dx: 0,
+      dy: 0,
+      az: 0,
+      el: 0,
+      zoom: 1,
+      enter: room === "chess" && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0,
+      first: true,
+      look: new T.Vector3(),
+    }),
     [room],
   );
   const gl = useThree((s) => s.gl);
@@ -38,6 +51,7 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
         e.clientY < innerHeight * 0.65
       )
         return;
+      drag.enter = 0;
       drag.id = e.pointerId;
       drag.x = e.clientX;
       drag.y = e.clientY;
@@ -46,9 +60,13 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
     };
     const move = (e: PointerEvent) => {
       if (drag.id !== e.pointerId) return;
-      const limit = room === "piano" ? 2.9 : 0.62;
+      const limit = room === "math" ? 0.62 : Math.PI;
       drag.az = T.MathUtils.clamp(drag.dx + (drag.x - e.clientX) * 0.006, -limit, limit);
-      drag.el = T.MathUtils.clamp(drag.dy + (e.clientY - drag.y) * 0.004, -0.18, 0.43);
+      drag.el = T.MathUtils.clamp(
+        drag.dy + (e.clientY - drag.y) * 0.004,
+        room === "chess" ? -0.55 : -0.18,
+        0.43,
+      );
     };
     const end = () => {
       drag.id = -1;
@@ -77,25 +95,52 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
   }, [gl, drag, room, session]);
   useFrame(({ size }, dt) => {
     const { xr, focus } = session.snapshot();
-    const music = room === "piano";
+    const music = room === "piano",
+      chess = room === "chess";
     const parent = rig.current!;
     if (xr || gl.xr.isPresenting) {
-      parent.position.set(0, music ? 1.365 : 1.55, music ? 1.63 : 2.46);
+      if (chess) parent.position.set(0, 1.52, 0.91);
+      else parent.position.set(0, music ? 1.365 : 1.55, music ? 1.63 : 2.46);
+      drag.enter = 0;
       drag.first = true;
       return;
     }
     parent.position.set(0, 0, 0);
     const aspect = size.width / size.height,
       narrow = aspect < 0.94;
-    const fov = music ? (focus ? 59 : 43) : 40;
+    // Approach the study table once. Interrupt on interaction or reduced motion.
+    drag.enter = focus ? 0 : Math.max(0, drag.enter - Math.min(dt, 0.1) / 1.22);
+    const approach = drag.enter * drag.enter * (3 - 2 * drag.enter);
+    const compact = narrow && size.height < 725;
+    const fov = chess ? 36 : music ? (focus ? 59 : 43) : 40;
     const look = new T.Vector3(
       0,
-      music ? (focus ? 1.02 : 0.82) : focus ? 2.05 : 1.48,
-      music ? (focus ? 0.8 : 0.26) : -1.9,
+      chess ? 0.923 : music ? (focus ? 1.02 : 0.82) : focus ? 2.05 : 1.48,
+      chess ? 0.05 : music ? (focus ? 0.8 : 0.26) : -1.9,
     );
-    const radius = music ? (focus ? 1.19 : 4.71) : focus ? 4.375 : 8.85;
-    const azimuth = focus ? 0 : (music ? 0.96 : 0) + drag.az;
-    const elevation = focus ? (music ? 0.462 : 0) : (music ? 0.315 : 0.076) + drag.el;
+    const radius = chess
+      ? focus
+        ? compact
+          ? 3.15
+          : 2.69
+        : 2.47 + approach * 0.97
+      : music
+        ? focus
+          ? 1.19
+          : 4.71
+        : focus
+          ? 4.375
+          : 8.85;
+    const azimuth = focus ? 0 : (music ? 0.96 : 0) + drag.az + approach * 0.63;
+    const elevation = chess
+      ? focus
+        ? 1.562
+        : (narrow ? 0.94 : 0.81) + drag.el - approach * 0.58
+      : focus
+        ? music
+          ? 0.462
+          : 0
+        : (music ? 0.315 : 0.076) + drag.el;
     const distance = radius * (focus ? 1 : drag.zoom);
     const destination = new T.Vector3()
       .setFromSphericalCoords(distance, Math.PI / 2 - elevation, azimuth)
@@ -105,11 +150,25 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
     lens.position.lerp(destination, alpha);
     drag.look.lerp(look, alpha);
     lens.lookAt(drag.look);
-    const minWidth = music ? (focus ? 1.94 : 4.39) : focus ? 6.18 : 8.11;
+    const minWidth = chess ? (focus ? 1.27 : 1.55) : music ? (focus ? 1.94 : 4.39) : focus ? 6.18 : 8.11;
     const viewH = Math.max(2 * radius * Math.tan((fov * Math.PI) / 360), minWidth / aspect);
     lens.aspect = aspect;
     lens.fov = T.MathUtils.lerp(lens.fov, (Math.atan(viewH / (2 * radius)) * 360) / Math.PI, alpha);
-    const offset = narrow ? (music ? 0.11 : 0.087) : focus ? 0.028 : music ? 0.065 : 0.042;
+    const offset = chess
+      ? compact
+        ? 0.082
+        : narrow
+          ? 0.061
+          : 0.072
+      : narrow
+        ? music
+          ? 0.11
+          : 0.087
+        : focus
+          ? 0.028
+          : music
+            ? 0.065
+            : 0.042;
     lens.setViewOffset(size.width, size.height, 0, size.height * offset, size.width, size.height);
     lens.updateProjectionMatrix();
     drag.first = false;
@@ -124,8 +183,16 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
 export default function World({ session, room, avatar }: Props) {
   const gl = useThree((s) => s.gl);
   const light = useRef<T.DirectionalLight>(null);
-  const music = room === "piano";
-  const set = useMemo(() => hall(music), [music]);
+  const music = room === "piano",
+    chess = room === "chess";
+  const set = useMemo(() => {
+    const environment = hall(music || chess);
+    if (chess)
+      environment.traverse((o) => {
+        o.castShadow = false;
+      });
+    return environment;
+  }, [music, chess]);
   const { xr } = useSyncExternalStore(session.subscribe, session.snapshot);
   useLayoutEffect(() => {
     const shadow = gl.shadowMap,
@@ -156,28 +223,32 @@ export default function World({ session, room, avatar }: Props) {
       <Lens session={session} room={room} />
       <Immersive session={session} room={room} />
       <color attach="background" args={["#152141"]} />
-      <hemisphereLight args={["#ffeedd", "#f8b5a4", music ? 0.84 : 1.37]} />
+      <hemisphereLight args={["#ffeedd", "#f8b5a4", chess ? 1.62 : music ? 0.84 : 1.37]} />
       <directionalLight
         ref={light}
-        position={[3.5, 5, 3.8]}
-        intensity={music ? 1.21 : 1.59}
+        position={chess ? [2.1, 5, 2.4] : [3.5, 5, 3.8]}
+        intensity={chess ? 2.05 : music ? 1.21 : 1.59}
         color="#ffe1b4"
         castShadow
         shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-5}
-        shadow-camera-right={5}
-        shadow-camera-top={5}
-        shadow-camera-bottom={-5}
+        shadow-camera-left={chess ? -1.5 : -5}
+        shadow-camera-right={chess ? 1.5 : 5}
+        shadow-camera-top={chess ? 2 : 5}
+        shadow-camera-bottom={chess ? -1 : -5}
         shadow-camera-near={0.3}
         shadow-camera-far={18}
         shadow-bias={-0.00035}
-        shadow-normalBias={0.012}
+        shadow-normalBias={chess ? 0.0008 : 0.012}
       />
-      <directionalLight position={[-3, 3, -4]} intensity={1.56} color="#83b8ff" />
+      <directionalLight position={[-3, 3, -4]} intensity={chess ? 2.45 : 1.56} color="#83b8ff" />
       <pointLight position={[-2.81, 2.51, 0.1]} color="#ffac59" intensity={3.86} distance={5} />
       <pointLight position={[2.75, 2, -1]} color="#ff8d4a" intensity={4.5} distance={5} />
       <primitive object={set} />
-      {music ? (
+      {chess ? (
+        <Suspense fallback={null}>
+          <Board session={session} />
+        </Suspense>
+      ) : music ? (
         <Suspense fallback={null}>
           <Studio session={session} avatar={avatar} />
         </Suspense>

@@ -1,3 +1,4 @@
+import type { Study } from "./chess/study";
 import type { Practice } from "./piano/practice";
 import exercises from "./exercises.json";
 
@@ -56,10 +57,10 @@ export const fmt = (v: number) =>
 export function reading(index: number, x: number) {
   return index === 2 ? "S = " + fmt(x * x - 1) : "f′(" + fmt(x) + ") = " + fmt(lessons[index].slope(x));
 }
-export type Room = "math" | "piano";
+export type Room = "math" | "piano" | "chess";
 export function academyRoom(room: string | undefined, hash: string): Room | null {
   if (room !== "1") return null;
-  return hash === "#academy" ? "math" : hash === "#piano" ? "piano" : null;
+  return hash === "#academy" ? "math" : hash === "#piano" ? "piano" : hash === "#chess" ? "chess" : null;
 }
 type State = {
   lesson: number;
@@ -98,13 +99,20 @@ export class Academy {
     this.state = { ...this.state, ...patch };
     this.listeners.forEach((cb) => cb());
   };
+  chess?: Study;
   piano?: Practice;
   cancelGuide?: () => void;
   enterVR?: () => Promise<void>;
   go: (hash: string) => void = () => {};
   select = (index: number) => {
     this.cancelGuide?.();
-    this.change({ lesson: index, x: lessons[index].start, draw: this.state.draw + 1, quiz: false, answer: null });
+    this.change({
+      lesson: index,
+      x: lessons[index].start,
+      draw: this.state.draw + 1,
+      quiz: false,
+      answer: null,
+    });
   };
   move = (value: number) => {
     this.cancelGuide?.();
@@ -114,6 +122,9 @@ export class Academy {
   answer = (value: number) => {
     const { lesson, passed } = this.state;
     const correct = lessons[lesson].exercise.answer === value;
-    this.change({ answer: value, passed: correct && !passed.includes(lesson) ? [...passed, lesson] : passed });
+    this.change({
+      answer: value,
+      passed: correct && !passed.includes(lesson) ? [...passed, lesson] : passed,
+    });
   };
 }
