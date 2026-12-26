@@ -135,3 +135,57 @@
     padding: 5px;
   }
 }
+.ac-root .ch-museum,
+.ac-root .ac-float .ch-museum:hover {
+  background: #ffdfaa;
+  color: #152332;
+}
+.ch-duel-title .ch-hist {
+  display: flex;
+  gap: 4px;
+  color: var(--gold);
+}
+.ch-login {
+  max-width: min(420px, 95vw);
+  padding: 20px;
+}
+.ch-login h2 {
+  font-size: 23px;
+}
+.ch-privacy {
+  display: block;
+  margin-top: 5px;
+  color: #bfd0de;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ac-root .ch-last {
+  font-size: 13px;
+  color: var(--gold);
+}
+@media (max-width: 700px) {
+  .ch-duel-title .ch-hist button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .ch-privacy {
+    font-size: 11px;
+  }
+  .ac-root.ac-chess .ac-float {
+    max-width: calc(100% - var(--edge) * 2);
+    overflow-x: auto;
+  }
+}
+
+.ch-login .grid button {
+  background: var(--mint);
+  color: #11282d;
+}
+.ch-login .grid button:hover {
+  background: #bcffe1;
+}
+.ch-login {
+  overflow: auto;
+  max-height: 80vh;
+  z-index: 5;
+}

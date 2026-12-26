@@ -176,6 +176,7 @@ private struct LocalSurface: UIViewRepresentable {
         func route(_ url: URL?) {
             guard let url, LocalWorld.permits(url, file: owner.file), let id = url.fragment else { return }
             if id == "home" { owner.leave() }
+            else if id == "museum" { owner.visited(.chess) }
             else if id == "radar" || id == "duel" { owner.visited(.academy) }
             else if let current = LocalWorld(rawValue: id) { owner.visited(current) }
         }

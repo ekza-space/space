@@ -14,6 +14,7 @@ directly.
 | Tower Duel | `/space/1#duel` | `1/academy/math` |
 | Parabola radar | `/space/1#radar` | `1/academy/math` |
 | Grand piano | `/space/1#piano` | `1/academy/piano` |
+| Chess museum | `/space/1#museum` | `1/academy/museum` |
 | Chess club | `/space/1#club` | `1/academy/chess` |
 | Chess Pocket via Games | `/space/1#chess` | `1/academy/chess` |
 
@@ -166,20 +167,38 @@ then a square. The rotation button changes perspectives. The four promotion
 choices appear when needed. **К задачам** closes the game and restores the study.
 The current game lasts until the room is closed or a new game is started.
 
-In the full client, **Клуб** opens the shared hall. Choose a public display
-name, then select **Новый стол** for White or an open chair for Black. A
-full table opens a live spectator view. The table list offers the same
-actions. **Сдаться** ends the game and **К столам** returns to the hall.
-Leaving the room or losing the connection during play forfeits the game.
-Names are unverified. There are no clocks, ratings, reconnection reservations
-or saved network games. Anyone in this hall can watch an occupied table.
+## Museum and online club
+
+Open **Музей** from the club, puzzles or the games shelf. Rotate through
+the exhibits with the years, arrow keys or a swipe. Pick a game, drag to
+orbit the board, scroll to zoom, step through moves or jump to the key
+position and finale. Five games with commentary are bundled in Russian,
+English and Simplified Chinese. Watching a game preserves puzzle progress.
+
+**Смотреть с друзьями** opens a screening for up to 12 people. Share the
+link with anyone who should be able to join. The host controls time, each
+viewer controls their camera, and the next person takes over if the host
+leaves. The link expires when the last person leaves. Gallery visitors and
+shared viewers use Space avatars. Offline play and solo viewing need no login.
+
+**Клуб** opens the shared hall. Watch occupied tables freely. Sign in with
+Ekza Hub to create a table as White or take the second seat as Black.
+Your Ekza name, game record and rating are public. The server archives games
+after the first move when the game ends. Leaving or losing the connection
+counts as a resignation. Games affect Elo after two moves per side. Ratings
+start at 1200 with K=24. There is no clock or reconnect reservation.
+
+- `/space/1#museum=archive` lists recent games. Signed-in users can filter
+  by **Мои партии**. Open a row to replay or watch together.
+- `/space/1#museum=game-42` opens game 42 if available.
+- `/space/1#museum=top` lists the top 50 players and their win, draw and loss counts.
 
 In Core the `/chess` namespace shares the main Socket.IO manager. The Rust
 server assigns both namespaces the same transport ID. A seat references a
 Space roster entry by this ID, never by an editable nickname. Entering the
 club connects the chess namespace and leaving it keeps the main socket. Deploy the
 matching `ekza-rust-server` with Core. A single server hosts up to 24 games
-in memory, serializes moves and sends versioned positions. Guest packages
+at once, persists moves in SQLite and sends versioned positions. Guest packages
 and the built-in offline library omit the connection. For development, set
 `VITE_SOCKET_URL` to the server origin and allow the frontend origin on the
 server. From Core, run the integration test with the two checkouts as siblings.
@@ -190,7 +209,7 @@ node scripts/smoke-academy-presence.mjs
 node scripts/smoke-chess-club.mjs
 ```
 
-For a standalone demonstration, build just the club and the single-page client.
+For a LAN demonstration of the five bundled screenings, build the club and the single-page client. This mode has no account provider or online seats.
 
 ```sh
 node scripts/academy-preview.mjs dist/club/index.html --club

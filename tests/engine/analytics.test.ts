@@ -15,6 +15,8 @@ describe("anonymous session tracking", () => {
     assert.equal(route("#planet=42"), "planet");
     assert.equal(worldFor("/space/368571", "#private"), "room");
     assert.equal(route("#world=3"), "sandbox");
+    assert.equal(route("#museum=0123456789abcdef"), "museum");
+    assert.equal(route("#museum=game-46"), "museum");
     assert.equal(route("#unknown"), "hall");
   });
 

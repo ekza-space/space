@@ -3,9 +3,11 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { io } from "socket.io-client";
-import { loadClient, until, withRoomServer } from "./testing/room-server.mjs";
+import { loadClient, until } from "./testing/room-server.mjs";
 
-await withRoomServer(async ({ dir, url, origin }) => {
+import { withAccounts } from "./testing/chess-accounts.mjs";
+
+await withAccounts(async ({ dir, url, origin, login }) => {
   const { events, bindRoomPresence } = await loadClient(dir);
   const visitors = [];
   function visitor(nickname, model) {
@@ -43,13 +45,11 @@ await withRoomServer(async ({ dir, url, origin }) => {
         assert.equal(user.error, null);
       },
       async play(throughExistingTable = false) {
+        await login(socket, nickname);
         const club = (user.club = socket.io.socket("/chess"));
         club.on("club", (s) => (user.tables = s.tables));
         club.connect();
-        await until(
-          "shared connection",
-          () => club.connected && (!throughExistingTable || user.tables[0]?.white),
-        );
+        await until("shared connection", () => club.connected && (!throughExistingTable || user.tables[0]?.white));
         assert.equal(club.id, socket.id);
         if (throughExistingTable) assert.ok(user.peers[user.tables[0].white.id]);
         club.emit("act", {
@@ -79,7 +79,7 @@ await withRoomServer(async ({ dir, url, origin }) => {
   try {
     await Promise.all(visitors.map((v) => v.enter("1")));
     await together();
-    for (const hall of ["math", "piano", "chess"]) {
+    for (const hall of ["math", "piano", "museum", "chess"]) {
       const room = "1/academy/" + hall;
       await a.enter(room);
       await until("departed from previous hall", () => !b.peers[a.socket.id]);

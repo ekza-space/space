@@ -95,7 +95,7 @@ function App() {
     <div className="local-scene">
       {/* The chess table is static between turns. Let the GPU sleep while players think. */}
       <Canvas
-        frameloop={current === "chess" ? "demand" : "always"}
+        frameloop={current === "chess" || current === "museum" ? "demand" : "always"}
         dpr={[1, 1.35]}
         fallback={<p>{tr("Для этого мира нужна поддержка WebGL 2.")}</p>}
       >

@@ -242,7 +242,8 @@ function StudyHud({ session, enabled }: { session: Academy; enabled: boolean }) 
   return (
     <>
       <div className="ac-float ac-glass">
-        {session.connectClub && (
+        <button onClick={() => session.go("#museum")}>{tr("Музей")}</button>
+        {session.connectClub && session.ChessLogin && (
           <button className="ch-club" onClick={match(session).toClub}>
             {tr("Клуб")}
           </button>
