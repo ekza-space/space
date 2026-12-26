@@ -1,3 +1,4 @@
+import { useUsage } from "../analytics/first-party";
 import { tr } from "../i18n";
 import { Component, useEffect, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -24,6 +25,7 @@ class CanvasBoundary extends Component<{ children: ReactNode; fail: (error: Erro
 }
 
 function Player() {
+  useUsage(requestedId === "computronium" ? "computronium" : "experience");
   const { entries, error, loading } = useExperienceCatalog();
   const host = useExperience();
   const started = useRef(false);

@@ -1,6 +1,5 @@
 import { Suspense, lazy, useCallback, useMemo, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, useParams, useLocation, Navigate } from "react-router-dom";
-import { Analytics } from "@vercel/analytics/react";
 import { FirstPartyAnalyticsTracker } from "./analytics/first-party";
 import "@solana/wallet-adapter-react-ui/styles.css";
 import {
@@ -72,7 +71,6 @@ function Site() {
   return (
     <>
       <FirstPartyAnalyticsTracker />
-      <Analytics />
       <NetworkProvider>
         <ChainProviders>
             <Routes>

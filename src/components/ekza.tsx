@@ -1,3 +1,4 @@
+import { useExperienceTracking } from "../analytics/first-party";
 import { tr } from "../i18n";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -69,6 +70,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
 
 function EkzaWorld({ routeContext }: EkzaProps) {
   const experience = useExperience();
+  useExperienceTracking(experience.active, experience.instanceId);
   const [activeScene, setActiveScene] = useSceneSelection("space");
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
   const [cubeInputValue, setCubeInputValue] = useState("");

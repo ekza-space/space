@@ -43,7 +43,7 @@ await withRoomServer(
       await until("arena appears", () => b.games.length === 1);
       const id = b.games[0].id;
       b.act("join", { name: "Егор", id });
-      await until("arena fills", () => clients.every((p) => p.games[0].pilots.length === 2));
+      await until("arena fills", () => clients.every((p) => p.games[0]?.pilots.length === 2));
       const score = [0, 0];
       for (let turn = 0; turn < 6; turn++) {
         const side = turn % 2,
