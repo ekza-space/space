@@ -17,6 +17,7 @@ import { ExperienceProvider, ExperienceStage, useExperience } from "../experienc
 import { EngineInputProvider } from "../engine/input";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
 import { useWorldChat } from "../features/chat/useWorldChat";
+import { HubSignIn } from "../features/ekza/HubSignIn";
 import { ekza, useEkza } from "../features/ekza/store";
 import { useUserProfile } from "../features/profile/useUserProfile";
 import { StudioAvatarStatus } from "../features/profile/StudioAvatarStatus";
@@ -151,12 +152,13 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     academy.connectDuel = socketClient && import.meta.env.MODE !== "guest"
       ? () => socketClient.io.socket("/towers")
       : undefined;
+    academy.ChessLogin = HubSignIn;
     academy.connectClub = socketClient && import.meta.env.MODE !== "guest"
       ? () => socketClient.io.socket("/chess")
       : undefined;
     if (import.meta.env.MODE !== "guest")
-      academy.change({ roster: { id: localClientId, peers: clients, online: presenceActive } });
-  }, [academy, socketClient, localClientId, clients, presenceActive]);
+      academy.change({ chessName: ekzaState.account?.account.username, roster: { id: localClientId, peers: clients, online: presenceActive } });
+  }, [academy, socketClient, localClientId, clients, presenceActive, ekzaState.account]);
   const planet = game?.planet;
   useEffect(() => {
     if (planet && socketClient && (!planet.id || presenceActive)) return planet.bind(socketClient);

@@ -229,8 +229,10 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
 }
 
 const Orbit = lazy(() => import("./radar/Orbit"));
+const MuseumScene = lazy(() => import("./chess/museum/Scene"));
 const TowerArena = lazy(() => import("./duel/Arena"));
 export default function World(props: Props) {
+  if (props.room === "museum") return <Suspense fallback={null}><MuseumScene session={props.session}/></Suspense>;
   if (props.room === "duel") return (
     <Suspense fallback={null}><TowerArena {...props} /></Suspense>
   );

@@ -7,6 +7,8 @@ import { moveText, positionOf } from "./study";
 type Player = { id: string; name: string };
 export type Table = {
   id: number;
+  game?: number;
+  delta?: number;
   white: Player | null;
   black: Player | null;
   fen: string;
@@ -16,6 +18,7 @@ export type Table = {
 };
 type Club = { revision: number; limit: number; tables: Table[] };
 const results = {
+  interrupted: tr("Партия прервана"),
   draw: tr("Ничья"),
   whiteMate: tr("Мат · победили белые"),
   blackMate: tr("Мат · победили чёрные"),
@@ -23,6 +26,9 @@ const results = {
   blackLeft: tr("Чёрные сдались · победили белые"),
 };
 const errors: Record<string, string> = {
+  auth: tr("Для сетевой партии войдите в Ekza Hub."),
+  duplicate: tr("Ваш аккаунт уже за другим столом."),
+  storage: tr("Архив временно недоступен. Попробуйте позже."),
   rate: tr("Слишком быстро. Попробуйте ещё раз."),
   turn: tr("Сейчас ход соперника"),
   illegal: tr("Недопустимый ход"),
@@ -49,9 +55,11 @@ type State = {
   result: string;
   error: string;
   busy: boolean;
+  login?: boolean;
 };
 const clear = { selected: undefined, options: [], promotion: undefined, busy: false, error: "" };
 const initial: State = {
+  login: false,
   ...clear,
   view: "study",
   status: "offline",
@@ -67,14 +75,18 @@ const initial: State = {
 };
 
 export class Match {
-  constructor(private session: Academy) {}
+  constructor(readonly session: Academy) {}
   private game = new Chess();
   position = positionOf(this.game);
   private state: State = initial;
   private listeners = new Set<() => void>();
   private socket?: Socket;
   private revision = -1;
-  name = "";
+  dismissLogin = () => this.set({ login: false, error: "" });
+  museum = (section = "") => {
+    this.close();
+    this.session.go("#museum" + (section ? "=" + section : ""));
+  };
   subscribe = (cb: () => void) => {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
@@ -112,7 +124,6 @@ export class Match {
     if (!this.session.connectClub) return;
     this.disconnect();
     const socket = (this.socket = this.session.connectClub());
-    if (!this.name) this.name = this.session.nickname || tr("Гость");
     this.set({ ...initial, table: undefined, side: undefined, view: "lobby", status: "connecting" });
     // An interrupted session never silently rejoins a seat under a new ID.
     const unavailable = () => {
@@ -205,7 +216,11 @@ export class Match {
       this.showTable(t);
       return;
     }
-    this.send({ kind: "sit", table: id, name: this.name });
+    if (!this.session.snapshot().chessName) {
+      this.set({ login: true, error: errors.auth });
+      return;
+    }
+    this.send({ kind: "sit", table: id });
   };
   leave = () => {
     const { view, table } = this.state;
@@ -228,9 +243,7 @@ export class Match {
   get playable() {
     const { view, table, side, result, busy } = this.state;
     return (
-      !result &&
-      !busy &&
-      (view === "local" || (view === "seat" && !!table?.black && side === this.game.turn()))
+      !result && !busy && (view === "local" || (view === "seat" && !!table?.black && side === this.game.turn()))
     );
   }
   get instruction() {
@@ -245,13 +258,11 @@ export class Match {
     const turn = this.game.turn() === "w" ? tr("Ход белых") : tr("Ход чёрных");
     return (
       (view === "seat" ? (this.state.side === this.game.turn() ? tr("Ваш ход") : tr("Ход соперника")) : turn) +
-      (this.position.check ? (" " + tr("· шах")) : "")
+      (this.position.check ? " " + tr("· шах") : "")
     );
   }
   get note() {
-    return !this.position.move && this.state.table?.last
-      ? this.state.table.last
-      : moveText(this.position.move);
+    return !this.position.move && this.state.table?.last ? this.state.table.last : moveText(this.position.move);
   }
   pick = (square: Square, promotion?: PieceSymbol) => {
     if (!this.playable) return;

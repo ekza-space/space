@@ -182,8 +182,10 @@ function LessonHud({ session: s }: { session: Academy }) {
 
 type Props = { session: Academy; room: Room; enabled: boolean; leave?: () => void };
 const RadarConsole = lazy(() => import("./radar/Console"));
+const MuseumHud = lazy(() => import("./chess/museum/Hud"));
 const TowerHud = lazy(() => import("./duel/Hud"));
 export default function AcademyHud(props: Props) {
+  if (props.room === "museum") return <Suspense fallback={null}><MuseumHud key={location.hash} {...props} /></Suspense>;
   if (props.room === "duel") return (
     <Suspense fallback={null}><TowerHud {...props} /></Suspense>
   );

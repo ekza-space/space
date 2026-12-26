@@ -58,9 +58,10 @@ export const fmt = (v: number) =>
 export function reading(index: number, x: number) {
   return index === 2 ? "S = " + fmt(x * x - 1) : "f′(" + fmt(x) + ") = " + fmt(lessons[index].slope(x));
 }
-export type Room = "math" | "piano" | "chess" | "radar" | "duel";
+export type Room = "museum" | "math" | "piano" | "chess" | "radar" | "duel";
 export function academyRoom(room: string | undefined, hash: string): Room | null {
   if (room !== "1") return null;
+  if (/^#museum(?:=(?:[a-zA-Z0-9]{16}|archive|top|game-[1-9]\d{0,14}))?$/.test(hash)) return "museum";
   if (hash === "#duel") return "duel";
   if (hash === "#radar") return "radar";
   return hash === "#academy"
@@ -72,6 +73,7 @@ export function academyRoom(room: string | undefined, hash: string): Room | null
         : null;
 }
 type State = {
+  chessName?: string;
   roster?: { id?: string; peers: import("../../world/types").RemoteClients; online: boolean };
   lesson: number;
   x: number;
@@ -112,6 +114,7 @@ export class Academy {
   chess?: Study;
   match?: import("./chess/match").Match;
   connectDuel?: () => import("socket.io-client").Socket;
+  ChessLogin?: import("react").ComponentType;
   connectClub?: () => import("socket.io-client").Socket;
   nickname = "";
   piano?: Practice;

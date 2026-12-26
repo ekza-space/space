@@ -121,6 +121,6 @@ enum LocalWorld: String, CaseIterable {
               url.query == nil, url.user == nil, url.password == nil, url.port == nil
         else { return false }
         guard let fragment = url.fragment else { return true }
-        return fragment == "home" || fragment == "radar" || fragment == "duel" || LocalWorld(rawValue: fragment) != nil
+        return fragment == "home" || fragment == "museum" || fragment == "radar" || fragment == "duel" || LocalWorld(rawValue: fragment) != nil
     }
 }

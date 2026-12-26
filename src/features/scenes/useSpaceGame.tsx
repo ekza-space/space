@@ -98,7 +98,7 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
       key: "academy",
       academy,
       presenceId: import.meta.env.MODE === "guest" ? undefined : "1/academy/" + (studio === "radar" || studio === "duel" ? "math" : studio),
-      returnGate: ({ math: "Math", radar: "Math", duel: "Math", chess: "Chess", piano: "Piano" } as const)[studio],
+      returnGate: ({ math: "Math", radar: "Math", duel: "Math", chess: "Chess", museum: "Chess", piano: "Piano" } as const)[studio],
       hud: () => <AcademyHud session={academy} room={studio} {...controls} />,
       world: <AcademyWorld session={academy} room={studio} avatar={player.avatar} club={hash === "#club"} />,
     };

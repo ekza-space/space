@@ -196,7 +196,7 @@ function Chairs({ session, duel }: { session: Academy; duel: Match }) {
     </>
   );
 }
-function Table({ session, chess }: { session: Academy; chess: Study | Match }) {
+export function Table({ session, chess, museum = false }: { session: Academy; chess: Study | Match; museum?: boolean }) {
   const state = useSyncExternalStore<ReturnType<(Study | Match)["snapshot"]>>(
     chess.subscribe,
     chess.snapshot,
@@ -241,7 +241,7 @@ function Table({ session, chess }: { session: Academy; chess: Study | Match }) {
   const activate = (uv: T.Vector2) => chess.pick(squareAt(uv, flipped));
   return (
     <>
-      {session.snapshot().roster && <Chairs session={session} duel={match(session)} />}
+      {!museum && session.snapshot().roster && <Chairs session={session} duel={match(session)} />}
       <group position={[0, top, 0]} scale={cell}>
         <primitive object={furniture} />
         <pointLight position={[-5.86, 1.94, -2.36]} color="#ffba72" intensity={0.41} distance={1.04} />

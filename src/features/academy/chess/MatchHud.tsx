@@ -8,24 +8,51 @@ import "./match.css";
 
 function players(table: Table) {
   return (
-    (table.white?.name ?? tr("Белые")) + "  —  " + (table.black?.name ?? (table.result ? tr("Чёрные") : tr("Свободно")))
+    (table.white?.name ?? tr("Белые")) +
+    "  —  " +
+    (table.black?.name ?? (table.result ? tr("Чёрные") : tr("Свободно")))
   );
 }
 function Lobby({ match }: { match: Match }) {
   const { tables, limit, status, error, busy } = match.snapshot();
   const [list, show] = useState(false);
+  const { chessName } = useSyncExternalStore(match.session.subscribe, match.session.snapshot);
+  const Login = match.session.ChessLogin;
+  const login = match.snapshot().login && !chessName;
+  useEffect(() => {
+    if (chessName) match.dismissLogin();
+  }, [chessName, match]);
   const ready = status === "ready",
     waiting = tables.find((t) => !t.black && !t.result);
   const count = tables.reduce((n, t) => n + Number(!!t.white) + Number(!!t.black), 0);
   return (
     <>
       <div className="ac-float ac-glass">
+        <button className="ch-museum" onClick={() => match.museum()}>
+          {tr("Музей")}
+        </button>
         <button onClick={match.toStudy}>
-          <Icon id="back" />{tr("К задачам")}
+          <Icon id="back" />
+          {tr("К задачам")}
         </button>
         <button onClick={match.local}>{tr("Вдвоём")}</button>
       </div>
-      {list && (
+      {login && (
+        <aside role="dialog" aria-label={tr("Вход в клуб")} className="ac-glass ac-pop ch-login">
+          <header>
+            <small>{tr("Шахматный клуб")}</small>
+            <button onClick={match.dismissLogin} aria-label={tr("Закрыть")}>
+              ×
+            </button>
+          </header>
+          <h2>{tr("Вход в клуб")}</h2>
+          <p>
+            {tr("Сетевые партии сохраняются в открытом архиве под именем Ekza. В музее можно смотреть без входа.")}
+          </p>
+          {Login && <Login />}
+        </aside>
+      )}
+      {!login && list && (
         <aside role="dialog" aria-label={tr("Столы клуба")} className="ac-glass ac-pop ch-desk-list">
           <header>
             <small>
@@ -53,20 +80,21 @@ function Lobby({ match }: { match: Match }) {
       <section className="ac-panel ac-glass ch-duel ch-lobby" aria-label={tr("Шахматный клуб")}>
         <div className="ch-duel-title">
           <div>
-            <small>{ready ? (tr("За столами ·") + " ") + count : "EKZA SPACE"}</small>
+            <small>{ready ? tr("За столами ·") + " " + count : "EKZA SPACE"}</small>
             <strong>{tr("Шахматный клуб")}</strong>
           </div>
-          {ready && (
-            <input
-              maxLength={18}
-              aria-label={tr("Имя в клубе")}
-              defaultValue={match.name}
-              onChange={(e) => (match.name = e.target.value)}
-              onFocus={(e) => e.target.select()}
-              placeholder={tr("Ваше имя")}
-            />
-          )}
+          <div className="ch-hist">
+            <button onClick={() => match.museum("archive")}>{tr("Архив")}</button>
+            <button onClick={() => match.museum("top")}>{tr("Рейтинг")}</button>
+          </div>
         </div>
+        {ready && (
+          <small className="ch-privacy">
+            {chessName
+              ? chessName + " · " + tr("Партии и рейтинг видны всем")
+              : tr("Войдите для игры. Просмотр доступен всем.")}
+          </small>
+        )}
         <div className="ch-duel-bottom">
           <p role="status">
             {error ||
@@ -78,7 +106,11 @@ function Lobby({ match }: { match: Match }) {
           </p>
           {ready ? (
             <div>
-              {!!tables.length && <button onClick={() => show(true)}>{tr("Столы ·")} {tables.length}</button>}
+              {!!tables.length && (
+                <button onClick={() => show(true)}>
+                  {tr("Столы ·")} {tables.length}
+                </button>
+              )}
               {waiting ? (
                 <button className="ac-primary" disabled={busy} onClick={() => match.open(waiting.id)}>
                   {tr("Сесть за №")} {waiting.id}
@@ -143,6 +175,16 @@ export function MatchHud({ match, enabled }: { match: Match; enabled: boolean })
             {local ? tr("К задачам") : tr("В зал")}
           </button>
         )}
+        {result && !!table?.game && table.ply > 0 && (
+          <button className="ch-last" onClick={() => match.museum("game-" + table.game)}>
+            {tr("Смотреть в музее")}{" "}
+            {table.delta != null &&
+              side &&
+              " · Elo " +
+                ((side === "w" ? 1 : -1) * table.delta >= 0 ? "+" : "") +
+                (side === "w" ? 1 : -1) * table.delta}
+          </button>
+        )}
         <button title={tr("Повернуть доску")} aria-label={tr("Повернуть доску")} onClick={match.flip}>
           <Icon id="flip" />
         </button>
@@ -153,7 +195,8 @@ export function MatchHud({ match, enabled }: { match: Match; enabled: boolean })
             <small>
               {local
                 ? tr("На одном устройстве")
-                : (tr("Стол №") + " ") +
+                : tr("Стол №") +
+                  " " +
                   table?.id +
                   " · " +
                   (watch ? tr("Зритель") : side === "w" ? tr("Вы за белых") : tr("Вы за чёрных"))}
@@ -187,7 +230,7 @@ export function MatchHud({ match, enabled }: { match: Match; enabled: boolean })
                 {table && !table.black && !result
                   ? tr("Другой игрок может сесть за этот стол в клубе.")
                   : selected
-                    ? (tr("Выбрано поле") + " ") + selected
+                    ? tr("Выбрано поле") + " " + selected
                     : ply
                       ? match.note
                       : live

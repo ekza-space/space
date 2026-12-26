@@ -54,6 +54,16 @@ try {
   await tap("Партии");
   assert.equal(await page.getByText("Весь архив", { exact: true }).count(), 0);
   await tap("Закрыть");
+  await tap("Музей");
+  await tap("2021");
+  await tap("Смотреть партию");
+  await tap("Ключевой момент");
+  await page.getByText("17… Kf8").waitFor();
+  await tap("Финал");
+  await page.getByText("19. Nh7#").waitFor();
+  assert.equal(await page.locator(".mu-invite, .mu-root nav").count(), 0);
+  await tap("В зал");
+  await tap("К задачам");
   await tap("Вдвоём");
   for (const key of "e2e4e7e5") await page.keyboard.press(key);
   await page.getByText("1… e5").waitFor();
@@ -88,7 +98,7 @@ try {
     await page.goto(app + "#home");
   }
   assert.deepEqual(errors, []);
-  console.log("Bundled chess, hot seat, piano, calculus, local restore and offline isolation passed.");
+  console.log("Bundled chess, museum, hot seat, piano, calculus, local restore and offline isolation passed.");
 } finally {
   await browser.close();
 }
