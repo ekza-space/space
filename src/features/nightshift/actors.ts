@@ -77,15 +77,20 @@ function guards() {
     });
     root.add(person, shade.clone());
     group.add(root);
-    return (bot: Bot) => {
-      root.position.set(bot.x, 0, bot.z);
+    return (bot?: Bot) => {
+      if (!bot) {
+        root.visible = false;
+        return;
+      }
+      root.position.set(bot.x, bot.y - 1.64, bot.z);
+      (body.material as T.MeshPhongMaterial).color.setHex(bot.friend ? 0x50ecff : 0xffffff);
       root.rotation.y = -bot.yaw;
       root.visible = bot.down < 1.35;
       person.rotation.x = Math.min(1, bot.down * 3.5) * half;
       person.position.y = bot.down
         ? 0.19 * Math.sin(person.rotation.x) - Math.max(0, bot.down - 0.77)
         : Math.abs(Math.sin(bot.stride)) * 0.047;
-      (body.material as T.MeshPhongMaterial).emissive.setHex(bot.hurt > 0 ? 0x8f320c : 0);
+      (body.material as T.MeshPhongMaterial).emissive.setHex(bot.hurt > 0 ? 0x8f320c : bot.friend ? 0x00515a : 0);
       flare.visible = bot.flash > 0 && bot.health > 0;
       legs[0].rotation.x = bot.moving ? Math.sin(bot.stride) * 0.43 : 0;
       legs[1].rotation.x = -legs[0].rotation.x;
@@ -101,7 +106,7 @@ export function actors() {
   grenade(kit);
   const bomb = kit.mesh();
   bomb.castShadow = false;
-  const projectiles = [bomb, bomb.clone()];
+  const projectiles = [bomb, ...Array.from({ length: 7 }, () => bomb.clone())];
   group.add(...projectiles);
   const geometry = new T.SphereGeometry(1, 8, 6);
   const glow = haze();

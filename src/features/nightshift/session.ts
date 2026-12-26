@@ -29,6 +29,8 @@ function squad() {
     x,
     z,
     index: i,
+    y: 1.64,
+    friend: false,
     health: 100,
     yaw: Math.PI,
     wait: 1.6 + i * 0.35,
@@ -57,12 +59,13 @@ export function forward(yaw: number, pitch: number) {
 function offset(o: XYZ, v: XYZ, d: number): XYZ {
   return { x: o.x + v.x * d, y: o.y + v.y * d, z: o.z + v.z * d };
 }
-function slide(p: Point, x: number, z: number) {
+export function slide(p: Point, x: number, z: number) {
   if (!blocked(p.x + x, p.z, 0.36)) p.x += x;
   if (!blocked(p.x, p.z + z, 0.36)) p.z += z;
 }
 
 export class Nightshift {
+  online?: import("./squads/session").Squads;
   mode: Mode = "briefing";
   p: XYZ = { ...start, y: 1.64 };
   yaw = 0;
@@ -133,13 +136,15 @@ export class Nightshift {
   get zoom() {
     return this.aiming && this.active === 1 && this.reload <= 0 && this.throwing <= 0 && this.swap <= 0;
   }
+  reset() {
+    this.online = undefined;
+    const round = new Nightshift();
+    // Views retain this session and its listeners through a restart.
+    const { listeners, version, cue, sound, subscribe, snapshot } = this;
+    Object.assign(this, round, { listeners, version, cue, sound, subscribe, snapshot });
+  }
   start() {
-    if (this.mode !== "paused") {
-      const round = new Nightshift();
-      // Views retain this session and its listeners through a restart.
-      const { listeners, version, cue, sound, subscribe, snapshot } = this;
-      Object.assign(this, round, { listeners, version, cue, sound, subscribe, snapshot });
-    }
+    if (!this.online && this.mode !== "paused") this.reset();
     this.mode = "live";
     this.update();
   }
@@ -161,9 +166,11 @@ export class Nightshift {
     this.pitch = clamp(this.pitch - dy * k, -1.25, 1.25);
   }
   jump() {
+    if (this.online) return this.online.request("jump");
     if (this.mode === "live" && this.p.y <= 1.642) this.lift = 4.8;
   }
   select(n: Weapon) {
+    if (this.online) return this.online.select(n);
     if (this.mode !== "live" || n === this.active || this.throwing > 0) return;
     this.active = n;
     this.aiming = false;
@@ -173,6 +180,7 @@ export class Nightshift {
     this.update();
   }
   load() {
+    if (this.online) return this.online.request("load");
     if (
       this.mode !== "live" ||
       this.reload > 0 ||
@@ -190,6 +198,7 @@ export class Nightshift {
     if (this.sound) this.cue?.(s);
   }
   toss() {
+    if (this.online) return this.online.request("toss");
     if (this.mode !== "live" || this.grenades === 0 || this.throwing > 0 || this.reload > 0 || this.swap > 0)
       return;
     this.grenades--;
@@ -219,8 +228,8 @@ export class Nightshift {
     this.hurtYaw = Math.atan2(from.x - this.p.x, this.p.z - from.z);
   }
   fire() {
-    if (this.mode !== "live" || this.cooldown > 0 || this.reload > 0 || this.throwing > 0 || this.swap > 0)
-      return;
+    if (this.online) return this.online.request("fire");
+    if (this.mode !== "live" || this.cooldown > 0 || this.reload > 0 || this.throwing > 0 || this.swap > 0) return;
     if (this.mag[this.active] === 0) {
       this.load();
       return;
@@ -228,12 +237,8 @@ export class Nightshift {
     this.mag[this.active]--;
     this.shots++;
     this.play(this.active ? "sniper" : "automatic");
-    const spread =
-      (this.aiming ? 0.0007 : this.active ? 0.016 : 0.0025) + this.kick * 0.006 + this.moving * 0.006;
-    const ray = forward(
-      this.yaw + (this.random() - 0.5) * spread,
-      this.pitch + (this.random() - 0.5) * spread,
-    );
+    const spread = (this.aiming ? 0.0007 : this.active ? 0.016 : 0.0025) + this.kick * 0.006 + this.moving * 0.006;
+    const ray = forward(this.yaw + (this.random() - 0.5) * spread, this.pitch + (this.random() - 0.5) * spread);
     let nearest = freePath(this.p, ray),
       target: Bot | undefined,
       head = false;
@@ -269,9 +274,7 @@ export class Nightshift {
     this.fx("blast", { ...g }, 0.68);
     const damage = (at: Point) => {
       const d = dist(at, g);
-      return d < 6.7 && visible(g, { x: at.x, z: at.z, y: 1.15 })
-        ? Math.round(Math.min(145, (6.7 - d) * 36))
-        : 0;
+      return d < 6.7 && visible(g, { x: at.x, z: at.z, y: 1.15 }) ? Math.round(Math.min(145, (6.7 - d) * 36)) : 0;
     };
     for (const b of this.bots) {
       if (!b.health) continue;
@@ -357,6 +360,7 @@ export class Nightshift {
     }
   }
   tick(seconds: number) {
+    if (this.online) return this.online.tick(seconds);
     if (this.mode !== "live") return;
     let left = Math.min(0.1, seconds);
     while (left > 0 && this.mode === "live") {

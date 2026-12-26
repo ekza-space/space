@@ -12,8 +12,11 @@ async function play(url, touch) {
   const browser = touch
     ? await webkit.launch({ executablePath: process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE })
     : await chromium.launch({
+        executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
         channel: "chromium",
-        args: process.platform === "darwin" ? ["--use-gl=angle", "--use-angle=metal"] : [],
+        args: process.env.ACADEMY_VULKAN
+          ? ["--no-sandbox", "--disable-dev-shm-usage", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=vulkan", "--disable-vulkan-surface", "--enable-features=Vulkan", "--enable-gpu"]
+          : process.platform === "darwin" ? ["--use-gl=angle", "--use-angle=metal"] : [],
       });
   try {
     const page = await browser.newPage(

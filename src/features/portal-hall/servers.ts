@@ -6,13 +6,14 @@ import { decode } from "../orbit-isles/model";
 import { courses } from "../sky-trail/courses";
 import { readTrail } from "../sky-trail/model";
 import { liveId } from "../sky-trail/cloud";
+import { nightInvite } from "../multiplayer/invite";
 
 export const invitationLimit = 6600;
 
 function validFragment(hash: string, room: string) {
   if (room === "1" && parsePlanet(hash) !== undefined) return true;
   if (!hash || hash === "#build" || parseGame(hash,room)) return true;
-  if (room === "1" && (hash === "#games" || hash === "#nightshift" || hash === "#radar" || hash === "#duel")) return true;
+  if (room === "1" && (hash === "#games" || hash === "#nightshift" || !!nightInvite(hash) || hash === "#radar" || hash === "#duel")) return true;
   if (room === "1" && (hash === "#forest" || courses.some(course => course.hash === hash))) return true;
   if (!/^#(?:world|trail)=[\w.-]+$/.test(hash)) return false;
   if (hash.startsWith("#trail=")) return !!(liveId(hash) || readTrail(hash));

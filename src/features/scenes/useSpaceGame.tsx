@@ -5,6 +5,7 @@ import { parseGame } from "../arcade/catalog";
 import { ArcadeSession } from "../arcade/session";
 import { parsePlanet } from "../planets/model";
 import { PlanetSession } from "../planets/session";
+import { nightInvite } from "../multiplayer/invite";
 import { Nightshift } from "../nightshift/session";
 import { ForestSession } from "../mushroom-forest/session";
 import { parseWorld, PERSONAL_CANVAS, SANDBOX, WorldSession } from "../orbit-isles/session";
@@ -56,7 +57,7 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
     return () => arcade.cancel();
   }, [arcade]);
 
-  const nightOpen = room === "1" && hash === "#nightshift";
+  const nightOpen = room === "1" && (hash === "#nightshift" || !!nightInvite(hash));
   const night = useMemo(() => nightOpen ? new Nightshift() : null, [nightOpen]);
   const forestOpen = room === "1" && hash === "#forest";
   const forest = useMemo(() => (forestOpen ? new ForestSession() : null), [forestOpen]);
@@ -126,7 +127,7 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
     return {
       key: "nightshift",
       returnGate: "Nightshift" as const,
-      hud: () => <NightHud session={night} {...controls} />,
+      hud: () => <NightHud key={hash} session={night} nickname={nickname} hash={hash} {...controls} />,
       world: <NightWorld session={night} enabled={player.enabled} />,
     };
   if (forest)
