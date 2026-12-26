@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import PropModel from "../props/Model";
 import { referencedProp } from "../props/catalog";
 import {
@@ -364,7 +365,7 @@ function RoomObject({
                     event.stopPropagation();
                     openGame();
                   }} className="min-h-[44px] whitespace-nowrap rounded-lg border border-amber-200/50 bg-black/85 px-3 text-sm text-amber-100">
-                    Play · {object.label}
+                    {tr("Play ·")} {object.label}
                   </button>
                 </Html>
               )}

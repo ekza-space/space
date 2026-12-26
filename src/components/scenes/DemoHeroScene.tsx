@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Plane, Raycaster, Sphere, Vector2, Vector3 } from "three";
 import { CuboidCollider, Physics, RigidBody } from "@react-three/rapier";
@@ -73,19 +74,19 @@ function resolveFont(): string | undefined {
 // Override from the landing with ?lines=A|B|C and Wang's name with ?name=.
 const DEFAULT_NAME = "Wang";
 const DEFAULT_LINES = [
-  "Hey — welcome! I'm Wang.",
-  "This whole place is built by Wotori Studio.",
-  "We build expressive digital worlds.",
-  "Websites, 3D characters, web3 products, games.",
-  "One studio, one vision — start to ship.",
-  "You're inside a real one right now,",
-  "running live in your browser. No install.",
-  "Go ahead — walk around with W A S D.",
-  "Drag the mouse to look around.",
-  "Imagine your brand living in a world like this.",
-  "That's what we make — from a single idea.",
-  "Like it? Let's build yours.",
-  "Start a project just below. ↓",
+  tr("Hey — welcome! I'm Wang."),
+  tr("This whole place is built by Wotori Studio."),
+  tr("We build expressive digital worlds."),
+  tr("Websites, 3D characters, web3 products, games."),
+  tr("One studio, one vision — start to ship."),
+  tr("You're inside a real one right now,"),
+  tr("running live in your browser. No install."),
+  tr("Go ahead — walk around with W A S D."),
+  tr("Drag the mouse to look around."),
+  tr("Imagine your brand living in a world like this."),
+  tr("That's what we make — from a single idea."),
+  tr("Like it? Let's build yours."),
+  tr("Start a project just below. ↓"),
 ];
 const LINE_INTERVAL_MS = 4200;
 
@@ -171,7 +172,7 @@ function Preloader() {
       }}
     >
       <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "0.02em" }}>
-        Loading the world…
+        {tr("Loading the world…")}
       </div>
       <div
         style={{
@@ -207,9 +208,9 @@ type PlacedObject = {
 };
 
 const PRIMS: { kind: PrimKind; label: string }[] = [
-  { kind: "cube", label: "Cube" },
-  { kind: "torus", label: "Torus" },
-  { kind: "cylinder", label: "Cylinder" },
+  { kind: "cube", label: tr("Cube") },
+  { kind: "torus", label: tr("Torus") },
+  { kind: "cylinder", label: tr("Cylinder") },
 ];
 const PRIM_COLORS = ["#e0492d", "#2d7de0", "#00c49a", "#e0b32d", "#a24de0"];
 
@@ -221,14 +222,14 @@ function PrimGeometry({ kind }: { kind: PrimKind }) {
 
 // Wang's mock profile (a stand-in for on-chain asset-passport data).
 const WANG_PROFILE = {
-  name: "Wang",
-  role: "Studio narrator · in-world guide",
+  name: tr("Wang"),
+  role: tr("Studio narrator · in-world guide"),
   designedBy: "Wotori Studio",
   modeledBy: "Wotori 3D",
   rigBy: "Ekza Avatar pipeline",
   description:
-    "Wang is Wotori Studio's in-world host — a calm, curious guide who walks visitors through the studio's digital worlds. Built as a reusable, game-ready avatar with a portable identity.",
-  traits: ["Curious", "Calm", "Guide", "Game-ready"],
+    tr("Wang is Wotori Studio's in-world host — a calm, curious guide who walks visitors through the studio's digital worlds. Built as a reusable, game-ready avatar with a portable identity."),
+  traits: [tr("Curious"), tr("Calm"), tr("Guide"), tr("Game-ready")],
   standard: "ekza.avatar.v1",
   cid: "QmZfs6E2Sg2PaGavyjcgTZ9hbyqZLQzU2Xj5UnBefCxwSs",
   owner: "wotori.sol",
@@ -431,7 +432,7 @@ function DevPanel({
           marginBottom: 12,
         }}
       >
-        <b>Demo tuner</b>
+        <b>{tr("Demo tuner")}</b>
         <button
           type="button"
           onClick={() => setOpen(false)}
@@ -446,13 +447,13 @@ function DevPanel({
           ✕
         </button>
       </div>
-      <Slider label="You size" value={tune.youScale} min={0.05} max={4} step={0.01} onChange={(v) => set("youScale", v)} />
-      <Slider label="Wang size" value={tune.wangScale} min={0.05} max={4} step={0.01} onChange={(v) => set("wangScale", v)} />
-      <Slider label="Chat height" value={tune.chatOff} min={-2} max={16} step={0.1} onChange={(v) => set("chatOff", v)} />
-      <Slider label="Name height" value={tune.nameOff} min={-2} max={16} step={0.1} onChange={(v) => set("nameOff", v)} />
-      <Slider label="Chat text size" value={tune.chatScale} min={0.1} max={10} step={0.1} onChange={(v) => set("chatScale", v)} />
-      <Slider label="Name text size" value={tune.nameScale} min={0.1} max={10} step={0.1} onChange={(v) => set("nameScale", v)} />
-      <Slider label="Plant size" value={tune.plantScale} min={0.2} max={4} step={0.05} onChange={(v) => set("plantScale", v)} />
+      <Slider label={tr("You size")} value={tune.youScale} min={0.05} max={4} step={0.01} onChange={(v) => set("youScale", v)} />
+      <Slider label={tr("Wang size")} value={tune.wangScale} min={0.05} max={4} step={0.01} onChange={(v) => set("wangScale", v)} />
+      <Slider label={tr("Chat height")} value={tune.chatOff} min={-2} max={16} step={0.1} onChange={(v) => set("chatOff", v)} />
+      <Slider label={tr("Name height")} value={tune.nameOff} min={-2} max={16} step={0.1} onChange={(v) => set("nameOff", v)} />
+      <Slider label={tr("Chat text size")} value={tune.chatScale} min={0.1} max={10} step={0.1} onChange={(v) => set("chatScale", v)} />
+      <Slider label={tr("Name text size")} value={tune.nameScale} min={0.1} max={10} step={0.1} onChange={(v) => set("nameScale", v)} />
+      <Slider label={tr("Plant size")} value={tune.plantScale} min={0.2} max={4} step={0.05} onChange={(v) => set("plantScale", v)} />
       <div style={{ marginTop: 10, opacity: 0.8, whiteSpace: "pre-line" }}>
         {`cam    [${cam.c.join(", ")}]\ntarget [${cam.t.join(", ")}]`}
       </div>
@@ -472,10 +473,10 @@ function DevPanel({
           fontSize: 12,
         }}
       >
-        {copied ? "✓ Copied!" : "Copy JSON"}
+        {copied ? tr("✓ Copied!") : tr("Copy JSON")}
       </button>
       <div style={{ marginTop: 6, opacity: 0.6, fontSize: 11 }}>
-        Drag mouse to frame, then Copy JSON
+        {tr("Drag mouse to frame, then Copy JSON")}
       </div>
     </div>
   );
@@ -544,7 +545,7 @@ function ContextMenu({
               {menu.targetName}
             </div>
             <button type="button" style={menuItemStyle} onClick={onReadMeta}>
-              📄 Read metadata
+              {tr("📄 Read metadata")}
             </button>
           </>
         ) : (
@@ -557,7 +558,7 @@ function ContextMenu({
                 color: "#fff",
               }}
             >
-              Add object
+              {tr("Add object")}
             </div>
             {PRIMS.map((p) => (
               <button
@@ -672,13 +673,13 @@ function WangProfile({ onClose }: { onClose: () => void }) {
           ))}
         </div>
 
-        <ProfileRow label="Designed by" value={p.designedBy} />
-        <ProfileRow label="Modeled by" value={p.modeledBy} />
-        <ProfileRow label="Rig" value={p.rigBy} />
-        <ProfileRow label="Owner" value={p.owner} />
-        <ProfileRow label="Chain" value={p.chain} />
-        <ProfileRow label="Standard" value={p.standard} />
-        <ProfileRow label="Animations" value={p.animations.join(", ")} />
+        <ProfileRow label={tr("Designed by")} value={p.designedBy} />
+        <ProfileRow label={tr("Modeled by")} value={p.modeledBy} />
+        <ProfileRow label={tr("Rig")} value={p.rigBy} />
+        <ProfileRow label={tr("Owner")} value={p.owner} />
+        <ProfileRow label={tr("Chain")} value={p.chain} />
+        <ProfileRow label={tr("Standard")} value={p.standard} />
+        <ProfileRow label={tr("Animations")} value={p.animations.join(", ")} />
 
         <div
           style={{
@@ -691,7 +692,7 @@ function WangProfile({ onClose }: { onClose: () => void }) {
             wordBreak: "break-all",
           }}
         >
-          CID {p.cid}
+          {tr("CID")} {p.cid}
         </div>
       </div>
     </div>
@@ -1008,7 +1009,7 @@ export default function DemoHeroScene() {
               whiteSpace: "nowrap",
             }}
           >
-            👤 Click to view {wangName}'s profile
+            {tr("👤 Click to view")} {wangName}{tr("'s profile")}
           </div>
         )}
         <KeyboardControls map={SPACE_KEYBOARD_MAP}>

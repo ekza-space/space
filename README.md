@@ -73,6 +73,24 @@ local supply fixture. Run `node scripts/smoke-planets.mjs` for protocol checks
 and `node scripts/smoke-planet-browser.mjs` for Chromium and mobile WebKit
 with Playwright and the browser binaries available.
 
+## Language
+
+Ekza Space supports English, Simplified Chinese and Russian. Use the globe in
+Portal Hall to select a language. The first visit follows the browser's
+preferred languages, with English as the fallback. The selection is saved
+locally. A link such as `/space/1?lang=zh#duel` opens that page in Chinese
+without overwriting the saved preference. Use `en`, `zh` or `ru`.
+
+Switching languages reloads the scene to rebuild the 3D signs, diagrams and
+lesson content. Choose a language before joining a match. Player names, chat
+messages and custom world data stay as entered. Lecture captions work without
+a speech engine. Narration uses a matching local voice when available.
+
+Keep new UI strings in `src/i18n/messages.json` using the source text as
+the key and the other two languages as values. Use numbered placeholders
+for dynamic values. Keep route IDs, input actions and network data independent
+of display text. Run `npm test` to validate the catalog and placeholders.
+
 ## Mobile apps
 
 See [iPhone and Android builds](mobile/README.md) for packaging, signing and device checks. Both apps load the deployed web client.
@@ -85,13 +103,19 @@ room has its original empty grass environment. Published room objects, the
 room designer, Studio previews, reviewed guest builds and other spaces keep
 their own scenes. Direct links launch the requested game without loading the hall.
 
-Walk through the starting arch to choose a world, tap its button, or use **Map**.
+Walk through the central **Magic portal**, click it or press **E** to enter
+one of 11 destinations at random. The last roll is excluded on the next
+trip in the same tab. Only destinations that open directly are eligible.
+Orbit Isles opens at Mint lagoon. Server invitations and downloaded releases
+are excluded.
+
+Follow the bridges to visit individual worlds or choose one on **Map**.
 **Enter** opens the selected destination immediately. **Visit gate** places
 your avatar on its approach bridge. The eye switches between third and first
 person. Desktop shortcuts include M for the map, V for the camera, E for the
 nearby destination and WASD or arrow keys to move. The EKZA menu contains
 the account and room controls. **Surprise me** takes players to an unexplored
-approach without launching anything. Checkmarks on the map track the ten
+approach without launching anything. Checkmarks on the map track the 14
 directions in local storage, separately from world and account saves.
 
 Each portal has its own animated material in `gatewayShaders.ts`. The hall
@@ -107,7 +131,7 @@ With a game open, the grid button returns to all games.
 
 | Gate | Destination | Game and direct link | Objective |
 | --- | --- | --- | --- |
-| Origin | Orbit Isles · personal worlds and public Sandbox | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
+| Isles | Orbit Isles · personal worlds and public Sandbox | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
 | Forest | Fablewood and Pine Run | [Glow Echo](https://space.ekza.io/space/1#game=lanterns) | Repeat three firefly patterns |
 | Dunes | Sun Vault | [Sun Vault](https://space.ekza.io/space/1#game=vault) | Push two boxes onto seals |
 | Stellar | Computronium or walk on to Horizon | [Starfall](https://space.ekza.io/space/1#game=starfall) | Catch seven stars |
@@ -122,6 +146,26 @@ the action shown. On touch screens use the direction buttons or tap the
 board. Escape pauses a round. Leaving discards an unfinished round.
 Only the best winning result is saved per device and game.
 See [adding an arcade game](src/features/arcade/README.md) for module boundaries.
+
+The [Academy](docs/academy.md) adds three islands with their own bridges in
+**Portal Hall**. Walk in, click an arch or choose it on **Map**. **Math studio**
+(`/space/1#academy`) has interactive calculus lessons. **Grand piano**
+(`/space/1#piano`) supports MIDI and fifteen Bach inventions. **Chess club**
+(`/space/1#club`) opens live tables for players and spectators. **Chess Pocket**
+(`/space/1#chess`) opens the tactics table with five annotated games and an
+optional archive. Each room uses your selected avatar and supports WebXR.
+The [mobile apps](mobile/README.md) include all three local worlds on first launch.
+
+**Parabola · Башни 3D** (`/space/1#duel`) is a two-player algebra duel.
+Press G by the Math arch or select the game from the lecture hall,
+planet directory or Games. Alternate between attack and defense on a line,
+a parabola and a curve with cubic depth. Play against the bot, pass one
+screen between two people or create an arena on the full Rust server.
+
+**Parabola · Перехват** (`/space/1#radar`) is a solo trainer in the lecture
+hall, the duel menu and Games. Take two radar readings,
+solve for the flight curve and place a catcher at a future intersection.
+The five missions and the free-flight generator also run offline.
 
 [Nightshift](https://space.ekza.io/space/1#nightshift) is a solo first-person game.
 Select **Map → Nightshift** or walk down the straight bridge behind the starting

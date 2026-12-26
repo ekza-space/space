@@ -1,8 +1,9 @@
+import { tr } from "../i18n";
 export type SolanaNetworkName = "devnet" | "testnet" | "mainnet-beta";
 
 export const SUPPORTED_SOLANA_NETWORK = "devnet" as const;
 export const MAINNET_UNAVAILABLE_MESSAGE =
-  "Mainnet is not available yet. Ekza Space currently works on Devnet only.";
+  tr("Mainnet is not available yet. Ekza Space currently works on Devnet only.");
 
 const KNOWN_NETWORKS = new Set<SolanaNetworkName>([
   "devnet",

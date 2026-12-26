@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {
   center, cellAt, commit, FINISH, historyFor, line, loadDraft, paint,
   readTrail, redo, saveDraft, starsOn, START, STARTER, TILE, tileAt, undo,
@@ -19,7 +20,7 @@ type View = {
   message: string;
 };
 
-export const firstTip = "Fill the glowing gap, then press Play";
+export const firstTip = tr("Fill the glowing gap, then press Play");
 
 // The HTML tools and the WebGL scene subscribe to the same short-lived
 // session. No board data or private play poses enter the room save queue.
@@ -106,7 +107,7 @@ export class TrailSession {
     }
     stroke.last = index;
     const locked = index === FINISH || index === START;
-    this.emit({ board, message: locked ? "Start and finish stay fixed" : "" });
+    this.emit({ board, message: locked ? tr("Start and finish stay fixed") : "" });
   }
   end = () => {
     if (!this.stroke) return;
@@ -130,7 +131,7 @@ export class TrailSession {
   preview(code: string) {
     const board = readTrail(code);
     if (!board) {
-      this.emit({ message: "Invalid trail link. Your island is unchanged." });
+      this.emit({ message: tr("Invalid trail link. Your island is unchanged.") });
       return false;
     }
     this.end();

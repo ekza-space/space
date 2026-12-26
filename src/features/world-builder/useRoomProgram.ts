@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { referencedProp } from "../props/catalog";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buildRoomLevel, patchRoomObject } from "./level";
@@ -206,7 +207,7 @@ export function useRoomProgram(
       const prop = referencedProp(rawUrl);
       const modelUrl = prop ? rawUrl : normalizeModelUrl(rawUrl);
       if (!modelUrl) {
-        throw new Error("Use a public HTTPS or IPFS link without credentials, up to 512 bytes.");
+        throw new Error(tr("Use a public HTTPS or IPFS link without credentials, up to 512 bytes."));
       }
 
       const label = prop?.title ?? modelLabelFromUrl(modelUrl);

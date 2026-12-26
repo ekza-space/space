@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { playCollectSound as collect, playSproutSound as sprout } from "../../utils/plantSounds";
 import { easeOutBack } from "../../utils/sprout";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -828,7 +829,7 @@ export function makePlant(point: [number, number, number]): PlantSpec {
     id: `plant-${plantSeq}`,
     kind: kinds[Math.floor(Math.random() * kinds.length)],
     color: BURST_PALETTE[Math.floor(Math.random() * BURST_PALETTE.length)],
-    label: `NFT #${plantSeq}`,
+    label: tr("NFT #{0}", plantSeq),
     position: point,
     bornAt: Date.now(),
     phase: Math.random() * Math.PI * 2,

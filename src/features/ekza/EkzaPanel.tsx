@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { HubSignIn } from "./HubSignIn";
@@ -28,7 +29,7 @@ export function EkzaPanel() {
       >
         {state.account
           ? `Ekza · ${state.account.account.username}`
-          : "Ekza account"}
+          : tr("Ekza account")}
       </button>
       {open &&
         createPortal(
@@ -38,7 +39,7 @@ export function EkzaPanel() {
             className="fixed inset-0 z-[9600] flex items-center justify-center bg-black/80 p-4"
             role="dialog"
             aria-modal="true"
-            aria-label="Ekza account"
+            aria-label={tr("Ekza account")}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 e.stopPropagation();
@@ -72,13 +73,13 @@ export function EkzaPanel() {
           >
             <section className="max-h-[90dvh] w-full max-w-2xl overflow-auto rounded-2xl border border-white/20 bg-neutral-950 p-5 text-white">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl">Ekza account</h2>
+                <h2 className="text-xl">{tr("Ekza account")}</h2>
                 <button className={button} onClick={() => setOpen(false)}>
-                  Close
+                  {tr("Close")}
                 </button>
               </div>
               <p className="my-3 text-sm text-white/70">
-                Sign in through Ekza Hub to wear approved models and access your saved library.
+                {tr("Sign in through Ekza Hub to wear approved models and access your saved library.")}
               </p>
               <div className="flex flex-wrap gap-2">
                 {state.account ? (
@@ -90,7 +91,7 @@ export function EkzaPanel() {
                       className={button}
                       onClick={() => void ekza.logout()}
                     >
-                      Sign out
+                      {tr("Sign out")}
                     </button>
                   </>
                 ) : <HubSignIn />}
@@ -99,7 +100,7 @@ export function EkzaPanel() {
                   disabled={state.busy || !state.connected}
                   onClick={() => void ekza.refresh()}
                 >
-                  Refresh
+                  {tr("Refresh")}
                 </button>
               </div>
               {state.account && state.error && (
@@ -109,11 +110,11 @@ export function EkzaPanel() {
               )}
               {state.busy && (
                 <p role="status" className="my-3">
-                  Checking your account or avatar…
+                  {tr("Checking your account or avatar…")}
                 </p>
               )}
               {state.renderStatus === "rendering" && (
-                <p role="status">Preparing your character…</p>
+                <p role="status">{tr("Preparing your character…")}</p>
               )}
               <div className="my-4 flex gap-2">
                 <button
@@ -121,7 +122,7 @@ export function EkzaPanel() {
                   className={button}
                   onClick={() => setLibrary(false)}
                 >
-                  Catalogue
+                  {tr("Catalogue")}
                 </button>
                 <button
                   aria-pressed={library}
@@ -129,14 +130,14 @@ export function EkzaPanel() {
                   disabled={!state.account}
                   onClick={() => setLibrary(true)}
                 >
-                  My avatars
+                  {tr("My avatars")}
                 </button>
               </div>
               {!items.length && !state.busy && (
                 <p className="text-sm text-white/60">
                   {library
-                    ? "Save an avatar in Studio to add it to your library. Only versions approved for Space appear here."
-                    : "No approved avatars are available yet. You can use a default avatar."}
+                    ? tr("Save an avatar in Studio to add it to your library. Only versions approved for Space appear here.")
+                    : tr("No approved avatars are available yet. You can use a default avatar.")}
                 </p>
               )}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -167,8 +168,8 @@ export function EkzaPanel() {
                     >
                       {state.selected?.avatar.id === avatar.id &&
                       state.renderStatus === "ready"
-                        ? "Wearing"
-                        : state.account ? "Wear" : "Sign in to wear"}
+                        ? tr("Wearing")
+                        : state.account ? tr("Wear") : tr("Sign in to wear")}
                     </button>
                   </article>
                 ))}

@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import * as React from "react";
 import * as Fiber from "@react-three/fiber";
 import * as THREE from "three";
@@ -82,7 +83,7 @@ export function ExperienceProvider({ scope, children }: ProviderProps) {
   }, []);
   const fail = React.useCallback((error: Error) => {
     releaseResources.current?.();
-    setRun({ status: "error", message: error.message || "Не удалось открыть игру" });
+    setRun({ status: "error", message: error.message || tr("Не удалось открыть игру") });
   }, []);
 
   React.useEffect(() => {
@@ -95,7 +96,7 @@ export function ExperienceProvider({ scope, children }: ProviderProps) {
       if (controller.signal.aborted) return;
       const json = JSON.stringify(data);
       if (typeof json !== "string" || new TextEncoder().encode(json).byteLength > 128 * 1024) {
-        throw new Error("Снимок партии слишком велик");
+        throw new Error(tr("Снимок партии слишком велик"));
       }
       try { localStorage.setItem(key, json); }
       catch { /* Private browsing and quota limits still allow playing in memory. */ }
@@ -113,10 +114,10 @@ export function ExperienceProvider({ scope, children }: ProviderProps) {
       } else {
         const game = release.factory(runtime);
         if (!game || typeof game.createSession !== "function" || !game.Scene || !game.Hud) {
-          throw new Error("Выпуск не поддерживает контракт сцены");
+          throw new Error(tr("Выпуск не поддерживает контракт сцены"));
         }
         const session = game.createSession({ saved, save });
-        if (!session || typeof session !== "object") throw new Error("Сессия игры не создана");
+        if (!session || typeof session !== "object") throw new Error(tr("Сессия игры не создана"));
         destroy = () => session.dispose?.();
         setRun({ status: "ready", mode: "scene", game, session });
       }
@@ -161,10 +162,10 @@ export function ExperienceProvider({ scope, children }: ProviderProps) {
           : <SandboxGame url={run.url} saved={run.saved} save={run.save} onExit={close} />}
       </GameBoundary>}
       {(run.status === "loading" || run.status === "error") && <div className="ex-status">
-        <p role="status">{run.status === "error" ? run.message : "Загружаем игру…"}</p>
-        <button onClick={close}>Вернуться</button>
+        <p role="status">{run.status === "error" ? run.message : tr("Загружаем игру…")}</p>
+        <button onClick={close}>{tr("Вернуться")}</button>
       </div>}
-      {run.status === "ready" && <button className="ex-exit" onClick={close} aria-label="Выйти из игры" title="Выйти из игры (Esc)">×</button>}
+      {run.status === "ready" && <button className="ex-exit" onClick={close} aria-label={tr("Выйти из игры")} title={tr("Выйти из игры (Esc)")}>×</button>}
     </div>}
   </Context.Provider>;
 }

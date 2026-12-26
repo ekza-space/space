@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useCallback, useMemo, useState } from "react";
 import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -40,7 +41,7 @@ export default function SolanaConnectButton({
         await disconnect();
       } catch (error) {
         setErrorMessage(
-          error instanceof Error ? error.message : "Wallet disconnect failed"
+          error instanceof Error ? error.message : tr("Wallet disconnect failed")
         );
       }
       return;
@@ -53,7 +54,7 @@ export default function SolanaConnectButton({
 
     if (!walletReady) {
       setErrorMessage(
-        `${wallet.adapter.name} is not detected. Enable or unlock the extension, then try again.`
+        tr("{0} is not detected. Enable or unlock the extension, then try again.", wallet.adapter.name)
       );
       setWalletModalVisible(true);
       return;
@@ -63,7 +64,7 @@ export default function SolanaConnectButton({
       await connect();
     } catch (error) {
       const reason =
-        error instanceof Error ? error.message : "Wallet connect failed";
+        error instanceof Error ? error.message : tr("Wallet connect failed");
       setErrorMessage(reason);
       setWalletModalVisible(true);
     }
@@ -77,12 +78,12 @@ export default function SolanaConnectButton({
   ]);
 
   const label = connected
-    ? shortAddress || "Connected"
+    ? shortAddress || tr("Connected")
     : connecting
-      ? "Connecting..."
+      ? tr("Connecting...")
       : wallet && walletReady
-        ? "Connect"
-        : "Select Wallet";
+        ? tr("Connect")
+        : tr("Select Wallet");
 
   return (
     <div className="flex flex-col items-end gap-1">

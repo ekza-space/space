@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type {
   RoomErrorCode,
   RoomErrorPayload,
@@ -37,10 +38,10 @@ export class RoomSaveQueue {
     if (!this.draft) return;
     if (this.geometryIssue) return this.geometryIssue;
     if (this.server && this.draft.version === 3 && !this.supportsLevels) {
-      return "This server cannot save level physics yet. Your draft is local.";
+      return tr("This server cannot save level physics yet. Your draft is local.");
     }
     if (this.server && this.draft.version < this.server.state.version) {
-      return "The server room has been upgraded. Reload its version before editing.";
+      return tr("The server room has been upgraded. Reload its version before editing.");
     }
   }
   get status() {

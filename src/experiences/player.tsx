@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { Component, useEffect, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Canvas } from "@react-three/fiber";
@@ -14,7 +15,7 @@ class CanvasBoundary extends Component<{ children: ReactNode; fail: (error: Erro
   state = { error: false };
   static getDerivedStateFromError() { return { error: true }; }
   componentDidCatch(error: Error) {
-    this.props.fail(/webgl/i.test(error.message) ? new Error("Для сцены нужен браузер с WebGL.") : error);
+    this.props.fail(/webgl/i.test(error.message) ? new Error(tr("Для сцены нужен браузер с WebGL.")) : error);
   }
   render() {
     if (this.state.error) return null;
@@ -46,9 +47,9 @@ function Player() {
       </Canvas>
     </CanvasBoundary>}
     {!host.active && <div className="player-menu">
-      <h1>{entry?.title || "Игровая сцена Ekza"}</h1>
-      {releaseId ? <button className="ex-launch" onClick={() => host.open(releaseId, instanceId, manifestUrl)}>Открыть игру</button>
-        : <p role="status">{error || (loading ? "Загрузка каталога…" : "Игра не найдена. Проверьте ссылку на выпуск.")}</p>}
+      <h1>{entry?.title || tr("Игровая сцена Ekza")}</h1>
+      {releaseId ? <button className="ex-launch" onClick={() => host.open(releaseId, instanceId, manifestUrl)}>{tr("Открыть игру")}</button>
+        : <p role="status">{error || (loading ? tr("Загрузка каталога…") : tr("Игра не найдена. Проверьте ссылку на выпуск."))}</p>}
     </div>}
   </div>;
 }

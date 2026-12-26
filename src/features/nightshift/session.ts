@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { Companion } from "./companion";
 import {
   blocked,
@@ -15,8 +16,8 @@ import {
 } from "./layout";
 
 export const gear = [
-  { name: "AK-47", type: "Automatic", mag: 30, reserve: 90, cooldown: 0.102, reload: 1.7, damage: 35 },
-  { name: "AWP", type: "Bolt action", mag: 5, reserve: 20, cooldown: 1.16, reload: 2.35, damage: 118 },
+  { name: "AK-47", type: tr("Automatic"), mag: 30, reserve: 90, cooldown: 0.102, reload: 1.7, damage: 35 },
+  { name: "AWP", type: tr("Bolt action"), mag: 5, reserve: 20, cooldown: 1.16, reload: 2.35, damage: 118 },
 ] as const;
 export type Weapon = 0 | 1;
 export type Mode = "briefing" | "live" | "paused" | "lost" | "won";
@@ -249,7 +250,7 @@ export class Nightshift {
     const point = offset(this.p, ray, nearest);
     if (target) {
       this.hits++;
-      this.harm(target, head ? 120 : this.weapon.damage, head ? "Headshot" : this.weapon.name);
+      this.harm(target, head ? 120 : this.weapon.damage, head ? tr("Headshot") : this.weapon.name);
     }
     if (nearest < 90) this.fx(target ? "hit" : "spark", point, 0.22);
     const origin = offset(this.p, ray, 0.85);
@@ -275,7 +276,7 @@ export class Nightshift {
     for (const b of this.bots) {
       if (!b.health) continue;
       const n = damage(b);
-      if (n) this.harm(b, n, "Grenade");
+      if (n) this.harm(b, n, tr("Grenade"));
     }
     const self = damage(this.p);
     if (self) this.hurtPlayer(Math.ceil(self * 0.7), g);

@@ -1,3 +1,5 @@
+import { LanguagePicker } from "../i18n/LanguagePicker";
+import { tr } from "../i18n";
 import { EkzaPanel } from "../features/ekza/EkzaPanel";
 import SceneSelector from "./SceneSelector";
 import { useEffect, useState } from "react";
@@ -43,9 +45,9 @@ function FullscreenButton({ close }: { close: () => void }) {
         <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true">
           <path d={active ? "M2 6h4V2m8 0v4h4M2 14h4v4m8 0v-4h4" : "M2 7V2h5m6 0h5v5M2 13v5h5m6 0h5v-5"} />
         </svg>
-        {active ? "Exit full screen" : "Full screen"}
+        {active ? tr("Exit full screen") : tr("Full screen")}
       </button>
-      {error && <p className="mt-2 text-xs" role="status">Your browser could not switch display modes.</p>}
+      {error && <p className="mt-2 text-xs" role="status">{tr("Your browser could not switch display modes.")}</p>}
     </div>
   );
 }
@@ -85,10 +87,10 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
           type="button"
           onClick={() => setCollapsed(false)}
           className="rounded-lg border border-gray-800 bg-black/60 px-3 py-2 text-xs font-semibold text-white/90 backdrop-blur backdrop-filter transition-colors hover:bg-black/75 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/40"
-          aria-label="Show header"
-          title="Show header"
+          aria-label={tr("Show header")}
+          title={tr("Show header")}
         >
-          Show header
+          {tr("Show header")}
         </button>
       </div>
     );
@@ -102,14 +104,14 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
       <header className="fixed left-0 right-0 top-0 z-[9000] border-b border-gray-800 bg-black/70 pt-[env(safe-area-inset-top)] text-white backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 sm:px-6 sm:py-3">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-audiowide text-sm sm:text-lg">ekza space</span>
-            <span className="rounded-full border border-cyan-300/30 px-2 py-1 text-xs text-cyan-100">Published avatar preview</span>
+            <span className="font-audiowide text-sm sm:text-lg">{tr("ekza space")}</span>
+            <span className="rounded-full border border-cyan-300/30 px-2 py-1 text-xs text-cyan-100">{tr("Published avatar preview")}</span>
             <SceneSelector activeScene={activeScene} onChange={onSceneChange} />
           </div>
           <div className="flex items-center gap-3 text-sm">
-            {returnUrl ? <a href={returnUrl} className="text-cyan-100 underline underline-offset-4">Return to Studio</a> :
-              <button type="button" onClick={() => window.location.assign(closeStudioPreviewUrl(window.location.href))} className="underline underline-offset-4">Close preview</button>}
-            <button type="button" onClick={() => setCollapsed(true)} className="rounded-lg border border-white/20 px-3 py-2 text-xs" aria-label="Hide header">Hide</button>
+            {returnUrl ? <a href={returnUrl} className="text-cyan-100 underline underline-offset-4">{tr("Return to Studio")}</a> :
+              <button type="button" onClick={() => window.location.assign(closeStudioPreviewUrl(window.location.href))} className="underline underline-offset-4">{tr("Close preview")}</button>}
+            <button type="button" onClick={() => setCollapsed(true)} className="rounded-lg border border-white/20 px-3 py-2 text-xs" aria-label={tr("Hide header")}>{tr("Hide")}</button>
           </div>
         </div>
       </header>
@@ -120,11 +122,11 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
     return (
       <>
         {hall ? (
-          <button className="hall-menu" type="button" aria-label="Open menu" onClick={() => setMobileMenuOpen(true)}>
+          <button className="hall-menu" type="button" aria-label={tr("Open menu")} onClick={() => setMobileMenuOpen(true)}>
             <svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18"><path d="M1 4h16M1 9h16M1 14h16" stroke="currentColor" strokeWidth="1.7"/></svg>
-            <span className="font-audiowide">ekza</span>
-            <span className="hall-brand">Portal Hall</span>
-            {online > 1 && <span className="hall-online" title={online + " online in Space 1"}>
+            <span className="font-audiowide">{tr("ekza")}</span>
+            <span className="hall-brand">{tr("Portal Hall")}</span>
+            {online > 1 && <span className="hall-online" title={online + (" " + tr("online in Space 1"))}>
               {online > 99 ? "99+" : online}
             </span>}
           </button>
@@ -141,22 +143,22 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               className="rounded-lg border border-gray-800 bg-black/50 px-3 py-2 text-xs font-semibold text-white/90"
-              aria-label="Open menu"
-              title="Menu"
+              aria-label={tr("Open menu")}
+              title={tr("Menu")}
             >
-              Menu
+              {tr("Menu")}
             </button>
             <div className="text-sm font-audiowide tracking-wide text-white/95">
-              ekza
+              {tr("ekza")}
             </div>
             <button
               type="button"
               onClick={() => setCollapsed(true)}
               className="rounded-lg border border-gray-800 bg-black/30 px-3 py-2 text-xs font-semibold text-white/80"
-              aria-label="Hide header"
-              title="Hide"
+              aria-label={tr("Hide header")}
+              title={tr("Hide")}
             >
-              Hide
+              {tr("Hide")}
             </button>
           </div>
         </header>
@@ -173,7 +175,7 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
               type="button"
               className="absolute inset-0 bg-black/60"
               onClick={() => setMobileMenuOpen(false)}
-              aria-label="Close menu overlay"
+              aria-label={tr("Close menu overlay")}
             />
             <div
               className="absolute inset-x-0 top-0 max-h-full overflow-y-auto overscroll-contain border-b border-gray-800 bg-black/85 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-white backdrop-blur backdrop-filter"
@@ -183,21 +185,21 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
               }}
             >
               <div className="flex items-center justify-between px-3 py-3">
-                <div className="text-base font-semibold">Menu</div>
+                <div className="text-base font-semibold">{tr("Menu")}</div>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   className="rounded-lg border border-gray-800 bg-white/10 px-3 py-2 text-xs font-semibold text-white"
                 >
-                  Close
+                  {tr("Close")}
                 </button>
               </div>
 
               <div className="flex flex-col gap-3 px-3 pb-4">
-                <FullscreenButton close={() => setMobileMenuOpen(false)} />
+                <div className="flex items-center justify-between"><LanguagePicker /><FullscreenButton close={() => setMobileMenuOpen(false)} /></div>
                 {hallDetails}
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-white/70">Scene</span>
+                  <span className="text-xs text-white/70">{tr("Scene")}</span>
                   <SceneSelector
                     activeScene={activeScene}
                     onChange={(scene) => {
@@ -212,12 +214,12 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
                   onClick={() => setMobileMenuOpen(false)}
                   className="text-sm text-cyan-200 underline underline-offset-4"
                 >
-                  Test mint · Devnet
+                  {tr("Test mint · Devnet")}
                 </Link>
                 <EkzaPanel />
 
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-white/70">Network</span>
+                  <span className="text-xs text-white/70">{tr("Network")}</span>
                   <NetworkSwitcher />
                 </div>
                 <div className="pt-1">
@@ -238,28 +240,29 @@ export default function Header({ activeScene, onSceneChange, studioPreview = fal
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-3">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-audiowide tracking-wide text-white drop-shadow sm:text-3xl">
-            ekza space
+            {tr("ekza space")}
           </h1>
           <SceneSelector activeScene={activeScene} onChange={onSceneChange} />
           <Link
             to="/mint"
             className="hidden rounded-full border border-cyan-300/40 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-100 transition-colors hover:bg-cyan-400/20 sm:inline"
           >
-            Test mint · Devnet
+            {tr("Test mint · Devnet")}
           </Link>
           <EkzaPanel />
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <LanguagePicker />
           <NetworkSwitcher className="hidden sm:inline-flex" />
           <button
             type="button"
             onClick={() => setCollapsed(true)}
             className="rounded-lg border border-gray-800 bg-black/30 px-3 py-2 text-xs font-semibold text-white/80 transition-colors hover:bg-black/50 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/30"
-            aria-label="Hide header"
-            title="Hide header"
+            aria-label={tr("Hide header")}
+            title={tr("Hide header")}
           >
-            Hide header
+            {tr("Hide header")}
           </button>
           <SolanaConnectButton className="rounded-lg border border-gray-800 bg-black/50 px-6 py-3 font-semibold text-white transition-colors duration-200 hover:bg-black/70 focus:outline-none focus:ring-2 focus:ring-white/40 disabled:cursor-not-allowed disabled:opacity-60" />
         </div>

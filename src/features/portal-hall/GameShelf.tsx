@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { readRecord, formatRecord } from "../arcade/records";
 import type { CSSProperties } from "react";
 import { catalog } from "../arcade/catalog";
@@ -9,29 +10,49 @@ import "./shelf.css";
 type ShelfProps = {
   play: (id: Gate) => void;
   close: () => void;
+  academy: (hash: string) => void;
   nightshift: () => void;
 };
 
-export function GameShelf({ play, close, nightshift }: ShelfProps) {
+export function GameShelf({ play, close, nightshift, academy }: ShelfProps) {
   return (
-    <section className="arc-list" aria-label="Portal games">
+    <section className="arc-list" aria-label={tr("Portal games")}>
       <div className="shelf-body">
         <header>
           <div>
             <small>EKZA SPACE</small>
-            <h1>Portal games</h1>
+            <h1>{tr("Portal games")}</h1>
           </div>
-          <button aria-label="Close games" onClick={close}>
-            ← Hall
+          <button aria-label={tr("Close games")} onClick={close}>
+            {tr("← Hall")}
           </button>
         </header>
-        <button className="shelf-night" onClick={nightshift} aria-label="Play Nightshift">
+        <div className="shelf-academy">
+          <button onClick={() => academy("#academy")}><b>∫</b> {tr("Math studio")} <small>{tr("Simple Math")}</small></button>
+          <button onClick={() => academy("#piano")}><b>♫</b> {tr("Grand piano")} <small>{tr("Vibe Piano")}</small></button>
+          <button onClick={() => academy("#chess")}><b>♞</b> {tr("Chess Pocket")} <small>{tr("Club & puzzles")}</small></button>
+        </div>
+        <button className="shelf-night shelf-towers" onClick={() => academy("#duel")} aria-label={tr("Play Tower Duel")}>
+          <svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" aria-hidden="true">
+            <path d="M3 21h18M6 21l2-10-3-3V3h3v3h3V3h2v3h3V3h3v5l-3 3 2 10M8 11h8m-4 3v3"/>
+          </svg>
+          <span><strong>{tr("Башни 3D")}</strong> {tr("Parabola · Algebra duel")}</span>
+          <b>1 × 1　↗</b>
+        </button>
+        <button className="shelf-night shelf-radar" onClick={() => academy("#radar")} aria-label={tr("Play Parabola")}>
+          <svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" aria-hidden="true">
+            <path d="M12 12 20 4M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M11 12a1 1 0 1 1 2 0 1 1 0 1 1-2 0"/>
+          </svg>
+          <span><strong>{tr("Parabola · Перехват")}</strong> {tr("Radar flights · Quadratic equations")}</span>
+          <b>{tr("MATH ↗")}</b>
+        </button>
+        <button className="shelf-night" onClick={nightshift} aria-label={tr("Play Nightshift")}>
           <svg width="35" height="35" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <circle cx="16" cy="16" r="11" />
             <path d="M16 0v10m0 12v10M0 16h10m12 0h10M14 16h4" />
           </svg>
-          <span><strong>Nightshift</strong> Tactical FPS · Solo vs bots</span>
-          <b>PIER 09　↗</b>
+          <span><strong>{tr("Nightshift")}</strong> {tr("Tactical FPS · Solo vs bots")}</span>
+          <b>{tr("PIER 09 ↗")}</b>
         </button>
         <div className="shelf-grid">
           {arcadeGates.map((gate) => {
@@ -40,7 +61,7 @@ export function GameShelf({ play, close, nightshift }: ShelfProps) {
             return (
               <button
                 key={gate}
-                aria-label={"Play " + game.name}
+                aria-label={tr("Play") + " " + game.name}
                 onClick={() => play(gate)}
                 style={{ "--accent": game.accent, "--tint": game.background } as CSSProperties}
               >
@@ -52,7 +73,7 @@ export function GameShelf({ play, close, nightshift }: ShelfProps) {
                   <strong>{game.name}</strong>
                 </div>
                 <span>
-                  {best !== undefined ? <b>✦ Best {formatRecord(game, best)} · </b> : null}
+                  {best !== undefined ? <b>{tr("✦ Best")} {formatRecord(game, best)} · </b> : null}
                   {game.description}
                 </span>
                 <svg className="shelf-go" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">

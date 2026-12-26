@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {
   REALTIME_EVENTS as events,
   type RealtimeSocket, type SandboxEdit, type SandboxPatch, type SandboxSnapshot,
@@ -90,17 +91,17 @@ export function bindSandbox(socket: RealtimeSocket, session: WorldSession) {
       pending.delete(edit.id);
       if (!available) return;
       if (error || !reply) {
-        session.message("Checking whether your edit was saved…");
+        session.message(tr("Checking whether your edit was saved…"));
         return load();
       }
       if (!("error" in reply)) return receive(reply);
       if (reply.error === "storage" || reply.error === "wrong_room") return fail();
       if (reply.error === "rate_limited") {
         render();
-        session.message("Too fast · Try again in a moment");
+        session.message(tr("Too fast · Try again in a moment"));
         return;
       }
-      session.message(reply.error === "full" ? "World full · Restore a block first" : "That block changed · Try again");
+      session.message(reply.error === "full" ? tr("World full · Restore a block first") : tr("That block changed · Try again"));
       load();
     });
     return true;

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -103,7 +104,7 @@ export default function MintPage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-4">
             <Link to="/space/1" className="font-audiowide text-xl tracking-wide">
-              ekza space
+              {tr("ekza space")}
             </Link>
             <span className="text-xs text-white/50">
               {isMainnet ? "mainnet" : network}
@@ -119,25 +120,21 @@ export default function MintPage() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_20rem]">
         <section>
           <aside className="mb-7 rounded-2xl border border-cyan-200/20 bg-cyan-200/5 p-5">
-            <h2 className="text-lg font-bold text-cyan-100">Planet rooms · Coming soon on Solana</h2>
+            <h2 className="text-lg font-bold text-cyan-100">{tr("Planet rooms · Coming soon on Solana")}</h2>
             <p className="my-2 text-sm leading-6 text-white/75">
-              The first planet sale in SOL will support development of Ekza Space.
-              Try a public art studio free for an hour. A demo rental does not reserve a purchase.
+              {tr("The first planet sale in SOL will support development of Ekza Space. Try a public art studio free for an hour. A demo rental does not reserve a purchase.")}
             </p>
             <Link to="/space/1#planets" className="inline-flex min-h-11 items-center rounded-full bg-cyan-200 px-5 text-sm font-bold text-slate-950">
-              Explore demo planets
+              {tr("Explore demo planets")}
             </Link>
           </aside>
-          <h1 className="text-2xl font-semibold sm:text-3xl">{isMainnet ? "Own a space" : "Test mint · Solana devnet"}</h1>
+          <h1 className="text-2xl font-semibold sm:text-3xl">{isMainnet ? tr("Own a space") : tr("Test mint · Solana devnet")}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
-            Each space is a numbered NFT on Solana. The holder decides what
-            stands in it, who may edit it, and whether it is open. Your layout is
-            stored by Ekza and tied to the NFT — sell the NFT and the space goes
-            with it.
+            {tr("Each space is a numbered NFT on Solana. The holder decides what stands in it, who may edit it, and whether it is open. Your layout is stored by Ekza and tied to the NFT — sell the NFT and the space goes with it.")}
           </p>
 
           {config === undefined && !loadError && (
-            <p className="mt-8 text-sm text-white/60">Loading collection…</p>
+            <p className="mt-8 text-sm text-white/60">{tr("Loading collection…")}</p>
           )}
           {loadError && (
             <div
@@ -150,13 +147,13 @@ export default function MintPage() {
                 onClick={() => void reload()}
                 className="rounded-lg border border-amber-100/25 bg-amber-100/10 px-3 py-2 text-xs font-semibold transition-colors hover:bg-amber-100/20"
               >
-                Retry
+                {tr("Retry")}
               </button>
             </div>
           )}
           {config === null && !loadError && (
             <div className="mt-8 rounded-xl border border-amber-300/30 bg-amber-300/10 p-4 text-sm text-amber-100">
-              The Ekza Space collection is not initialised on Devnet yet.
+              {tr("The Ekza Space collection is not initialised on Devnet yet.")}
             </div>
           )}
 
@@ -164,20 +161,20 @@ export default function MintPage() {
             <>
               <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
                 <span>
-                  <span className="text-white/50">Price</span> {formatSol(config.priceLamports)}{!isMainnet && " · Devnet"}
+                  <span className="text-white/50">{tr("Price")}</span> {formatSol(config.priceLamports)}{!isMainnet && " · Devnet"}
                 </span>
                 <span>
-                  <span className="text-white/50">Minted</span> {config.mintedSpaces} / {config.totalSpaces}
+                  <span className="text-white/50">{tr("Minted")}</span> {config.mintedSpaces} / {config.totalSpaces}
                 </span>
                 <span>
-                  <span className="text-white/50">Royalty</span> {config.royaltyBps / 100}%
+                  <span className="text-white/50">{tr("Royalty")}</span> {config.royaltyBps / 100}%
                 </span>
                 {config.maxPerWallet > 0 && (
                   <span>
-                    <span className="text-white/50">Per wallet</span> {config.maxPerWallet}
+                    <span className="text-white/50">{tr("Per wallet")}</span> {config.maxPerWallet}
                   </span>
                 )}
-                {config.paused && <span className="text-amber-200">Minting paused</span>}
+                {config.paused && <span className="text-amber-200">{tr("Minting paused")}</span>}
               </div>
 
               <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-2">
@@ -207,9 +204,9 @@ export default function MintPage() {
                 })}
               </div>
               <div className="mt-3 flex flex-wrap gap-4 text-xs text-white/60">
-                <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-cyan-400/60 align-middle" />available</span>
-                <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-white/20 align-middle" />taken</span>
-                <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-400/60 align-middle" />yours</span>
+                <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-cyan-400/60 align-middle" />{tr("available")}</span>
+                <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-white/20 align-middle" />{tr("taken")}</span>
+                <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-400/60 align-middle" />{tr("yours")}</span>
               </div>
             </>
           )}
@@ -217,31 +214,31 @@ export default function MintPage() {
 
         <aside className="h-fit rounded-2xl border border-white/10 bg-white/5 p-4 lg:sticky lg:top-20">
           {selected === null && (
-            <p className="text-sm text-white/60">Pick a number to see details.</p>
+            <p className="text-sm text-white/60">{tr("Pick a number to see details.")}</p>
           )}
 
           {selected !== null && (
             <>
-              <div className="text-lg font-semibold">Space #{selected}</div>
+              <div className="text-lg font-semibold">{tr("Space #")}{selected}</div>
               {selectedSpace ? (
                 <div className="mt-2 space-y-1 text-sm text-white/75">
                   <div>
-                    Owner {short(selectedSpace.owner.toBase58())}
-                    {ownedByMe.has(selected) && <span className="ml-1 text-emerald-300">(you)</span>}
+                    {tr("Owner")} {short(selectedSpace.owner.toBase58())}
+                    {ownedByMe.has(selected) && <span className="ml-1 text-emerald-300">{tr("(you)")}</span>}
                   </div>
                   {selectedSpace.name && <div>“{selectedSpace.name}”</div>}
-                  <div className="text-white/50">{selectedSpace.isOpen ? "Open to visitors" : "Private"}</div>
+                  <div className="text-white/50">{selectedSpace.isOpen ? tr("Open to visitors") : tr("Private")}</div>
                   <a
                     className="block text-xs text-cyan-200 underline underline-offset-4"
                     href={`https://explorer.solana.com/address/${selectedSpace.mint.toBase58()}${explorer}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    NFT on explorer
+                    {tr("NFT on explorer")}
                   </a>
                 </div>
               ) : (
-                <div className="mt-2 text-sm text-white/75">Available{config ? ` · ${formatSol(config.priceLamports)}` : ""}</div>
+                <div className="mt-2 text-sm text-white/75">{tr("Available")}{config ? ` · ${formatSol(config.priceLamports)}` : ""}</div>
               )}
 
               <div className="mt-4 flex flex-col gap-2">
@@ -250,13 +247,13 @@ export default function MintPage() {
                   onClick={() => navigate(`/space/${selected}`)}
                   className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/10"
                 >
-                  {selectedSpace ? "Visit space" : "Preview space"}
+                  {selectedSpace ? tr("Visit space") : tr("Preview space")}
                 </button>
 
                 {selectedFree && config && (
                   <>
                     {!connected && (
-                      <p className="text-xs text-white/60">Connect a wallet to mint.</p>
+                      <p className="text-xs text-white/60">{tr("Connect a wallet to mint.")}</p>
                     )}
                     <button
                       type="button"
@@ -271,18 +268,18 @@ export default function MintPage() {
                       className="rounded-lg bg-cyan-400 px-3 py-2 text-sm font-semibold text-black transition-colors hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {status.kind === "pending" && status.spaceId === selected
-                        ? "Confirm in wallet…"
-                        : `${isMainnet ? "Mint" : "Test mint"} for ${formatSol(config.priceLamports)}`}
+                        ? tr("Confirm in wallet…")
+                        : `${isMainnet ? tr("Mint") : tr("Test mint")} for ${formatSol(config.priceLamports)}`}
                     </button>
                     {perWalletReached && (
                       <p className="text-xs text-amber-200">
-                        This wallet already holds the maximum of {config.maxPerWallet}.
+                        {tr("This wallet already holds the maximum of")} {config.maxPerWallet}.
                       </p>
                     )}
                     <p className="text-xs leading-5 text-white/45">
                       {isMainnet
-                        ? "Plus ~0.02 SOL network rent. Sales are final."
-                        : "Uses test SOL on Devnet only. A test mint does not reserve a planet in the future sale."}
+                        ? tr("Plus ~0.02 SOL network rent. Sales are final.")
+                        : tr("Uses test SOL on Devnet only. A test mint does not reserve a planet in the future sale.")}
                     </p>
                   </>
                 )}
@@ -290,18 +287,18 @@ export default function MintPage() {
 
               {status.kind === "done" && status.spaceId === selected && (
                 <div className="mt-4 rounded-lg border border-emerald-300/30 bg-emerald-400/10 p-3 text-xs text-emerald-100">
-                  Minted.{" "}
+                  {tr("Minted.")}{" "}
                   <a
                     className="underline underline-offset-4"
                     href={`https://explorer.solana.com/tx/${status.signature}${explorer}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    View transaction
+                    {tr("View transaction")}
                   </a>
                   <div className="mt-2">
                     <Link to={`/space/${selected}`} className="font-semibold underline underline-offset-4">
-                      Enter your space →
+                      {tr("Enter your space →")}
                     </Link>
                   </div>
                 </div>
@@ -315,12 +312,11 @@ export default function MintPage() {
           )}
 
           <div className="mt-6 border-t border-white/10 pt-3 text-[11px] leading-5 text-white/40">
-            Program {short(programId.toBase58())}. Ownership is enforced
-            on-chain; Ekza stores only the layout.
+            {tr("Program")} {short(programId.toBase58())}{tr(". Ownership is enforced on-chain; Ekza stores only the layout.")}
             <div className="mt-2 flex gap-3">
-              <Link to="/legal/terms" className="underline underline-offset-4 hover:text-white/70">Terms</Link>
-              <Link to="/legal/privacy" className="underline underline-offset-4 hover:text-white/70">Privacy</Link>
-              <Link to="/legal/refunds" className="underline underline-offset-4 hover:text-white/70">Refunds</Link>
+              <Link to="/legal/terms" className="underline underline-offset-4 hover:text-white/70">{tr("Terms")}</Link>
+              <Link to="/legal/privacy" className="underline underline-offset-4 hover:text-white/70">{tr("Privacy")}</Link>
+              <Link to="/legal/refunds" className="underline underline-offset-4 hover:text-white/70">{tr("Refunds")}</Link>
             </div>
           </div>
         </aside>

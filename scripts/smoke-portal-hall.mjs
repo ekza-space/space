@@ -13,7 +13,7 @@ await withRoomServer(async ({ dir, url }) => {
   process.env.VITE_SOCKET_URL = url;
   await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
   const browser = await webkit.launch({ executablePath: process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE });
-  const page = await browser.newPage({ viewport: { width: 992, height: 665 }, hasTouch: true, isMobile: true });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 992, height: 665 }, hasTouch: true, isMobile: true });
   const errors = [], writes = [], hallAssets = [], guests = [];
   page.setDefaultTimeout(25_000);
   page.on("pageerror", error => errors.push(error.message));
@@ -51,7 +51,7 @@ await withRoomServer(async ({ dir, url }) => {
   const picker = page.getByRole("dialog", { name: "Orbit Isles" });
   const walk = async (name, exit, hash) => {
     const builds = name === "Orbit Isles";
-    if (!builds) await visit(name);
+    await visit(name);
     await page.keyboard.down("w");
     try { await (builds ? picker : button(exit)).waitFor(); }
     finally { await page.keyboard.up("w"); }
@@ -89,8 +89,10 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Portal map");
     for (const [width, height] of [[320,568], [390,765], [568,320], [812,358], [932,430], [1200,790], [768,1024], [992,665]]) {
       await page.setViewportSize({ width, height });
-      await page.waitForTimeout(250);
-      assert.equal(await page.locator(".hall-pin").count(), 10);
+      // Resize is delivered on the next frame, which can run late during
+      // shader compilation in a software WebKit renderer.
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      assert.equal(await page.locator(".hall-pin").count(), 14);
       const overlaps = await page.locator(".hall-map button").evaluateAll(buttons => {
         const overlaps = [];
         for (const button of buttons) {
@@ -112,8 +114,13 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Surprise me");
     await button("Portal map").waitFor();
     await tap("Portal map");
-    await page.getByText("1 / 10 explored", { exact: true }).waitFor();
+    await page.getByText("2 / 14 explored", { exact: true }).waitFor();
     await tap("Return to start");
+    await visit("Magic portal");
+    for (const [name, hash] of [["Chess club", "#club"], ["Grand piano", "#piano"], ["Math studio", "#academy"]]) {
+      await walk(name, "Return to Portal Hall", hash);
+      await button("Enter " + name).waitFor();
+    }
     await walk("Orbit Isles", isles, "#world=1");
     await tap("Portal map");
     for (const old of ["Sandbox", "Petal Peaks"]) assert.equal(await button(old).count(), 0);
@@ -204,12 +211,15 @@ await withRoomServer(async ({ dir, url }) => {
       const canvas = document.querySelector(".fw-map canvas");
       const ctx = canvas?.getContext("2d");
       if (!ctx) return false;
-      // The purple arch should be directly ahead of the central player marker.
+      // The camera eases into position. Wait for the purple marker to
+      // straddle the heading, not just brush it with its leading edge.
       const mid = canvas.width / 2;
-      const pixels = ctx.getImageData(mid - 4, mid * .55, 8, mid * .35).data;
-      for (let i = 0; i < pixels.length; i += 4)
-        if (pixels[i+2] > 230 && pixels[i] < 200 && pixels[i+1] < 150) return true;
-      return false;
+      return [-13, 13].every(offset => {
+        const pixels = ctx.getImageData(mid + offset, mid * .55, 1, mid * .35).data;
+        for (let i = 0; i < pixels.length; i += 4)
+          if (pixels[i+2] > 230 && pixels[i] < 200 && pixels[i+1] < 150) return true;
+        return false;
+      });
     });
     await page.keyboard.down("w");
     try { await button("Portal map").waitFor({ timeout: 5000 }); }
@@ -237,7 +247,7 @@ await withRoomServer(async ({ dir, url }) => {
     await visit("Computronium");
     await page.keyboard.press("e");
     await page.locator('[data-experience-status="ready"]').waitFor();
-    await tap("Выйти из игры");
+    await tap("Exit game");
     await button("Portal map").waitFor();
     await visit("Servers");
     await tap("Enter Servers");
@@ -264,8 +274,8 @@ await withRoomServer(async ({ dir, url }) => {
     await tap(run);
     await button("Portal map").waitFor();
     await tap("Portal map");
-    await page.getByText("10 / 10 explored", { exact: true }).waitFor();
-    assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 10);
+    await page.getByText("14 / 14 explored", { exact: true }).waitFor();
+    assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 14);
     await tap("Games");
     await page.setViewportSize({width:390,height:765});
     await tap("Play Light Loop");

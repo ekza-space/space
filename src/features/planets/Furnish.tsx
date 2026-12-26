@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { LIMIT, lookupProp } from "../props/catalog";
 import PropStore from "../props/Store";
@@ -32,65 +33,65 @@ export default function Furnish({ session, time }: { session: PlanetSession; tim
   const object = draft.objects[draft.selected];
   const full = draft.objects.length >= LIMIT;
   const message = stale
-    ? "This room changed. Close and reopen Furnish to reload."
+    ? tr("This room changed. Close and reopen Furnish to reload.")
     : !connected
-      ? "Reconnecting…"
+      ? tr("Reconnecting…")
       : notice;
   return (
-    <section className="pf-editor" role="dialog" aria-label="Furnish studio" aria-modal="true">
+    <section className="pf-editor" role="dialog" aria-label={tr("Furnish studio")} aria-modal="true">
       <header className="pf-bar">
-        <button onClick={close} disabled={busy} aria-label="Close furniture editor">
+        <button onClick={close} disabled={busy} aria-label={tr("Close furniture editor")}>
           ×
         </button>
         <div>
-          <b>Furnish</b>
+          <b>{tr("Furnish")}</b>
           <small>
             {draft.objects.length} / {LIMIT} · {time}
           </small>
         </div>
         <button disabled={!dirty || busy} onClick={() => session.change("undo")}>
-          Undo
+          {tr("Undo")}
         </button>
         <button
           className="pr-primary"
           disabled={!dirty || busy || stale || !connected}
           onClick={session.saveLayout}
         >
-          {busy ? "Saving…" : "Save room"}
+          {busy ? tr("Saving…") : tr("Save room")}
         </button>
       </header>
       <div className="pf-viewport" aria-hidden="true" />
       <div className="pf-actions">
         <div>
-          <b>{object ? lookupProp(object.prop)?.title : "Choose a prop"}</b>
+          <b>{object ? lookupProp(object.prop)?.title : tr("Choose a prop")}</b>
           <small>
             {object
-              ? "Drag or tap the floor"
+              ? tr("Drag or tap the floor")
               : draft.objects.length
-                ? "Select a piece to move it"
-                : "Place it on the grid"}
+                ? tr("Select a piece to move it")
+                : tr("Place it on the grid")}
           </small>
         </div>
         <button disabled={!object || busy} onClick={() => session.change("rotate")}>
-          Rotate
+          {tr("Rotate")}
         </button>
         <button disabled={!object || busy} onClick={() => session.change("remove")}>
-          Remove
+          {tr("Remove")}
         </button>
       </div>
       <PropStore onPlace={session.place} disabled={busy || full || stale} />
       {(message || full) && (
         <div role="status" className="pr-note">
-          {message || "Room full. Remove a piece to add another."}
+          {message || tr("Room full. Remove a piece to add another.")}
         </div>
       )}
       {discard && (
         <div className="pr-dialog">
           <div>
-            <h2>Discard this layout?</h2>
-            <p>Your last saved furniture and painting will stay in the room.</p>
-            <button onClick={() => setDiscard(false)}>Keep editing</button>
-            <button onClick={session.closeWall}>Discard</button>
+            <h2>{tr("Discard this layout?")}</h2>
+            <p>{tr("Your last saved furniture and painting will stay in the room.")}</p>
+            <button onClick={() => setDiscard(false)}>{tr("Keep editing")}</button>
+            <button onClick={session.closeWall}>{tr("Discard")}</button>
           </div>
         </div>
       )}

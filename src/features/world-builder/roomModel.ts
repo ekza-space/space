@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import * as THREE from "three";
 import { DRACOLoader, GLTFLoader, MeshoptDecoder, SkeletonUtils } from "three-stdlib";
 import { fetchModelData } from "./roomModelData";
@@ -90,7 +91,7 @@ export function inspectScene(scene: THREE.Object3D): ModelSource<THREE.Object3D>
   if (oversized || memory > MODEL_LIMITS.memory || triangles > MODEL_LIMITS.triangles ||
       draws > MODEL_LIMITS.draws) {
     dispose();
-    throw new Error("Room model exceeds rendering budget");
+    throw new Error(tr("Room model exceeds rendering budget"));
   }
   return { scene, triangles, draws, memory, dispose };
 }

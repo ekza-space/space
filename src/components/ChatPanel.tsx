@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 
@@ -104,7 +105,7 @@ export default function ChatPanel({
           type="button"
           className="absolute inset-0 bg-black/55"
           onClick={onToggle}
-          aria-label="Close chat"
+          aria-label={tr("Close chat")}
         />
 
         <div
@@ -119,13 +120,13 @@ export default function ChatPanel({
             }}
           >
             <div className="flex items-center justify-between gap-2 border-b border-gray-800 px-3 py-2">
-              <div className="text-sm font-semibold text-white/90">Chat</div>
+              <div className="text-sm font-semibold text-white/90">{tr("Chat")}</div>
               <button
                 type="button"
                 onClick={onToggle}
                 className="rounded-lg border border-gray-700 bg-white/10 px-3 py-2 text-xs font-semibold text-white/90"
               >
-                Close
+                {tr("Close")}
               </button>
             </div>
 
@@ -141,7 +142,7 @@ export default function ChatPanel({
               }}
             >
               {renderedLog.length === 0 ? (
-                <div className="text-white/60">No messages yet.</div>
+                <div className="text-white/60">{tr("No messages yet.")}</div>
               ) : (
                 renderedLog.map((entry) => (
                   <div
@@ -175,7 +176,7 @@ export default function ChatPanel({
                 onChange={(event) => onInputChange(event.target.value)}
                 onFocus={() => onInputFocusChange?.(true)}
                 onBlur={() => onInputFocusChange?.(false)}
-                placeholder={hasConnection ? "Type a message..." : "Connecting..."}
+                placeholder={hasConnection ? tr("Type a message...") : tr("Connecting...")}
                 className="min-w-0 flex-1 rounded-lg border border-gray-700 bg-black/50 px-3 py-3 text-base text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
                 maxLength={200}
                 disabled={!hasConnection}
@@ -186,7 +187,7 @@ export default function ChatPanel({
                 disabled={!canSend}
                 className="rounded-lg border border-gray-700 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {sending ? "Sending…" : "Send"}
+                {sending ? tr("Sending…") : tr("Send")}
               </button>
             </form>
           </div>
@@ -206,10 +207,11 @@ export default function ChatPanel({
           type="button"
           onClick={onToggle}
           className="self-start rounded-lg border border-gray-800 bg-black/60 px-3 py-2 text-xs font-semibold text-white/90 backdrop-blur backdrop-filter transition-colors hover:bg-black/75 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/40"
-          aria-label={open ? "Hide chat" : "Show chat"}
-          title={open ? "Hide chat" : "Show chat"}
+          data-chat-toggle=""
+          aria-label={open ? tr("Hide chat") : tr("Show chat")}
+          title={open ? tr("Hide chat") : tr("Show chat")}
         >
-          {open ? "Hide chat" : "Show chat"}
+          {open ? tr("Hide chat") : tr("Show chat")}
         </button>
 
         {open && (
@@ -226,7 +228,7 @@ export default function ChatPanel({
               }}
             >
               {renderedLog.length === 0 ? (
-                <div className="text-white/60">No messages yet.</div>
+                <div className="text-white/60">{tr("No messages yet.")}</div>
               ) : (
                 renderedLog.map((entry) => (
                   <div key={entry.messageKey} className="mb-2">
@@ -259,7 +261,7 @@ export default function ChatPanel({
                 onChange={(event) => onInputChange(event.target.value)}
                 onFocus={() => onInputFocusChange?.(true)}
                 onBlur={() => onInputFocusChange?.(false)}
-                placeholder={hasConnection ? "Type a message..." : "Connecting..."}
+                placeholder={hasConnection ? tr("Type a message...") : tr("Connecting...")}
                 className="flex-1 rounded-lg border border-gray-700 bg-black/50 px-3 py-2 text-xs text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
                 maxLength={200}
                 disabled={!hasConnection}
@@ -270,7 +272,7 @@ export default function ChatPanel({
                 disabled={!canSend}
                 className="rounded-lg border border-gray-700 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {sending ? "Sending…" : "Send"}
+                {sending ? tr("Sending…") : tr("Send")}
               </button>
             </form>
           </div>

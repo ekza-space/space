@@ -1,0 +1,108 @@
+// Run against the sibling debug server with an isolated data directory.
+// Reuse the site's real room client so this exercises claims and roster deltas.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { io } from "socket.io-client";
+import { loadClient, until, withRoomServer } from "./testing/room-server.mjs";
+
+await withRoomServer(async ({ dir, url, origin }) => {
+  const { events, bindRoomPresence } = await loadClient(dir);
+  const visitors = [];
+  function visitor(nickname, model) {
+    const token = randomUUID();
+    const avatar = "/avatars/defaults/" + model + ".glb";
+    const socket = io(url, {
+      forceNew: true,
+      autoConnect: false,
+      reconnection: false,
+      extraHeaders: { Origin: origin },
+    });
+    let binding,
+      claim = 0;
+    const user = {
+      socket,
+      avatar,
+      peers: {},
+      club: undefined,
+      tables: [],
+      update(path) {
+        socket.emit(events.setUserData, { nickname, avatar: path, presenceToken: token });
+      },
+      async enter(roomId) {
+        binding?.dispose();
+        binding = bindRoomPresence({
+          socket,
+          roomId,
+          presenceToken: token,
+          nextClaim: () => ++claim,
+          status: (s) => (user.status = s),
+          clients: (c) => (user.peers = c),
+          error: (e) => (user.error = e),
+        });
+        await until(nickname + " in " + roomId, () => user.status === "online");
+        assert.equal(user.error, null);
+      },
+      async play(throughExistingTable = false) {
+        const club = (user.club = socket.io.socket("/chess"));
+        club.on("club", (s) => (user.tables = s.tables));
+        club.connect();
+        await until(
+          "shared connection",
+          () => club.connected && (!throughExistingTable || user.tables[0]?.white),
+        );
+        assert.equal(club.id, socket.id);
+        if (throughExistingTable) assert.ok(user.peers[user.tables[0].white.id]);
+        club.emit("act", {
+          kind: "sit",
+          table: throughExistingTable ? user.tables[0].id : 0,
+          name: nickname,
+        });
+      },
+      close() {
+        user.club?.disconnect();
+        binding?.dispose();
+        socket.disconnect();
+      },
+    };
+    socket.on("connect", () => user.update(avatar));
+    visitors.push(user);
+    socket.connect();
+    return user;
+  }
+  const a = visitor("Ada", "witch"),
+    b = visitor("Lin", "astronaut");
+  const together = () =>
+    until(
+      "both appearances",
+      () => a.peers[b.socket.id]?.avatar === b.avatar && b.peers[a.socket.id]?.avatar === a.avatar,
+    );
+  try {
+    await Promise.all(visitors.map((v) => v.enter("1")));
+    await together();
+    for (const hall of ["math", "piano", "chess"]) {
+      const room = "1/academy/" + hall;
+      await a.enter(room);
+      await until("departed from previous hall", () => !b.peers[a.socket.id]);
+      assert.equal(a.peers[b.socket.id], undefined);
+      await b.enter(room);
+      await together();
+    }
+    await a.play();
+    await until("first seat", () => a.tables[0]?.white?.id === a.socket.id);
+    // Join the existing table after receiving its initial snapshot.
+    await b.play(true);
+    assert.equal(b.peers[b.tables[0].white.id].avatar, a.avatar);
+    await until("other player seated", () => a.tables[0]?.black?.id === b.socket.id);
+    const black = a.tables[0].black.id;
+    assert.equal(a.peers[black].avatar, b.avatar);
+    b.update("/avatars/defaults/kate.glb");
+    await until("change while seated", () => a.peers[black]?.avatar === "/avatars/defaults/kate.glb");
+    b.club.disconnect();
+    await b.enter("1");
+    await until("vacated", () => !a.peers[black]);
+    assert.ok(b.socket.connected);
+    console.log("Portal Hall, independent Academy rosters, shared chess identities and skin changes passed");
+  } finally {
+    visitors.forEach((v) => v.close());
+  }
+});

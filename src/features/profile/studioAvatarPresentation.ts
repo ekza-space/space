@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 /** UI policy only: the return destination comes from deployment config, never a launch query. */
 export function resolveStudioReturnUrl(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim() || value.length > 2048) return null;
@@ -27,7 +28,7 @@ export type StudioRenderState = {
 };
 export type StudioRenderEvent = { objectUrl: string; status: "ready" | "error" };
 
-export const STUDIO_RENDER_ERROR = "This published model could not be rendered. No substitute avatar has been shown. Retry, or choose another model in Studio.";
+export const STUDIO_RENDER_ERROR = tr("This published model could not be rendered. No substitute avatar has been shown. Retry, or choose another model in Studio.");
 
 /** Late events from a replaced/retried model cannot change the current preview. */
 export function applyStudioRenderEvent<T extends StudioRenderState>(state: T, event: StudioRenderEvent): T {

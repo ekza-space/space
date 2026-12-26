@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 // A trail is a closed palette, not a room program. Links never contain asset
 // URLs, HTML, player identifiers, scripts, or authority to edit the room.
 export const WIDTH = 7;
@@ -83,8 +84,8 @@ export const STARTER = [
 
 // All templates share the same portable format as player creations.
 export const LAYOUTS = [
-  { name: "Starter trail", hint: "Fix the bridge", board: STARTER },
-  { name: "Crystal bend", hint: "Follow the turns", board: [
+  { name: tr("Starter trail"), hint: tr("Fix the bridge"), board: STARTER },
+  { name: tr("Crystal bend"), hint: tr("Follow the turns"), board: [
     "__JACOJ",
     "___J_C_",
     "_J___C_",
@@ -95,7 +96,7 @@ export const LAYOUTS = [
     "___C___",
     "__JAD__",
   ].join("") },
-  { name: "Bloom garden", hint: "Explore both loops", board: [
+  { name: tr("Bloom garden"), hint: tr("Explore both loops"), board: [
     "__GAG__",
     "_ABBBA_",
     "GM_G_MG",
@@ -106,7 +107,7 @@ export const LAYOUTS = [
     "_ABBBA_",
     "__DAG__",
   ].join("") },
-  { name: "Blank grid", hint: "Start from scratch", board: BLANK },
+  { name: tr("Blank grid"), hint: tr("Start from scratch"), board: BLANK },
 ];
 
 export function trailCode(board: string) { return prefix + board; }

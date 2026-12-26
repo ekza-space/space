@@ -1,0 +1,276 @@
+# Academy prototype
+
+In **Portal Hall** in Space 1, follow the bridges to the islands with the
+geometric solids, piano keys or chess rooks. Each has a dedicated arch.
+Walk through it, click it or open **Map**. **Visit gate** places you on
+the approach bridge. The central **Magic portal** sends you straight to
+a random world. Orbit Isles has its own island marked with cubes.
+Leaving the Academy returns you to the room's gate. These links also work
+directly.
+
+| Gate | Route | Presence room |
+| --- | --- | --- |
+| Math studio | `/space/1#academy` | `1/academy/math` |
+| Tower Duel | `/space/1#duel` | `1/academy/math` |
+| Parabola radar | `/space/1#radar` | `1/academy/math` |
+| Grand piano | `/space/1#piano` | `1/academy/piano` |
+| Chess club | `/space/1#club` | `1/academy/chess` |
+| Chess Pocket via Games | `/space/1#chess` | `1/academy/chess` |
+
+A single Academy session keeps the canvas and any immersive session alive
+across these routes. The offline document uses Orbit and local controls.
+Five guided chess games are bundled. The full archive is an optional download.
+
+## Tower Duel on Parabola
+
+Press **G** beside the Math studio arch, select **Башни 3D** in the
+lecture hall or open the game through Games or the planet directory.
+Each level has two rounds so each player gets a turn in both roles.
+Starting at level 2 or 3 skips the earlier rounds. The highest score wins.
+The **Разбор** button shows the solution for the current challenge.
+
+- The attacker chooses a route and adjusts b until h(T) matches the
+  other tower's beacon. A miss awards the point to the other player.
+- The defender sees h(0) and h(1). For h(t) = c + bt − kt², recover
+  b = h(1) − h(0) + k. Find an integer beat 1 < t < T where h(t)
+  equals the shield height. The first level is linear. The second uses
+  a quadratic, and either future root is valid. Play waits for an answer.
+- On level 3 the route adds a cubic depth offset. Set both the beat and
+  z. The **Сбоку** and **Сверху** projections show height and depth
+  respectively. **3D** or dragging the scene restores the orbital camera.
+  Use the wheel to zoom, left/right to adjust the beat and up/down to
+  change depth. During the attack, arrow keys change b.
+- Use **Повтор** to watch the same attempt from a different angle. Each
+  result counts once. **Сменить роли** starts the next round.
+
+**С ботом** and **Вдвоём** (one screen) run locally. **Начать с защиты**
+lets the bot attack first. **По сети** uses two clients connected to the
+same full Rust server. One creates a game, the other selects its number.
+Both must confirm each role swap. The server verifies each answer and
+clears a game when a pilot leaves. Games have no persistent score.
+The shared math roster supplies both avatars online. The standalone
+file has no remote roster. The duel uses screen controls outside XR.
+
+To build the portable version and exercise the real multiplayer protocol
+after building the sibling server in debug mode, run
+
+```sh
+node scripts/academy-preview.mjs dist/towers.html --offline --duel
+node scripts/smoke-towers.mjs
+```
+
+## Parabola radar
+
+Choose **Перехват** in the lecture hall, select **Тренажёр радара** in
+the duel menu or open Parabola from the games shelf. The math
+planet is always available, independently of the twelve rental studios.
+The online observatory shows your avatar and up to two other students
+from the math room. Each pilot has their own clock and answers. The
+instrument panel uses touch or keyboard controls outside VR.
+
+The beacon supplies the coefficient a in h(t) = at² + bt + c. Two readings
+give c = h(0) and b = h(1) − h(0) − a. Moving the field height H to the left
+gives D = b² − 4a(c − H). Place the ring on the graph or use the slider or
+arrow keys to schedule a future meeting. Each step is half a beat.
+
+The first two flights wait during calculations. Later ones introduce
+an unreachable field, an expired root and a half-beat contact. **Замедлить**
+slows the clock fourfold. The laboratory lets you adjust H on a separate
+plot and see how many intersections remain. Opening it or switching away
+pauses the clock. A missed flight can be rewound to the second reading.
+Free flight generates more curves. Local bests use `ekza.parabola.v1`.
+
+To make a standalone game and check the bundled mobile build, run
+
+```sh
+node scripts/academy-preview.mjs dist/parabola.html --offline --radar
+npm run mobile:offline
+node scripts/smoke-offline-worlds.mjs
+node scripts/smoke-offline-worlds.mjs --webkit
+```
+
+## Avatars and presence
+
+In **Avatars → Built-in**, select a model and press **Wear avatar**.
+The online rooms use the current Space selection. VRMs use the normalized
+humanoid skeleton for seated poses. Orbit has its own rig. Other readable
+GLBs stand beside a seat. A failed model can fall back to Orbit. A private
+file picked on this device stays local. Remote clients see the shareable
+identity provided by Space, subject to the same approval, account and
+availability checks as the hall.
+
+Each room has a separate roster. The lecture renders up to twelve students.
+At the piano the current user plays and up to six visitors appear as listeners.
+Lesson progress, MIDI and audio stay local to each participant. Close-up
+views hide bodies to keep the board and controls accessible. Chess positions
+are synchronized. The club overview shows up to four detailed tables and
+four waiting avatars. Additional tables use low-detail pieces and figures.
+Opening any occupied table resolves both appearances for players and spectators.
+
+## Using the rooms
+
+- **Лекторий** opens three Russian lessons. Select the title to switch topics.
+  **Объяснение** runs the example with captions and, if installed, a local
+  Russian browser voice. Drag the graph or use the slider to vary the point.
+  The cube lifts a trace off the board. **К задаче** opens the checkpoint,
+  with feedback, a hint and a worked answer. **Конспект** includes a link to
+  the full lesson. The link leaves the app only when followed.
+- **Рояль** seats the player automatically. Arm targets follow the latest note on each side, without finger tracking.
+  **За клавиши** switches to the player's view. Drag the scene to orbit,
+  use the wheel to zoom and double-click to reset the angle.
+- Choose the invention title, then both hands, one hand or free play.
+  The score follows note onsets, accepts rolled chords and waits on wrong
+  pitches. It does not grade timing. Mint shows target keys and gold shows
+  held keys. **Ноты** enlarges the current bar. **Демо** plays the supplied
+  note events using the local Web Audio monitor. A manual press stops it.
+  The letter rows starting at Z and Q play from C3 and C4. Sharp keys are
+  on the rows above. The keyboard also accepts pointer and touch input.
+- For hardware, use a browser with the desired API on HTTPS or localhost.
+  Choose **MIDI → Bluetooth MIDI** for direct BLE notifications, or
+  **Системный MIDI** for a system MIDI port, including USB. The latter listens
+  to all available inputs. The instrument must send MIDI events. Audio
+  streaming alone supplies no key information. Mute the local monitor if
+  the instrument already sounds. Disconnect releases the voices.
+- Use the VR button in a WebXR browser. Pair the MIDI source in this same
+  browser before entering VR. Point a controller and pull the trigger on
+  a panel button or a key. The local reference space assumes the viewer
+  is already facing forward. There is no physical keyboard alignment,
+  headset-to-PC relay, hand tracking or shared performance.
+- Browser progress lives in the current Academy session. Installed local worlds also save study progress on the device. No classroom actions,
+  answers or MIDI messages are published to the room or a learning backend.
+
+## Chess Pocket
+
+Open **Шахматы** and select a piece, then a square. You can also type two
+coordinates such as `b3`, `b8`. The table takes you to the last three plies of
+a recorded game. Find two moves for one side, with the recorded reply between
+them. Mint dots mark legal destinations and red rings mark captures.
+**Подсказка** selects the source piece. **Показать ход** draws a gold arc.
+The final position shows how the pieces support one another and give check.
+A different legal move keeps the position intact. There is no engine evaluation.
+
+**Вся партия** opens the full replay. Scrub or use the arrow keys to step.
+**Вслепую** hides the pieces. **Угадать ход** turns the next ply into a quiz.
+**Партии** switches puzzles or opens the archive. From **Весь архив** you can
+load the pinned repository file on demand, or select the matching local
+`archive.sqlite.gz` or exported SQLite file. The file stays in the browser.
+Search by Latin surnames, event, year or numeric game ID. Choose an archive
+game before entering VR. In VR you can play on the board, request a hint,
+change puzzles, step through a game or return to the other rooms.
+The practice archive needs no sign-in or history sync.
+
+## Playing with other people
+
+**Вдвоём** opens a fresh board for two people sharing the device. Tap a piece,
+then a square. The rotation button changes perspectives. The four promotion
+choices appear when needed. **К задачам** closes the game and restores the study.
+The current game lasts until the room is closed or a new game is started.
+
+In the full client, **Клуб** opens the shared hall. Choose a public display
+name, then select **Новый стол** for White or an open chair for Black. A
+full table opens a live spectator view. The table list offers the same
+actions. **Сдаться** ends the game and **К столам** returns to the hall.
+Leaving the room or losing the connection during play forfeits the game.
+Names are unverified. There are no clocks, ratings, reconnection reservations
+or saved network games. Anyone in this hall can watch an occupied table.
+
+In Core the `/chess` namespace shares the main Socket.IO manager. The Rust
+server assigns both namespaces the same transport ID. A seat references a
+Space roster entry by this ID, never by an editable nickname. Entering the
+club connects the chess namespace and leaving it keeps the main socket. Deploy the
+matching `ekza-rust-server` with Core. A single server hosts up to 24 games
+in memory, serializes moves and sends versioned positions. Guest packages
+and the built-in offline library omit the connection. For development, set
+`VITE_SOCKET_URL` to the server origin and allow the frontend origin on the
+server. From Core, run the integration test with the two checkouts as siblings.
+
+```sh
+(cd ../ekza-rust-server && cargo build --locked --bin server)
+node scripts/smoke-academy-presence.mjs
+node scripts/smoke-chess-club.mjs
+```
+
+For a standalone demonstration, build just the club and the single-page client.
+
+```sh
+node scripts/academy-preview.mjs dist/club/index.html --club
+(cd ../ekza-rust-server && cargo build --locked --bin chess_club)
+../ekza-rust-server/target/debug/chess_club 127.0.0.1 dist/club/index.html
+```
+
+Open `http://127.0.0.1:3001/` in two browsers. For a trusted private network,
+replace the address in both places with the host's private IPv4 address.
+The dedicated demo serves only that HTML and the chess namespace. LAN HTTP
+is for playtesting. WebXR and MIDI permissions may require a secure origin.
+The larger Chess Pocket archive is always optional.
+
+The embedded build is generated independently with `npm run mobile:offline`.
+See [mobile](../mobile/README.md) for the installation and offline checks.
+
+## Source snapshots
+
+- [Chess Pocket](https://github.com/wotori/chess-pocket/tree/694186432032dc2184f58881889944d8c70fc471)
+  supplied the position replay and local archive logic. See
+  [code license](../src/features/academy/chess/Chess-Pocket.LICENSE).
+  The five main lines are Chess Pocket IDs 47538, 25263, 63921, 37523
+  and 12716. The 79,921-game catalog comes from the same
+  [snapshot](https://github.com/wotori/chess-pocket/blob/694186432032dc2184f58881889944d8c70fc471/data/SOURCES.md)
+  compiled from PGN Mentor. Third-party data is separate from the MIT code.
+  `chess.js` validates the moves. The SQLite reader is loaded only when
+  requested in the integrated build. Both import paths verify the file
+  before opening it. The lessons and 3D models are original to this scene.
+- `wotori/simple_math` at `7719f24f95d973f665ad5c376a7baad4609ba8b5`.
+  Modules 25–27 of `lib/module-guides.json` inform the new examples and
+  short explanations. Checkpoints m25-001, m26-001 and m27-003 keep their
+  source prompts, hints, lesson identifiers and numeric answers. The
+  choices and short solutions were written for Space.
+- `wotori/piano` at `bd274730fd329eb53731152f418e4ba3b0786a56`.
+  The port uses the body and keys from `components/GrandPiano/Scene.tsx`,
+  the keyboard map from `lib/grand-piano/keyboard.ts`, spelling helpers
+  from `lib/music/notation.ts` and packet handling from `lib/bleMidi.ts`.
+  It omits the native bridge and account system.
+- `src/features/academy/piano/inventions.json` holds the fifteen two-part
+  inventions BWV 772–786 from that same library's
+  `lib/music/bachInventions/{manifest,events}.ts`. Each row contains an
+  onset in ticks followed by pairs of MIDI note and signed duration
+  at 384 ticks per quarter. Negative durations identify the left hand.
+  The events are unchanged. Metadata adds Russian key names and meters.
+  VexFlow renders a practice view one bar at a time from the events.
+  It rounds the two short irregular ornaments for display only.
+  Original event timing drives playback.
+- The per-piece source, engraver and license are preserved in the data
+  and available in the piano information panel. The adapted score data
+  for BWV 772, 777, 780 and 783 by jeff covey retains
+  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+  Other entries are credited to Allen Garvin and marked public domain
+  in the supplied library. The room does not fetch external recordings.
+- The visual assets include [Orbit and the built-in avatar collection](../public/avatars/defaults/ATTRIBUTION.md).
+  The professor is an original procedural character.
+
+## Verification
+
+Run the following from the Core root with Node 22 and Git access to the
+pinned Ekza dependencies.
+
+```sh
+npm ci
+npm run ts:check
+npm test
+npm run build
+node scripts/academy-preview.mjs
+```
+
+Open `dist/academy.html` directly for the offline scene. To test permissions
+on localhost use `npm run preview` after the build and open the printed
+origin at `/academy.html`. All three hash routes use the integrated client.
+To start the portable file in the chess room, run
+`node scripts/academy-preview.mjs dist/academy.html --chess`.
+
+With Playwright Core and Chromium on the test machine, run
+`node scripts/smoke-academy.mjs`. Set `PLAYWRIGHT_MODULE` and
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` for installations outside the project.
+The check rejects network dependencies, runs all three checkpoints, solves the Morphy combination on the 3D board, tests
+two simulated hardware inputs and verifies the cursor order across every
+measure. Set `CHESS_POCKET_FILE` to the archive path to include the SQLite
+import and search test. Repeat the connection, note-off, pedal, disconnect and headset
+checks with physical devices before shipping.

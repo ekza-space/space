@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnchorProvider, Program } from "@coral-xyz/anchor";
 import { loadOwnedAvatars } from "@ekza/ts-sdk/avatars";
@@ -206,7 +207,7 @@ export function useUserProfile() {
 
   if (studio.active) {
     return {
-      charName: studio.manifest?.name || "Studio guest",
+      charName: studio.manifest?.name || tr("Studio guest"),
       charPath: studio.objectUrl,
       networkAvatarUrl: studio.manifest?.sourceUrl || "",
       avatarHeightScale: undefined,

@@ -11,6 +11,10 @@ import { parseWorld, PERSONAL_CANVAS, SANDBOX, WorldSession } from "../orbit-isl
 import { courses, startCourse } from "../sky-trail/courses";
 import { TrailSession } from "../sky-trail/session";
 
+import { Academy, academyRoom } from "../academy/session";
+
+const AcademyHud = lazy(() => import("../academy/Hud"));
+const AcademyWorld = lazy(() => import("../academy/OnlineWorld"));
 const PlanetHud = lazy(() => import("../planets/Hud"));
 const PlanetWorld = lazy(() => import("../planets/World"));
 const ArcadeWorld = lazy(() => import("../arcade/ArcadeWorld"));
@@ -76,6 +80,28 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
   }, [hash, trail, go]);
 
   const controls = { leave: () => go(""), enabled: player.enabled };
+  const studio = academyRoom(room, hash);
+  const inAcademy = !!studio;
+  const academy = useMemo(() => inAcademy ? new Academy() : null, [inAcademy]);
+  useLayoutEffect(() => {
+    if (academy) {
+      academy.go = go;
+      academy.nickname = nickname || "";
+    }
+  }, [academy, go, nickname]);
+  useEffect(() => () => {
+    academy?.chess?.library?.close();
+    if (academy?.chess) academy.chess.library = undefined;
+  }, [academy]);
+  if (academy && studio)
+    return {
+      key: "academy",
+      academy,
+      presenceId: import.meta.env.MODE === "guest" ? undefined : "1/academy/" + (studio === "radar" || studio === "duel" ? "math" : studio),
+      returnGate: ({ math: "Math", radar: "Math", duel: "Math", chess: "Chess", piano: "Piano" } as const)[studio],
+      hud: () => <AcademyHud session={academy} room={studio} {...controls} />,
+      world: <AcademyWorld session={academy} room={studio} avatar={player.avatar} club={hash === "#club"} />,
+    };
   if (planet) {
     return {
       key: hash,
@@ -115,6 +141,7 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
     const presenceId = preview || route?.link || hash === PERSONAL_CANVAS ? undefined : room + "/world/" + isles.slot;
     return {
       key,
+      returnGate: room === "1" ? "Isles" as const : undefined,
       sandbox: publicSandbox ? isles : undefined,
       presenceId,
       arrive: isles.arrive,

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 // Public, freely reusable Hub models are custom VRMs, independent of Registry approvals.
 export const HUB_GATEWAY = "https://ekza.mypinata.cloud/ipfs/";
 const HUB_SUFFIX = "#ekza-hub";
@@ -39,7 +40,7 @@ function normalize(value: string) {
 
 export function parseHubCatalogue(data: unknown): HubAvatar[] {
   if (!data || typeof data !== "object" || !("version" in data) || data.version !== 1 ||
-      !("items" in data) || !Array.isArray(data.items)) throw new Error("Invalid Hub catalogue");
+      !("items" in data) || !Array.isArray(data.items)) throw new Error(tr("Invalid Hub catalogue"));
   const avatars = new Map<string, HubAvatar>();
   for (const item of data.items) {
     if (!item || item.available !== true || item.license !== "CC0" || item.format !== "VRM") continue;
@@ -58,7 +59,7 @@ export function parseHubCatalogue(data: unknown): HubAvatar[] {
       searchable: [name, author, collection, ...tags].map(normalize).join(" "),
     });
   }
-  if (!avatars.size) throw new Error("No compatible Hub avatars");
+  if (!avatars.size) throw new Error(tr("No compatible Hub avatars"));
   return Array.from(avatars.values());
 }
 
@@ -72,6 +73,6 @@ export function checkHubModel(bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes.length < 12 || view.getUint32(0, true) !== 0x46546c67 ||
       view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== bytes.length) {
-    throw new Error("Invalid Hub model");
+    throw new Error(tr("Invalid Hub model"));
   }
 }

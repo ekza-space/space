@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { tr } from "../../i18n";
+import { useEffect, useMemo, useSyncExternalStore, useRef } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { DoubleSide, PlaneGeometry, ShaderMaterial, UnsignedByteType, type Vector3Tuple } from "three";
+import { Group, DoubleSide, PlaneGeometry, ShaderMaterial, UnsignedByteType, type Vector3Tuple } from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { isIslandGate } from "./islands";
 import { gates, sensors, type Gate, type HallSession } from "./navigation";
+import { IslandArch } from "./IslandArch";
 import { spillFragment, surfaceFragment, surfaceVertex } from "./gatewayShaders";
 
 // Local cross-sections of the kit's inner rims. The screens are elliptical,
@@ -11,7 +14,9 @@ const large = [2.3, 6.4, 5.905, 1.68] as const;
 const small = [1.55, 3.79, 3.57, 1.68] as const;
 const tunnel = [2.23, 4.92, 4.62, 0] as const;
 const arch = [2.02, 4.69, 4.25, 0] as const;
+const island = [2.67, 2.618, 2.856, 0] as const;
 const rims = {
+  Math: island, Piano: island, Chess: island, Isles: island,
   Nightshift: [2.61, 2.86, 2.86, 0],
   Origin: [5.506, 4.2, 4.2, 0], Forest: large, Dunes: large,
   Horizon: small, Lagoon: small, Stellar: tunnel, Relay: tunnel,
@@ -39,7 +44,7 @@ function Mirror({ mobile, time, gate }: { mobile: boolean; time: Clock; gate: Su
     const reflector = new Reflector(new PlaneGeometry(2, 2), {
       textureWidth: size, textureHeight: size, multisample: 0, clipBias: .002,
       shader: {
-        name: "ReefMirror",
+        name: tr("ReefMirror"),
         uniforms: { tDiffuse: { value: null }, color: { value: null }, textureMatrix: { value: null },
           reflectedMix: { value: 0 }, t: { value: 0 } },
         vertexShader: surfaceVertex, fragmentShader: gate.fragment,
@@ -79,6 +84,53 @@ function Mirror({ mobile, time, gate }: { mobile: boolean; time: Clock; gate: Su
   return <primitive object={mirror}/>;
 }
 
+function Stardust({ time }: { time: Clock }) {
+  const dust = useRef<Group>(null);
+  const positions = useMemo(() => {
+    const xyz = new Float32Array(126 * 3);
+    for (let i = 0; i < 126; i++) {
+      const a = i * 2.4,
+        r = 4.7 + (1.93 * (i % 13)) / 13;
+      xyz.set([r * Math.cos(a), r * Math.sin(a), 0.92 * Math.cos(i * 13.4)], 3 * i);
+    }
+    return xyz;
+  }, []);
+  useFrame(() => {
+    dust.current!.rotation.z = time.value * 0.12;
+  });
+  return (
+    <group position={[0, 5.51, 0]} ref={dust}>
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        </bufferGeometry>
+        <pointsMaterial
+          color="#b4a1ff"
+          size={0.076}
+          transparent
+          opacity={0.88}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </points>
+      {[0, 1, 2, 3, 4, 5].map(i => {
+        const a = (i * Math.PI) / 3;
+        return (
+          <mesh
+            key={i}
+            position={[5.68 * Math.cos(a), 5.68 * Math.sin(a), 0.1]}
+            rotation-z={a + Math.PI / 2}
+            scale={[0.17, 0.43, 0.17]}
+          >
+            <octahedronGeometry />
+            <meshStandardMaterial color="#ffca65" emissive="#a74b0b" metalness={0.63} roughness={0.28} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
+
 type Props = { mobile: boolean; session: HallSession; enabled: boolean };
 export default function GateSurfaces({ mobile, session, enabled }: Props) {
   const { map } = useSyncExternalStore(session.subscribe, session.snapshot);
@@ -96,16 +148,20 @@ export default function GateSurfaces({ mobile, session, enabled }: Props) {
     session.enter(id);
   };
   return <group visible={!map}>
+    <Stardust time={uniforms.t} />
     {portals.map(gate => {
       const { id, position, scale, yaw, fragment } = gate;
-      return <group key={id} onClick={click}>
+      return <group key={id}>
+        {isIslandGate(id) && <IslandArch id={id} position={position} yaw={yaw}
+          enter={() => { if (enabled && !map) session.enter(id); }}/>}
+        <group onClick={click}>
         {id === "Reef" ? <Mirror mobile={mobile} gate={gate} time={uniforms.t}/> :
           <mesh name={id} position={position} rotation-y={yaw} scale={scale}>
             <planeGeometry args={[2, id === "Origin" ? 2.3 : 2]}/>
             <shaderMaterial transparent toneMapped={false} depthWrite={false} side={DoubleSide} forceSinglePass
               uniforms={uniforms} vertexShader={surfaceVertex} fragmentShader={fragment}/>
           </mesh>}
-      </group>;
+      </group></group>;
     })}
     {/* The other arches already have frames in the hall model. */}
     <mesh position={pier.position}>

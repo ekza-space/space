@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Canvas, useLoader, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -67,7 +68,7 @@ export function AvatarStage({ look, ready, canStep, step, onReady }: StageProps)
         objectUrl = URL.createObjectURL(blob);
         setModel({ reference, url: objectUrl });
       }, () => {
-        if (!controller.signal.aborted) setError("Could not load " + look.name);
+        if (!controller.signal.aborted) setError((tr("Could not load") + " ") + look.name);
       });
     }, 180);
     return () => {
@@ -82,11 +83,11 @@ export function AvatarStage({ look, ready, canStep, step, onReady }: StageProps)
 
   const rotate = (angle: number) => setDegrees((Math.round(angle) % 360 + 360) % 360);
   return (
-    <section className="av-stage" aria-label="Avatar preview">
+    <section className="av-stage" aria-label={tr("Avatar preview")}>
       <div className="av-orbit" aria-hidden="true"><i /><i /><i /></div>
       <div className="av-platform" aria-hidden="true" />
       <div
-        className="av-turntable" role="slider" aria-label="Rotate avatar" tabIndex={0}
+        className="av-turntable" role="slider" aria-label={tr("Rotate avatar")} tabIndex={0}
         aria-valuemin={0} aria-valuemax={359} aria-valuenow={degrees}
         onKeyDown={event => {
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -109,7 +110,7 @@ export function AvatarStage({ look, ready, canStep, step, onReady }: StageProps)
         <PreviewBoundary key={canvasGeneration} onError={() => {
           broken.current = true;
           onReady("");
-          setError("3D preview unavailable");
+          setError(tr("3D preview unavailable"));
         }}>
           <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: [0, 0, 4], fov: 33 }}
             gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}>
@@ -127,22 +128,22 @@ export function AvatarStage({ look, ready, canStep, step, onReady }: StageProps)
           </Canvas>
         </PreviewBoundary>
       </div>
-      {!ready && !error && <div className="av-wait" role="status"><span />Loading {look.name}…</div>}
+      {!ready && !error && <div className="av-wait" role="status"><span />{tr("Loading")} {look.name}…</div>}
       {error && <div className="av-wait" role="alert">
         {error}
-        <button type="button" onClick={() => setAttempt(a => a + 1)}>Retry preview</button>
+        <button type="button" onClick={() => setAttempt(a => a + 1)}>{tr("Retry preview")}</button>
       </div>}
       {canStep && <>
-        <button className="av-prev" type="button" aria-label="Previous avatar" onClick={() => step(-1)}><Icon name="left" size={24} /></button>
-        <button className="av-next" type="button" aria-label="Next avatar" onClick={() => step(1)}><Icon name="right" size={24} /></button>
-        <button className="av-random" type="button" aria-label="Random avatar" title="Random avatar" onClick={() => step("shuffle")}>
+        <button className="av-prev" type="button" aria-label={tr("Previous avatar")} onClick={() => step(-1)}><Icon name="left" size={24} /></button>
+        <button className="av-next" type="button" aria-label={tr("Next avatar")} onClick={() => step(1)}><Icon name="right" size={24} /></button>
+        <button className="av-random" type="button" aria-label={tr("Random avatar")} title={tr("Random avatar")} onClick={() => step("shuffle")}>
           <Icon name="shuffle" />
         </button>
       </>}
       <button type="button" className="av-motion" aria-pressed={walking} onClick={() => setWalking(!walking)}>
-        <Icon name="walk" size={18} /> Walk
+        <Icon name="walk" size={18} /> {tr("Walk")}
       </button>
-      <div className="av-turn-hint"><Icon name="turn" size={18} /> Drag to turn</div>
+      <div className="av-turn-hint"><Icon name="turn" size={18} /> {tr("Drag to turn")}</div>
     </section>
   );
 }

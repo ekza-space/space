@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { loadStudioAvatar, parseStudioLaunch, type PublishedStudioAvatar } from "./studioAvatar";
@@ -45,8 +46,8 @@ export function useStudioAvatar() {
         setState({ requestKey, manifest: result.manifest, objectUrl, loading: false, error: null, renderStatus: "rendering" });
       } catch (error) {
         if (disposed || (controller.signal.aborted && !timedOut)) return;
-        setState({ ...EMPTY, requestKey, error: timedOut ? "The model download timed out. Please retry." :
-          error instanceof Error ? error.message : "The avatar could not be loaded. Please retry." });
+        setState({ ...EMPTY, requestKey, error: timedOut ? tr("The model download timed out. Please retry.") :
+          error instanceof Error ? error.message : tr("The avatar could not be loaded. Please retry.") });
       } finally { window.clearTimeout(timer); }
     })();
     return () => {

@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { catalogUrl } from "./catalog";
 import type { ExperienceFactory } from "./contract";
 import { fetchRelease, inspectCommunity } from "./releases";
@@ -27,7 +28,7 @@ export async function loadExperience(releaseId: string, signal: AbortSignal, man
   try {
     const module = await import(/* @vite-ignore */ url);
     signal.throwIfAborted();
-    if (typeof module.createExperience !== "function") throw new Error("В игре отсутствует createExperience.");
+    if (typeof module.createExperience !== "function") throw new Error(tr("В игре отсутствует createExperience."));
     return { mode: "scene", factory: module.createExperience };
   } finally {
     URL.revokeObjectURL(url);

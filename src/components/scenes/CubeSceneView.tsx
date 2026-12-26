@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
 import { Link } from "react-router-dom";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -122,7 +123,7 @@ export default function CubeSceneView({
           style={{ display: "flex", flexDirection: "column", gap: 10 }}
         >
           <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span>Slot ID</span>
+            <span>{tr("Slot ID")}</span>
             <input
               type="number"
               min="1"
@@ -141,7 +142,7 @@ export default function CubeSceneView({
           </label>
 
           <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span>Visible layers</span>
+            <span>{tr("Visible layers")}</span>
             <select
               value={visibleLayerCount}
               onChange={(e) => onVisibleLayerChange(Number(e.target.value))}
@@ -155,9 +156,9 @@ export default function CubeSceneView({
                 fontSize: 12,
               }}
             >
-              <option value={1}>1 layer (inner)</option>
-              <option value={2}>2 layers</option>
-              <option value={3}>3 layers</option>
+              <option value={1}>{tr("1 layer (inner)")}</option>
+              <option value={2}>{tr("2 layers")}</option>
+              <option value={3}>{tr("3 layers")}</option>
             </select>
           </label>
 
@@ -178,7 +179,7 @@ export default function CubeSceneView({
               fontWeight: 600,
             }}
           >
-            {layoutMode === "plane" ? "Return to Sphere" : "Transform to Plane"}
+            {layoutMode === "plane" ? tr("Return to Sphere") : tr("Transform to Plane")}
           </button>
 
           <div
@@ -204,7 +205,7 @@ export default function CubeSceneView({
                 fontWeight: 500,
               }}
             >
-              Select
+              {tr("Select")}
             </button>
             <button
               type="button"
@@ -222,28 +223,28 @@ export default function CubeSceneView({
                 fontWeight: 500,
               }}
             >
-              Open World
+              {tr("Open World")}
             </button>
             {chainConfig && selectedSlot && (
               <div className="mt-2 text-xs text-white/70">
                 {selectedStatus === "available" && (
                   <Link to={`/mint?space=${selectedSlot.globalId}`} className="text-cyan-200 underline underline-offset-4">
-                    #{selectedSlot.globalId} · Test mint on devnet
+                    #{selectedSlot.globalId} {tr("· Test mint on devnet")}
                   </Link>
                 )}
-                {selectedStatus === "taken" && <span>#{selectedSlot.globalId} is owned</span>}
-                {selectedStatus === "mine" && <span className="text-emerald-300">#{selectedSlot.globalId} is yours</span>}
+                {selectedStatus === "taken" && <span>#{selectedSlot.globalId} {tr("is owned")}</span>}
+                {selectedStatus === "mine" && <span className="text-emerald-300">#{selectedSlot.globalId} {tr("is yours")}</span>}
                 {selectedStatus === "unavailable" && (
-                  <span className="text-white/50">#{selectedSlot.globalId} is outside the current collection ({chainConfig.totalSpaces} spaces)</span>
+                  <span className="text-white/50">#{selectedSlot.globalId} {tr("is outside the current collection (")}{chainConfig.totalSpaces} {tr("spaces)")}</span>
                 )}
               </div>
             )}
             {chainConfig && (
               <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-white/60">
-                <span><i className="mr-1 inline-block h-2 w-2 rounded-sm align-middle" style={{ background: "#22d3ee" }} />available</span>
-                <span><i className="mr-1 inline-block h-2 w-2 rounded-sm align-middle" style={{ background: "#475569" }} />owned</span>
-                <span><i className="mr-1 inline-block h-2 w-2 rounded-sm align-middle" style={{ background: "#34d399" }} />yours</span>
-                <span>{chainConfig.mintedSpaces}/{chainConfig.totalSpaces} minted</span>
+                <span><i className="mr-1 inline-block h-2 w-2 rounded-sm align-middle" style={{ background: "#22d3ee" }} />{tr("available")}</span>
+                <span><i className="mr-1 inline-block h-2 w-2 rounded-sm align-middle" style={{ background: "#475569" }} />{tr("owned")}</span>
+                <span><i className="mr-1 inline-block h-2 w-2 rounded-sm align-middle" style={{ background: "#34d399" }} />{tr("yours")}</span>
+                <span>{chainConfig.mintedSpaces}/{chainConfig.totalSpaces} {tr("minted")}</span>
               </div>
             )}
           </div>
@@ -251,7 +252,7 @@ export default function CubeSceneView({
           {selectedSlot?.globalId && (
             <div style={{ marginTop: 8, lineHeight: 1.3 }}>
               <div>
-                <strong>Selected:</strong> #{selectedSlot.globalId}
+                <strong>{tr("Selected:")}</strong> #{selectedSlot.globalId}
               </div>
             </div>
           )}

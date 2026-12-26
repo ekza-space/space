@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const PROTOCOL = "ekza.experience/v1";
@@ -96,14 +97,14 @@ function FrameSession(props: SandboxGameProps) {
     target.postMessage({ protocol: PROTOCOL, type: "connect" }, "*", [channel.port2]);
   }
 
-  return <section aria-label="Игровое окно" style={{ position: "absolute", inset: 0, background: "#080b0d", color: "white", pointerEvents: "auto" }}>
+  return <section aria-label={tr("Игровое окно")} style={{ position: "absolute", inset: 0, background: "#080b0d", color: "white", pointerEvents: "auto" }}>
     {status !== "error" && <iframe
       ref={frame} src={props.url} onLoad={connect} sandbox="allow-scripts"
-      referrerPolicy="no-referrer" title="Игра пространства"
+      referrerPolicy="no-referrer" title={tr("Игра пространства")}
       style={{ display: "block", width: "100%", height: "100%", border: 0 }}
     />}
     {status !== "ready" && <p role="status" style={{ position: "absolute", left: "1rem", top: "1rem" }}>
-      {status === "loading" ? "Подключаем игру…" : "Игра не смогла запуститься."}
+      {status === "loading" ? tr("Подключаем игру…") : tr("Игра не смогла запуститься.")}
     </p>}
   </section>;
 }

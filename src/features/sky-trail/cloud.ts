@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { loadDraft, readTrail, STARTER, trailCode } from "./model";
 import type { TrailSession } from "./session";
 
@@ -50,7 +51,7 @@ function parseSave(raw: unknown, format: DraftFormat): IslandSave {
       !Number.isSafeInteger(item.revision) || item.revision < 1 ||
       !(item.shareId === null && item.publishedCode === null ||
         typeof item.shareId === "string" && uuid.test(item.shareId) && validCode(item.publishedCode, item.room, format))) {
-    throw new Error("Invalid island response");
+    throw new Error(tr("Invalid island response"));
   }
   return item;
 }
@@ -62,7 +63,7 @@ export const liveId = (value: string) => {
 
 export async function openPublished(request: Transport, shareId: string, format: DraftFormat = sky) {
   const result = await request({ action: "open", shareId }) as { code: string; room: number };
-  if (!validRoom(result?.room) || !validCode(result?.code, result.room, format)) throw new Error("Invalid trail");
+  if (!validRoom(result?.room) || !validCode(result?.code, result.room, format)) throw new Error(tr("Invalid trail"));
   return result.code;
 }
 
@@ -162,9 +163,9 @@ export class TrailCloud<T extends DraftSession = TrailSession> {
   private failure(error: unknown) {
     this.loaded = false;
     const status = (error as {status?: number})?.status;
-    this.set({ phase: "error", error: status === 413 ? "Island limit reached." :
-      status === 401 || status === 403 ? "Reconnect your Ekza account to sync." :
-        "Cloud unavailable. Retry to sync." });
+    this.set({ phase: "error", error: status === 413 ? tr("Island limit reached.") :
+      status === 401 || status === 403 ? tr("Reconnect your Ekza account to sync.") :
+        tr("Cloud unavailable. Retry to sync.") });
     if (this.online && (status === 429 || !status || status >= 500) && this.retry < 3) {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => void this.refresh(), 1600 * 2 ** this.retry++);
@@ -180,7 +181,7 @@ export class TrailCloud<T extends DraftSession = TrailSession> {
     try {
       const result = await this.request({ action: "list", accountId: this.account }) as { items: unknown[] };
       if (epoch !== this.epoch) return;
-      if (!Array.isArray(result?.items) || result.items.length > this.format.slots) throw new Error("Invalid gallery");
+      if (!Array.isArray(result?.items) || result.items.length > this.format.slots) throw new Error(tr("Invalid gallery"));
       this.loaded = true;
       this.active = false;
       this.set({ items: result.items.map(item => parseSave(item, this.format)) });
@@ -240,7 +241,7 @@ export class TrailCloud<T extends DraftSession = TrailSession> {
       if (epoch !== this.epoch) return;
       const item = parseSave(result?.item, this.format);
       if (item.room !== Number(this.session.room) || item.code !== code || item.revision < this.revision) {
-        throw new Error("Mismatched cloud response");
+        throw new Error(tr("Mismatched cloud response"));
       }
       this.active = false;
       this.retry = 0;

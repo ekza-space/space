@@ -10,6 +10,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { gates, overhead, type HallSession } from "./navigation";
+import { islandCollider, openBridges } from "./islands";
+import { IslandScenery } from "./IslandScenery";
 import GateSurfaces from "./GateSurfaces";
 import modelUrl from "./hall.glb?url";
 import collisionUrl from "./collision.glb?url";
@@ -26,6 +28,10 @@ function Lighting({ mobile }: { mobile: boolean }) {
     const { toneMapping, toneMappingExposure, shadowMap: shadows } = gl;
     const { enabled, type, autoUpdate } = shadows;
     const { environment, environmentIntensity } = scene;
+    // The persistent renderer also hosts worlds with opaque backgrounds.
+    // Reveal the hall viewport's sky gradient after returning from those.
+    scene.background = null;
+    gl.setClearAlpha(0);
     // The source is a studio light rig, with no high-frequency details.
     // Bake the reflections once and rebuild only after a context loss.
     const reflections = () => {
@@ -152,7 +158,8 @@ function collider(node: Mesh, wall: boolean): [Float32Array, Uint32Array] {
   // The walking demo has no jumps. Raise the invisible perimeter above
   // jump height, keeping the original floor and ramp triangles intact.
   if (wall) for (let i = 1; i < vertices.length; i += 3) if (vertices[i] > 2.7) vertices[i] = 5.5;
-  return [vertices, new Uint32Array(node.geometry.index!.array)];
+  const indices = new Uint32Array(node.geometry.index!.array);
+  return [vertices, wall ? openBridges(vertices, indices) : indices];
 }
 
 function Shadow({ followTarget }: { followTarget: Vector3 }) {
@@ -177,6 +184,7 @@ export default function HallScene({ session, enabled, mobile, followTarget }: Pr
   const colliders = useMemo(() => [
     collider(physics.nodes.Walkable as Mesh, false),
     collider(physics.nodes.Barriers as Mesh, true),
+    islandCollider(),
   ], [physics]);
   useLayoutEffect(() => {
     (model.materials.Architecture as MeshStandardMaterial).emissiveIntensity = 2.16;
@@ -194,6 +202,7 @@ export default function HallScene({ session, enabled, mobile, followTarget }: Pr
     <Lighting mobile={mobile} />
     <Camera session={session} enabled={enabled} followTarget={followTarget} />
     <primitive object={model.scene} dispose={null} onClick={click} />
+    <IslandScenery />
     <GateSurfaces session={session} enabled={enabled} mobile={mobile} />
     <RigidBody type="fixed" colliders={false}>
       {colliders.map((args, i) => <TrimeshCollider key={i} args={args} friction={0}

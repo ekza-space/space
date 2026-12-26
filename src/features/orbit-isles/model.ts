@@ -1,19 +1,20 @@
+import { tr } from "../../i18n";
 // Orbit Isles v1. These seeds and palette indices are part of the save format.
 // Keep them stable. A new base terrain needs its own version prefix.
 export const SIDE = 33, HIGH = 20, R = 16, LAYER = SIDE * SIDE, VOLUME = HIGH * LAYER;
 export const UNIT = 1.4, LIMIT = 2048;
 export type XYZ = [number, number, number];
 export const SPAWN: XYZ = [0, 1.55, 5 * UNIT];
-export const THEMES = ["Mint lagoon", "Petal peaks", "Blank canvas"];
+export const THEMES = [tr("Mint lagoon"), tr("Petal peaks"), tr("Blank canvas")];
 export const materials = [
-  { name: "Remove", cap: "#ffafab", wall: "#f47982" },
-  { name: "Meadow", cap: "#97efac", wall: "#39ae95" },
-  { name: "Apricot", cap: "#ffcf91", wall: "#ed8f80" },
-  { name: "Lagoon", cap: "#84f3ff", wall: "#37b5db" },
-  { name: "Orchid", cap: "#c6a4ff", wall: "#8a6ade" },
-  { name: "Basalt", cap: "#808bb9", wall: "#485581" },
-  { name: "Glow", cap: "#fff8ae", wall: "#ffbd4b" },
-  { name: "Bloom", cap: "#ffaac9", wall: "#e15ea4" },
+  { name: tr("Remove"), cap: "#ffafab", wall: "#f47982" },
+  { name: tr("Meadow"), cap: "#97efac", wall: "#39ae95" },
+  { name: tr("Apricot"), cap: "#ffcf91", wall: "#ed8f80" },
+  { name: tr("Lagoon"), cap: "#84f3ff", wall: "#37b5db" },
+  { name: tr("Orchid"), cap: "#c6a4ff", wall: "#8a6ade" },
+  { name: tr("Basalt"), cap: "#808bb9", wall: "#485581" },
+  { name: tr("Glow"), cap: "#fff8ae", wall: "#ffbd4b" },
+  { name: tr("Bloom"), cap: "#ffaac9", wall: "#e15ea4" },
 ];
 export const index = (x: number, y: number, z: number) =>
   x < -R || x > R || y < 0 || y >= HIGH || z < -R || z > R ? -1 : y * LAYER + (z + R) * SIDE + x + R;
@@ -30,7 +31,7 @@ export const validSlot = (s: number) => Number.isInteger(s) && s >= 1 && s <= TH
 export const seedCode = (slot: number) => "oi1-" + slot;
 
 export function terrain(slot: number) {
-  if (!validSlot(slot)) throw Error("Unknown world");
+  if (!validSlot(slot)) throw Error(tr("Unknown world"));
   const map = new Uint8Array(VOLUME);
   const put = (x: number, y: number, z: number, v: number) => { map[index(x,y,z)] = v; };
   const grove = slot === 1;

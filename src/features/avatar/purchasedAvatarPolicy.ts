@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 /** The renderer profiles accepted by this Space integration, not file extensions. */
 type SupportShape = {
   projectId: string; platform: string; profile: string; status: string;
@@ -17,10 +18,10 @@ export function assertSpaceGrant(
   now = Date.now(),
 ): void {
   if (grant.wallet !== expected.wallet || grant.avatarId !== expected.avatarId || grant.mint !== expected.mint) {
-    throw new Error("The avatar authorization did not match this selection.");
+    throw new Error(tr("The avatar authorization did not match this selection."));
   }
   if (!Number.isFinite(Date.parse(grant.expiresAt)) || Date.parse(grant.expiresAt) <= now) {
-    throw new Error("The avatar authorization expired. Choose the avatar again.");
+    throw new Error(tr("The avatar authorization expired. Choose the avatar again."));
   }
-  if (!isSpaceSupport(grant.support)) throw new Error("This model version is not supported by this Space renderer.");
+  if (!isSpaceSupport(grant.support)) throw new Error(tr("This model version is not supported by this Space renderer."));
 }
