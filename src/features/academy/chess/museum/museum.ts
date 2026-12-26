@@ -126,6 +126,7 @@ export class Museum {
   private socket?: Socket;
   private pending?: number;
   private joining?: string;
+  private creating = false;
   private before = 0;
   private send(req: object) {
     if (this.socket?.connected) this.socket.emit("museum", req);
@@ -161,7 +162,8 @@ export class Museum {
   };
   view = () => this.show(this.state.index);
   stopSharing = () => {
-    if (this.state.screen || this.joining) this.send({ kind: "exit" });
+    if (this.state.screen || this.joining || this.creating) this.send({ kind: "exit" });
+    this.creating = false;
     this.joining = undefined;
     this.set({ screen: undefined, busy: false });
   };
@@ -183,6 +185,7 @@ export class Museum {
     this.send({ kind: "record", game });
   };
   share = () => {
+    this.creating = true;
     this.study.pause();
     this.set({ busy: true, error: undefined });
     this.send({ kind: "create", game: this.state.game, ply: this.study.snapshot().ply });
@@ -200,11 +203,18 @@ export class Museum {
   private fail = (reason: string) => {
     if (this.pending !== undefined && this.state.screen) this.stopSharing();
     this.pending = undefined;
-    this.joining = undefined;
+    this.creating = false;
+    this.joining = this.state.screen?.code;
     this.set({ busy: false, error: failure[reason] ?? tr("Архив временно недоступен.") });
   };
   private screen = (screen: Screen | null) => {
-    if (!screen) return this.set({ screen: undefined });
+    // Leave is applied locally first. An already queued tick or membership
+    // update must not reopen the board after the visitor returns to the hall.
+    if (!screen) return;
+    if (this.creating) {
+      if (screen.game !== this.state.game || screen.members[0] !== this.socket?.id) return;
+      this.creating = false;
+    } else if (screen.code !== this.joining) return;
     if (this.state.screen?.code === screen.code && this.state.screen.revision >= screen.revision) return;
     this.joining = screen.code;
     this.set({ screen, busy: false, error: undefined });
@@ -242,7 +252,10 @@ export class Museum {
       } else if (this.pending) this.load(this.pending);
       else if (this.state.page === "archive" || this.state.page === "top") this.list(false);
     };
-    const offline = () => this.set({ screen: undefined, online: false, busy: false, error: tr("Нет связи") });
+    const offline = () => {
+      this.creating = false;
+      this.set({ screen: undefined, online: false, busy: false, error: tr("Нет связи") });
+    };
     s.on("connect", ready).on("disconnect", offline).on("connect_error", offline);
     s.on("museum error", this.fail).on("screen", this.screen).on("record", this.record);
     s.on("archive", (list: Listing) => {
@@ -257,6 +270,7 @@ export class Museum {
       s.disconnect();
       this.pending = undefined;
       this.joining = undefined;
+      this.creating = false;
       this.socket = undefined;
       this.set({
         index: this.state.index,
