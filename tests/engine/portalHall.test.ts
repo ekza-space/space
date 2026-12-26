@@ -8,7 +8,8 @@ import { center, FINISH, START, starsOn, tileAt, WIDTH } from "../../src/feature
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { academyGates, isAcademyGate, approach, gates, HallSession, lobby, locateGate, routes, sensors } from "../../src/features/portal-hall/navigation";
+import { islandGates, isIslandGate, gateDistance, islandCollider } from "../../src/features/portal-hall/islands";
+import { randomWorld, approach, gates, HallSession, lobby, locateGate, routes, sensors } from "../../src/features/portal-hall/navigation";
 import type { Vector3Tuple } from "../../src/engine/types";
 
 test("each authored portal, marker and spawn in the optimized hall agrees with the destination registry", () => {
@@ -18,9 +19,10 @@ test("each authored portal, marker and spawn in the optimized hall agrees with t
   const markers = root.nodes.filter((n: {name?: string}) => n.name?.startsWith("Trigger_"));
   assert.equal(markers.length, 9);
   assert.equal(arcadeGates.length, markers.length);
-  assert.deepEqual(gates.filter(id => id !== "Nightshift" && !isAcademyGate(id)).sort(), [...arcadeGates].sort());
+  const authored = gates.filter(id => id !== "Nightshift" && !isIslandGate(id));
+  assert.deepEqual(authored.sort(), [...arcadeGates.filter(id => id !== "Isles"), "Origin"].sort());
   assert.equal(new Set(gates.map(id => JSON.stringify(routes[id].target))).size, gates.length);
-  for (const id of arcadeGates) {
+  for (const id of authored) {
     const { role, id: name, ...spec } = markers.find((n: {name: string}) => n.name === "Trigger_" + id).extras;
     assert.equal(role, "trigger");
     assert.equal(name, id);
@@ -41,8 +43,8 @@ test("only Orbit Isles leads to block worlds, even when personal and public URLs
   assert.deepEqual(gates.filter(id => {
     const { target } = routes[id];
     return target.kind === "isles" || (target.kind === "scene" && parseWorld(target.hash));
-  }), ["Origin"]);
-  assert.equal(routes.Origin.target.kind, "isles");
+  }), ["Isles"]);
+  assert.equal(routes.Isles.target.kind, "isles");
   for (const gate of ["Dunes", "Amethyst"] as const) {
     const game = gamesByGate[gate];
     assert.deepEqual(routes[gate].target, { kind: "arcade", game });
@@ -225,17 +227,67 @@ test("arrivals stand apart, keep their spot and never teleport on roster changes
   assert.notDeepEqual(replacement.spawn, second.spawn);
 });
 
-test("Academy approaches lead to their own gates and preserve the arrival bridge", () => {
+test("magic sends players directly to an internal world without an immediate repeat", () => {
+  assert.deepEqual(routes.Origin.target, { kind: "random" });
+  const expected = gates.filter(id => ["scene", "arcade", "isles"].includes(routes[id].target.kind));
+  const outcomes = expected.map((_, i) => randomWorld(undefined, (i + 0.5) / expected.length));
+  assert.deepEqual(
+    outcomes.map(result => result.id),
+    expected,
+  );
+  for (const { hash } of outcomes) {
+    assert.match(hash, /^#(academy|piano|club|nightshift|forest|build|run=\w+|game=\w+|world=1)$/);
+    for (let i = 0; i < expected.length - 1; i++)
+      assert.notEqual(randomWorld(hash, (i + 0.5) / (expected.length - 1)).hash, hash);
+  }
+  assert.equal(new Set(outcomes.map(result => result.hash)).size, expected.length);
+
+  const first = new HallSession();
+  const hash = first.magic();
+  const destination = outcomes.find(result => result.hash === hash);
+  assert.ok(destination);
+  assert.deepEqual(first.snapshot().explored, ["Origin", destination.id]);
+  // The host can rebuild the hall when leaving a game.
+  assert.notEqual(new HallSession().magic(), hash);
+});
+
+test("each satellite has a walkable approach, its own trigger and a clear route to the hub", () => {
   const targets = { Chess: "#club", Math: "#academy", Piano: "#piano" };
-  for (const id of academyGates) {
+  const [positions, indices] = islandCollider();
+  assert.ok(indices.length && indices.every(i => 3 * i + 2 < positions.length));
+  for (const id of islandGates) {
     const hall = new HallSession();
     hall.go(id);
-    assert.deepEqual(routes[id].target, { kind: "scene", hash: targets[id] });
+    if (id !== "Isles") assert.deepEqual(routes[id].target, { kind: "scene", hash: targets[id] });
     assert.deepEqual(locateGate(hall.spawn), { near: id, enter: null });
-    assert.ok(Math.hypot(hall.spawn[0], hall.spawn[2]) < 14);
+    assert.ok(Math.hypot(hall.spawn[0], hall.spawn[2]) > 25);
     const { center, forward } = sensors[id];
-    // A long frame can skip the thin trigger while walking through the arch.
-    assert.equal(hall.move([center[0]+forward[0], 1.27, center[2]+forward[2]]), id);
+    for (let r = 11; r <= gateDistance - 1; r += 0.25) {
+      const x = forward[0] * r,
+        z = forward[2] * r;
+      assert.equal(locateGate([x, 1.27, z]).enter, null);
+      if (r < 14.3) continue;
+      // A point belongs to a floor triangle when all three edge tests have
+      // the same sign. The deck winding must also give an upward normal.
+      let supported = false;
+      for (let j = 0; j < indices.length; j += 3) {
+        const a = indices[j] * 3,
+          b = indices[j + 1] * 3,
+          c = indices[j + 2] * 3;
+        if (positions[a + 1] || positions[b + 1] || positions[c + 1]) continue;
+        const inside = (u: number, v: number) =>
+          (x - positions[u]) * (positions[v + 2] - positions[u + 2]) -
+            (z - positions[u + 2]) * (positions[v] - positions[u]) >=
+          -1e-4;
+        if (inside(a, b) && inside(b, c) && inside(c, a)) {
+          supported = true;
+          break;
+        }
+      }
+      assert.ok(supported, id + " missing floor at radius " + r);
+    }
+    assert.equal(hall.move([center[0] - forward[0] * 2, 1.27, center[2] - forward[2] * 2]), null);
+    assert.equal(hall.move([center[0] + forward[0], 1.27, center[2] + forward[2]]), id);
   }
   for (let z = 18; z >= 2; z--) assert.equal(locateGate([0, 1.7, z]).enter, null);
 });

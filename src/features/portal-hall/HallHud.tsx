@@ -5,11 +5,11 @@ import { useExperience } from "../../experiences/ExperienceHost";
 import { catalogUrl } from "../../experiences/catalog";
 import { fetchCatalog } from "../../experiences/releases";
 import { PortalPrompt } from "../../components/scenes/PortalPrompt";
-import { academyGates, isAcademyGate, gates, overhead, routes, sensors, type Gate, type HallSession } from "./navigation";
+import { gates, overhead, routes, sensors, type Gate, type HallSession } from "./navigation";
 import { bookmark, invitation, invitationLimit, readServers, writeServers } from "./servers";
 import { catalog, gameLink } from "../arcade/catalog";
 import { GameIcon } from "../arcade/GameIcon";
-import { gamesByGate } from "./games";
+import { hasArcade, gamesByGate } from "./games";
 import { GameShelf } from "./GameShelf";
 import { IslandPicker } from "./IslandPicker";
 import "./hall.css";
@@ -30,7 +30,8 @@ function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home
     Piano: "M2 5h20v14H2zM7 5v8h2V5m6 0v8h2V5m-9 8v6m8-6v6",
     Math: "M2 12h20M12 2v20M3 4Q12 33 21 4",
     Nightshift: "M12 2v6m0 8v6M2 12h6m8 0h6M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 12h.01",
-    Origin: "M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5",
+    Origin: "M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4ZM4 3v4M2 5h4m12 13v4m-2-2h4",
+    Isles: "M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5",
     Forest: "M12 2 5 12h3l-5 6h18l-5-6h3ZM12 18v4",
     Dunes: "M2 19l7-11 6 11ZM12 13l3-4 7 10h-7M19 3a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
     Stellar: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 7c-4 5 12 14 17 10s-7-13-12-12",
@@ -114,27 +115,21 @@ function MapView({ session, enter, library }: { library: () => void; session: Ha
       <button aria-pressed={visit} onClick={() => setVisit(true)}>Visit gate</button>
       <button className="hall-library" onClick={library}>Games</button>
     </div>
-    {size.wide && <svg aria-hidden="true" className="hall-guides">
-      {gates.filter(id => !isAcademyGate(id)).map(id => {
-        const { left, top } = size.project(sensors[id].center);
-        const x = innerWidth / 2 + size.zoom * (sensors[id].center[2] + 7);
-        return Math.abs(left - x) > 30 && <g key={id} stroke="#486f89">
-          <path d={`M${left} ${top}H${x}`} strokeDasharray="3 3" strokeWidth="2" />
-          <circle cx={x} cy={top} r="4" fill={routes[id].tint} strokeWidth="2"/>
+    <svg aria-hidden="true" className="hall-guides">
+      {gates.map(id => {
+        const { left, top } = size.pins[id];
+        const pin = size.project(sensors[id].center);
+        if (Math.hypot(pin.left-left, pin.top-top) < 23) return null;
+        return <g key={id} stroke="#486f89">
+          <path d={`M${left} ${top}L${pin.left} ${pin.top}`} strokeDasharray="3 4"/>
+          <circle cx={pin.left} cy={pin.top} r="4" fill={routes[id].tint}/>
         </g>;
       })}
-    </svg>}
-    <div className="hall-academy" role="group" aria-label="Academy">
-      {academyGates.map(id => <button key={id} className="hall-pin" data-gate={id} title={routes[id].detail}
-        data-explored={explored.includes(id)} style={{ color: routes[id].tint }}
-        onClick={() => visit ? session.go(id) : enter(id)}>
-        <Symbol name={id}/>{routes[id].title}
-      </button>)}
-    </div>
-    {gates.filter(id => !isAcademyGate(id)).map(id => <button key={id} data-gate={id} className="hall-pin" title={routes[id].detail}
+    </svg>
+    {gates.map(id => <button key={id} data-gate={id} className="hall-pin" title={routes[id].detail}
       data-explored={explored.includes(id)}
       aria-description={explored.includes(id) ? "Explored" : routes[id].detail}
-      style={{ ...size.project(sensors[id].center), color: routes[id].tint }}
+      style={{ ...size.pins[id], color: routes[id].tint }}
       onClick={() => visit ? session.go(id) : enter(id)}>
       <Symbol name={id}/>{routes[id].title}
     </button>)}
@@ -149,14 +144,14 @@ function MapView({ session, enter, library }: { library: () => void; session: Ha
 }
 
 export default function HallHud({ session, go, enabled, mobile, games }: Props) {
-  const { map, first, near, explored } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { map, first, near } = useSyncExternalStore(session.subscribe, session.snapshot);
   const store = useEngineInputStore();
   const { openStandalone } = useExperience();
   const [panel, setPanel] = useState<"servers" | "isles">();
   const [game, setGame] = useState<Gate>();
   const [error, setError] = useState(false);
   const play = (id: Gate) => {
-    if (id === "Nightshift" || isAcademyGate(id)) return enter(id);
+    if (!hasArcade(id)) return enter(id);
     if (!enabled || game || panel) return;
     releaseMovementInput(store);
     session.discover(id);
@@ -166,6 +161,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
     if (!enabled || game || panel || (games && id !== "Nightshift")) return;
     releaseMovementInput(store);
     const { target } = routes[id];
+    if (target.kind === "random") { go(session.magic()); return; }
     if (target.kind === "release") { setGame(id); return; }
     session.discover(id);
     if (target.kind === "scene") go(target.hash);
@@ -218,7 +214,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
       close={() => { session.map(false); go(""); }}
     />
   );
-  const mini = near && near !== "Nightshift" && !isAcademyGate(near) && routes[near].target.kind !== "arcade"
+  const mini = near && hasArcade(near) && routes[near].target.kind !== "arcade"
     ? catalog[gamesByGate[near]] : null;
   return <>
     {map ? <MapView session={session} enter={enter} library={() => go("#games")}/> : enabled && <section className="hall-walk" aria-label="Portal Hall">
@@ -237,8 +233,8 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
       <button className="hall-main" onClick={() => enter(near)}
         aria-label={"Enter " + routes[near].title}>
         <span className="hall-emblem" style={{ color: routes[near].tint }}><Symbol name={near} /></span>
-        <span>{routes[near].title}<small>{near === "Origin" && !explored.length
-          ? (mobile ? "Walk in or tap to build" : "Walk in or press E to build")
+        <span>{routes[near].title}<small>{near === "Origin"
+          ? (mobile ? "Tap for a random world" : "Walk in for a random world")
           : routes[near].detail}</small></span>
         <span className="hall-action">{!mobile && "E"}<Symbol name="go"/></span>
       </button>

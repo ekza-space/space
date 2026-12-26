@@ -1,8 +1,12 @@
 # Academy prototype
 
-In **Portal Hall** in Space 1, walk through a gate, click the arch, or open
-**Map**. **Visit gate** places you on the approach. Leaving the Academy
-returns you to the last gate. These links also work directly.
+In **Portal Hall** in Space 1, follow the bridges to the islands with the
+geometric solids, piano keys or chess rooks. Each has a dedicated arch.
+Walk through it, click it or open **Map**. **Visit gate** places you on
+the approach bridge. The central **Magic portal** sends you straight to
+a random world. Orbit Isles has its own island marked with cubes.
+Leaving the Academy returns you to the room's gate. These links also work
+directly.
 
 | Gate | Route | Presence room |
 | --- | --- | --- |

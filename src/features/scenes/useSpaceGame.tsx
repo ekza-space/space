@@ -141,6 +141,7 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
     const presenceId = preview || route?.link || hash === PERSONAL_CANVAS ? undefined : room + "/world/" + isles.slot;
     return {
       key,
+      returnGate: room === "1" ? "Isles" as const : undefined,
       sandbox: publicSandbox ? isles : undefined,
       presenceId,
       arrive: isles.arrive,

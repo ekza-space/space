@@ -85,13 +85,19 @@ room has its original empty grass environment. Published room objects, the
 room designer, Studio previews, reviewed guest builds and other spaces keep
 their own scenes. Direct links launch the requested game without loading the hall.
 
-Walk through the starting arch to choose a world, tap its button, or use **Map**.
+Walk through the central **Magic portal**, click it or press **E** to enter
+one of 11 destinations at random. The last roll is excluded on the next
+trip in the same tab. Only destinations that open directly are eligible.
+Orbit Isles opens at Mint lagoon. Server invitations and downloaded releases
+are excluded.
+
+Follow the bridges to visit individual worlds or choose one on **Map**.
 **Enter** opens the selected destination immediately. **Visit gate** places
 your avatar on its approach bridge. The eye switches between third and first
 person. Desktop shortcuts include M for the map, V for the camera, E for the
 nearby destination and WASD or arrow keys to move. The EKZA menu contains
 the account and room controls. **Surprise me** takes players to an unexplored
-approach without launching anything. Checkmarks on the map track the ten
+approach without launching anything. Checkmarks on the map track the 14
 directions in local storage, separately from world and account saves.
 
 Each portal has its own animated material in `gatewayShaders.ts`. The hall
@@ -107,7 +113,7 @@ With a game open, the grid button returns to all games.
 
 | Gate | Destination | Game and direct link | Objective |
 | --- | --- | --- | --- |
-| Origin | Orbit Isles · personal worlds and public Sandbox | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
+| Isles | Orbit Isles · personal worlds and public Sandbox | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
 | Forest | Fablewood and Pine Run | [Glow Echo](https://space.ekza.io/space/1#game=lanterns) | Repeat three firefly patterns |
 | Dunes | Sun Vault | [Sun Vault](https://space.ekza.io/space/1#game=vault) | Push two boxes onto seals |
 | Stellar | Computronium or walk on to Horizon | [Starfall](https://space.ekza.io/space/1#game=starfall) | Catch seven stars |
@@ -123,7 +129,7 @@ board. Escape pauses a round. Leaving discards an unfinished round.
 Only the best winning result is saved per device and game.
 See [adding an arcade game](src/features/arcade/README.md) for module boundaries.
 
-The [Academy](docs/academy.md) adds three gates to the starting platform in
+The [Academy](docs/academy.md) adds three islands with their own bridges in
 **Portal Hall**. Walk in, click an arch or choose it on **Map**. **Math studio**
 (`/space/1#academy`) has interactive calculus lessons. **Grand piano**
 (`/space/1#piano`) supports MIDI and fifteen Bach inventions. **Chess club**

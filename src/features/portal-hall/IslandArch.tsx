@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from "react";
 import * as T from "three";
-import { routes, type AcademyGate } from "./navigation";
+import { routes } from "./navigation";
+import type { IslandGate } from "./islands";
 
-function sign(id: AcademyGate) {
+function sign(id: IslandGate) {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 212;
@@ -79,13 +80,13 @@ function Keys() {
     </group>
   );
 }
-export function AcademyArch({
+export function IslandArch({
   id,
   position,
   yaw,
   enter,
 }: {
-  id: AcademyGate;
+  id: IslandGate;
   position: T.Vector3Tuple;
   yaw: number;
   enter: () => void;
@@ -95,6 +96,7 @@ export function AcademyArch({
   const tint = routes[id].tint;
   return (
     <group
+      scale={1.4}
       position={position}
       rotation-y={yaw}
       onClick={(e) => {
@@ -131,7 +133,22 @@ export function AcademyArch({
         <meshBasicMaterial map={map} transparent alphaTest={0.1} side={T.DoubleSide} toneMapped={false} />
       </mesh>
       <group position={[0, 0.03, 0.43]}>
-        {id === "Piano" ? <Keys /> : id === "Chess" ? <Crown /> : null}
+        {id === "Piano" ? (
+          <Keys />
+        ) : id === "Chess" ? (
+          <Crown />
+        ) : id === "Isles" ? (
+          <group rotation={[0.42, 0.64, 0]}>
+            <mesh>
+              <boxGeometry args={[1.32, 1.08, 1.32]} />
+              <meshStandardMaterial color="#95552f" />
+            </mesh>
+            <mesh position-y={0.53}>
+              <boxGeometry args={[1.35, 0.32, 1.35]} />
+              <meshStandardMaterial color="#8cfa83" />
+            </mesh>
+          </group>
+        ) : null}
       </group>
     </group>
   );

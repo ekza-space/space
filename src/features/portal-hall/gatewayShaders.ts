@@ -87,26 +87,38 @@ const effects: Record<Gate, string> = {
     col+=vec3(1.,.91,.54)*glow(.92-r,135.);
     paint(col,1.);
   `,
-  // Six twisting ribbons follow a luminous throat. Each band has its own
-  // moving inner caustic and a halo against the navy background.
+  // An astrolabe around the spiral. The inner star stays visible even
+  // with the animation clock frozen by reduced-motion preferences.
   Origin: /* glsl */ `
-    float bend = 4.4*log(r+.18) - .55*t;
-    float angle = a + bend + .11*sin(3.*a + 4.*r + .55*t);
-    float spiral = angle*6.;
-    float wave = .5+.5*cos(spiral);
-    float thread = .5+.5*cos(spiral*3. + 1.8*sin(spiral) - 2.*t);
-    float eddy = sin(spiral+.4) + .13*sin(7.*a+19.*r-t);
-    float strand = glow(eddy, 6.) * (.38+.62*wave);
-    vec3 hue = spectrum(angle + .8 + .34*sin(spiral-.8));
-    vec3 col = vec3(.035,.018,.16) + .27*hue;
-    col += hue*(.59*wave + .39*wave*wave + .19*thread*thread + .46*strand);
-    col += vec3(.66,.83,1.)*(.47*strand + .28*pow(thread,9.)*wave);
-    col += .9*stars(turn(-.12*t)*p*12.) + .37*stars(p*27.);
-    float mouth = 1.-smoothstep(.035,.23,r);
-    col = mix(col, vec3(.98,.97,1.),mouth);
-    col += vec3(.55,.8,1.)*(glow(r,7.) + .65*glow(p.y,100.)*glow(p.x,4.));
-    col += vec3(.52,.94,1.)*(.28*glow(edge-1.,8.)+.7*glow(edge-.973,93.));
-    paint(col, 1.);
+    float angle = a + 3.28*log(r+.13) - .34*t;
+    float fold = sin(3.*angle + 1.4*sin(2.*r+.7*t) + .22*sin(8.*a+9.*r));
+    float path = glow(fold, 4.) + .42*glow(fold-.3, 11.);
+    float dust = stars(turn(-.09*t)*p*10.) + .74*stars(turn(.06*t)*p*18.);
+    vec3 cyan = vec3(.12,.95,1.), lilac = vec3(.72,.2,1.);
+    vec3 nebula = mix(lilac,cyan,.5+.5*cos(angle*2.-.42*t));
+    vec3 col = vec3(.028,.016,.143)+nebula*(.19+.23*fold+.42*path);
+    col += vec3(.32,.08,.56)*glow(fold+.8,2.);
+    col += dust*vec3(.86,.95,1.);
+    vec2 q=abs(turn(.18*t)*p);
+    float star=glow(q.x*q.y,184.)*glow(r,3.);
+    vec3 gold=vec3(1.,.79,.4);
+    col += vec3(.8,.98,1.)*(star*2.9+glow(r,5.)*1.6);
+    float dial = a+.09*t;
+    float ticks = smoothstep(.83,.94,cos(dial*48.))*smoothstep(.824,.84,r)*(1.-smoothstep(.873,.88,r));
+    col += gold*(ticks*.84+glow(r-.885,205.)+.6*glow(r-.811,268.));
+    float bead=length(vec2(r-.846,sin(6.*dial)*.13));
+    col += gold*(1.9*glow(bead,58.)+.56*glow(bead,24.));
+    col+=mix(cyan,lilac,.5+.5*sin(a*3.+t))*(glow(edge-.977,32.)+glow(edge-1.,9.));
+    paint(col,1.);
+  `,
+  Isles: /* glsl */ `
+    vec2 uv=floor((p+vec2(.09*t,0.))*14.)/14.;
+    float hill = .27*sin(5.*uv.x)+.1*cos(9.*uv.x)-.27;
+    vec3 col=mix(vec3(.29,.92,.72),vec3(.06,.29,.86),smoothstep(-.7,1.,uv.y));
+    if(uv.y<hill)col=vec3(.12,.57,.45)+vec3(.26,.26,.02)*step(hill-.085,uv.y);
+    if(uv.y<-.42)col=vec3(.03,.38,.55)+.15*step(.4,sin(uv.y*132.+t));
+    col+=vec3(.56,1.,.76)*(stars(8.*p)+glow(r-.953,26.));
+    paint(col,1.);
   `,
   // Animated shafts of sunlight and drifting fireflies leave the trees visible.
   Forest: /* glsl */ `
