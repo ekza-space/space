@@ -11,6 +11,10 @@ import { parseWorld, PERSONAL_CANVAS, SANDBOX, WorldSession } from "../orbit-isl
 import { courses, startCourse } from "../sky-trail/courses";
 import { TrailSession } from "../sky-trail/session";
 
+import { Academy, academyRoom } from "../academy/session";
+
+const AcademyHud = lazy(() => import("../academy/Hud"));
+const AcademyWorld = lazy(() => import("../academy/World"));
 const PlanetHud = lazy(() => import("../planets/Hud"));
 const PlanetWorld = lazy(() => import("../planets/World"));
 const ArcadeWorld = lazy(() => import("../arcade/ArcadeWorld"));
@@ -76,6 +80,18 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
   }, [hash, trail, go]);
 
   const controls = { leave: () => go(""), enabled: player.enabled };
+  const studio = academyRoom(room, hash);
+  const inAcademy = !!studio;
+  const academy = useMemo(() => inAcademy ? new Academy() : null, [inAcademy]);
+  useLayoutEffect(() => {
+    if (academy) academy.go = go;
+  }, [academy, go]);
+  if (academy && studio)
+    return {
+      key: "academy",
+      hud: () => <AcademyHud session={academy} room={studio} {...controls} />,
+      world: <AcademyWorld session={academy} room={studio} avatar={player.avatar} />,
+    };
   if (planet) {
     return {
       key: hash,

@@ -123,6 +123,11 @@ board. Escape pauses a round. Leaving discards an unfinished round.
 Only the best winning result is saved per device and game.
 See [adding an arcade game](src/features/arcade/README.md) for module boundaries.
 
+The [Academy prototype](docs/academy.md) adds two solo destinations to
+**Map → Games**. Open **Math studio** at `/space/1#academy` for interactive
+calculus or **Grand piano** at `/space/1#piano` to play with MIDI and read
+the fifteen Bach inventions. Both rooms support WebXR controllers.
+
 [Nightshift](https://space.ekza.io/space/1#nightshift) is a solo first-person game.
 Select **Map → Nightshift** or walk down the straight bridge behind the starting
 point to its amber portal. **Map → Visit gate → Nightshift** puts you on the

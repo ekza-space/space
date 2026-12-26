@@ -21,6 +21,8 @@
     "@coral-xyz/anchor": "^0.31.1",
     "@ekza/avatar-renderer": "git+https://github.com/ekza-space/ekza-avatar-renderer.git#33c417ccf88552f980c60e1a95de2e1bc4ef60fe",
     "@ekza/ts-sdk": "git+https://github.com/ekza-space/ekza-stellar-sdk.git#b5e4064a9f5bb477ea1bfe0069d62ed8ab5401d9",
+    "@fontsource-variable/manrope": "6.0.0",
+    "@fontsource/caveat": "5.2.6",
     "@react-three/drei": "9.122.0",
     "@react-three/fiber": "8.18.0",
     "@react-three/rapier": "1.5.0",
@@ -42,7 +44,8 @@
     "react-router-dom": "^6.16.0",
     "simplex-noise": "^4.0.1",
     "socket.io-client": "^4.8.1",
-    "three": "0.185.1"
+    "three": "0.185.1",
+    "vexflow": "4.2.5"
   },
   "devDependencies": {
     "@babel/core": "^7.12.0",
@@ -51,6 +54,7 @@
     "@vitejs/plugin-react": "^5.1.2",
     "buffer": "^6.0.3",
     "crypto-browserify": "^3.12.0",
+    "esbuild": "0.28.2",
     "events": "^3.1.0",
     "postcss": "^8.4.31",
     "process": "^0.11.10",

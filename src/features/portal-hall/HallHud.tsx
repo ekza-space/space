@@ -203,6 +203,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   if (games) return (
     <GameShelf
       play={play}
+      academy={go}
       nightshift={() => enter("Nightshift")}
       close={() => { session.map(false); go(""); }}
     />

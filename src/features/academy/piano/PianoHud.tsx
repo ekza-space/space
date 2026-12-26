@@ -1,0 +1,282 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { Academy } from "../session";
+import { Icon } from "../Icon";
+import { PIANO_KEYBOARD } from "./keyboard";
+import { engrave, paintScore } from "./score";
+import { practice, pieces, noteName, type Hand, type Practice } from "./practice";
+
+function Reading({ piano: p, hide }: { piano: Practice; hide: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { index, free } = useSyncExternalStore(p.subscribe, p.snapshot);
+  const piece = p.piece,
+    bar = p.bar;
+  const score = useMemo(() => engrave(piece, bar), [piece, bar]);
+  useLayoutEffect(
+    () => paintScore(canvas.current!, score, free ? -1 : piece.rows[index][0]),
+    [index, score, piece, free],
+  );
+  return (
+    <div className="ac-sheet">
+      <canvas ref={canvas} aria-label={"Ноты, такт " + (bar + 1)} />
+      <button aria-label="Свернуть ноты" onClick={hide}>
+        <Icon id="close" />
+      </button>
+    </div>
+  );
+}
+
+export default function PianoHud({ session, enabled }: { session: Academy; enabled: boolean }) {
+  const p = practice(session);
+  const view = useSyncExternalStore(p.subscribe, p.snapshot);
+  const { focus } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { piece, hand, needed, active, free, done, wrong, device, transport, audible, demo, tempo } = view;
+  const [panel, setPanel] = useState<"midi" | "info" | "score" | null>(null);
+  const toggle = (mode: typeof panel) => setPanel(mode === panel ? null : mode);
+  useEffect(() => p.dispose, [p]);
+  useEffect(() => {
+    const held = new Set<string>();
+    const press = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPanel(null);
+        p.stop();
+        return;
+      }
+      if (
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        !enabled ||
+        (e.target as HTMLElement)?.closest?.("select,input,textarea,[contenteditable=true]")
+      )
+        return;
+      const midi = PIANO_KEYBOARD[e.code];
+      if (midi === undefined || e.repeat || held.has(e.code)) return;
+      e.stopPropagation();
+      e.preventDefault();
+      held.add(e.code);
+      p.press(midi, "pc:" + e.code);
+    };
+    const up = (e: KeyboardEvent) => {
+      if (held.delete(e.code)) p.release("pc:" + e.code);
+    };
+    const release = (e: PointerEvent) => p.release("pointer:" + e.pointerId);
+    const stop = () => {
+      held.clear();
+      p.stop();
+    };
+    window.addEventListener("keydown", press, true);
+    window.addEventListener("keyup", up, true);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    window.addEventListener("blur", stop);
+    document.addEventListener("visibilitychange", stop);
+    return () => {
+      window.removeEventListener("keydown", press, true);
+      window.removeEventListener("keyup", up, true);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      window.removeEventListener("blur", stop);
+      document.removeEventListener("visibilitychange", stop);
+      stop();
+    };
+  }, [p, enabled]);
+  const played = [...new Set(active.map((n) => noteName(n.midi)))].join(" · ");
+  const { title, bwv, license, credit, url } = p.piece;
+  return (
+    <>
+      <div className="ac-float ac-glass">
+        <button aria-label="Об инструменте" onClick={() => toggle("info")}>
+          <Icon id="info" />
+        </button>
+        <button
+          title={audible ? "Выключить звук" : "Включить звук"}
+          aria-label="Звук"
+          aria-pressed={audible}
+          onClick={p.sound}
+        >
+          <Icon id={audible ? "volume" : "mute"} />
+        </button>
+        <button aria-pressed={panel === "midi" || !!transport} onClick={() => toggle("midi")}>
+          <Icon id="bluetooth" />
+          MIDI
+        </button>
+      </div>
+      {panel === "score" && <Reading piano={p} hide={() => setPanel(null)} />}
+      {(panel === "midi" || panel === "info") && (
+        <aside className="ac-pop ac-glass">
+          <header>
+            <small>Vibe Piano · 88 клавиш</small>
+            <button aria-label="Закрыть" onClick={() => setPanel(null)}>
+              <Icon id="close" />
+            </button>
+          </header>
+          {panel === "midi" ? (
+            <>
+              <h2>Подключить пианино</h2>
+              <p>
+                Включите BLE MIDI на инструменте либо подключите его к системе по USB или Bluetooth. Выберите один
+                источник.
+              </p>
+              <button className="ac-row" onClick={() => p.connect("Bluetooth")}>
+                <Icon id="bluetooth" />
+                Bluetooth MIDI
+                <Icon id="next" />
+              </button>
+              <button className="ac-row" onClick={() => p.connect("MIDI")}>
+                <Icon id="keys" />
+                Системный MIDI
+                <Icon id="next" />
+              </button>
+              {device && <p role="status">{device}</p>}
+              {transport && (
+                <button className="ac-row" onClick={p.input.close}>
+                  Отключить
+                </button>
+              )}
+              <p>Если инструмент звучит сам, отключите звук в зале. Для VR подключитесь до входа в шлем.</p>
+            </>
+          ) : (
+            <>
+              <h2>Как играть</h2>
+              <p>
+                Переключите вид, чтобы сесть за клавиши. Играйте мышью, на инструменте или на клавиатуре
+                компьютера. Нижний ряд начинается с Z, верхний с Q. Чёрные клавиши находятся рядом, в рядах S и 2.
+              </p>
+              <p>
+                Мятным отмечены нужные клавиши, золотым те, что вы нажали. В разборе ноты ждут вас. Аккорд можно
+                сыграть по звуку. Для импровизации выберите свободную игру.
+              </p>
+              <p>
+                И. С. Бах, BWV {bwv}. Набор {credit}. {license}. Данные Vibe Piano преобразованы для показа по
+                тактам.
+              </p>
+              <a href={url} target="_blank" rel="noreferrer">
+                Источник Mutopia ↗
+              </a>
+              {license !== "Public Domain" && (
+                <>
+                  {" "}
+                  ·{" "}
+                  <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">
+                    CC BY-SA 3.0 ↗
+                  </a>
+                </>
+              )}
+            </>
+          )}
+        </aside>
+      )}
+      <section className="ac-panel ac-glass">
+        <div className="ac-song">
+          <label className="ac-title">
+            <small>И. С. Бах · BWV {bwv}</small>
+            <strong>
+              Инвенция № {piece + 1} <Icon id="down" />
+            </strong>
+            <select
+              aria-label="Инвенция"
+              value={piece}
+              onChange={(e) => {
+                p.choose(+e.target.value);
+                e.target.blur();
+              }}
+            >
+              {pieces.map((it, i) => (
+                <option key={i} value={i}>
+                  № {i + 1} · {it.title} · BWV {it.bwv}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="ac-status">
+            <b className={wrong && !free ? "ac-warn" : ""}>
+              {free
+                ? played || "Свободная игра"
+                : done
+                  ? "Инвенция сыграна"
+                  : demo
+                    ? played || title
+                    : (wrong ? "Попробуйте " : "Сыграйте ") + needed.map(noteName).join(" + ")}
+            </b>
+            <span>
+              {title} · {p.piece.meter}
+            </span>
+          </div>
+          <div className="ac-modes">
+            <select
+              aria-label="Режим игры"
+              value={free ? "free" : hand}
+              onChange={(e) => {
+                if (e.target.value === "free") p.mode();
+                else p.choose(piece, e.target.value as Hand);
+                e.target.blur();
+              }}
+            >
+              <option value="both">Обе руки</option>
+              <option value="right">Правая</option>
+              <option value="left">Левая</option>
+              <option value="free">Свободная игра</option>
+            </select>
+            <button onClick={() => toggle("score")} aria-pressed={panel === "score"}>
+              <Icon id="music" />
+              Ноты
+            </button>
+          </div>
+        </div>
+        <div className="ac-tools">
+          <button title="С начала" aria-label="С начала" onClick={() => p.jump(0)}>
+            <Icon id="again" />
+          </button>
+          <div className="ac-bars">
+            <button aria-label="Назад на такт" disabled={!p.bar} onClick={() => p.jump(p.bar - 1)}>
+              <Icon id="prev" />
+            </button>
+            <span>
+              {p.bar + 1} / {p.count}
+            </span>
+            <button
+              aria-label="Вперёд на такт"
+              disabled={p.bar + 1 === p.count}
+              onClick={() => p.jump(p.bar + 1)}
+            >
+              <Icon id="next" />
+            </button>
+          </div>
+          <input
+            type="range"
+            aria-label="Такт"
+            min="0"
+            max={p.count - 1}
+            value={p.bar}
+            onChange={(e) => p.jump(+e.target.value)}
+            onPointerUp={(e) => e.currentTarget.blur()}
+          />
+          <select
+            aria-label="Темп"
+            value={tempo}
+            onChange={(e) => {
+              p.tempo(+e.target.value);
+              e.target.blur();
+            }}
+          >
+            {[0.4, 0.6, 0.8, 1].map((t) => (
+              <option key={t} value={t}>
+                {Math.round(p.piece.bpm * t)} BPM
+              </option>
+            ))}
+          </select>
+          <button className="ac-primary" onClick={p.demo}>
+            <Icon id={demo ? "pause" : "play"} />
+            {demo ? "Пауза" : "Демо"}
+          </button>
+        </div>
+      </section>
+      {!focus && (
+        <button className="ac-seat ac-glass" onClick={() => session.change({ focus: true })}>
+          За клавиши
+          <Icon id="next" />
+        </button>
+      )}
+    </>
+  );
+}
