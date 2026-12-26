@@ -1,3 +1,4 @@
+import { AnalyticsChoice } from "../../analytics/first-party";
 import { tr } from "../../i18n";
 import { Link, useParams } from "react-router-dom";
 
@@ -78,7 +79,7 @@ const DOCS: Record<string, Doc> = {
       {
         h: tr("2. Usage analytics"),
         p: [
-          tr("We collect coarse, privacy-preserving analytics (page views, approximate region from IP, hashed visitor id). We do not sell personal data."),
+          tr("Online, we count world visits, transitions, active time, language and device category. A random session code is kept in memory, separate from your account. We store hourly totals for 30 days without names, IP addresses, wallet addresses, links or chat. Offline worlds send nothing."),
         ],
       },
       {
@@ -170,6 +171,7 @@ export default function LegalPage() {
                   {para}
                 </p>
               ))}
+              {key === "privacy" && section === active.sections[1] && <AnalyticsChoice />}
             </section>
           ))}
         </div>

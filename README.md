@@ -73,6 +73,12 @@ local supply fixture. Run `node scripts/smoke-planets.mjs` for protocol checks
 and `node scripts/smoke-planet-browser.mjs` for Chromium and mobile WebKit
 with Playwright and the browser binaries available.
 
+## Usage dashboard
+
+[Pulse](https://space.ekza.io/admin) shows anonymous world visits, active time,
+peak concurrent sessions, transitions and device categories. See the [analytics
+guide](src/analytics/README.md) for access, metric definitions and retention.
+
 ## Language
 
 Ekza Space supports English, Simplified Chinese and Russian. Use the globe in

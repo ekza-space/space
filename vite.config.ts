@@ -83,7 +83,7 @@ export default defineConfig(({ mode }) => ({
         target: 'esnext',
         copyPublicDir: mode !== 'guest',
         rollupOptions: {
-            input: mode === "guest" ? ["index.html"] : ["index.html", "play.html"],
+            input: mode === "guest" ? ["index.html"] : ["index.html", "play.html", "pulse.html"],
             output: {
                 manualChunks(id) {
                     if (id.includes('/node_modules/')) {
