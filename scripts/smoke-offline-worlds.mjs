@@ -1,5 +1,6 @@
 // Run from Core after npm run mobile:offline. No web server or cached profile.
 import assert from "node:assert/strict";
+import { playRadar } from "./testing/radar.mjs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 const { chromium, webkit } = createRequire(import.meta.url)(
@@ -11,7 +12,9 @@ const browser = await (isWebKit ? webkit : chromium).launch(
     ? {}
     : {
         executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
-        args: ["--enable-unsafe-swiftshader"],
+        args: process.env.ACADEMY_VULKAN
+          ? ["--enable-gpu", "--use-gl=angle", "--use-angle=vulkan", "--disable-vulkan-surface", "--enable-features=Vulkan"]
+          : ["--enable-unsafe-swiftshader"],
       },
 );
 try {
@@ -59,6 +62,7 @@ try {
   await tap("К задаче");
   await tap("7");
   await page.locator(".ac-lesson .ac-ok").waitFor();
+  await playRadar(page, tap);
   await tap("К мирам");
   await page.getByText("Мои миры").waitFor();
   await page.goto(app + "#academy");

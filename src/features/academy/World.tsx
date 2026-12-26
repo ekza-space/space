@@ -228,7 +228,13 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
   );
 }
 
-export default function World({ session, room, avatar }: Props) {
+const Orbit = lazy(() => import("./radar/Orbit"));
+export default function World(props: Props) {
+  return props.room === "radar" ? (
+    <Suspense fallback={null}><Orbit session={props.session} /></Suspense>
+  ) : <Classroom {...props} />;
+}
+function Classroom({ session, room, avatar }: Props) {
   const gl = useThree((s) => s.gl);
   const light = useRef<T.DirectionalLight>(null);
   const music = room === "piano",

@@ -5,7 +5,7 @@ package com.wotori.ekzaspace;
 enum LocalWorld {
     CHESS("chess", "Шахматы", "5 задач · игра вдвоём"),
     PIANO("piano", "Рояль", "15 инвенций Баха"),
-    MATH("academy", "Лекторий", "3 урока матанализа");
+    MATH("academy", "Лекторий", "Матанализ и игра «Перехват»");
 
     static final String FILE = "https://appassets.androidplatform.net/offline/worlds.html";
     static final String HOME = FILE + "#home";
@@ -18,6 +18,7 @@ enum LocalWorld {
     }
     String url() { return FILE + "#" + id; }
     static LocalWorld from(String url) {
+        if ((FILE + "#radar").equals(url)) return MATH;
         for (LocalWorld world : values()) if (world.url().equals(url)) return world;
         return null;
     }

@@ -57,9 +57,10 @@ export const fmt = (v: number) =>
 export function reading(index: number, x: number) {
   return index === 2 ? "S = " + fmt(x * x - 1) : "f′(" + fmt(x) + ") = " + fmt(lessons[index].slope(x));
 }
-export type Room = "math" | "piano" | "chess";
+export type Room = "math" | "piano" | "chess" | "radar";
 export function academyRoom(room: string | undefined, hash: string): Room | null {
   if (room !== "1") return null;
+  if (hash === "#radar") return "radar";
   return hash === "#academy"
     ? "math"
     : hash === "#piano"

@@ -11,13 +11,44 @@ directly.
 | Gate | Route | Presence room |
 | --- | --- | --- |
 | Math studio | `/space/1#academy` | `1/academy/math` |
+| Parabola | `/space/1#radar` | `1/academy/math` |
 | Grand piano | `/space/1#piano` | `1/academy/piano` |
 | Chess club | `/space/1#club` | `1/academy/chess` |
 | Chess Pocket via Games | `/space/1#chess` | `1/academy/chess` |
 
 A single Academy session keeps the canvas and any immersive session alive
 across these routes. The offline document uses Orbit and local controls.
-Five guided games are bundled. The full archive is an optional download.
+Five guided chess games are bundled. The full archive is an optional download.
+
+## Parabola
+
+Choose **Перехват** in the lecture hall or open Parabola from the games
+shelf, the planet directory or the **G** action at Math studio. The math
+planet is always available, independently of the twelve rental studios.
+The online observatory shows your avatar and up to two other students
+from the math room. Each pilot has their own clock and answers. The
+instrument panel uses touch or keyboard controls outside VR.
+
+The beacon supplies the coefficient a in h(t) = at² + bt + c. Two readings
+give c = h(0) and b = h(1) − h(0) − a. Moving the field height H to the left
+gives D = b² − 4a(c − H). Place the ring on the graph or use the slider or
+arrow keys to schedule a future meeting. Each step is half a beat.
+
+The first two flights wait during calculations. Later ones introduce
+an unreachable field, an expired root and a half-beat contact. **Замедлить**
+slows the clock fourfold. The laboratory lets you adjust H on a separate
+plot and see how many intersections remain. Opening it or switching away
+pauses the clock. A missed flight can be rewound to the second reading.
+Free flight generates more curves. Local bests use `ekza.parabola.v1`.
+
+To make a standalone game and check the bundled mobile build, run
+
+```sh
+node scripts/academy-preview.mjs dist/parabola.html --offline --radar
+npm run mobile:offline
+node scripts/smoke-offline-worlds.mjs
+node scripts/smoke-offline-worlds.mjs --webkit
+```
 
 ## Avatars and presence
 

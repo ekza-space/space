@@ -189,6 +189,12 @@
     repeating-linear-gradient(115deg, #6b502d 0 12px, #14191c 12px 24px);
 }
 .shelf-night:hover { border-color: #ffbb63; }
+.shelf-radar {
+  border-color: #65f8da60;
+  color: #83ffde;
+  background: radial-gradient(ellipse at 86% 136%, #5651c8, transparent 56%), linear-gradient(110deg, #123f4a, #141e45);
+}
+.shelf-radar:hover { border-color: #83ffde; }
 .shelf-night span { font-size: 12px; font-weight: 550; }
 .shelf-night strong { display: block; color: white; font-size: 21px; font-weight: 850; letter-spacing: -.6px; }
 .shelf-night b { margin-left: auto; font: bold 12px monospace; }

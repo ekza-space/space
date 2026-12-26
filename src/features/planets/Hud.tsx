@@ -109,6 +109,9 @@ function Directory({ session, go }: Props) {
               <h2>Choose a planet</h2>
               <small>{rooms.length ? free + " available" : "Connecting…"}</small>
             </header>
+            <button className="pr-learn" onClick={() => go("#radar")} aria-label="Play Parabola">
+              <strong>∩　Parabola</strong><small>Math planet · Play ↗</small>
+            </button>
             <div className="pr-grid">
               {planets.map(([name], i) => (
                 <button

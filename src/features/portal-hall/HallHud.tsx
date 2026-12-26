@@ -151,6 +151,12 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   const [game, setGame] = useState<Gate>();
   const [error, setError] = useState(false);
   const play = (id: Gate) => {
+    if (id === "Math" && enabled && !game && !panel) {
+      releaseMovementInput(store);
+      session.discover(id);
+      go("#radar");
+      return;
+    }
     if (!hasArcade(id)) return enter(id);
     if (!enabled || game || panel) return;
     releaseMovementInput(store);
@@ -238,6 +244,10 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
           : routes[near].detail}</small></span>
         <span className="hall-action">{!mobile && "E"}<Symbol name="go"/></span>
       </button>
+      {near === "Math" && <button className="hall-play" aria-label="Play Parabola" onClick={() => play(near)}>
+        <Symbol name="Math" />
+        <span><small>Play{mobile ? "" : " · G"}</small>Parabola</span>
+      </button>}
       {mini && <button className="hall-play" aria-label={"Play "+mini.name} title={mini.description} onClick={() => play(near)}>
         <GameIcon game={mini} />
         <span><small>Play{mobile ? "" : " · G"}</small>{mini.name}</span>

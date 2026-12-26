@@ -9,11 +9,13 @@ is required for 3D. There is no service worker or first-run download.
 - **Рояль** includes a playable keyboard, fifteen inventions, notation
   and demo playback. Hardware MIDI support depends on the system WebView.
 - **Лекторий** includes three interactive lessons and checkpoints. Captions
-  continue to work if the device has no local Russian voice.
+  continue to work if the device has no local Russian voice. **Перехват**
+  opens five algebra flights and a laboratory on planet Parabola. The
+  internal `#radar` screen belongs to the same local world.
 
 The back arrow returns to the library. It remembers the last local world.
 The local document uses device storage where available for completed
-lessons, selected practice material, score position, tempo and chess study
+lessons, Parabola stars, selected practice material, score position, tempo and chess study
 progress. A live board is temporary. Device data does not sync to an account.
 
 Both applications package the same versioned `offline/` directory.

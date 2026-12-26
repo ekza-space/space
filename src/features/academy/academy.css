@@ -140,6 +140,10 @@
   padding: 0 12px;
   border-radius: 30px;
 }
+.ac-root .ac-float .ac-radar {
+  background: var(--mint);
+  color: #0b2b35;
+}
 .ac-float {
   position: absolute;
   right: var(--edge);

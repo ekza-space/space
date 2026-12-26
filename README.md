@@ -138,6 +138,12 @@ The [Academy](docs/academy.md) adds three islands with their own bridges in
 optional archive. Each room uses your selected avatar and supports WebXR.
 The [mobile apps](mobile/README.md) include all three local worlds on first launch.
 
+**Parabola · Перехват** (`/space/1#radar`) is an algebra game on the Math
+island. Press G by the arch or choose **Перехват** in the lecture hall.
+The planet directory and games shelf also open it. Take two radar readings,
+solve for the flight curve and place a catcher at a future intersection.
+The five missions and the free-flight generator also run offline.
+
 [Nightshift](https://space.ekza.io/space/1#nightshift) is a solo first-person game.
 Select **Map → Nightshift** or walk down the straight bridge behind the starting
 point to its amber portal. **Map → Visit gate → Nightshift** puts you on the

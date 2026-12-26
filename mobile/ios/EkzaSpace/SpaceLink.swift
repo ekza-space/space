@@ -112,7 +112,7 @@ enum LocalWorld: String, CaseIterable {
         switch self {
         case .chess: return "5 задач · игра вдвоём"
         case .piano: return "15 инвенций Баха"
-        case .academy: return "3 урока матанализа"
+        case .academy: return "Матанализ и игра «Перехват»"
         }
     }
 
@@ -121,6 +121,6 @@ enum LocalWorld: String, CaseIterable {
               url.query == nil, url.user == nil, url.password == nil, url.port == nil
         else { return false }
         guard let fragment = url.fragment else { return true }
-        return fragment == "home" || LocalWorld(rawValue: fragment) != nil
+        return fragment == "home" || fragment == "radar" || LocalWorld(rawValue: fragment) != nil
     }
 }
