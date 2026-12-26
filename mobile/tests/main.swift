@@ -46,7 +46,7 @@ for marker in [nil, "", "loading:42", "ready:41", "error:41", "ready:", "unexpec
 
 let file = URL(fileURLWithPath: "/offline/worlds.html")
 precondition(LocalWorld.permits(file, file: file))
-for fragment in ["academy", "piano", "chess", "home", "radar"] {
+for fragment in ["academy", "piano", "chess", "home", "radar", "duel"] {
     let candidate = URL(string: file.absoluteString + "#" + fragment)!
     precondition(LocalWorld.permits(candidate, file: file))
     precondition(SpaceLink.invitation(candidate) == nil && SpaceLink.shareable(candidate) == nil)

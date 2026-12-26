@@ -15,6 +15,8 @@ class LinksTest {
         assert LocalWorld.permits(LocalWorld.FILE) && LocalWorld.permits(LocalWorld.HOME);
         assert LocalWorld.from(LocalWorld.FILE + "#radar") == LocalWorld.MATH;
         assert !LocalWorld.permits(LocalWorld.FILE + "#radar2");
+        assert LocalWorld.from(LocalWorld.FILE + "#duel") == LocalWorld.MATH;
+        assert !LocalWorld.permits(LocalWorld.FILE + "#duel2");
         assert !LocalWorld.permits(LocalWorld.FILE + "?test=1");
         assert !LocalWorld.permits(LocalWorld.FILE + "#untrusted");
         assert !LocalWorld.permits(links.home);

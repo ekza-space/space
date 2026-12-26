@@ -11,7 +11,8 @@ directly.
 | Gate | Route | Presence room |
 | --- | --- | --- |
 | Math studio | `/space/1#academy` | `1/academy/math` |
-| Parabola | `/space/1#radar` | `1/academy/math` |
+| Tower Duel | `/space/1#duel` | `1/academy/math` |
+| Parabola radar | `/space/1#radar` | `1/academy/math` |
 | Grand piano | `/space/1#piano` | `1/academy/piano` |
 | Chess club | `/space/1#club` | `1/academy/chess` |
 | Chess Pocket via Games | `/space/1#chess` | `1/academy/chess` |
@@ -20,10 +21,48 @@ A single Academy session keeps the canvas and any immersive session alive
 across these routes. The offline document uses Orbit and local controls.
 Five guided chess games are bundled. The full archive is an optional download.
 
-## Parabola
+## Tower Duel on Parabola
 
-Choose **Перехват** in the lecture hall or open Parabola from the games
-shelf, the planet directory or the **G** action at Math studio. The math
+Press **G** beside the Math studio arch, select **Башни 3D** in the
+lecture hall or open the game through Games or the planet directory.
+Each level has two rounds so each player gets a turn in both roles.
+Starting at level 2 or 3 skips the earlier rounds. The highest score wins.
+The **Разбор** button shows the solution for the current challenge.
+
+- The attacker chooses a route and adjusts b until h(T) matches the
+  other tower's beacon. A miss awards the point to the other player.
+- The defender sees h(0) and h(1). For h(t) = c + bt − kt², recover
+  b = h(1) − h(0) + k. Find an integer beat 1 < t < T where h(t)
+  equals the shield height. The first level is linear. The second uses
+  a quadratic, and either future root is valid. Play waits for an answer.
+- On level 3 the route adds a cubic depth offset. Set both the beat and
+  z. The **Сбоку** and **Сверху** projections show height and depth
+  respectively. **3D** or dragging the scene restores the orbital camera.
+  Use the wheel to zoom, left/right to adjust the beat and up/down to
+  change depth. During the attack, arrow keys change b.
+- Use **Повтор** to watch the same attempt from a different angle. Each
+  result counts once. **Сменить роли** starts the next round.
+
+**С ботом** and **Вдвоём** (one screen) run locally. **Начать с защиты**
+lets the bot attack first. **По сети** uses two clients connected to the
+same full Rust server. One creates a game, the other selects its number.
+Both must confirm each role swap. The server verifies each answer and
+clears a game when a pilot leaves. Games have no persistent score.
+The shared math roster supplies both avatars online. The standalone
+file has no remote roster. The duel uses screen controls outside XR.
+
+To build the portable version and exercise the real multiplayer protocol
+after building the sibling server in debug mode, run
+
+```sh
+node scripts/academy-preview.mjs dist/towers.html --offline --duel
+node scripts/smoke-towers.mjs
+```
+
+## Parabola radar
+
+Choose **Перехват** in the lecture hall, select **Тренажёр радара** in
+the duel menu or open Parabola from the games shelf. The math
 planet is always available, independently of the twelve rental studios.
 The online observatory shows your avatar and up to two other students
 from the math room. Each pilot has their own clock and answers. The

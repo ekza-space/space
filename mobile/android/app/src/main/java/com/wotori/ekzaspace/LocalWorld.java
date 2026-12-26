@@ -18,7 +18,7 @@ enum LocalWorld {
     }
     String url() { return FILE + "#" + id; }
     static LocalWorld from(String url) {
-        if ((FILE + "#radar").equals(url)) return MATH;
+        if ((FILE + "#radar").equals(url) || (FILE + "#duel").equals(url)) return MATH;
         for (LocalWorld world : values()) if (world.url().equals(url)) return world;
         return null;
     }

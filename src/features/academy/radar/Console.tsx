@@ -501,6 +501,7 @@ export default function RadarConsole({ session, leave, enabled }: Props) {
         <Task s={s} game={game} ping={ping} />
         <Instrument s={s} />
         <footer>
+          <button onClick={()=>session.go("#duel")}>Башни 3D</button>
           <button onClick={() => session.go("#academy")}>∫　Лекторий</button>
           {!embedded && leave && <button onClick={() => session.go("#games")}>Все игры ↗</button>}
         </footer>

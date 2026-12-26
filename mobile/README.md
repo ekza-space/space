@@ -10,8 +10,10 @@ is required for 3D. There is no service worker or first-run download.
   and demo playback. Hardware MIDI support depends on the system WebView.
 - **Лекторий** includes three interactive lessons and checkpoints. Captions
   continue to work if the device has no local Russian voice. **Перехват**
-  opens five algebra flights and a laboratory on planet Parabola. The
-  internal `#radar` screen belongs to the same local world.
+  opens five algebra flights and a laboratory on planet Parabola.
+  **Башни 3D** offers a bot or two players on one screen. Both internal
+  routes (`#radar` and `#duel`) belong to the same local world.
+  Network play requires the hosted client with its multiplayer server.
 
 The back arrow returns to the library. It remembers the last local world.
 The local document uses device storage where available for completed

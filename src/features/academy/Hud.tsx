@@ -33,7 +33,8 @@ function LessonHud({ session: s }: { session: Academy }) {
   return (
     <>
       <div className="ac-float ac-glass">
-        <button className="ac-radar" onClick={() => s.go("#radar")} aria-label="Играть в Перехват">
+        <button className="ac-radar" onClick={() => s.go("#duel")}>Башни 3D</button>
+        <button className="ac-practice" onClick={() => s.go("#radar")} aria-label="Играть в Перехват">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <path d="M12 12 20 4M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M11 12a1 1 0 1 1 2 0 1 1 0 1 1-2 0"/>
           </svg>
@@ -179,7 +180,11 @@ function LessonHud({ session: s }: { session: Academy }) {
 
 type Props = { session: Academy; room: Room; enabled: boolean; leave?: () => void };
 const RadarConsole = lazy(() => import("./radar/Console"));
+const TowerHud = lazy(() => import("./duel/Hud"));
 export default function AcademyHud(props: Props) {
+  if (props.room === "duel") return (
+    <Suspense fallback={null}><TowerHud {...props} /></Suspense>
+  );
   return props.room === "radar" ? (
     <Suspense fallback={null}><RadarConsole {...props} /></Suspense>
   ) : <ClassroomHud {...props} />;

@@ -138,9 +138,14 @@ The [Academy](docs/academy.md) adds three islands with their own bridges in
 optional archive. Each room uses your selected avatar and supports WebXR.
 The [mobile apps](mobile/README.md) include all three local worlds on first launch.
 
-**Parabola · Перехват** (`/space/1#radar`) is an algebra game on the Math
-island. Press G by the arch or choose **Перехват** in the lecture hall.
-The planet directory and games shelf also open it. Take two radar readings,
+**Parabola · Башни 3D** (`/space/1#duel`) is a two-player algebra duel.
+Press G by the Math arch or select the game from the lecture hall,
+planet directory or Games. Alternate between attack and defense on a line,
+a parabola and a curve with cubic depth. Play against the bot, pass one
+screen between two people or create an arena on the full Rust server.
+
+**Parabola · Перехват** (`/space/1#radar`) is a solo trainer in the lecture
+hall, the duel menu and Games. Take two radar readings,
 solve for the flight curve and place a catcher at a future intersection.
 The five missions and the free-flight generator also run offline.
 

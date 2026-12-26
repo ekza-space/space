@@ -234,3 +234,7 @@
   .shelf-academy { gap: 6px; }
   .shelf-academy button { flex-direction: column; font-size: 12px; }
 }
+.shelf-towers {
+  color: #ffe4a0;
+  background: linear-gradient(110deg, #19516b, #342161 60%, #802f32);
+}

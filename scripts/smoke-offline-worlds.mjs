@@ -1,6 +1,7 @@
 // Run from Core after npm run mobile:offline. No web server or cached profile.
 import assert from "node:assert/strict";
 import { playRadar } from "./testing/radar.mjs";
+import { playTowers } from "./testing/towers.mjs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 const { chromium, webkit } = createRequire(import.meta.url)(
@@ -63,6 +64,7 @@ try {
   await tap("7");
   await page.locator(".ac-lesson .ac-ok").waitFor();
   await playRadar(page, tap);
+  await playTowers(page, tap);
   await tap("К мирам");
   await page.getByText("Мои миры").waitFor();
   await page.goto(app + "#academy");

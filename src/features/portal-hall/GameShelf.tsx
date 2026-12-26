@@ -31,6 +31,13 @@ export function GameShelf({ play, close, nightshift, academy }: ShelfProps) {
           <button onClick={() => academy("#piano")}><b>♫</b> Grand piano <small>Vibe Piano</small></button>
           <button onClick={() => academy("#chess")}><b>♞</b> Chess Pocket <small>Club & puzzles</small></button>
         </div>
+        <button className="shelf-night shelf-towers" onClick={() => academy("#duel")} aria-label="Play Tower Duel">
+          <svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" aria-hidden="true">
+            <path d="M3 21h18M6 21l2-10-3-3V3h3v3h3V3h2v3h3V3h3v5l-3 3 2 10M8 11h8m-4 3v3"/>
+          </svg>
+          <span><strong>Башни 3D</strong> Parabola · Algebra duel</span>
+          <b>1 × 1　↗</b>
+        </button>
         <button className="shelf-night shelf-radar" onClick={() => academy("#radar")} aria-label="Play Parabola">
           <svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" aria-hidden="true">
             <path d="M12 12 20 4M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M11 12a1 1 0 1 1 2 0 1 1 0 1 1-2 0"/>

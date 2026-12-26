@@ -145,6 +145,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     if (!academy) return;
     // socketioxide gives namespaces on one connection the same player ID.
     // The existing roster supplies the verified appearance for each seat.
+    academy.connectDuel = socketClient && import.meta.env.MODE !== "guest"
+      ? () => socketClient.io.socket("/towers")
+      : undefined;
     academy.connectClub = socketClient && import.meta.env.MODE !== "guest"
       ? () => socketClient.io.socket("/chess")
       : undefined;

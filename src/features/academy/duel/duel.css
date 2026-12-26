@@ -1,0 +1,577 @@
+.tw-app {
+  --mint: #73ffea;
+  --gold: #ffbf65;
+  --ink: #071835;
+  --line: #b7dbff35;
+  --dim: #b3c9e8;
+  --edge: clamp(12px, 1.9vw, 28px);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  z-index: 8990;
+  pointer-events: auto;
+  color: #f4f9ff;
+  user-select: none;
+  touch-action: none;
+  font:
+    600 15px/1.36 "Manrope Variable",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding: max(var(--edge), env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
+    max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  background: linear-gradient(180deg, #07112bbd, transparent 23%, transparent 65%, #0a1039cf);
+  -webkit-tap-highlight-color: transparent;
+}
+.tw-app * {
+  box-sizing: border-box;
+}
+.tw-app [data-team="0"] {
+  --tone: var(--mint);
+}
+.tw-app [data-team="1"] {
+  --tone: var(--gold);
+}
+.tw-app :is(h1, h2, p) {
+  margin: 0;
+}
+.tw-app p {
+  color: #c3d6f1;
+  text-wrap: pretty;
+}
+.tw-app h1,
+.tw-app h2 {
+  line-height: 1.13;
+  font-weight: 860;
+  letter-spacing: -0.04em;
+  margin: 7px 0 9px;
+}
+.tw-app h1 {
+  font-size: clamp(28px, 3vw, 44px);
+}
+.tw-app h2 {
+  font-size: clamp(21px, 2.1vw, 30px);
+}
+.tw-app small {
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  display: block;
+  font-weight: 840;
+  color: var(--tone, var(--mint));
+}
+.tw-app button {
+  color: inherit;
+  min-width: 43px;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 790;
+  padding: 0 16px;
+  cursor: pointer;
+  background: #172853ed;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  touch-action: manipulation;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.tw-app button:hover {
+  border-color: #adfbff;
+  background: #284477;
+}
+.tw-app button:active {
+  transform: scale(0.97);
+}
+.tw-app button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.tw-app button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.tw-app button[aria-pressed="true"] {
+  color: var(--tone, var(--mint));
+  border-color: var(--tone, var(--mint));
+  background: #21435c88;
+}
+.tw-app .tw-primary {
+  color: #072039;
+  background: var(--tone, var(--mint));
+  border: 0;
+  min-height: 49px;
+  box-shadow: 0 0 24px #49ffe716;
+}
+.tw-app .tw-primary:hover {
+  background: #e8fffe;
+}
+.tw-app .tw-link {
+  background: #8251ea;
+  color: white;
+}
+.tw-app header,
+.tw-right,
+.tw-score,
+.tw-score div,
+.tw-actions,
+.tw-levels,
+.tw-links,
+.tw-switch,
+.tw-camera,
+.tw-dial {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tw-app header {
+  position: relative;
+  text-shadow: 0 1px 5px #0e1a38;
+}
+.tw-app header strong {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  font-weight: 840;
+}
+.tw-app .tw-back {
+  font-size: 25px;
+  padding: 0 10px;
+}
+.tw-app .tw-sound {
+  padding: 0 10px;
+}
+.tw-right {
+  margin-left: auto;
+  text-align: right;
+}
+.tw-score {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: #091736de;
+}
+.tw-score div {
+  gap: 16px;
+  flex: 1;
+  padding: 6px 16px;
+  border-bottom: 3px solid var(--tone);
+  justify-content: flex-end;
+}
+.tw-score div:last-child {
+  flex-direction: row-reverse;
+}
+.tw-score b {
+  font-size: 23px;
+  color: var(--tone);
+}
+.tw-score span {
+  width: 7.8em;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tw-score div:last-child span {
+  text-align: left;
+}
+.tw-space {
+  position: relative;
+  min-height: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.tw-space:active {
+  cursor: grabbing;
+}
+.tw-camera {
+  position: absolute;
+  right: 0;
+  bottom: 10px;
+  padding: 4px;
+  background: #0b1736ce;
+  border-radius: 15px;
+  gap: 0;
+}
+.tw-camera button {
+  min-height: 36px;
+  font-size: 13px;
+  border: 0;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: transparent;
+}
+.tw-dock {
+  width: min(975px, 100%);
+  margin: 0 auto;
+  border-radius: 26px;
+  border: 1px solid var(--line);
+  background: linear-gradient(120deg, #0d2345f7, #0b142ff7 68%, #1d224af5);
+  box-shadow:
+    0 22px 70px #0005,
+    inset 0 1px 1px #fff1;
+  backdrop-filter: blur(16px);
+  padding: clamp(17px, 2vw, 28px);
+  max-height: 47dvh;
+  overflow: auto;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+.tw-welcome,
+.tw-round,
+.tw-lobby {
+  display: grid;
+  grid-template-columns: 1fr minmax(342px, 0.94fr);
+  align-items: center;
+  gap: clamp(20px, 3vw, 52px);
+}
+.tw-round {
+  grid-template-columns: 1fr minmax(338px, 0.85fr);
+}
+.tw-actions > *,
+.tw-levels > *,
+.tw-switch > * {
+  flex: 1;
+}
+.tw-levels,
+.tw-switch {
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tw-levels button,
+.tw-switch button {
+  font-size: 13px;
+  padding: 0 8px;
+  gap: 7px;
+  min-height: 40px;
+}
+.tw-levels b {
+  opacity: 0.68;
+}
+.tw-app .tw-links {
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.tw-links button {
+  border: none;
+  background: none;
+  min-height: 28px;
+  padding: 0 4px;
+  color: #bfd6f5;
+  font-size: 13px;
+}
+.tw-links button:hover {
+  color: white;
+  background: none;
+}
+.tw-lobby .tw-levels {
+  margin-top: 14px;
+}
+.tw-list {
+  display: grid;
+  gap: 9px;
+}
+.tw-list button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tw-math,
+.tw-depth {
+  font-size: clamp(15px, 1.45vw, 20px);
+  color: var(--tone);
+  font-weight: 770;
+  margin-top: 12px;
+}
+.tw-math {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.tw-math span {
+  color: white;
+}
+.tw-math b {
+  padding: 6px 10px;
+  background: #86cdff15;
+  border-radius: 10px;
+}
+.tw-depth {
+  margin-top: 4px;
+  color: #e3ddff;
+}
+.tw-dial {
+  flex: 1;
+  text-align: center;
+  justify-content: space-between;
+  border-radius: 16px;
+  background: #040f26a6;
+  border: 1px solid var(--line);
+  padding: 5px;
+  gap: 3px;
+  white-space: nowrap;
+}
+.tw-dial button {
+  font-size: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+}
+.tw-dial small {
+  font-size: 10px;
+  color: var(--dim);
+}
+.tw-dial strong {
+  color: var(--tone);
+  font-size: 20px;
+}
+.tw-actions + .tw-actions {
+  margin-top: 11px;
+}
+.tw-input .tw-actions .tw-primary {
+  flex: 2;
+}
+.tw-solve {
+  margin-top: 10px;
+  color: var(--gold);
+  font-size: 14px;
+}
+.tw-app [role="alert"] {
+  color: #ffb395;
+  margin-bottom: 9px;
+}
+.tw-scan {
+  text-align: center;
+}
+@media (max-width: 850px) {
+  .tw-app {
+    --edge: 10px;
+    font-size: 14px;
+  }
+  .tw-dock {
+    padding: 15px;
+  }
+  .tw-welcome,
+  .tw-round,
+  .tw-lobby {
+    gap: 14px;
+    grid-template-columns: 1fr minmax(310px, 0.95fr);
+  }
+  .tw-score span {
+    width: 5.8em;
+  }
+  .tw-app small {
+    font-size: 10px;
+  }
+  .tw-dial small {
+    font-size: 9px;
+  }
+  .tw-dial strong {
+    font-size: 18px;
+  }
+  .tw-actions {
+    gap: 6px;
+  }
+  .tw-app header strong {
+    font-size: 16px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 510px) {
+  .tw-welcome,
+  .tw-round,
+  .tw-lobby {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .tw-app .tw-dock {
+    border-radius: 20px;
+    max-height: 55dvh;
+  }
+  .tw-app header {
+    gap: 6px;
+  }
+  .tw-app header small {
+    font-size: 9px;
+  }
+  .tw-app header strong {
+    font-size: 14px;
+  }
+  .tw-right {
+    gap: 6px;
+  }
+  .tw-app header button {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .tw-app header .tw-back {
+    font-size: 20px;
+  }
+  .tw-app[data-view="battle"] .tw-name,
+  .tw-app[data-view="battle"] .tw-sound {
+    display: none;
+  }
+  .tw-score {
+    position: static;
+    transform: none;
+    margin-left: 2px;
+  }
+  .tw-score div {
+    padding: 3px 8px;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .tw-score span {
+    width: 4.7em;
+  }
+  .tw-levels button {
+    padding: 0 5px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .tw-dial button {
+    min-width: 35px;
+  }
+  .tw-math {
+    gap: 9px;
+    font-size: 15px;
+  }
+  .tw-depth {
+    font-size: 15px;
+  }
+  .tw-app h2 {
+    margin: 4px 0;
+  }
+  .tw-camera {
+    bottom: 3px;
+  }
+  .tw-camera button {
+    min-height: 32px;
+    font-size: 12px;
+  }
+  .tw-links button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  .tw-app {
+    font-size: 12px;
+  }
+  .tw-score span {
+    width: 3.65em;
+  }
+  .tw-app .tw-sound {
+    display: none;
+  }
+  .tw-dock {
+    padding: 10px;
+  }
+  .tw-dial button {
+    min-width: 31px;
+  }
+  .tw-dial small {
+    font-size: 8px;
+  }
+  .tw-app header strong {
+    font-size: 12px;
+  }
+  .tw-app .tw-actions > button {
+    padding: 0 11px;
+  }
+  .tw-levels b {
+    display: none;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .tw-app {
+    font-size: 12px;
+    --edge: 6px;
+  }
+  .tw-dock {
+    padding: 10px;
+    max-height: 43dvh;
+    border-radius: 15px;
+  }
+  .tw-welcome,
+  .tw-round,
+  .tw-lobby {
+    gap: 10px;
+    grid-template-columns: 1fr 1.15fr;
+  }
+  .tw-app button,
+  .tw-app .tw-primary {
+    min-height: 33px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .tw-app h1,
+  .tw-app h2 {
+    font-size: 18px;
+    margin: 3px 0;
+  }
+  .tw-app small {
+    font-size: 9px;
+  }
+  .tw-app .tw-name {
+    display: none;
+  }
+  .tw-levels button,
+  .tw-levels,
+  .tw-switch {
+    gap: 4px;
+    font-size: 11px;
+    margin-bottom: 3px;
+  }
+  .tw-score div {
+    padding: 0 8px;
+  }
+  .tw-score span {
+    width: 6em;
+  }
+  .tw-app .tw-links {
+    margin-top: 2px;
+  }
+  .tw-app .tw-links button {
+    min-height: 22px;
+    font-size: 11px;
+  }
+  .tw-math,
+  .tw-depth {
+    margin: 4px 0 0;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .tw-math b {
+    padding: 2px 6px;
+  }
+  .tw-dial {
+    padding: 2px;
+  }
+  .tw-dial button {
+    min-width: 31px;
+    font-size: 18px;
+  }
+  .tw-dial small {
+    display: none;
+  }
+  .tw-actions + .tw-actions {
+    margin-top: 5px;
+  }
+  .tw-camera {
+    bottom: 3px;
+  }
+  .tw-camera button {
+    min-height: 29px;
+    font-size: 11px;
+    min-width: 33px;
+  }
+}
