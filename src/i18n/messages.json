@@ -2165,7 +2165,7 @@
   "При каком x верно x² − 4 < 0?": {"en":"Which x satisfies x² − 4 < 0?","zh":"哪个 x 满足 x² − 4 < 0？"},
   "При умножении трёх отрицательных чисел результат отрицателен. Поэтому у отрицательного числа есть действительный кубический корень.": {"en":"Three negative factors give a negative product. A negative number has a real cube root.","zh":"三个负数相乘结果为负，所以负数有实数立方根。"},
   "Прибавьте четыре к обеим частям и разделите на два. Получится x > 2. Сама двойка даёт ноль и не подходит.": {"en":"Add four to both sides and divide by two. This gives x > 2. Two itself gives zero and is excluded.","zh":"两边同时加四，再除以二，得到 x > 2。二本身使结果为零，不符合条件。"},
-  "Приблизить доску": {"en":"Zoom in on board","zh":"拉近棋盘"},
+  "Приблизить доску": {"en":"Zoom in on board","zh":"拉近黑板"},
   "Приравняй высоту полю H =": {"en":"Set the height equal to H =","zh":"令高度等于 H ="},
   "Присмотритесь к пешке h6 и слону на g5.": {"en":"Look at the pawn on h6 and the bishop on g5.","zh":"留意 h6 的兵和 g5 的象。"},
   "Пробой щита!": {"en":"Shield breached!","zh":"护盾被突破！"},

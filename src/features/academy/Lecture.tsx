@@ -1,4 +1,3 @@
-import { tr } from "../../i18n";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import * as T from "three";
@@ -11,8 +10,8 @@ const W = 1800,
   scale = 5.74 / W,
   front = -1.884;
 const chalk = "#fff4d8",
-  mint = "#6cf6d2",
-  amber = "#ffcc66";
+  mint = "#b3e1cb",
+  amber = "#ffcf78";
 function plot(index: number) {
   if (index >= 3) {
     // All examples share the same board bounds, including the zero axes.
@@ -67,9 +66,9 @@ function blackboard() {
   const g = c.getContext("2d")!,
     r = seed(8282);
   const grad = g.createRadialGradient(1030, 72, 35, 884, 408, 1060);
-  grad.addColorStop(0, "#235153");
-  grad.addColorStop(0.71, "#113a3d");
-  grad.addColorStop(1, "#112f37");
+  grad.addColorStop(0, "#29443e");
+  grad.addColorStop(0.71, "#142f29");
+  grad.addColorStop(1, "#102720");
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
   for (let i = 0; i < 4300; i++) {
@@ -102,14 +101,13 @@ function draw(map: T.CanvasTexture, base: HTMLCanvasElement, index: number, x: n
     g.setLineDash([]);
   }
   function text(s: string, c: string, x: number, y: number, size: number, math = false) {
-    g.font = math ? "italic " + size + "px Georgia, serif" : "600 " + size + "px Caveat, cursive";
+    g.font = (math ? "italic " : "") + size + "px Georgia, serif";
     g.fillStyle = c;
     g.fillText(s, x, y, x < 790 ? (y === 635 ? 550 : 645) : 180);
   }
   g.lineJoin = g.lineCap = "round";
-  text(lesson.title, chalk, 112, 157, 111);
-  line(115, 188, 586, 180, mint, 4);
-  line(191, 191, 565, 185, mint + "99", 2);
+  text(lesson.title, chalk, 112, 157, 96);
+  line(115, 193, 704, 193, mint + "99", 3);
   text(lesson.formula, chalk, 119, 322, 78, true);
   if (index === 2) text("∫₁ᵇ 2x dx = b² − 1", mint, 119, 461, 62, true);
   else text(lesson.rule, mint, 119, 461, 74, true);
@@ -293,12 +291,6 @@ export default function Lecture({ session }: { session: Academy }) {
     [],
   );
   useEffect(() => {
-    document.fonts
-      .load("600 64px Caveat", tr("Производная"))
-      .then(() => {
-        desk.last = "";
-      })
-      .catch(() => {});
     return () => {
       dispose(desk.actor.root);
       desk.map.dispose();
