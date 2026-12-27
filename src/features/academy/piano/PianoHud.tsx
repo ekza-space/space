@@ -310,7 +310,7 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
           </div>
           <input
             type="range"
-            aria-label={tr("Такт")}
+            aria-label={tr("Bar")}
             min="0"
             max={p.count - 1}
             value={p.bar}

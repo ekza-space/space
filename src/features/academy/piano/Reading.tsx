@@ -76,7 +76,7 @@ export function Reading({ p, hide, share }: { p: Practice; hide: () => void; sha
           {tr("Лента")}
         </button>
         <button onClick={() => p.ribbon(false)} aria-pressed={!ribbon}>
-          {tr("Такт")}
+          {tr("Bar")}
         </button>
         <div className="vp-loop">
           <button title={tr("Начало повтора")} onClick={p.markIn} aria-pressed={mark !== undefined}>
