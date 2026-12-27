@@ -15,11 +15,15 @@ const model = createServer(async (req, res) => {
   if (req.url === "/api/tags") return res.end(JSON.stringify({ models: [{ name: "fixture", size: 10 }] }));
   let raw = "";
   for await (const chunk of req) raw += chunk;
-  const guard = JSON.parse(raw).options.num_predict === 16;
+  const guard = JSON.parse(raw).format?.properties.allowed.type === "boolean";
   res.end(
     JSON.stringify({
       eval_count: guard ? 2 : 23,
-      message: { content: guard ? "YES" : "Consider dividing water between two thirsty travellers." },
+      message: {
+        content: guard
+          ? JSON.stringify({ allowed: true })
+          : "Consider dividing water between two thirsty travellers.",
+      },
     }),
   );
 });
