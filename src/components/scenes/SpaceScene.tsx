@@ -245,7 +245,7 @@ export default function SpaceScene({
   const quality = useSceneQuality({
     roomId,
     mobileUi,
-    grassLimit: !hall && roomEnvironmentId === "cosmic-grass" ? grassInstances : 0,
+    grassLimit: hall || roomEnvironmentId === "cosmic-grass" ? grassInstances : 0,
     paused: active || Boolean(workshop),
     socket: socketClient,
     epoch: presenceEpoch,
@@ -469,7 +469,10 @@ export default function SpaceScene({
       >
         {reportScene && <SceneFrame report={reportScene} />}
         {typeof workshop === "function" ? workshop(publishMovement) : workshop ?? <>
-        {hall ? <HallScene followTarget={followTarget} session={hall} enabled={controlsEnabled} mobile={mobileUi} /> : <>
+        {hall ? <HallScene
+          grassInstances={grassInstances} visibleGrass={quality.grass} followTarget={followTarget}
+          session={hall} enabled={controlsEnabled} mobile={mobileUi}
+        /> : <>
           {/* fallback floor matches grass patch size */}
           <RigidBody
             type="fixed"

@@ -7,6 +7,8 @@ export function isIslandGate(id: string): id is IslandGate {
 }
 
 export const gateDistance = 39;
+// Local x, z and height of the flowering trees behind each island gate.
+export const groveTree = [3.3, -1.78, 4.35] as const;
 export const radius = 6.9;
 export const inset = 1.65;
 export const bridgeHalfWidth = 1.72;
