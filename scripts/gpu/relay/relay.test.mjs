@@ -62,7 +62,11 @@ test("verified account sees only owned online GPU, single-use tickets and bounde
   const started = new Promise((resolve) => {
     ready = resolve;
   });
-  const host = connect({ url, secret, keys, token: "local", origin, endpoint, ready, closed() {} });
+  const whisper = async (body) => ({
+    status: 200,
+    text: JSON.parse(body).pcm === "fixture" ? "hello voice" : "invalid",
+  });
+  const host = connect({ whisper, url, secret, keys, token: "local", origin, endpoint, ready, closed() {} });
   t.after(() => {
     host.close();
     app.close();
@@ -98,17 +102,29 @@ test("verified account sees only owned online GPU, single-use tickets and bounde
   const box = channel(browser, key, id);
   ws.send(box.seal({ seq: 1, path: "/load", body: "{}" }));
   assert.equal(box.open(new Uint8Array((await once(ws, "message"))[0])).error, 403);
-  const messages = [];
-  const finished = new Promise((resolve) =>
-    ws.on("message", (b) => {
-      const msg = box.open(new Uint8Array(b));
-      messages.push(msg);
-      if (msg.done) resolve();
-    }),
-  );
-  ws.send(box.seal({ seq: 2, path: "/catalog", body: "{}" }));
-  await finished;
-  assert.equal(messages.map((m) => m.text).join(""), "hello");
+  async function query(seq, path, body = "{}") {
+    const messages = [];
+    await new Promise((resolve) => {
+      const receive = (b) => {
+        const msg = box.open(new Uint8Array(b));
+        assert.equal(msg.seq, seq);
+        messages.push(msg);
+        if (msg.done) {
+          ws.off("message", receive);
+          resolve();
+        }
+      };
+      ws.on("message", receive);
+      ws.send(box.seal({ seq, path, body }));
+    });
+    return messages.map((m) => m.text).join("");
+  }
+  assert.equal(await query(2, "/catalog"), "hello");
+  assert.deepEqual(JSON.parse(await query(3, "/voice/status")), { status: 200, available: true });
+  assert.deepEqual(JSON.parse(await query(4, "/voice", JSON.stringify({ pcm: "fixture" }))), {
+    status: 200,
+    text: "hello voice",
+  });
   const closed = once(ws, "close");
   await post("logout", "me", {}, "https://www.ekza.io");
   await closed;
