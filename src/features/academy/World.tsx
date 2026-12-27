@@ -28,6 +28,7 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
       zoom: 1,
       enter: room === "chess" && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0,
       first: true,
+      walking: false,
       look: new T.Vector3(),
     }),
     [room],
@@ -66,13 +67,14 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
     };
     const move = (e: PointerEvent) => {
       if (drag.id !== e.pointerId) return;
-      const limit = room === "math" ? 0.62 : Math.PI;
+      const limit =
+        room === "math" ? 0.62 : room === "chess" && session.match?.walking ? Infinity : Math.PI;
       drag.az = T.MathUtils.clamp(drag.dx + (drag.x - e.clientX) * 0.006, -limit, limit);
       drag.el = T.MathUtils.clamp(drag.dy + (e.clientY - drag.y) * 0.004, room === "chess" ? -0.55 : -0.18, 0.43);
       wake();
     };
-    const end = () => {
-      drag.id = -1;
+    const end = (e: PointerEvent) => {
+      if (e.pointerId === drag.id) drag.id = -1;
     };
     const zoom = (e: WheelEvent) => {
       drag.zoom = T.MathUtils.clamp(drag.zoom * Math.exp(e.deltaY * 0.0007), 0.76, 1.22);
@@ -122,6 +124,35 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
     parent.position.set(0, 0, 0);
     const aspect = size.width / size.height,
       narrow = aspect < 0.94;
+    const walking = lobby && !!session.match?.walking;
+    if (walking !== drag.walking) {
+      // The board always opens from its own side. Restore the aisle bearing on return.
+      drag.walking = walking;
+      drag.az = walking ? session.match!.floor.az : 0;
+      drag.el = 0;
+      drag.zoom = 1;
+      drag.id = -1;
+    }
+    if (walking) {
+      const floor = session.match!.floor;
+      drag.enter = 0;
+      floor.az = drag.az;
+      const pitch = 0.55 + drag.el * 0.6 + floor.lean * 0.25;
+      const radius = (narrow ? 4.65 : 4.52) * drag.zoom;
+      const x = Math.sin(drag.az), z = Math.cos(drag.az);
+      // Shorten the boom as it meets the railing, keeping the camera above chairs.
+      const offset = floor.cameraOffset(radius * Math.cos(pitch));
+      const height = 1.16 + radius * Math.sin(pitch);
+      lens.position.set(floor.x + x * offset, height, floor.z + z * offset);
+      const ahead = Math.min(1.65, offset * 0.45);
+      lens.lookAt(floor.x - x * ahead, 0.9, floor.z - z * ahead);
+      lens.aspect = aspect;
+      lens.fov = narrow ? 73 : 61;
+      lens.clearViewOffset();
+      lens.updateProjectionMatrix();
+      drag.first = true;
+      return;
+    }
     // Approach the study table once. Interrupt on interaction or reduced motion.
     drag.enter = focus || lobby ? 0 : Math.max(0, drag.enter - Math.min(dt, 0.1) / 1.22);
     const approach = drag.enter * drag.enter * (3 - 2 * drag.enter);
@@ -201,7 +232,10 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
           : focus
             ? 6.18
             : 8.11;
-    const viewH = Math.max(2 * radius * Math.tan((fov * Math.PI) / 360), minWidth / aspect);
+    const overview = lobby && session.match?.onFloor && focus;
+    const viewH = overview
+      ? Math.max(10 * scale, (10.45 * scale) / aspect)
+      : Math.max(2 * radius * Math.tan((fov * Math.PI) / 360), minWidth / aspect);
     lens.aspect = aspect;
     lens.fov = T.MathUtils.lerp(lens.fov, (Math.atan(viewH / (2 * radius)) * 360) / Math.PI, alpha);
     const offset = lobby

@@ -4,6 +4,7 @@ import type { Square } from "chess.js";
 import { Icon } from "../Icon";
 import { pieceName } from "./study";
 import type { Match, Table } from "./match";
+import { WalkControls } from "./WalkControls";
 import "./match.css";
 
 function players(table: Table) {
@@ -13,7 +14,7 @@ function players(table: Table) {
     (table.black?.name ?? (table.result ? tr("Чёрные") : tr("Свободно")))
   );
 }
-function Lobby({ match }: { match: Match }) {
+function Lobby({ match, enabled }: { match: Match; enabled: boolean }) {
   const { tables, limit, status, error, busy } = match.snapshot();
   const [list, show] = useState(false);
   const { chessName } = useSyncExternalStore(match.session.subscribe, match.session.snapshot);
@@ -24,9 +25,23 @@ function Lobby({ match }: { match: Match }) {
   }, [chessName, match]);
   const ready = status === "ready",
     waiting = tables.find((t) => !t.black && !t.result);
+  const walking = match.walking;
+  const nearby = walking ? match.floor.plan.desks.find((d) => d.slot === match.snapshot().nearby) : undefined;
+  function hint() {
+    if (error || !ready) return error || match.instruction;
+    if (nearby?.table) return tr("Стол №") + " " + nearby.table.id;
+    if (walking && !nearby) return tr("Подойдите к столу или нажмите на него.");
+    if (nearby || !tables.length) return tr("Откройте стол, чтобы сыграть белыми.");
+    return tr("Выберите стол в зале или в списке.");
+  }
   const count = tables.reduce((n, t) => n + Number(!!t.white) + Number(!!t.black), 0);
   return (
     <>
+      {walking && !list && !login && (
+        <div className="ch-walk-tip ac-glass">
+          <kbd>WASD</kbd> {tr("Движение")} <kbd>Shift</kbd> {tr("Бег")}
+        </div>
+      )}
       <div className="ac-float ac-glass">
         <button className="ch-museum" onClick={() => match.museum()}>
           {tr("Музей")}
@@ -37,6 +52,7 @@ function Lobby({ match }: { match: Match }) {
         </button>
         <button onClick={match.local}>{tr("Вдвоём")}</button>
       </div>
+      {walking && <WalkControls match={match} enabled={enabled && !login && !list && ready && !busy} />}
       {login && (
         <aside role="dialog" aria-label={tr("Вход в клуб")} className="ac-glass ac-pop ch-login">
           <header>
@@ -47,7 +63,9 @@ function Lobby({ match }: { match: Match }) {
           </header>
           <h2>{tr("Вход в клуб")}</h2>
           <p>
-            {tr("Сетевые партии сохраняются в открытом архиве под именем Ekza. В музее можно смотреть без входа.")}
+            {tr(
+              "Сетевые партии сохраняются в открытом архиве под именем Ekza. В музее можно смотреть без входа.",
+            )}
           </p>
           {Login && <Login />}
         </aside>
@@ -77,11 +95,14 @@ function Lobby({ match }: { match: Match }) {
           )}
         </aside>
       )}
-      <section className="ac-panel ac-glass ch-duel ch-lobby" aria-label={tr("Шахматный клуб")}>
+      <section
+        className={"ac-panel ac-glass ch-duel ch-lobby" + (walking ? " ch-walking" : "")}
+        aria-label={tr("Шахматный клуб")}
+      >
         <div className="ch-duel-title">
           <div>
             <small>{ready ? tr("За столами ·") + " " + count : "EKZA SPACE"}</small>
-            <strong>{tr("Шахматный клуб")}</strong>
+            <strong>{nearby?.table ? players(nearby.table) : tr("Шахматный клуб")}</strong>
           </div>
           <div className="ch-hist">
             <button onClick={() => match.museum("archive")}>{tr("Архив")}</button>
@@ -96,14 +117,7 @@ function Lobby({ match }: { match: Match }) {
           </small>
         )}
         <div className="ch-duel-bottom">
-          <p role="status">
-            {error ||
-              (ready
-                ? !tables.length
-                  ? tr("Откройте стол, чтобы сыграть белыми.")
-                  : tr("Выберите стол в зале или в списке.")
-                : match.instruction)}
-          </p>
+          <p role="status">{hint()}</p>
           {ready ? (
             <div>
               {!!tables.length && (
@@ -111,7 +125,20 @@ function Lobby({ match }: { match: Match }) {
                   {tr("Столы ·")} {tables.length}
                 </button>
               )}
-              {waiting ? (
+              {nearby ? (
+                <button
+                  className="ac-primary"
+                  disabled={busy}
+                  onClick={() => match.open(nearby.table?.id ?? 0, nearby.slot)}
+                >
+                  <kbd>E</kbd>
+                  {!nearby.table
+                    ? tr("Новый стол")
+                    : nearby.table.black || nearby.table.result
+                      ? tr("Смотреть")
+                      : tr("Сесть")}
+                </button>
+              ) : waiting ? (
                 <button className="ac-primary" disabled={busy} onClick={() => match.open(waiting.id)}>
                   {tr("Сесть за №")} {waiting.id}
                 </button>
@@ -157,7 +184,7 @@ export function MatchHud({ match, enabled }: { match: Match; enabled: boolean })
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [enabled, match, view, confirm]);
-  if (view === "lobby") return <Lobby match={match} />;
+  if (view === "lobby") return <Lobby match={match} enabled={enabled} />;
   const local = view === "local",
     watch = view === "watch",
     live = !result && !local && !watch && !!table?.black;

@@ -1,3 +1,4 @@
+import { ClubFloor, layout } from "./clubFloor";
 import { tr } from "../../../i18n";
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from "chess.js";
 import type { Socket } from "socket.io-client";
@@ -6,6 +7,7 @@ import { moveText, positionOf } from "./study";
 
 type Player = { id: string; name: string };
 export type Table = {
+  slot?: number;
   id: number;
   game?: number;
   delta?: number;
@@ -56,10 +58,12 @@ type State = {
   error: string;
   busy: boolean;
   login?: boolean;
+  nearby?: number;
 };
 const clear = { selected: undefined, options: [], promotion: undefined, busy: false, error: "" };
 const initial: State = {
   login: false,
+  nearby: undefined,
   ...clear,
   view: "study",
   status: "offline",
@@ -76,6 +80,17 @@ const initial: State = {
 
 export class Match {
   constructor(readonly session: Academy) {}
+  readonly floor = new ClubFloor();
+  get onFloor() {
+    const { roster, xr } = this.session.snapshot();
+    return this.state.view === "lobby" && !!roster && !xr;
+  }
+  get walking() {
+    return this.onFloor && !this.session.snapshot().focus;
+  }
+  proximity(slot?: number) {
+    if (slot !== this.state.nearby) this.set({ nearby: slot });
+  }
   private game = new Chess();
   position = positionOf(this.game);
   private state: State = initial;
@@ -94,6 +109,7 @@ export class Match {
   snapshot = () => this.state;
   private set(patch: Partial<State>) {
     this.state = { ...this.state, ...patch };
+    if (patch.tables) this.floor.plan = layout(patch.tables, this.state.limit || 3);
     this.listeners.forEach((cb) => cb());
   }
   private disconnect() {
@@ -209,7 +225,7 @@ export class Match {
     this.set({ ...clear, busy: true });
     this.socket.emit("act", action);
   }
-  open = (id: number) => {
+  open = (id: number, slot?: number) => {
     if (this.state.view !== "lobby" || this.state.status !== "ready" || this.state.busy) return;
     const t = this.state.tables.find((t) => t.id === id);
     if (t && (t.black || t.result)) {
@@ -220,7 +236,7 @@ export class Match {
       this.set({ login: true, error: errors.auth });
       return;
     }
-    this.send({ kind: "sit", table: id });
+    this.send({ kind: "sit", table: id, slot });
   };
   leave = () => {
     const { view, table } = this.state;
@@ -238,12 +254,15 @@ export class Match {
   // The hall and camera expand together. Tables keep roughly human scale.
   get hallScale() {
     if (this.state.view !== "lobby") return 1;
+    if (this.onFloor) return this.floor.plan.scale;
     return Math.max(1, Math.sqrt((this.state.tables.length + 1) / 2));
   }
   get playable() {
     const { view, table, side, result, busy } = this.state;
     return (
-      !result && !busy && (view === "local" || (view === "seat" && !!table?.black && side === this.game.turn()))
+      !result &&
+      !busy &&
+      (view === "local" || (view === "seat" && !!table?.black && side === this.game.turn()))
     );
   }
   get instruction() {
@@ -257,12 +276,17 @@ export class Match {
     if (table && !table.black) return tr("Ждём второго игрока");
     const turn = this.game.turn() === "w" ? tr("Ход белых") : tr("Ход чёрных");
     return (
-      (view === "seat" ? (this.state.side === this.game.turn() ? tr("Ваш ход") : tr("Ход соперника")) : turn) +
-      (this.position.check ? " " + tr("· шах") : "")
+      (view === "seat"
+        ? this.state.side === this.game.turn()
+          ? tr("Ваш ход")
+          : tr("Ход соперника")
+        : turn) + (this.position.check ? " " + tr("· шах") : "")
     );
   }
   get note() {
-    return !this.position.move && this.state.table?.last ? this.state.table.last : moveText(this.position.move);
+    return !this.position.move && this.state.table?.last
+      ? this.state.table.last
+      : moveText(this.position.move);
   }
   pick = (square: Square, promotion?: PieceSymbol) => {
     if (!this.playable) return;

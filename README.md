@@ -160,7 +160,7 @@ The [Academy](docs/academy.md) adds three islands with their own bridges in
 **Portal Hall**. Walk in, click an arch or choose it on **Map**. **Math studio**
 (`/space/1#academy`) has interactive calculus lessons. **Grand piano**
 (`/space/1#piano`) supports MIDI and fifteen Bach inventions. **Chess club**
-(`/space/1#club`) opens live tables for players and spectators. **Chess Pocket**
+(`/space/1#club`) opens a walkable room. Move with WASD, arrows or the touch stick, hold Shift to run and drag to turn. Press E near a table or click it to sit or watch. Top view and the list offer direct access. Seats stay fixed across screen sizes and changes to other tables. **Chess Pocket**
 (`/space/1#chess`) opens the tactics table with five annotated games and an
 optional archive. Each room uses your selected avatar and supports WebXR.
 The [mobile apps](mobile/README.md) include all three local worlds on first launch.

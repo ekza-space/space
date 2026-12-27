@@ -37,9 +37,13 @@ await withAccounts(
       sit(watch, 0, "fake");
       await until("guests cannot sit", () => watch.errors[0] === "auth");
       watch.errors = [];
-      sit(a, 0, "Лиза");
+      act(a, "sit", 0, { name: "Лиза", slot: 2 });
       await until("white seat", () => watch.tables.length === 1);
       const id = watch.tables[0].id;
+      assert.equal(watch.tables[0].slot, 2);
+      act(b, "sit", 0, { slot: 2 });
+      await until("same physical table was claimed", () => b.errors[0] === "occupied");
+      b.errors = [];
       assert.equal(watch.tables[0].white.name, "Ada");
       assert(!("account" in watch.tables[0].white));
       const duplicate = await join("Ada");
@@ -48,6 +52,7 @@ await withAccounts(
       sit(b, id, "Ваня");
       sit(c, 0, "Саша");
       await until("second table", () => watch.tables.length === 2 && watch.tables[0].black);
+      assert.deepEqual(watch.tables.map(t => t.slot), [2,0]);
       const other = watch.tables[1].id;
       sit(d, other, "Катя");
       await until("two live games", () => watch.tables[1].black);

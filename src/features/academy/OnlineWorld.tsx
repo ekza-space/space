@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore, useMemo } from "react";
 import { SeatContext, type SeatProps } from "./Seats";
+import { Visitors } from "./chess/Visitors";
 import { match } from "./chess/match";
 import type { Academy, Room } from "./session";
 import World from "./World";
@@ -25,6 +26,7 @@ export default function OnlineWorld({ session, room, avatar, club }: Props) {
   return (
     <SeatContext.Provider value={Seat}>
       <World room={room} session={session} avatar={avatar} />
+      {room === "chess" && <Visitors match={match(session)} avatar={avatar} />}
       {room === "math" && !focus && (
         <>
           {(!xr ? [undefined, ...others] : others).slice(0, 12).map((id, i) => {
