@@ -123,7 +123,7 @@ while moving to sprint at 1.65 times walking speed. Release it to walk again.
 Other players see the running animation. Avatars without a dedicated run
 use a quicker cycle derived from their walk. The EKZA menu contains
 the account and room controls. **Surprise me** takes players to an unexplored
-approach without launching anything. Checkmarks on the map track the 14
+approach without launching anything. Checkmarks on the map track the 11
 directions in local storage, separately from world and account saves.
 
 Each portal has its own animated material in `gatewayShaders.ts`. The hall
@@ -132,8 +132,7 @@ renders a second view, up close at 256px on mobile or 512px on desktop.
 System reduced motion stops the shader clock. Opening the map hides the
 surfaces and stops the reflection pass.
 
-Walk through Dunes or Amethyst to open Sun Vault or Petal Pop directly.
-At the other original gates, use **E** for the main destination or **Play** /
+At the original gates with game shortcuts, use **E** for the main destination or **Play** /
 **G** for a short game. **Map → Games** or `/space/1#games` opens the shelf.
 With a game open, the grid button returns to all games.
 
@@ -141,13 +140,11 @@ With a game open, the grid button returns to all games.
 | --- | --- | --- | --- |
 | Isles | [Garden of Thoughts](https://space.ekza.io/space/1#garden) | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
 | Forest | Fablewood and Pine Run | [Glow Echo](https://space.ekza.io/space/1#game=lanterns) | Repeat three firefly patterns |
-| Dunes | Sun Vault | [Sun Vault](https://space.ekza.io/space/1#game=vault) | Push two boxes onto seals |
-| Stellar | Computronium or walk on to Horizon | [Starfall](https://space.ekza.io/space/1#game=starfall) | Catch seven stars |
-| Relay | Servers and Bloom Garden or walk on to Lagoon | [Rush Post](https://space.ekza.io/space/1#game=courier) | Deliver three parcels in 45 seconds |
-| Amethyst | Petal Pop | [Petal Pop](https://space.ekza.io/space/1#game=bloom) | Open all nine flowers |
+| Stellar | Computronium | [Starfall](https://space.ekza.io/space/1#game=starfall) | Catch seven stars |
+| Relay | Servers and Bloom Garden | [Rush Post](https://space.ekza.io/space/1#game=courier) | Deliver three parcels in 45 seconds |
 | Reef | [Intercept](https://space.ekza.io/space/1#radar) | [Tide Hop](https://space.ekza.io/space/1#game=tide) | Cross the crabs' path to the flag |
-| Horizon | Sunset Rise | [Solar Dash](https://space.ekza.io/space/1#game=dash) | Dodge cones and jump rails |
-| Lagoon | Ice Run | [Ice Drift](https://space.ekza.io/space/1#game=frost) | Slide through four crystals |
+| Games shelf | Direct launch | [Solar Dash](https://space.ekza.io/space/1#game=dash) | Dodge cones and jump rails |
+| Games shelf | Direct launch | [Ice Drift](https://space.ekza.io/space/1#game=frost) | Slide through four crystals |
 
 Press **Play** to start. Use the arrow keys or WASD to move and Space for
 the action shown. On touch screens use the direction buttons or tap the

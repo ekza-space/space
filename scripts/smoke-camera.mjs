@@ -44,7 +44,7 @@ await withRoomServer(async ({ dir, url }) => {
       });
     });
     const results = [];
-    for (const hash of ["", "#world=3", "#forest", "#run=sunset"]) {
+    for (const hash of ["", "#world=3", "#forest", "#run=pines"]) {
       await page.goto(url + "/space/1" + hash, { waitUntil: "domcontentloaded" });
       await page.waitForSelector('html[data-ekza-scene="ready"]');
       await page.waitForFunction(() => window.samples.length >= 12);

@@ -16,18 +16,6 @@ export const courses = [
     "__DBA__",
     "__DAD__",
   ].join("") },
-  { hash: "#run=sunset", name: tr("Sunset Rise"), board: [
-    "__GAJ__",
-    "__ABA__",
-    "__Pba__",
-    "__fkg__",
-    "__gmg__",
-    "__PQP__",
-    "__PbP__",
-    "__ABA__",
-    "__JAG__",
-  ].join("") },
-  { hash: "#run=ice", name: tr("Ice Run"), board: LAYOUTS[1].board },
   { hash: "#run=garden", name: tr("Bloom Garden"), board: LAYOUTS[2].board },
 ];
 

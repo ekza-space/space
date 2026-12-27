@@ -22,15 +22,6 @@ export const catalog = {
     icon: "M12 8v10M12 10C3-4-2 10 9 13c-11 4-2 12 3 2 5 10 14 2 3-2C26 10 21-4 12 10ZM10 3l2 4 2-4",
     load: () => import("./games/lanterns"),
   },
-  vault: {
-    name: tr("Sun Vault"),
-    description: tr("Push both relics onto the golden seals. You can undo a push."),
-    accent: "#ffd078",
-    background: "#874635",
-    unit: "moves",
-    icon: "M12 2 2 7v10l10 5 10-5V7Zm0 20V12l10-5M2 7l10 5M7 4.5l10 5",
-    load: () => import("./games/vault"),
-  },
   starfall: {
     name: tr("Starfall"),
     description: tr("Catch seven falling stars before three slip past you."),
@@ -48,15 +39,6 @@ export const catalog = {
     unit: "s",
     icon: "M7 5h14v14H7ZM7 6l7 6 7-6M2 9h2m-3 4h3m-2 4h2",
     load: () => import("./games/courier"),
-  },
-  bloom: {
-    name: tr("Petal Pop"),
-    description: tr("Bloom every flower. Tapping one flips it and its four neighbours."),
-    accent: "#ffb2e2",
-    background: "#713263",
-    unit: "moves",
-    icon: "M12 6C8-3 2 5 6 9c-8 0-5 10 2 7-3 8 11 8 8 0 7 3 10-7 2-7 4-4-2-12-6-3ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
-    load: () => import("./games/bloom"),
   },
   tide: {
     name: tr("Tide Hop"),

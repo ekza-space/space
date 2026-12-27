@@ -11,16 +11,15 @@ import { spillFragment, surfaceFragment, surfaceVertex } from "./gatewayShaders"
 // Local cross-sections of the kit's inner rims. The screens are elliptical,
 // and offset from the walk triggers along the approach vector.
 const large = [2.3, 6.4, 5.905, 1.68] as const;
-const small = [1.55, 3.79, 3.57, 1.68] as const;
 const tunnel = [2.23, 4.92, 4.62, 0] as const;
 const arch = [2.02, 4.69, 4.25, 0] as const;
 const island = [2.67, 2.618, 2.856, 0] as const;
 const rims = {
   Agora: island, Math: island, Piano: island, Chess: island, Isles: island,
   Nightshift: [2.61, 2.86, 2.86, 0],
-  Origin: [5.506, 4.2, 4.2, 0], Forest: large, Dunes: large,
-  Horizon: small, Lagoon: small, Stellar: tunnel, Relay: tunnel,
-  Reef: arch, Amethyst: arch,
+  Origin: [5.506, 4.2, 4.2, 0], Forest: large,
+  Stellar: tunnel, Relay: tunnel,
+  Reef: arch,
 } as const;
 
 function surface(id: Gate) {

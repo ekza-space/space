@@ -7,10 +7,7 @@ export type Point = Cell & { y?: number };
 export type Prop =
   | "star"
   | "rock"
-  | "box"
-  | "seal"
   | "crystal"
-  | "flower"
   | "parcel"
   | "flag"
   | "fly"

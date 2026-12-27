@@ -10,6 +10,7 @@ describe("anonymous session tracking", () => {
       assert.equal(route("#" + zone), zone);
     assert.equal(route("#game=dash"), "dash");
     assert.equal(route("#game=private"), "hall");
+    for (const old of ["#game=vault", "#game=bloom", "#run=ice", "#run=sunset"]) assert.equal(route(old), "hall");
     assert.equal(route("#world=1.mySecret"), "world");
     assert.equal(route("#trail=note"), "build");
     assert.equal(route("#planet=42"), "planet");

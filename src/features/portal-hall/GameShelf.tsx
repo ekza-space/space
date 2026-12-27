@@ -1,7 +1,7 @@
 import { tr } from "../../i18n";
 import { readRecord, formatRecord } from "../arcade/records";
 import type { CSSProperties } from "react";
-import { catalog } from "../arcade/catalog";
+import { catalog, ids, gameLink } from "../arcade/catalog";
 import { GameIcon } from "../arcade/GameIcon";
 import { arcadeGates, gamesByGate } from "./games";
 import { routes, type Gate } from "./navigation";
@@ -10,11 +10,11 @@ import "./shelf.css";
 type ShelfProps = {
   play: (id: Gate) => void;
   close: () => void;
-  academy: (hash: string) => void;
+  open: (hash: string) => void;
   nightshift: () => void;
 };
 
-export function GameShelf({ play, close, nightshift, academy }: ShelfProps) {
+export function GameShelf({ play, close, nightshift, open }: ShelfProps) {
   return (
     <section className="arc-list" aria-label={tr("Portal games")}>
       <div className="shelf-body">
@@ -28,19 +28,19 @@ export function GameShelf({ play, close, nightshift, academy }: ShelfProps) {
           </button>
         </header>
         <div className="shelf-academy">
-          <button onClick={() => academy("#academy")}><b>∫</b> {tr("Math studio")} <small>{tr("Simple Math")}</small></button>
-          <button onClick={() => academy("#piano")}><b>♫</b> {tr("Grand piano")} <small>{tr("Vibe Piano")}</small></button>
-          <button onClick={() => academy("#museum")}><b>♛</b> {tr("Музей шахмат")} <small>{tr("Совместный просмотр")}</small></button>
-          <button onClick={() => academy("#chess")}><b>♞</b> {tr("Chess Pocket")} <small>{tr("Club & puzzles")}</small></button>
+          <button onClick={() => open("#academy")}><b>∫</b> {tr("Math studio")} <small>{tr("Simple Math")}</small></button>
+          <button onClick={() => open("#piano")}><b>♫</b> {tr("Grand piano")} <small>{tr("Vibe Piano")}</small></button>
+          <button onClick={() => open("#museum")}><b>♛</b> {tr("Музей шахмат")} <small>{tr("Совместный просмотр")}</small></button>
+          <button onClick={() => open("#chess")}><b>♞</b> {tr("Chess Pocket")} <small>{tr("Club & puzzles")}</small></button>
         </div>
-        <button className="shelf-night shelf-towers" onClick={() => academy("#duel")} aria-label={tr("Play Tower Duel")}>
+        <button className="shelf-night shelf-towers" onClick={() => open("#duel")} aria-label={tr("Play Tower Duel")}>
           <svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" aria-hidden="true">
             <path d="M3 21h18M6 21l2-10-3-3V3h3v3h3V3h2v3h3V3h3v5l-3 3 2 10M8 11h8m-4 3v3"/>
           </svg>
           <span><strong>{tr("Башни 3D")}</strong> {tr("Parabola · Algebra duel")}</span>
           <b>1 × 1　↗</b>
         </button>
-        <button className="shelf-night shelf-radar" onClick={() => academy("#radar")} aria-label={tr("Play Parabola")}>
+        <button className="shelf-night shelf-radar" onClick={() => open("#radar")} aria-label={tr("Play Parabola")}>
           <svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" aria-hidden="true">
             <path d="M12 12 20 4M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M11 12a1 1 0 1 1 2 0 1 1 0 1 1-2 0"/>
           </svg>
@@ -56,21 +56,22 @@ export function GameShelf({ play, close, nightshift, academy }: ShelfProps) {
           <b>{tr("PIER 09 ↗")}</b>
         </button>
         <div className="shelf-grid">
-          {arcadeGates.map((gate) => {
-            const game = catalog[gamesByGate[gate]];
-            const { best } = readRecord(gamesByGate[gate]);
+          {ids.map((id) => {
+            const gate = arcadeGates.find((key) => gamesByGate[key] === id);
+            const game = catalog[id];
+            const { best } = readRecord(id);
             return (
               <button
-                key={gate}
+                key={id}
                 aria-label={tr("Play") + " " + game.name}
-                onClick={() => play(gate)}
+                onClick={() => gate ? play(gate) : open(gameLink(id))}
                 style={{ "--accent": game.accent, "--tint": game.background } as CSSProperties}
               >
                 <div className="shelf-badge">
                   <GameIcon game={game} size={34} />
                 </div>
                 <div>
-                  <small>{routes[gate].target.kind === "arcade" ? gate : routes[gate].title}</small>
+                  <small>{gate ? routes[gate].title : tr("Games")}</small>
                   <strong>{game.name}</strong>
                 </div>
                 <span>

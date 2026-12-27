@@ -84,7 +84,7 @@ await withRoomServer(async ({ dir, url }) => {
       // Resize is delivered on the next frame, which can run late during
       // shader compilation in a software WebKit renderer.
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-      assert.equal(await page.locator(".hall-pin").count(), 15);
+      assert.equal(await page.locator(".hall-pin").count(), 11);
       const overlaps = await page.locator(".hall-map button").evaluateAll(buttons => {
         const overlaps = [];
         for (const button of buttons) {
@@ -106,7 +106,7 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Surprise me");
     await button("Portal map").waitFor();
     await tap("Portal map");
-    await page.getByText("1 / 15 explored", { exact: true }).waitFor();
+    await page.getByText("1 / 11 explored", { exact: true }).waitFor();
     await tap("Return to start");
     await visit("Random World");
     for (const [name, hash] of [["Chess club", "#club"], ["Grand piano", "#piano"], ["Math studio", "#academy"], ["Agora", "#agora"]]) {
@@ -114,14 +114,6 @@ await withRoomServer(async ({ dir, url }) => {
       await button("Enter " + name).waitFor();
     }
     await walk("Garden of Thoughts", "Return to Portal Hall", "#garden");
-    for (const [name, hash] of [["Sun Vault", "#game=vault"], ["Petal Pop", "#game=bloom"]]) {
-      await tap("Portal map");
-      await tap(name);
-      await button("Play").waitFor();
-      assert.equal(new URL(page.url()).hash, hash);
-      await tap(run);
-      await button("Portal map").waitFor();
-    }
     await walk("Nightshift", run, "#nightshift");
     await button("Enter Nightshift").waitFor();
     await visit("Fablewood");
@@ -193,13 +185,7 @@ await withRoomServer(async ({ dir, url }) => {
     await tap(run);
     await button("Portal map").waitFor();
     console.log("PASS Fablewood, walking, watering, travel, returning to a saved basket and Pine Run");
-    await walk("Sun Vault", run, "#game=vault");
-    await walk("Petal Pop", run, "#game=bloom");
     await walk("Intercept", "Return to Portal Hall", "#radar");
-    await walk("Sunset Rise", run, "#run=sunset");
-    await walk("Ice Run", run, "#run=ice");
-    await walk("Computronium", run, "#run=sunset");
-    await walk("Servers", run, "#run=ice");
     await visit("Computronium");
     await page.keyboard.press("e");
     await page.locator('[data-experience-status="ready"]').waitFor();
@@ -231,8 +217,8 @@ await withRoomServer(async ({ dir, url }) => {
     await tap(run);
     await button("Portal map").waitFor();
     await tap("Portal map");
-    await page.getByText("15 / 15 explored", { exact: true }).waitFor();
-    assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 15);
+    await page.getByText("11 / 11 explored", { exact: true }).waitFor();
+    assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 11);
     await tap("Games");
     await page.setViewportSize({width:390,height:765});
     await tap("Play Light Loop");
@@ -241,28 +227,25 @@ await withRoomServer(async ({ dir, url }) => {
     await button("Play again").waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem("ekza.arcade.v1.circuit")), "16");
     await tap("All games");
-    await tap("Play Petal Pop");
+    for (const retired of ["Play Sun Vault", "Play Petal Pop"]) assert.equal(await button(retired).count(), 0);
+    await tap("Play Solar Dash");
+    await button("Play").waitFor();
+    await tap("All games");
+    await tap("Play Ice Drift");
     await tap("Play");
-    await page.waitForTimeout(500);
-    const box = await page.locator(".arc-viewport").boundingBox();
-    for (const [x,y] of [[.21,.33],[.5,.54],[.79,.54],[.5,.75]]) {
-      await page.touchscreen.tap(box.x+x*box.width,box.y+y*box.height);
-    }
+    for (const step of "urdurd") await tap("Move " + ({u:"up",r:"right",d:"down"})[step]);
     await button("Play again").waitFor();
-    assert.equal(await page.evaluate(() => localStorage.getItem("ekza.arcade.v1.bloom")), "4");
+    assert.equal(await page.evaluate(() => localStorage.getItem("ekza.arcade.v1.frost")), "6");
     await tap(run);
     await button("Portal map").waitFor();
     await page.setViewportSize({width:812,height:358});
     for (const [where,name] of [
-      ["Garden of Thoughts","Light Loop"],["Fablewood","Glow Echo"],["Sun Vault","Sun Vault"],
-      ["Computronium","Starfall"],["Servers","Rush Post"],["Petal Pop","Petal Pop"],
-      ["Intercept","Tide Hop"],["Sunset Rise","Solar Dash"],["Ice Run","Ice Drift"]
+      ["Garden of Thoughts","Light Loop"],["Fablewood","Glow Echo"],
+      ["Computronium","Starfall"],["Servers","Rush Post"],
+      ["Intercept","Tide Hop"]
     ]) {
       await visit(where);
-      if (where === name) {
-        assert.equal(await button("Play "+name).count(), 0);
-        await tap("Enter "+name);
-      } else await tap("Play "+name);
+      await tap("Play "+name);
       await tap("Play");
       await tap("Pause game");
       await tap("Resume");
@@ -272,7 +255,7 @@ await withRoomServer(async ({ dir, url }) => {
       await tap(run);
       await button("Portal map").waitFor();
     }
-    console.log("PASS nine independent portal games, two touch wins, pause, replay, records and returns");
+    console.log("PASS seven independent games, two touch wins, pause, replay, records and returns");
     assert.equal(await page.locator("canvas").count(), 1);
     assert.equal(await page.evaluate(() => localStorage.getItem("ekza.trail.v1.1")), null);
     assert.equal(hallAssets.length, 2);

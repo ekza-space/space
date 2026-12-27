@@ -24,8 +24,8 @@ test("games only depend on the shared pure contract and grid", () => {
   }
 });
 
-test("nine games have isolated factories and exact Space 1 routes", async () => {
-  assert.equal(ids.length, 9);
+test("active games have isolated factories and exact Space 1 routes", async () => {
+  assert.equal(ids.length, 7);
   for (const id of ids) {
     assert.equal(parseGame(gameLink(id), "1"), id);
     assert.equal(parseGame(gameLink(id), "2"), undefined);
@@ -39,14 +39,13 @@ test("nine games have isolated factories and exact Space 1 routes", async () => 
     a.tick?.(1);
     assert.deepEqual(b.status(0), before);
   }
-  for (const bad of ["#game=", "#game=__proto__", "#game=vault?x", "#game=../frost", "#game=constructor"])
+  for (const bad of ["#game=bloom", "#game=vault", "#game=", "#game=__proto__", "#game=vault?x", "#game=../frost", "#game=constructor"])
     assert.equal(parseGame(bad, "1"), undefined);
 });
 
 test("each puzzle and courier route has a complete solution", async () => {
   for (const [game, path] of [
     ["circuit", "uuurrrrdddlllurr"],
-    ["vault", "luuudddrruudlluurr"],
     ["frost", "urdurd"],
     ["courier", "rruurrru ul rddllluulldd uurr ddddrrr"],
   ] as const) {
@@ -54,15 +53,12 @@ test("each puzzle and courier route has a complete solution", async () => {
     const status = steps(round, path.replace(/ /g, ""));
     assert.equal(status.outcome, "won", game + " " + status.counter);
   }
-  const garden = (await catalog.bloom.load()).create();
-  for (const i of [0, 4, 5, 7]) garden.input({ x: i % 3, z: Math.floor(i / 3) }, 0);
-  assert.equal(garden.status(0).outcome, "won");
 });
 
-test("undo restores both the player and the movable stones, timeouts end deliveries", async () => {
-  const round = (await catalog.vault.load()).create();
+test("undo restores the trail, timeouts end deliveries", async () => {
+  const round = (await catalog.circuit.load()).create();
   const old = round.scene();
-  steps(round, "lu");
+  steps(round, "uu");
   round.input("action", 1);
   round.input("action", 1);
   assert.deepEqual(round.scene(), old);
@@ -144,7 +140,7 @@ test("pause, replay and storage are bounded by game, including when storage is u
       getItem: (k: string) => saved.get(k),
     },
   });
-  const s = new ArcadeSession("bloom");
+  const s = new ArcadeSession("circuit");
   await s.load();
   s.play();
   s.pause();
@@ -155,12 +151,12 @@ test("pause, replay and storage are bounded by game, including when storage is u
   s.advance(20);
   assert.equal(s.time, 0.1);
   s.input({ x: 77, z: -2 });
-  for (const i of [0, 4, 5, 7]) s.input({ x: i % 3, z: Math.floor(i / 3) });
+  for (const key of "uuurrrrdddlllurr") s.input(keys[key]);
   assert.equal(s.snapshot().phase, "won");
-  assert.equal(s.snapshot().best, 4);
+  assert.equal(s.snapshot().best, 16);
   s.reset(true);
   assert.equal(s.snapshot().status?.record, 0);
-  assert.equal(new ArcadeSession("bloom").snapshot().best, 4);
+  assert.equal(new ArcadeSession("circuit").snapshot().best, 16);
   assert.equal(new ArcadeSession("frost").snapshot().best, undefined);
   assert.equal(saved.size, 1);
   Object.defineProperty(globalThis, "localStorage", {
@@ -169,16 +165,18 @@ test("pause, replay and storage are bounded by game, including when storage is u
       throw Error("blocked");
     },
   });
-  const other = new ArcadeSession("vault");
+  const other = new ArcadeSession("frost");
   await other.load();
   other.play();
-  for (const key of "luuudddrruudlluurr") other.input(keys[key] as Input);
+  for (const key of "urdurd") other.input(keys[key] as Input);
   assert.equal(other.snapshot().phase, "won");
   assert.equal(other.snapshot().local, false);
 });
 
-test("each arcade game has exactly one portal and shared links select only published game IDs", () => {
-  assert.deepEqual(arcadeGates.map((g) => gamesByGate[g]).sort(), [...ids].sort());
+test("arcade shortcuts are unique and shared links select only published game IDs", () => {
+  const shortcuts = arcadeGates.map((g) => gamesByGate[g]);
+  assert.equal(new Set(shortcuts).size, shortcuts.length);
+  assert.deepEqual([...shortcuts, "dash", "frost"].sort(), [...ids].sort());
   const link = (hash: string, room = "1") =>
     invitation("https://space.ekza.io/space/" + room + hash, "https://space.ekza.io");
   for (const hash of ["#games", ...ids.map(gameLink)]) {
@@ -204,18 +202,18 @@ test("late game imports cannot replace another visit, and records never overwrit
       setItem: (key: string, value: string) => store.set(key, value),
     },
   });
-  const a = new ArcadeSession("bloom"),
-    b = new ArcadeSession("bloom");
+  const a = new ArcadeSession("circuit"),
+    b = new ArcadeSession("circuit");
   await Promise.all([a.load(), b.load()]);
   for (const session of [a, b]) {
     session.play();
     if (session === b) {
-      session.input("action");
-      session.input("action");
+      session.input("up");
+      session.input("down");
     }
-    for (const i of [0, 4, 5, 7]) session.input({ x: i % 3, z: Math.floor(i / 3) });
+    for (const key of "uuurrrrdddlllurr") session.input(keys[key]);
     assert.equal(session.snapshot().phase, "won");
-    assert.equal(session.snapshot().best, 4);
+    assert.equal(session.snapshot().best, 16);
   }
-  assert.equal(store.get("ekza.arcade.v1.bloom"), "4");
+  assert.equal(store.get("ekza.arcade.v1.circuit"), "16");
 });
