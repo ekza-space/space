@@ -16,6 +16,7 @@ const input = (
   left: false,
   right: false,
   jump: false,
+  sprint: false,
   ...patch,
 });
 
@@ -29,6 +30,14 @@ describe("player movement", () => {
   it("distinguishes directional movement from jumping", () => {
     assert.equal(hasDirectionalInput(input({ forward: true })), true);
     assert.equal(hasDirectionalInput(input({ jump: true })), false);
+  });
+
+  it("runs only during net directional movement", () => {
+    assert.equal(animationStateForInput(input({ sprint: true })), "idle");
+    assert.equal(animationStateForInput(input({ sprint: true, jump: true })), "walk");
+    assert.equal(animationStateForInput(input({ sprint: true, forward: true, backward: true })), "idle");
+    assert.equal(animationStateForInput(input({ sprint: true, forward: true, right: true })), "run");
+    assert.equal(animationStateForInput(input({ sprint: true, backward: true })), "run");
   });
 
   it("selects the same walk animation for movement and jump", () => {

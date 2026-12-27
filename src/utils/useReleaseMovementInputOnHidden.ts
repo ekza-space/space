@@ -22,6 +22,8 @@ const SYNTH_KEYUPS: KeyboardEventInit[] = [
   { key: "A", code: "KeyA" },
   { key: "d", code: "KeyD" },
   { key: "D", code: "KeyD" },
+  { key: "Shift", code: "ShiftLeft" },
+  { key: "Shift", code: "ShiftRight" },
   { key: " ", code: "Space" },
 ];
 

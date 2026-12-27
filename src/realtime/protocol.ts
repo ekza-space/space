@@ -60,6 +60,7 @@ export type LeaveSpacePayload =
   | { roomId: string; claimId?: number };
 
 export type MovePayload = {
+  sprint?: boolean;
   position: Vector3Tuple;
   rotation: number;
   seq?: number;

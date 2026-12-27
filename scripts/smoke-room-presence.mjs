@@ -32,10 +32,10 @@ async function exercise(client, url, origin, transport, dir) {
           error: (e) => { user.error = e; },
         });
       },
-      move(x, rotationY = 0.5) {
+      move(x, rotationY = 0.5, sprint = false) {
         const { state, payload } = advanceMovementPublisher(publisher, {
           socketId: socket.id, sessionId: String(claim), now: performance.now(), sentAt: Date.now(),
-          pose: { position: [x, 1, -3], rotationY },
+          pose: { position: [x, 1, -3], rotationY, sprint },
         });
         publisher = state;
         assert.ok(payload);
@@ -86,12 +86,16 @@ async function exercise(client, url, origin, transport, dir) {
     await move(a, b, 2);
     await move(b, a, 5);
     await delay(60);
+    a.move(3, 0.5, true);
+    await until("sprint reaches other players", () => b.clients[a.socket.id]?.motion?.sprint === true);
+    await delay(60);
     a.move(2, 1.25);
     const still = () => {
       const pose = b.clients[a.socket.id]?.motion;
       return pose?.rotation === 1.25 && pose.position[0] === 2;
     };
     await until("final rotation after stopping", still);
+    assert.equal(b.clients[a.socket.id].motion.sprint, undefined);
 
     b.enter("2");
     await until("guests in separate rooms", () => b.status === "online" &&

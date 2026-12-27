@@ -25,6 +25,7 @@ import {
   animationStateForInput,
   hasDirectionalInput,
   normalizeAngle,
+  SPRINT_MULTIPLIER,
 } from "./movement";
 
 const DEFAULT_SPEED = 10;
@@ -134,6 +135,7 @@ export function PlayerController({
     );
     const movement = hasDirectionalInput(input);
     const nextAnimationState = animationStateForInput(input);
+    const sprint = nextAnimationState === "run";
     if (nextAnimationState !== animationStateRef.current) {
       animationStateRef.current = nextAnimationState;
       setAnimationState(nextAnimationState);
@@ -160,6 +162,7 @@ export function PlayerController({
     onPose?.({
       position: [translation.x, translation.y, translation.z],
       rotationY: rotationRef.current,
+      sprint,
     });
 
     vectors.front.set(0, 0, Number(input.backward) - Number(input.forward));
@@ -167,7 +170,7 @@ export function PlayerController({
     vectors.direction
       .subVectors(vectors.front, vectors.side)
       .normalize()
-      .multiplyScalar(speed)
+      .multiplyScalar(speed * (sprint ? SPRINT_MULTIPLIER : 1))
       .applyEuler(frame.camera.rotation);
 
     if (movement) {
