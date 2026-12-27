@@ -280,3 +280,18 @@
  .hall-compute{left:44%;padding:0 12px;font-size:12px}
 }
 @media (max-width:360px){.hall-compute{left:44%;padding:0 9px;font-size:11px;gap:6px}.hall-home{padding-inline:10px}}
+.hall-map .hall-compute {left:calc(50% + 6px);transform:none}
+.hall-garden {right:calc(50% + 6px);bottom:calc(env(safe-area-inset-bottom) + 21px);height:48px;padding:0 16px;gap:8px}
+.hall-garden svg{color:#c6dc98;width:21px;height:21px}
+@media (max-height:540px) and (orientation:landscape) {.hall-garden{bottom:calc(env(safe-area-inset-bottom) + 8px)}}
+@media (max-width:780px){
+ .hall-map .hall-compute span,.hall-map .hall-random span {display:none}
+ .hall-garden{padding:0 11px;font-size:12px}
+ .hall-map .hall-compute{left:calc(50% + 33px);padding:0 11px}
+ .hall-map .hall-garden{right:calc(50% - 23px)}
+}
+@media (max-width:430px){
+ .hall-map .hall-compute{left:calc(50% + 12px)}
+ .hall-map .hall-garden{right:calc(50% - 4px)}
+ .hall-map .hall-garden span {display:none}
+}

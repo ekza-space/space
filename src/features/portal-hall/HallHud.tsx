@@ -102,7 +102,7 @@ function Servers({ go, close }: { go: Go; close: () => void }) {
   </dialog>;
 }
 
-function MapView({ session, enter, library, facility }: { facility: () => void; library: () => void; session: HallSession; enter: (id: Gate) => void }) {
+function MapView({ session, enter, library, facility, garden }: { garden: () => void; facility: () => void; library: () => void; session: HallSession; enter: (id: Gate) => void }) {
   const [visit, setVisit] = useState(false);
   const { explored } = useSyncExternalStore(session.subscribe, session.snapshot);
   const [size, setSize] = useState(() => overhead(innerWidth, innerHeight));
@@ -140,6 +140,10 @@ function MapView({ session, enter, library, facility }: { facility: () => void; 
       title={tr("Visit a new gate")}>
       <Symbol name="shuffle"/><span>{tr("Surprise me")}<small>{explored.length} / {gates.length} {tr("explored")}</small></span>
     </button>
+    {import.meta.env.MODE !== "guest" && <button className="hall-pill hall-garden" onClick={garden} aria-label={tr("Сад мыслей")}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M5 18C-2 5 15 7 20 3C21 18 14 22 5 18ZM3 22 15 10"/></svg>
+      <span>{tr("Сад мыслей")}</span>
+    </button>}
     {import.meta.env.MODE !== "guest" && <button className="hall-pill hall-compute" onClick={facility} aria-label={tr("Серверная")}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2 3h20v7H2zM2 14h20v7H2zM5 6.5h2M5 17.5h2M13 6.5h6M13 17.5h6"/></svg>
       <span>{tr("Серверная")}</span>
@@ -230,7 +234,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   const mini = near && hasArcade(near) && routes[near].target.kind !== "arcade"
     ? catalog[gamesByGate[near]] : null;
   return <>
-    {map ? <MapView session={session} enter={enter} library={() => go("#games")} facility={()=>{session.map(false);go("#compute")}}/> : enabled && <section className="hall-walk" aria-label={tr("Portal Hall")}>
+    {map ? <MapView session={session} enter={enter} library={() => go("#games")} garden={()=>{session.map(false);go("#garden")}} facility={()=>{session.map(false);go("#compute")}}/> : enabled && <section className="hall-walk" aria-label={tr("Portal Hall")}>
       <button type="button" className="hall-pill hall-planets" aria-label={tr("Planet rooms")}
         onClick={() => { releaseMovementInput(store); go("#planets"); }}>
         <Symbol name="Stellar"/> {tr("Planets")} <small>{tr("Rent free")}</small>

@@ -88,7 +88,7 @@ export class Education {
   }
   private state = empty;
   private listeners = new Set<() => void>();
-  constructor(readonly topic: Topic) {}
+  constructor(readonly topic: Topic | "garden") {}
   subscribe = (cb: () => void) => {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
@@ -230,11 +230,24 @@ export class Education {
     this.send("forget");
   };
   consent = (community: boolean) => {
-    this.forget();
+    // The garden sends an explicit reading path with every request.
+    if (this.topic !== "garden") this.forget();
     this.set({ community });
   };
   cancel = () => this.send("cancel");
-  ask = () => {
+  ask = () => this.submit();
+  async grove<T>(request: Record<string, unknown>):Promise<T> {
+    if (this.topic !== "garden" || !this.socket?.connected || this.switching) throw Error("offline");
+    const result = await this.socket.timeout(12000).emitWithAck("grove", request);
+    if (!result?.ok) throw Error(result?.error || "invalid");
+    return result.value;
+  }
+  askBranch(question: string, branch: { question: string; answer: string }[]) {
+    if (this.topic !== "garden") return;
+    this.set({ mode: "temporary", draft: question });
+    this.submit(branch);
+  }
+  private submit(branch?: { question: string; answer: string }[]) {
     if (this.state.until > Date.now() || !this.state.draft.trim() || this.state.progress !== "idle") return;
     this.set({ progress: "queued", error: "" });
     this.send("ask", {
@@ -243,8 +256,9 @@ export class Education {
       language,
       community: this.state.community,
       mode: this.state.mode,
+      ...(branch ? { branch } : {}),
     });
-  };
+  }
   thank = (id: string) => this.send("thanks", { id });
   link = (code: string, remember = false) => {
     this.set({ error: "", notice: undefined });

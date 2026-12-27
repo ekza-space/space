@@ -36,7 +36,7 @@ export async function contribute(
   config,
   { key, code, linked, closed, done, extra = {}, focuses = {} } = {},
 ) {
-  if (!Object.hasOwn(subjects, topic)) throw Error("Choose agora, math or piano.");
+  if (!Object.hasOwn(subjects, topic)) throw Error("Choose agora, math, piano or garden.");
   const supported = new Set([topic, ...Object.keys(extra)]);
   for (const name of supported) if (!Object.hasOwn(subjects, name)) throw Error("Unknown tutor");
   config = { ...config, pinned: true };

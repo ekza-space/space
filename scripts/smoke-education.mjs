@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { io } from "socket.io-client";
 import { withAccounts } from "./testing/chess-accounts.mjs";
 import { authorize } from "./teachers/authorize.mjs";
@@ -329,7 +329,7 @@ try {
             provider: "ollama",
             model: MODEL,
           },
-          { key, extra: { math: key, piano: key }, code: (code) => (pin = code) },
+          { key, extra: { math: key, piano: key, garden: key }, code: (code) => (pin = code) },
         );
         all.push(node);
         await until("trusted node", () => pin);
@@ -379,6 +379,53 @@ try {
         assert.equal((await stats(visitor, "piano")).official, 1);
         visitor.send("facility");
         assert.equal((await visitor.next("eduFacility")).nodes, 1);
+        assert.equal((await stats(visitor, "garden")).official, 1);
+        const branch = [{ question: "How do plants grow?", answer: "They need light." }];
+        const garden = { topic: "garden", mode: "temporary", language: "en", community: false, question: "Why?", branch };
+        pupil.send("ask", { ...garden, mode: "public" });
+        assert.equal(await pupil.next("eduError"), "denied");
+        pupil.send("ask", { ...garden, topic: "math" });
+        assert.equal(await pupil.next("eduError"), "denied");
+        const selected = once(node, "eduJob");
+        pupil.send("ask", garden);
+        const response = await pupil.next("eduReply");
+        assert.deepEqual((await selected)[0].context, branch);
+        assert.equal(response.thread, null);
+        assert.equal(response.official, true);
+        const fresh = once(node, "eduJob");
+        pupil.send("ask", { ...garden, question: "What is gravity?", branch: [] });
+        await pupil.next("eduReply");
+        assert.deepEqual((await fresh)[0].context, []);
+        console.log("PASS isolated garden path on the shared node");
+        const grove = (user, request) => user.s.timeout(5000).emitWithAck("grove", request);
+        const snapshot = JSON.parse(await readFile(new URL("../src/features/garden/kepos/example-v2.tree.json", import.meta.url), "utf8"));
+        snapshot.turns.at(-1).answer += "葉".repeat(90000);
+        const bytes = Buffer.from(JSON.stringify(snapshot));
+        const chunk = 128 * 1024;
+        const part = (n) => ({
+          op: "put", part: n, last: (n + 1) * chunk >= bytes.length,
+          data: bytes.subarray(n * chunk, (n + 1) * chunk).toString("base64"),
+        });
+        assert.equal((await grove(visitor, part(0))).error, "auth");
+        let publishedId;
+        for (let i = 0; i * chunk < bytes.length; i++) {
+          const result = await grove(pupil, part(i));
+          assert.ok(result.ok);
+          publishedId = result.value.id;
+        }
+        const index = await grove(visitor, { op: "list", mine: false, page: 0 });
+        assert.equal(index.value.list[0].id, publishedId);
+        assert.equal(index.value.list[0].mine, false);
+        assert.equal((await grove(owner, { op: "remove", id: publishedId })).error, "missing");
+        const parts = [];
+        for (let i = 0; i * chunk < bytes.length; i++) {
+          const result = await grove(visitor, { op: "read", id: publishedId, part: i });
+          parts.push(Buffer.from(result.value.data, "base64"));
+        }
+        assert.deepEqual(Buffer.concat(parts), bytes);
+        assert.ok((await grove(pupil, { op: "remove", id: publishedId })).ok);
+        assert.equal((await grove(visitor, { op: "read", id: publishedId, part: 0 })).error, "missing");
+        console.log("PASS authenticated publication, anonymous multi-part copy and owner-only withdrawal");
         const personal = await post(student, "private", "my private algebra");
         assert.ok(personal.thread);
         assert.equal((await list(student, true)).length, 1);
@@ -437,7 +484,7 @@ try {
       solo: false,
       prepareData: async (dir) => {
         await mkdir(dir + "/data/teachers", { recursive: true });
-        for (const name of ["agora", "math", "piano"])
+        for (const name of ["agora", "math", "piano", "garden"])
           await writeFile(dir + "/data/teachers/" + name + ".key", key);
       },
     },
