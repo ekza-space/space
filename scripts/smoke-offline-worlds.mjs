@@ -68,6 +68,15 @@ try {
   for (const key of "e2e4e7e5") await page.keyboard.press(key);
   await page.getByText("1… e5").waitFor();
   await tap("К задачам");
+  await tap("Вдвоём");
+  await tap("Блиц");
+  await page.getByText("5 мин без добавления").tap();
+  await tap("Ближе");
+  assert.equal(await page.locator(".ch-voice").count(), 0);
+  await page.getByRole("timer").waitFor();
+  for (const key of "d2d4") await page.keyboard.press(key);
+  await page.locator('.ch-clocks span:nth-child(2)[data-active="true"]').waitFor();
+  await tap("К задачам");
   await tap("Рояль");
   await tap("Библиотека");
   await page.getByRole("searchbox").fill("Гамма До мажор");

@@ -1,3 +1,4 @@
+import { localClock, remaining, moved, type Reading, type Blitz, type Clock } from "./clock";
 import { ClubFloor, layout } from "./clubFloor";
 import { tr } from "../../../i18n";
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from "chess.js";
@@ -7,6 +8,7 @@ import { moveText, positionOf } from "./study";
 
 type Player = { id: string; name: string };
 export type Table = {
+  clock?: Reading | null;
   slot?: number;
   id: number;
   game?: number;
@@ -22,12 +24,15 @@ type Club = { revision: number; limit: number; tables: Table[] };
 const results = {
   interrupted: tr("Партия прервана"),
   draw: tr("Ничья"),
+  whiteTime: tr("Время белых истекло · победили чёрные"),
+  blackTime: tr("Время чёрных истекло · победили белые"),
   whiteMate: tr("Мат · победили белые"),
   blackMate: tr("Мат · победили чёрные"),
   whiteLeft: tr("Белые сдались · победили чёрные"),
   blackLeft: tr("Чёрные сдались · победили белые"),
 };
 const errors: Record<string, string> = {
+  blitz: tr("Проверьте контроль времени за столом."),
   auth: tr("Для сетевой партии войдите в Ekza Hub."),
   duplicate: tr("Ваш аккаунт уже за другим столом."),
   storage: tr("Архив временно недоступен. Попробуйте позже."),
@@ -57,11 +62,17 @@ type State = {
   result: string;
   error: string;
   busy: boolean;
+  zoom: boolean;
+  clock?: Clock;
+  invitation?: { table: number; mode: Blitz };
   login?: boolean;
   nearby?: number;
 };
 const clear = { selected: undefined, options: [], promotion: undefined, busy: false, error: "" };
 const initial: State = {
+  zoom: false,
+  clock: undefined,
+  invitation: undefined,
   login: false,
   nearby: undefined,
   ...clear,
@@ -97,6 +108,49 @@ export class Match {
   private listeners = new Set<() => void>();
   private socket?: Socket;
   private revision = -1;
+  private receivedAt = 0;
+  private timer?: ReturnType<typeof setTimeout>;
+  get voiceSocket() {
+    return this.socket;
+  }
+  zoom = () => {
+    if (this.session.snapshot().focus) this.session.change({ focus: false });
+    this.set({ zoom: !this.state.zoom });
+  };
+  stopZoom = () => this.set({ zoom: false });
+  startClock = (mode: Blitz) => {
+    if (this.state.view !== "local" || this.state.ply || this.state.clock) return;
+    this.set({ clock: localClock(mode, performance.now()) });
+    this.arm();
+  };
+  private arm() {
+    clearTimeout(this.timer);
+    const { clock, ply } = this.state;
+    if (clock?.start == null) return;
+    this.timer = setTimeout(
+      () => {
+        if (!this.flag()) this.arm();
+      },
+      remaining(clock, ply, performance.now())[ply % 2] + 1,
+    );
+  }
+  private flag(now = performance.now()) {
+    const { view, clock, ply } = this.state;
+    if (view !== "local" || clock?.start == null) return false;
+    const ms = remaining(clock, ply, now);
+    if (ms[ply % 2] > 0) return false;
+    clearTimeout(this.timer);
+    const opponent = this.game
+      .board()
+      .flat()
+      .filter((p) => p && p.color !== this.game.turn());
+    this.set({
+      ...clear,
+      clock: { ms, mode: clock.mode },
+      result: opponent.length === 1 ? results.draw : ply % 2 ? results.blackTime : results.whiteTime,
+    });
+    return true;
+  }
   dismissLogin = () => this.set({ login: false, error: "" });
   museum = (section = "") => {
     this.close();
@@ -113,6 +167,7 @@ export class Match {
     this.listeners.forEach((cb) => cb());
   }
   private disconnect() {
+    clearTimeout(this.timer);
     this.socket?.removeAllListeners();
     this.socket?.disconnect();
     this.socket = undefined;
@@ -160,6 +215,8 @@ export class Match {
     socket.on("club", (room: Club) => {
       if (room.revision <= this.revision) return;
       this.revision = room.revision;
+      // A spectator can open a table long after this lobby snapshot arrived.
+      this.receivedAt = performance.now();
       const mine = room.tables.find((t) => t.white?.id === socket.id || t.black?.id === socket.id);
       if (mine) return this.showTable(mine, mine.white?.id === socket.id ? "w" : "b");
       if (this.state.view === "watch") {
@@ -173,6 +230,11 @@ export class Match {
       this.set({
         status: "ready",
         view: "lobby",
+        clock: undefined,
+        zoom: false,
+        invitation: room.tables.some((t) => t.id === this.state.invitation?.table && !t.black && !t.result)
+          ? this.state.invitation
+          : undefined,
         tables: room.tables,
         limit: room.limit,
         ...(this.state.table
@@ -215,6 +277,11 @@ export class Match {
       status: "ready",
       table,
       side,
+      invitation: undefined,
+      clock: table.clock
+        ? { ...table.clock, start: table.black && !table.result ? this.receivedAt : undefined }
+        : undefined,
+      zoom: same && this.state.zoom,
       ply: table.ply,
       flipped: same ? this.state.flipped : side === "b",
       result: table.result ? results[table.result] : "",
@@ -225,7 +292,15 @@ export class Match {
     this.set({ ...clear, busy: true });
     this.socket.emit("act", action);
   }
-  open = (id: number, slot?: number) => {
+  cancelInvite = () => this.set({ invitation: undefined });
+  accept = () => {
+    const choice = this.state.invitation;
+    if (choice) {
+      this.cancelInvite();
+      this.open(choice.table, undefined, choice.mode);
+    }
+  };
+  open = (id: number, slot?: number, blitz?: Blitz) => {
     if (this.state.view !== "lobby" || this.state.status !== "ready" || this.state.busy) return;
     const t = this.state.tables.find((t) => t.id === id);
     if (t && (t.black || t.result)) {
@@ -236,12 +311,26 @@ export class Match {
       this.set({ login: true, error: errors.auth });
       return;
     }
-    this.send({ kind: "sit", table: id, slot });
+    if (id && !t) return;
+    if (t?.clock && t.clock.mode !== blitz) {
+      this.set({ invitation: { table: id, mode: t.clock.mode } });
+      return;
+    }
+    this.send({ kind: "sit", table: id, slot, blitz });
   };
   leave = () => {
     const { view, table } = this.state;
     if (view === "watch") {
-      this.set({ ...clear, view: "lobby", table: undefined, side: undefined, flipped: false, result: "" });
+      this.set({
+        ...clear,
+        view: "lobby",
+        table: undefined,
+        side: undefined,
+        clock: undefined,
+        zoom: false,
+        flipped: false,
+        result: "",
+      });
       return;
     }
     if (view === "seat" && table) this.send({ kind: "leave", table: table.id });
@@ -289,7 +378,8 @@ export class Match {
       : moveText(this.position.move);
   }
   pick = (square: Square, promotion?: PieceSymbol) => {
-    if (!this.playable) return;
+    const now = performance.now();
+    if (!this.playable || this.flag(now)) return;
     const { options, selected, table, ply, view } = this.state;
     const choice = options.filter((m) => m.to === square);
     if (choice.length && selected) {
@@ -310,7 +400,9 @@ export class Match {
         : this.game.isDraw()
           ? results.draw
           : "";
-      this.set({ ...clear, ply: ply + 1, result });
+      const clock = this.state.clock;
+      this.set({ ...clear, ply: ply + 1, result, clock: clock && moved(clock, ply, now, !!result) });
+      this.arm();
       return;
     }
     const moves = this.game.moves({ square, verbose: true });

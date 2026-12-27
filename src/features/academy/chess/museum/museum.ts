@@ -49,6 +49,8 @@ export const endings = {
   whiteLeft: tr("Белые вышли · победа чёрных"),
   blackLeft: tr("Чёрные вышли · победа белых"),
   draw: tr("Ничья"),
+  whiteTime: tr("Время белых истекло · победили чёрные"),
+  blackTime: tr("Время чёрных истекло · победили белые"),
   interrupted: tr("Партия прервана"),
 };
 export type Archived = {
@@ -82,7 +84,7 @@ export const score = (g: Archived) =>
     ? "*"
     : g.result === "draw"
       ? "½–½"
-      : g.result === "whiteMate" || g.result === "blackLeft"
+      : g.result === "whiteMate" || g.result === "blackLeft" || g.result === "blackTime"
         ? "1–0"
         : "0–1";
 

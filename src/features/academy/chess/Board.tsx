@@ -184,7 +184,7 @@ function Chairs({ session, duel }: { session: Academy; duel: Match }) {
     return [model, model.clone()];
   }, []);
   useEffect(() => () => dispose(chair[0]), [chair]);
-  if (!Seat || focus) return null;
+  if (!Seat || focus || (duel.snapshot().zoom && !xr)) return null;
   const players = table ? (flipped ? [table.black, table.white] : [table.white, table.black]) : [undefined];
   return (
     <>

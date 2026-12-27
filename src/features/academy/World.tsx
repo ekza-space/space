@@ -58,7 +58,8 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
     };
     const off = session.subscribe(wake);
     const start = (e: PointerEvent) => {
-      if (e.button !== 0 || session.snapshot().xr) return;
+      if (e.button !== 0 || session.snapshot().xr || (room === "chess" && session.match?.snapshot().zoom))
+        return;
       if (
         room === "math" &&
         e.clientX > innerWidth * 0.46 &&
@@ -77,16 +78,20 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
     };
     const move = (e: PointerEvent) => {
       if (drag.id !== e.pointerId) return;
-      const limit =
-        room === "math" ? 0.62 : room === "chess" && session.match?.walking ? Infinity : Math.PI;
+      const limit = room === "math" ? 0.62 : room === "chess" && session.match?.walking ? Infinity : Math.PI;
       drag.az = T.MathUtils.clamp(drag.dx + (drag.x - e.clientX) * 0.006, -limit, limit);
-      drag.el = T.MathUtils.clamp(drag.dy + (e.clientY - drag.y) * 0.004, room === "chess" ? -0.55 : -0.18, 0.43);
+      drag.el = T.MathUtils.clamp(
+        drag.dy + (e.clientY - drag.y) * 0.004,
+        room === "chess" ? -0.55 : -0.18,
+        0.43,
+      );
       wake();
     };
     const end = (e: PointerEvent) => {
       if (e.pointerId === drag.id) drag.id = -1;
     };
     const zoom = (e: WheelEvent) => {
+      if (room === "chess" && session.match?.snapshot().zoom) return;
       drag.zoom = T.MathUtils.clamp(drag.zoom * Math.exp(e.deltaY * 0.0007), 0.76, 1.22);
       wake();
     };
@@ -118,7 +123,8 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
     const match = chess ? session.match?.snapshot() : undefined;
     const chessView = match?.view;
     const lobby = chessView === "lobby";
-    const social = chess && !lobby && !focus && !!roster;
+    const closeBoard = !!match?.zoom && !focus && !xr;
+    const social = chess && !lobby && !focus && !closeBoard && !!roster;
     const tableView = social
       ? chessViews[chessView === "watch" || chessView === "seat" ? chessView : "study"]
       : undefined;
@@ -162,7 +168,8 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
       floor.az = drag.az;
       const pitch = (narrow ? 0.41 : 0.345) + drag.el * 0.68 + floor.lean * 0.43;
       const radius = (narrow ? 4.65 : 4.52) * drag.zoom;
-      const x = Math.sin(drag.az), z = Math.cos(drag.az);
+      const x = Math.sin(drag.az),
+        z = Math.cos(drag.az);
       // Shorten the boom at the perimeter, keeping the camera above chairs.
       const offset = floor.cameraOffset(radius * Math.cos(pitch));
       const height = 1.16 + radius * Math.sin(pitch);
@@ -177,7 +184,7 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
       return;
     }
     // Approach the study table once. Interrupt on interaction or reduced motion.
-    drag.enter = focus || lobby ? 0 : Math.max(0, drag.enter - Math.min(dt, 0.1) / 1.22);
+    drag.enter = focus || lobby || closeBoard ? 0 : Math.max(0, drag.enter - Math.min(dt, 0.1) / 1.22);
     const approach = drag.enter * drag.enter * (3 - 2 * drag.enter);
     const compact = narrow && size.height < 725;
     const fov = lobby ? 55 : social ? 42 : chess ? 36 : music ? (focus ? 59 : 43) : 40;
@@ -187,6 +194,7 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
       lobby ? 0.57 * scale : chess ? 0.923 : music ? (focus ? 1.02 : 0.82) : focus ? 2.05 : 1.48,
       chess ? 0.05 : music ? (focus ? 0.8 : 0.26) : -1.9,
     );
+    if (closeBoard) look.set(0, 0.88, 0);
     if (tableView) look.z = tableView.z;
     if (concert) look.y = gallery ? 1.12 : 1.27;
     const radius = lobby
@@ -212,27 +220,30 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
           : focus
             ? 4.375
             : 8.85;
-    const azimuth = focus
-      ? 0
-      : (music ? (gallery ? 0.09 : visiting ? 0.76 : 0.96) : (tableView?.azimuth ?? 0)) +
-        drag.az +
-        approach * 0.63;
-    const elevation = lobby
-      ? focus
-        ? 1.54
-        : 0.74 + drag.el * 0.48
-      : chess
+    const azimuth =
+      focus || closeBoard
+        ? 0
+        : (music ? (gallery ? 0.09 : visiting ? 0.76 : 0.96) : (tableView?.azimuth ?? 0)) +
+          drag.az +
+          approach * 0.63;
+    const elevation = closeBoard
+      ? 1.24
+      : lobby
         ? focus
-          ? 1.562
-          : (tableView?.elevation ?? (narrow ? 0.94 : 0.81)) + drag.el - approach * 0.58
-        : focus
-          ? music
-            ? 0.462
-            : 0
-          : concert
-            ? (gallery ? 0.26 : visiting ? 0.18 : 0.075) + drag.el
-            : (music ? (gallery ? 0.47 : visiting ? 0.405 : 0.315) : 0.076) + drag.el;
-    const distance = radius * (focus ? 1 : lobby ? Math.min(1.05, drag.zoom) : drag.zoom);
+          ? 1.54
+          : 0.74 + drag.el * 0.48
+        : chess
+          ? focus
+            ? 1.562
+            : (tableView?.elevation ?? (narrow ? 0.94 : 0.81)) + drag.el - approach * 0.58
+          : focus
+            ? music
+              ? 0.462
+              : 0
+            : concert
+              ? (gallery ? 0.26 : visiting ? 0.18 : 0.075) + drag.el
+              : (music ? (gallery ? 0.47 : visiting ? 0.405 : 0.315) : 0.076) + drag.el;
+    const distance = radius * (focus || closeBoard ? 1 : lobby ? Math.min(1.05, drag.zoom) : drag.zoom);
     const destination = new T.Vector3()
       .setFromSphericalCoords(distance, Math.PI / 2 - elevation, azimuth)
       .add(look);
@@ -262,9 +273,19 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
             : 8.11;
     const field = concert ? hallFov : fov;
     const overview = lobby && session.match?.onFloor && focus;
-    const viewH = overview
-      ? Math.max(10 * scale, (10.45 * scale) / aspect)
-      : Math.max(2 * radius * Math.tan((field * Math.PI) / 360), minWidth / aspect);
+    // Keep every rank between the two HUD bars, including on short phones.
+    const short = size.height <= 600 && aspect > 1;
+    const upper = short ? 56 : narrow ? 144 : aspect < 1.4 ? 136 : 70;
+    const lower = short ? 14 : size.width < 370 ? 202 : narrow ? 165 : 188;
+    const boardH = Math.max(
+      1.16 / Math.max(0.4, aspect * (short ? 0.54 : 0.97)),
+      (1.12 * size.height) / Math.max(170, size.height - upper - lower),
+    );
+    const viewH = closeBoard
+      ? boardH
+      : overview
+        ? Math.max(10 * scale, (10.45 * scale) / aspect)
+        : Math.max(2 * radius * Math.tan((field * Math.PI) / 360), minWidth / aspect);
     lens.aspect = aspect;
     lens.fov = T.MathUtils.lerp(lens.fov, (Math.atan(viewH / (2 * radius)) * 360) / Math.PI, alpha);
     const offset = lobby
@@ -286,6 +307,7 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
               : 0.042;
     let center = concert && !narrow ? (size.height < 815 ? 0.12 : 0.096) : offset;
     if (tableView === chessViews.seat && !narrow) center = 0.039;
+    if (closeBoard) center = (lower - upper) / (2 * size.height);
     lens.setViewOffset(size.width, size.height, 0, size.height * center, size.width, size.height);
     lens.updateProjectionMatrix();
     if (

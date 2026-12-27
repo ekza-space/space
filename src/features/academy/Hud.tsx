@@ -287,7 +287,10 @@ function ClassroomHud({ session: s, room, enabled, leave, teacherButton }: Props
                       ? tr("Сесть за клавиши")
                       : tr("Приблизить доску")
               }
-              onClick={() => s.change({ focus: !focus })}
+              onClick={() => {
+                if (chess && s.match?.snapshot().zoom) s.match.stopZoom();
+                s.change({ focus: !focus });
+              }}
             >
               <Icon id={focus ? "collapse" : "expand"} />
             </button>
