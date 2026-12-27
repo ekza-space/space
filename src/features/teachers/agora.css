@@ -470,6 +470,8 @@
 }
 .stoa-panel .teacher-prompts button:before {
   content: "0" counter(prompt);
+  flex: none;
+  white-space: nowrap;
   font:
     500 11px/1.5 "Manrope Variable",
     sans-serif;
