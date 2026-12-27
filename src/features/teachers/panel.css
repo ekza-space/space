@@ -1,0 +1,242 @@
+.teacher-panel,
+.teacher-exit,
+.teacher-start {
+  position: fixed;
+  pointer-events: auto;
+  z-index: 80;
+  font:
+    500 14px/1.5 "Manrope Variable",
+    sans-serif;
+  color: #fff4df;
+  letter-spacing: normal;
+}
+.teacher-panel,
+.teacher-exit,
+.teacher-start button {
+  background: linear-gradient(125deg, #152039f7, #0c1327f2);
+  border: 1px solid #ffdfa753;
+  border-radius: 22px;
+  box-shadow: 0 12px 50px #100f274a;
+  backdrop-filter: blur(16px);
+}
+.teacher-exit {
+  top: max(18px, env(safe-area-inset-top));
+  left: 18px;
+  padding: 12px 17px;
+  cursor: pointer;
+}
+.teacher-exit span {
+  border-left: 1px solid #ffffff47;
+  padding-left: 13px;
+  margin-left: 12px;
+  color: #ffda92;
+}
+.teacher-start {
+  bottom: max(4vh, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+}
+.teacher-start button {
+  padding: 13px 22px;
+  cursor: pointer;
+  font:
+    700 15px "Manrope Variable",
+    sans-serif;
+  color: #ffdfa7;
+}
+.teacher-start kbd {
+  border: 1px solid #ffdfa784;
+  border-radius: 6px;
+  padding: 2px 6px;
+  margin-right: 12px;
+}
+.teacher-start small {
+  display: block;
+  color: white;
+  text-shadow:
+    0 2px 5px #000,
+    0 1px 5px #000;
+  margin-top: 8px;
+  font-weight: 800;
+}
+.teacher-panel i,
+.teacher-start i {
+  display: inline-block;
+  background: #ffca76;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  margin: 0 8px 2px 0;
+}
+.teacher-start i {
+  margin-left: 18px;
+}
+.teacher-panel i.live,
+.teacher-start i.live {
+  background: #72ede0;
+  box-shadow: 0 0 8px #61d5cb;
+}
+.teacher-panel {
+  box-sizing: border-box;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(394px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 68px);
+  z-index: 110;
+  overflow: hidden;
+  text-align: left;
+}
+.teacher-panel header,
+.teacher-panel footer {
+  padding: 17px 20px;
+  flex-shrink: 0;
+}
+.teacher-panel header,
+.teacher-panel form,
+.teacher-panel footer > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.teacher-panel header {
+  border-bottom: 1px solid #ffdfa72e;
+}
+.teacher-panel h2 {
+  color: #ffdfa7;
+  font:
+    600 26px/1.25 Georgia,
+    serif;
+  margin: 3px 0 0;
+}
+.teacher-panel button {
+  cursor: pointer;
+  background: #ffffff0b;
+  border: 1px solid #ffffff28;
+  font:
+    650 13px/1.4 "Manrope Variable",
+    sans-serif;
+  color: #ffdfa7;
+  border-radius: 12px;
+  padding: 9px 10px;
+  text-align: left;
+}
+.teacher-panel button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.teacher-panel button:enabled:hover,
+.teacher-start button:hover,
+.teacher-exit:hover {
+  border-color: #ffdfa7;
+}
+.teacher-panel header button {
+  font-size: 23px;
+  padding: 0 10px;
+}
+.teacher-panel small {
+  color: #a7dcd9;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.teacher-history {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.teacher-history strong,
+.teacher-history p {
+  display: block;
+  margin: 0 0 14px;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+.teacher-history strong {
+  background: #284663bd;
+  border-radius: 14px 14px 4px 14px;
+  padding: 10px 14px;
+  margin: 9px 0 10px 20px;
+}
+.teacher-history article {
+  border-bottom: 1px solid #ffffff2a;
+  margin-bottom: 16px;
+}
+.teacher-prompts {
+  display: grid;
+  gap: 8px;
+}
+.teacher-prompts button {
+  padding: 12px;
+}
+.teacher-panel footer {
+  border-top: 1px solid #ffdfa72e;
+}
+.teacher-panel textarea,
+.teacher-panel input {
+  padding: 10px;
+  border: 1px solid #ffffff55;
+  box-sizing: border-box;
+  background: #090f21;
+  border-radius: 10px;
+  width: 100%;
+  min-width: 0;
+  color: white;
+  resize: none;
+  font: inherit;
+  font-size: 16px;
+  margin: 8px 0;
+}
+.teacher-panel button.primary {
+  background: #ffda92;
+  color: #192340;
+}
+.teacher-panel [role="alert"] {
+  color: #ffae93;
+  margin: 8px 0 0;
+}
+@media (max-width: 700px) {
+  .teacher-panel {
+    right: 12px;
+    top: auto;
+    transform: none;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-height: 74dvh;
+  }
+  .teacher-start {
+    bottom: max(155px, 26dvh);
+  }
+  .teacher-start button {
+    font-size: 14px;
+    padding: 12px;
+  }
+  .teacher-exit {
+    font-size: 12px;
+    left: 12px;
+    top: max(12px, env(safe-area-inset-top));
+  }
+}
+@media (max-height: 540px) {
+  .teacher-panel {
+    max-height: 96dvh;
+    bottom: 2dvh;
+    top: auto;
+    transform: none;
+  }
+  .teacher-panel header,
+  .teacher-panel footer {
+    padding: 7px 12px;
+  }
+  .teacher-panel h2 {
+    font-size: 18px;
+  }
+  .teacher-start {
+    bottom: 8px;
+  }
+}

@@ -31,6 +31,7 @@ function arcade(gate: ArcadeGate, detail: string): Entry {
 // Only the host interprets these destinations. The model never supplies an
 // executable URL and a game does not need to know about the lobby.
 export const routes: Record<Gate, Entry> = {
+  Agora: { title: "Agora", detail: tr("Философия · Оракул"), tint: "#ffd891", target: { kind: "scene", hash: "#agora" } },
   Math: { title: tr("Math studio"), detail: tr("Simple Math · Calculus"), tint: "#74ffe0", target: { kind: "scene", hash: "#academy" } },
   Chess: { title: tr("Chess club"), detail: tr("Play or watch live"), tint: "#dfbcff", target: { kind: "scene", hash: "#club" } },
   Piano: { title: tr("Grand piano"), detail: tr("Vibe Piano · Bach"), tint: "#ffce80", target: { kind: "scene", hash: "#piano" } },
@@ -244,6 +245,8 @@ export function overhead(width: number, height: number) {
       pins[id] = wide ? { left: last, top: cy - sign * distance } : { left: cx + sign * distance, top: last };
     });
   }
+  const agora = project(sensors.Agora.center);
+  pins.Agora = wide ? { left: Math.max(75, agora.left), top: cy } : { left: cx, top: Math.max(105, agora.top) };
   pins.Origin = project(sensors.Origin.center);
   const pier = project(sensors.Nightshift.center);
   pins.Nightshift = wide

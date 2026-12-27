@@ -147,6 +147,11 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     // account socket for saves, never an idle visitor in the hall.
     spaceId: inSpace ? (showRoom ? spaceId : game?.presenceId) : undefined,
   });
+  const teacher = game?.teacher;
+  useEffect(() => {
+    if (teacher && socketClient && import.meta.env.MODE !== "guest")
+      return teacher.connect(socketClient.io.socket("/teacher/" + teacher.topic));
+  }, [teacher, socketClient]);
   const academy = game?.academy;
   useLayoutEffect(() => {
     if (!academy) return;
