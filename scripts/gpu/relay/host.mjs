@@ -108,11 +108,11 @@ export async function online(root, port, configFile) {
       throw Error("Use owner-only files.");
   };
   guard(configFile);
-  const { secret, key } = JSON.parse(readFileSync(configFile, "utf8"));
+  const { secret, key, model } = JSON.parse(readFileSync(configFile, "utf8"));
   if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(secret)) throw Error("Bad device config");
   const keys = { secretKey: new Uint8Array(Buffer.from(key, "hex")) };
   const { ekzaServer } = await import(pathToFileURL(resolve(root, "tools/qwen-runner/kepos/ekza.mjs")));
-  const gpu = privateGpu({ port: Number(port) });
+  const gpu = privateGpu({ port: Number(port), model });
   await gpu.check();
   const dir = join(homedir(), ".local/share/ekza-kepos");
   mkdirSync(dir, { recursive: true, mode: 0o700 });

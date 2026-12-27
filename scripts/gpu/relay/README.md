@@ -39,3 +39,21 @@ Run the account host instead of the Tailscale host, specifying the local Ollama 
 ```sh
 node /path/to/output/run.mjs /path/to/vibe-reactor-console 11434 ~/.config/ekza-kepos/device.json
 ```
+
+### Personal Apple MLX host
+
+Existing devices and new registrations without a model argument use the original Q4_K_M build. To use the pinned Gemma 4 26B NVFP4 build on Apple Silicon, run the following in this source directory with Node.js 22.13+ after `npm ci`. The short Ollama tag may refer to another build. Verify the digest and MLX metadata before creating an identity.
+
+```sh
+set -eu
+umask 077
+cfg="$HOME/.config/ekza-kepos"
+mkdir -p -m 700 "$cfg"
+test ! -e "$HOME/.local/share/ekza-kepos/history"
+test ! -e "$cfg/device.json"
+test ! -e "$cfg/registration.json"
+node --input-type=module -e 'import {privateGpu} from "../local.mjs"; await privateGpu({port:11434,model:"gemma4:26b"}).check()'
+(set -C; node provision.mjs "$cfg/device.json" "Mac M4 Pro" gemma4:26b > "$cfg/registration.json")
+```
+
+Give only the registration record to the operator. Keep the device file private. After enrollment the usual run command loads the model choice from the device file. The education worker still requires the original Q4_K_M build.
