@@ -2,7 +2,17 @@
 
 [Open Kepos](https://kepos.ekza.io/) on a phone, choose **Войти через Ekza** and select an online computer. Sign in with the account registered for that computer. The Ekza entrance uses the existing Hub account service. If using Google in another tab, return to the Ekza tab after login. Space still requires its own project consent.
 
-The personal host stores the library in the same `~/.local/share/ekza-kepos/history` directory as the Tailscale host. Only run one host against that directory. A paired account can read, import, edit and delete conversations. Temporary chat does not enter the library. Private calls do not enter the education queue or earn points. Multiple services using one Ollama daemon still share capacity.
+By default, the personal host stores the library in the same `~/.local/share/ekza-kepos/history` directory as the Tailscale host. Only run one host against that directory. A paired account can read, import, edit and delete conversations. Temporary chat does not enter the library. Private calls do not enter the education queue or earn points. Multiple services using one Ollama daemon still share capacity.
+
+## Share the desktop library on the same machine
+
+To continue the same conversations on a phone and the desktop, append `--desktop-history` to the personal host command. The paired account gains read and write access to the existing desktop library, including deletion. Only use this with your own trusted account.
+
+```sh
+node run.mjs /path/to/kepos 11434 ~/.config/ekza-kepos/device.json --desktop-history
+```
+
+This requires a checkout with `tools/qwen-runner/kepos/desktop.mjs` and an existing owner-only SQLite library. The host opens the desktop database in place. On macOS it lives under `~/Library/Application Support/QwenRunner/conversations`. The two interfaces share changes after commit. Reopen an already loaded conversation to see changes from another device. Removing the flag returns to the independent Ekza library. Neither operation merges or deletes older histories.
 
 ## Boundaries
 

@@ -100,13 +100,27 @@ export function connect({ url, secret, keys, token, origin, endpoint, closed, re
   return socket;
 }
 
-export async function online(root, port, configFile) {
+function guard(path) {
+  const f = lstatSync(path);
+  if (f.isSymbolicLink() || f.uid !== process.getuid() || f.mode & 0o077)
+    throw Error("Use owner-only files.");
+  return f;
+}
+
+// Only the local launcher can choose the library. Never accept a path over the relay.
+export async function historyDirectory(root, option, home = homedir()) {
+  if (option === undefined) return join(home, ".local/share/ekza-kepos/history");
+  if (option !== "--desktop-history") throw Error("Unknown history option.");
+  const { dataDirectory } = await import(pathToFileURL(resolve(root, "tools/qwen-runner/kepos/desktop.mjs")));
+  const dir = join(dataDirectory(home), "conversations");
+  const file = guard(join(dir, "kepos.sqlite"));
+  if (!guard(dir).isDirectory() || !file.isFile() || file.nlink !== 1 || !file.size)
+    throw Error("Expected an existing, private Kepos desktop library.");
+  return dir;
+}
+
+export async function online(root, port, configFile, historyOption) {
   process.umask(0o077);
-  const guard = (path) => {
-    const f = lstatSync(path);
-    if (f.isSymbolicLink() || f.uid !== process.getuid() || f.mode & 0o077)
-      throw Error("Use owner-only files.");
-  };
   guard(configFile);
   const { secret, key, model } = JSON.parse(readFileSync(configFile, "utf8"));
   if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(secret)) throw Error("Bad device config");
@@ -120,7 +134,7 @@ export async function online(root, port, configFile) {
   const token = randomBytes(32).toString("hex");
   const origin = "http://127.0.0.1";
   const authenticated = (req) => req.headers["x-session"] === token;
-  const app = ekzaServer(join(dir, "history"), gpu, {
+  const app = ekzaServer(await historyDirectory(root, historyOption), gpu, {
     restricted: true,
     origin,
     authenticated,

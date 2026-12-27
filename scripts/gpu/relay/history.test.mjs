@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { historyDirectory } from "./host.mjs";
+
+test("the desktop library is opt-in and must already exist and belong to this user", async (t) => {
+  const home = mkdtempSync(join(tmpdir(), "ekza-history-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  assert.equal(await historyDirectory(home, undefined, home), join(home, ".local/share/ekza-kepos/history"));
+  await assert.rejects(historyDirectory(home, "/arbitrary", home), /Unknown history/);
+  const moduleDir = join(home, "tools/qwen-runner/kepos");
+  mkdirSync(moduleDir, { recursive: true });
+  writeFileSync(join(moduleDir, "desktop.mjs"), 'export const dataDirectory = home => home + "/desktop"');
+  const dir = join(home, "desktop/conversations");
+  const db = join(dir, "kepos.sqlite");
+  const select = () => historyDirectory(home, "--desktop-history", home);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  await assert.rejects(select(), { code: "ENOENT" });
+  writeFileSync(db, "", { mode: 0o600 });
+  await assert.rejects(select(), /existing/);
+  writeFileSync(db, "fixture");
+  assert.equal(await select(), dir);
+  chmodSync(db, 0o644);
+  await assert.rejects(select(), /owner-only/);
+  rmSync(db);
+  symlinkSync(join(moduleDir, "desktop.mjs"), db);
+  await assert.rejects(select(), /owner-only/);
+});
