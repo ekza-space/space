@@ -1,5 +1,5 @@
 import type {Usage} from "../teachers/usage";
-import { tr } from "../../i18n";
+import { language, tr } from "../../i18n";
 import { useSyncExternalStore } from "react";
 import type { Socket } from "socket.io-client";
 import {
@@ -441,7 +441,19 @@ export const ekza = {
         )
       )
         throw new Error(tr("Invalid Ekza Hub connection link."));
-      publish({ pairing, busy: false });
+      // Only production Hub approvals use Ekza SSO. Forward the public code,
+      // never the poll secret or a URL supplied by the relay.
+      if (
+        url.origin === "https://hub.ekza.io" && url.pathname === "/account" &&
+        url.searchParams.get("view") === "connect" && url.searchParams.get("code") === pairing.userCode &&
+        /^[A-HJ-NP-Z2-9]{8}$/.test(pairing.userCode)
+      ) {
+        const login = new URL("https://www.ekza.io/login");
+        login.search = new URLSearchParams({ app: "space", lang: language, code: pairing.userCode }).toString();
+        publish({ pairing: { ...pairing, verificationUrl: login.href }, busy: false });
+      } else {
+        publish({ pairing, busy: false });
+      }
       const poll = async () => {
         if (expected !== generation) return;
         if (Date.parse(pairing.expiresAt) <= Date.now()) {

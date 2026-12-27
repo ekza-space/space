@@ -75,6 +75,11 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
         </header>
         <details className="cr-private">
           <summary>{tr("Личный GPU для Kepos")}</summary>
+          <p>{tr("Войдите через Ekza и выберите подключённый компьютер. Беседы и деревья хранятся на нём. На телефоне не нужны Tailscale и SSH.")}</p>
+          <a className="cr-download" href="https://kepos.ekza.io/" target="_blank" rel="noopener noreferrer">
+            {tr("Открыть Kepos")} ↗
+          </a>
+          <h3>{tr("Другой вариант · Tailscale")}</h3>
           <p>{tr("Откройте Kepos с телефона через Tailscale. Вопросы обрабатывает только ваш компьютер. Они не попадают в общий пул и не приносят очков.")}</p>
           <p>{tr("На Linux с Node.js 22.13+ запустите Ollama с Gemma 4 26B и соберите Kepos. Войдите в Tailscale на обоих устройствах под одной учётной записью с MagicDNS.")}</p>
           <a className="cr-download" download="ekza-gpu.mjs" href="/ekza-gpu.mjs">

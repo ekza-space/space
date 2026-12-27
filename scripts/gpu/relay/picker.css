@@ -1,0 +1,90 @@
+#picker {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: radial-gradient(ellipse at 60% -30%, #253c34, transparent 65%), #0a1110;
+  color: #ebeee9;
+  padding: clamp(20px, 5vw, 62px);
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+#picker nav {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+#picker a {
+  color: #c3d4c8;
+  text-decoration: none;
+}
+#picker nav a:first-child {
+  letter-spacing: 0.24em;
+  font-weight: 650;
+}
+#picker section {
+  max-width: 460px;
+  margin: clamp(44px, 11vh, 144px) auto 60px;
+}
+#picker h1 {
+  font:
+    400 64px Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 10px 0;
+}
+#picker p {
+  color: #a7b8b0;
+  max-width: 390px;
+}
+#picker h2 {
+  font: 500 15px/1.5 system-ui;
+  margin: 45px 0 16px;
+}
+#picker button {
+  width: 100%;
+  text-align: left;
+  height: auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 14px;
+  cursor: pointer;
+  background: #192a25;
+  color: #effbf4;
+  border: 1px solid #3c574d;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 10px 0;
+  font: 16px system-ui;
+}
+#picker button::after {
+  content: "↗";
+  grid-area: 1/2/3/3;
+  font-size: 20px;
+}
+#picker button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#picker button:disabled:after {
+  content: "";
+}
+#picker button:hover:enabled {
+  background: #243d34;
+}
+#picker span {
+  color: #a7baae;
+  grid-column: 1;
+  font-size: 13px;
+}
+#picker button:has(span:empty) {
+  padding: 12px 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  color: #b9cbbf;
+}
+#picker button:has(span:empty)::after {
+  content: "↻";
+}

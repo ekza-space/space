@@ -5,15 +5,16 @@ import { ekza, useEkza } from "./store";
 export function HubSignIn() {
   const { account, connected, busy, pairing, error } = useEkza();
   if (account) return null;
+  const shared = pairing?.verificationUrl.startsWith("https://www.ekza.io/login?");
   if (pairing) return (
     <div className="grid gap-3" aria-live="polite">
-      <p>{tr("Sign in with your email in Ekza Hub. Confirm this code to connect Space.")}</p>
+      <p>{shared ? tr("Sign in to Ekza and confirm the matching Space code.") : tr("Sign in with your email in Ekza Hub. Confirm this code to connect Space.")}</p>
       <strong className="select-all rounded-xl border border-cyan-200/25 bg-cyan-200/10 px-3 py-3 text-center font-mono text-2xl tracking-widest text-cyan-100">
         {pairing.userCode}
       </strong>
       <a href={pairing.verificationUrl} target="_blank" rel="noopener noreferrer"
          className="flex min-h-[46px] items-center justify-center rounded-xl bg-[#82f8da] px-4 font-semibold text-slate-950">
-        {tr("Open Ekza Hub ↗")}
+        {shared ? tr("Open Ekza ↗") : tr("Open Ekza Hub ↗")}
       </a>
       <p className="text-xs text-slate-300">{tr("Return here after approval. Never confirm a different code.")}</p>
     </div>
