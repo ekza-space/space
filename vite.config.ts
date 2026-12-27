@@ -40,6 +40,7 @@ export default defineConfig(({ mode }) => ({
             // Avoid publishing the full site's mini-game catalogue and releases.
             async generateBundle() {
                 const files = [
+                    'models/agora/socrates.glb', 'models/agora/CREDITS.txt',
                     'avatars/defaults/ATTRIBUTION.md', 'avatars/defaults/manifest.json',
                     'textures/grass/blade_diffuse.jpg', 'textures/grass/blade_alpha.jpg',
                 ];
