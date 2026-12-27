@@ -47,18 +47,11 @@ await withRoomServer(async ({ dir, url }) => {
     await button("Enter " + name).waitFor();
   };
   const run = "Back to Portal Hall";
-  const isles = "Leave Orbit Isles";
-  const picker = page.getByRole("dialog", { name: "Orbit Isles" });
   const walk = async (name, exit, hash) => {
-    const builds = name === "Orbit Isles";
     await visit(name);
     await page.keyboard.down("w");
-    try { await (builds ? picker : button(exit)).waitFor(); }
+    try { await button(exit).waitFor(); }
     finally { await page.keyboard.up("w"); }
-    if (builds) {
-      await tap("Mint lagoon");
-      await button(exit).waitFor();
-    }
     assert.equal(new URL(page.url()).hash, hash);
     await tap(exit);
     await button("Portal map").waitFor();
@@ -68,8 +61,7 @@ await withRoomServer(async ({ dir, url }) => {
   try {
     await page.goto(url + "/space/1#world=1", { waitUntil: "domcontentloaded" });
     await ready();
-    assert.deepEqual(hallAssets, []);
-    await tap(isles);
+    assert.equal(await button("Leave Orbit Isles").count(), 0);
     await button("Portal map").waitFor();
     const peer = io(url, { transports: ["websocket"], extraHeaders: { Origin: url } });
     peer.on("connect", () => {
@@ -99,7 +91,7 @@ await withRoomServer(async ({ dir, url }) => {
           const a = button.getBoundingClientRect();
           const hit = document.elementFromPoint(a.x + a.width / 2, a.y + a.height / 2);
           if (!button.contains(hit) || a.left < 0 || a.top < 0 || a.right > innerWidth ||
-              a.bottom > innerHeight || a.height < 44 || a.width < 44) overlaps.push(button.innerText);
+              a.bottom > innerHeight || a.height < 44 || a.width < 44) overlaps.push([button.innerText,button.getAttribute("aria-label"),a.width,a.height]);
           for (const other of buttons) {
             if (other === button) continue;
             const b = other.getBoundingClientRect();
@@ -114,50 +106,14 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Surprise me");
     await button("Portal map").waitFor();
     await tap("Portal map");
-    await page.getByText("2 / 15 explored", { exact: true }).waitFor();
+    await page.getByText("1 / 15 explored", { exact: true }).waitFor();
     await tap("Return to start");
     await visit("Random World");
     for (const [name, hash] of [["Chess club", "#club"], ["Grand piano", "#piano"], ["Math studio", "#academy"], ["Agora", "#agora"]]) {
       await walk(name, "Return to Portal Hall", hash);
       await button("Enter " + name).waitFor();
     }
-    await walk("Orbit Isles", isles, "#world=1");
-    await tap("Portal map");
-    for (const old of ["Sandbox", "Petal Peaks"]) assert.equal(await button(old).count(), 0);
-    await tap("Orbit Isles");
-    await picker.waitFor();
-    for (const [width, height] of [[320,568], [568,320], [402,874], [992,665]]) {
-      await page.setViewportSize({width, height});
-      await picker.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      const bounds = await picker.boundingBox();
-      if (height > width) assert.deepEqual(bounds, { x: 0, y: 0, width, height });
-      else assert.ok(bounds.width < width && bounds.height < height);
-      const visible = await picker.locator("button").evaluateAll(buttons => buttons.every(b => {
-        const r = b.getBoundingClientRect();
-        return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth &&
-          r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
-      }));
-      assert.ok(visible, "island picker at " + width + "x" + height);
-    }
-    await tap("Close");
-    await button("Walk").waitFor();
-    await tap("Walk");
-    await page.keyboard.press("e");
-    await picker.waitFor();
-    await page.keyboard.press("Escape");
-    await button("Enter Orbit Isles").waitFor();
-    for (const [name, hash] of [
-      ["Petal peaks", "#world=2"], ["Blank canvas", "#world=3.mine"], ["Public Sandbox", "#world=3"],
-    ]) {
-      await tap("Portal map");
-      await tap("Orbit Isles");
-      await tap(name);
-      await button(hash === "#world=3" ? "Sandbox details" : "My worlds").waitFor();
-      assert.equal(new URL(page.url()).hash, hash);
-      await tap(isles);
-      await button("Portal map").waitFor();
-    }
-    console.log("PASS one Orbit Isles picker, all three personal worlds and the public Sandbox");
+    await walk("Garden of Thoughts", "Return to Portal Hall", "#garden");
     for (const [name, hash] of [["Sun Vault", "#game=vault"], ["Petal Pop", "#game=bloom"]]) {
       await tap("Portal map");
       await tap(name);
@@ -239,7 +195,7 @@ await withRoomServer(async ({ dir, url }) => {
     console.log("PASS Fablewood, walking, watering, travel, returning to a saved basket and Pine Run");
     await walk("Sun Vault", run, "#game=vault");
     await walk("Petal Pop", run, "#game=bloom");
-    await walk("Sky Trail", "Leave Sky Trail", "#build");
+    await walk("Intercept", "Return to Portal Hall", "#radar");
     await walk("Sunset Rise", run, "#run=sunset");
     await walk("Ice Run", run, "#run=ice");
     await walk("Computronium", run, "#run=sunset");
@@ -263,7 +219,8 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Space #2");
     await page.waitForURL(url + "/space/2");
     await ready();
-    await button("Build a world").waitFor();
+    await page.getByRole("button", { name: /Furnish/ }).waitFor();
+    for (const retired of ["Build a world", "Build a trail"]) assert.equal(await button(retired).count(), 0);
     await tap("← Portal Hall");
     await ready();
     await tap("Portal map");
@@ -297,9 +254,9 @@ await withRoomServer(async ({ dir, url }) => {
     await button("Portal map").waitFor();
     await page.setViewportSize({width:812,height:358});
     for (const [where,name] of [
-      ["Orbit Isles","Light Loop"],["Fablewood","Glow Echo"],["Sun Vault","Sun Vault"],
+      ["Garden of Thoughts","Light Loop"],["Fablewood","Glow Echo"],["Sun Vault","Sun Vault"],
       ["Computronium","Starfall"],["Servers","Rush Post"],["Petal Pop","Petal Pop"],
-      ["Sky Trail","Tide Hop"],["Sunset Rise","Solar Dash"],["Ice Run","Ice Drift"]
+      ["Intercept","Tide Hop"],["Sunset Rise","Solar Dash"],["Ice Run","Ice Drift"]
     ]) {
       await visit(where);
       if (where === name) {

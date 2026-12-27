@@ -1,3 +1,4 @@
+import { roomFile } from "./roomFiles";
 import { tr } from "../../i18n";
 import { MODEL_LIMITS } from "./roomModelPool";
 import { HEADER_BYTES, inlineHeaders, textureBudget } from "./roomTexture";
@@ -147,9 +148,13 @@ export async function fetchModelData(url: string, signal: AbortSignal) {
     return new Blob(chunks, { type: response.headers.get("content-type") || "" });
   }
   try {
-    const data = await (await read(new URL(url))).arrayBuffer();
+    const file = roomFile(url);
+    const data = await (file ?? await read(new URL(url))).arrayBuffer();
     if (signal.aborted) throw new Error(tr("Room model cancelled"));
     const plan = inspectModel(data);
+    if (file && (new DataView(data).getUint32(0, true) !== 0x46546c67 || plan.resources.size)) {
+      throw new Error(tr("Invalid GLB"));
+    }
     for (const uri of plan.resources) {
       const resource = await read(new URL(uri, url));
       await plan.checkSidecar(uri, resource);

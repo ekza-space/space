@@ -190,6 +190,8 @@ export type ServerToClientEvents = {
 };
 
 export type ClientToServerEvents = {
+  "room asset": (chunk: { roomId: string; offset: number; total: number; data: string },
+    ack: (response: { ok?: boolean; hash?: string; error?: string }) => void) => void;
   [REALTIME_EVENTS.planetRequest]: (payload: { key: string; action: PlanetAction }, ack: (reply: PlanetResponse) => void) => void;
   [REALTIME_EVENTS.sandboxSync]: (ack: (reply: SandboxSnapshot | SandboxFailure) => void) => void;
   [REALTIME_EVENTS.sandboxEdit]: (edit: SandboxEdit, ack: (reply: SandboxPatch | SandboxFailure) => void) => void;

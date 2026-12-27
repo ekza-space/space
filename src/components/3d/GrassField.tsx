@@ -38,6 +38,7 @@ type GrassFieldProps = {
   windStrength?: number;
   windFrequency?: number;
   gustAmplitude?: number;
+  groundColor?: string;
   enableCollider?: boolean;
   onReady?: () => void;
 };
@@ -163,6 +164,7 @@ export default function GrassField({
   windStrength = 0.12,
   windFrequency = 0.15,
   gustAmplitude = 0.15,
+  groundColor = "#0a0f08",
   enableCollider = true,
   onReady,
 }: GrassFieldProps) {
@@ -210,7 +212,7 @@ export default function GrassField({
           gustAmplitude={gustAmplitude}
         />
         <mesh geometry={groundGeometry}>
-          <meshStandardMaterial color="#0a0f08" />
+          <meshStandardMaterial color={groundColor} />
         </mesh>
       </group>
 

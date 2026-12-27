@@ -13,7 +13,6 @@ import { catalog, gameLink } from "../arcade/catalog";
 import { GameIcon } from "../arcade/GameIcon";
 import { hasArcade, gamesByGate } from "./games";
 import { GameShelf } from "./GameShelf";
-import { IslandPicker } from "./IslandPicker";
 import "./hall.css";
 
 type Go = (hash: string, room?: string) => void;
@@ -34,7 +33,7 @@ function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home
     Math: "M2 12h20M12 2v20M3 4Q12 33 21 4",
     Nightshift: "M12 2v6m0 8v6M2 12h6m8 0h6M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 12h.01",
     Origin: "M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4ZM4 3v4M2 5h4m12 13v4m-2-2h4",
-    Isles: "M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5",
+    Isles: "M5 18C-2 5 15 7 20 3C21 18 14 22 5 18ZM3 22 15 10",
     Forest: "M12 2 5 12h3l-5 6h18l-5-6h3ZM12 18v4",
     Dunes: "M2 19l7-11 6 11ZM12 13l3-4 7 10h-7M19 3a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
     Stellar: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 7c-4 5 12 14 17 10s-7-13-12-12",
@@ -102,7 +101,7 @@ function Servers({ go, close }: { go: Go; close: () => void }) {
   </dialog>;
 }
 
-function MapView({ session, enter, library, facility, garden }: { garden: () => void; facility: () => void; library: () => void; session: HallSession; enter: (id: Gate) => void }) {
+function MapView({ session, enter, library, facility }: { facility: () => void; library: () => void; session: HallSession; enter: (id: Gate) => void }) {
   const [visit, setVisit] = useState(false);
   const { explored } = useSyncExternalStore(session.subscribe, session.snapshot);
   const [size, setSize] = useState(() => overhead(innerWidth, innerHeight));
@@ -140,10 +139,6 @@ function MapView({ session, enter, library, facility, garden }: { garden: () => 
       title={tr("Visit a new gate")}>
       <Symbol name="shuffle"/><span>{tr("Surprise me")}<small>{explored.length} / {gates.length} {tr("explored")}</small></span>
     </button>
-    {import.meta.env.MODE !== "guest" && <button className="hall-pill hall-garden" onClick={garden} aria-label={tr("Сад мыслей")}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M5 18C-2 5 15 7 20 3C21 18 14 22 5 18ZM3 22 15 10"/></svg>
-      <span>{tr("Сад мыслей")}</span>
-    </button>}
     {import.meta.env.MODE !== "guest" && <button className="hall-pill hall-compute" onClick={facility} aria-label={tr("Серверная")}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2 3h20v7H2zM2 14h20v7H2zM5 6.5h2M5 17.5h2M13 6.5h6M13 17.5h6"/></svg>
       <span>{tr("Серверная")}</span>
@@ -158,7 +153,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   const { map, first, near } = useSyncExternalStore(session.subscribe, session.snapshot);
   const store = useEngineInputStore();
   const { openStandalone } = useExperience();
-  const [panel, setPanel] = useState<"servers" | "isles">();
+  const [panel, setPanel] = useState<"servers">();
   const [game, setGame] = useState<Gate>();
   const [error, setError] = useState(false);
   const play = (id: Gate) => {
@@ -183,7 +178,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
     session.discover(id);
     if (target.kind === "scene") go(target.hash);
     if (target.kind === "arcade") go(gameLink(target.game));
-    if (target.kind === "servers" || target.kind === "isles") setPanel(target.kind);
+    if (target.kind === "servers") setPanel(target.kind);
   };
   useLayoutEffect(() => {
     session.enter = enter;
@@ -234,7 +229,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   const mini = near && hasArcade(near) && routes[near].target.kind !== "arcade"
     ? catalog[gamesByGate[near]] : null;
   return <>
-    {map ? <MapView session={session} enter={enter} library={() => go("#games")} garden={()=>{session.map(false);go("#garden")}} facility={()=>{session.map(false);go("#compute")}}/> : enabled && <section className="hall-walk" aria-label={tr("Portal Hall")}>
+    {map ? <MapView session={session} enter={enter} library={() => go("#games")} facility={()=>{session.map(false);go("#compute")}}/> : enabled && <section className="hall-walk" aria-label={tr("Portal Hall")}>
       <button type="button" className="hall-pill hall-planets" aria-label={tr("Planet rooms")}
         onClick={() => { releaseMovementInput(store); go("#planets"); }}>
         <Symbol name="Stellar"/> {tr("Planets")} <small>{tr("Rent free")}</small>
@@ -270,7 +265,6 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
         <Symbol name="map"/> {tr("Choose a portal")}
       </button>}
     </section>}
-    {panel === "isles" && <IslandPicker go={go} close={() => setPanel(undefined)}/>}
     {panel === "servers" && <Servers go={go} close={() => setPanel(undefined)}/>}
     {game && <div className="hall-pill hall-wait" role="status">
       {error ? tr("Game unavailable") : tr("Opening game…")}

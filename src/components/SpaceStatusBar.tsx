@@ -92,9 +92,9 @@ export default function SpaceStatusBar({
   const title = spaceName ? tr("Space #{0} · {1}", spaceId, spaceName) : tr("Space #{0}", spaceId);
 
   const action = useMemo(() => {
-    if (canOpenEditor && !editorOpen) {
+    if (canOpenEditor && canEdit && !editorOpen) {
       return {
-        label: tr("Room Builder"),
+        label: tr("Обустроить"),
         onClick: onOpenEditor,
         tone: "primary" as const,
       };
@@ -118,6 +118,7 @@ export default function SpaceStatusBar({
   }, [
     authState.status,
     canOpenEditor,
+    canEdit,
     connected,
     editorOpen,
     minted,
@@ -188,7 +189,7 @@ export default function SpaceStatusBar({
             disabled={action.tone === "muted"}
             className={[
               "min-h-[44px] shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-white/40",
-              action.tone === "primary" && "bg-cyan-400 text-black hover:bg-cyan-300",
+              action.tone === "primary" && "bg-[#dfebd7] text-[#17261e] hover:bg-white",
               action.tone === "secondary" && "border border-white/20 bg-white/10 hover:bg-white/20",
               action.tone === "muted" && "border border-white/10 bg-white/5 text-white/50",
             ]
@@ -200,6 +201,12 @@ export default function SpaceStatusBar({
         )}
       </div>
 
+      {canOpenEditor && !canEdit && !editorOpen && (
+        <button type="button" onClick={onOpenEditor}
+          className="mt-2 flex min-h-[42px] w-full items-center justify-between gap-2 rounded-lg bg-[#dfebd7] px-3 text-xs font-semibold text-[#17261e] hover:bg-white">
+          {tr("Обустроить")} <span className="text-[11px] font-normal">{tr("Примерка")} ↗</span>
+        </button>
+      )}
       {minted === true && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button

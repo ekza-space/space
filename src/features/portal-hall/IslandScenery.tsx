@@ -97,12 +97,9 @@ function landmark(k: Kit, id: IslandGate, x: number) {
     solid.dispose();
     lines.dispose();
   } else {
-    for (let i = -1; i <= 1; i++) {
-      const h = 2 + Math.sign(x) * i;
-      for (let j = 0; j < h; j++)
-        k.box([x + i * 0.77, 0.92 + j * 0.77, z], [0.754, 0.754, 0.754], j === h - 1 ? tone[1] : "#a06142");
-      k.box([x + i * 0.77, 0.57 + h * 0.77, z], [0.78, 0.11, 0.78], tone[2]);
-    }
+    k.cyl([x, 0.61, z], 0.92, 0.61, tone[0], 0.71, 16);
+    k.cyl([x, 0.95, z], 0.94, 0.08, brass, 0.94, 16, 1);
+    for(let i=0;i<4;i++) k.ball([x,1.48+i*.63,z],[.93-i*.15,.78,.93-i*.15],tone[i%2],1);
   }
 }
 

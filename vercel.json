@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/v1/room-assets/:room([0-9]+)/:hash([0-9a-f]{64})",
+      "destination": "https://wss.ekza.io/api/v1/room-assets/:room/:hash"
+    },
+    {
       "source": "/admin",
       "destination": "/pulse.html"
     },

@@ -110,10 +110,9 @@ room designer, Studio previews, reviewed guest builds and other spaces keep
 their own scenes. Direct links launch the requested game without loading the hall.
 
 Walk through the central **Random World** portal, click it or press **E** to enter
-one of 11 destinations at random. The last roll is excluded on the next
+a destination at random. The last roll is excluded on the next
 trip in the same tab. Only destinations that open directly are eligible.
-Orbit Isles opens at Mint lagoon. Server invitations and downloaded releases
-are excluded.
+Server invitations and downloaded releases are excluded.
 
 Follow the bridges to visit individual worlds or choose one on **Map**.
 **Enter** opens the selected destination immediately. **Visit gate** places
@@ -140,13 +139,13 @@ With a game open, the grid button returns to all games.
 
 | Gate | Destination | Game and direct link | Objective |
 | --- | --- | --- | --- |
-| Isles | Orbit Isles · personal worlds and public Sandbox | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
+| Isles | [Garden of Thoughts](https://space.ekza.io/space/1#garden) | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
 | Forest | Fablewood and Pine Run | [Glow Echo](https://space.ekza.io/space/1#game=lanterns) | Repeat three firefly patterns |
 | Dunes | Sun Vault | [Sun Vault](https://space.ekza.io/space/1#game=vault) | Push two boxes onto seals |
 | Stellar | Computronium or walk on to Horizon | [Starfall](https://space.ekza.io/space/1#game=starfall) | Catch seven stars |
 | Relay | Servers and Bloom Garden or walk on to Lagoon | [Rush Post](https://space.ekza.io/space/1#game=courier) | Deliver three parcels in 45 seconds |
 | Amethyst | Petal Pop | [Petal Pop](https://space.ekza.io/space/1#game=bloom) | Open all nine flowers |
-| Reef | Sky Trail editor | [Tide Hop](https://space.ekza.io/space/1#game=tide) | Cross the crabs' path to the flag |
+| Reef | [Intercept](https://space.ekza.io/space/1#radar) | [Tide Hop](https://space.ekza.io/space/1#game=tide) | Cross the crabs' path to the flag |
 | Horizon | Sunset Rise | [Solar Dash](https://space.ekza.io/space/1#game=dash) | Dodge cones and jump rails |
 | Lagoon | Ice Run | [Ice Drift](https://space.ekza.io/space/1#game=frost) | Slide through four crystals |
 
@@ -241,7 +240,7 @@ The route table dispatches to an independent game scene and physics world,
 a listed release through ExperienceHost, or a room invitation. The trail
 courses are read-only sessions. A game's exit restores the hall. Only one
 WebGL canvas is mounted. Run `node scripts/smoke-portal-hall.mjs` with the
-same disposable room server and WebKit setup used for Sky Trail.
+disposable room server and WebKit installed.
 
 The two bundled GLBs come from the EKZA Portal Hall game kit. The visual
 model uses the original resolution for Worlds (JPEG quality 88), lossless
@@ -250,99 +249,9 @@ nearest-filtered finish tables and Meshopt compression (gltfpack 1.3 with
 If re-exporting, copy the Lobby feet and trigger extents from PortalHall.json
 into layout.json and run the model alignment tests.
 
-## Build together in the public Sandbox
+## Retired prototypes
 
-In Space 1, **Orbit Isles → Public Sandbox** opens `/space/1#world=3`. Guests can add and
-remove each other's blocks without signing in. Use **Invite friends** to
-copy the live address. **Saved on server** confirms that all your submitted
-edits have been stored. An unavailable server leaves the map read-only.
-The landing strip stays clear, and restoring cells to the original terrain
-frees space within the 2,048-cell limit. Undo and reset are personal tools.
-
-The public map starts from the blank seed. To resume an existing local or
-account draft, choose **Public Sandbox → Open my Blank canvas** or visit
-`/space/1#world=3.mine`. Neither opening nor remixing a snapshot publishes
-anything to the public map.
-
-With the sibling Rust server built locally, run `node scripts/smoke-sandbox.mjs`
-and `node scripts/smoke-sandbox-browser.mjs`. The latter uses Chromium and
-WebKit to verify the terrain both visitors actually see.
-
-## Build your own Orbit Isles
-
-Choose a personal world under **Orbit Isles** in the hall, select **Build world** in another room or [open Mint lagoon](https://space.ekza.io/space/1#world=1).
-Use the title at the top to switch between **Mint lagoon**, **Petal peaks**
-and **Blank canvas**. Each is a separate personal sandbox. You keep the
-avatar selected in the room. These builds never edit the shared room.
-
-| Action | Phone | Desktop |
-| --- | --- | --- |
-| Move and jump | Stick and Jump | WASD and Space |
-| Look and zoom | Drag and pinch | Drag and scroll |
-| Place | Pick a material and tap a face | 1–7 and left click |
-| Remove | Pick the eraser and tap | Right click or X and left click |
-| Undo and redo | Top arrows | Top arrows or Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z |
-
-Build on the top, side or bottom of an existing block. The glowing landing
-pad is protected. Use the home icon if you get stuck. Each world holds
-2,048 changed cells in a 33 × 33 × 20 volume. Restoring the original block
-frees a cell. Resetting a world is undoable until the editor closes.
-
-Guests save on this device. **My worlds → Connect Ekza** and **Save to
-account** start private sync for the chosen world. Let **Cloud saved**
-appear before opening on a different device. On a conflict, copy a
-snapshot before choosing which version to keep. **Share or open world**
-offers a permanent snapshot containing the edits. **Publish world** in
-My worlds creates a separate link you can update or disable. **Remix**
-copies a guest world into your corresponding slot after confirmation.
-
-World data lives in `src/features/orbit-isles`. Keep template v1 and
-palette indices stable when adding new worlds. Test with `npm test`
-and `node scripts/smoke-trail-cloud.mjs --worlds` using the same local
-browser and room server setup as Sky Trail. Registry requires migration
-`202612220002_orbit_isles.sql` and the server requires `spaceWorld`.
-
-## Build and play Sky Trail
-
-In the regular web or mobile client, select **Map → Sky Trail** in the hall,
-open [the editor](https://space.ekza.io/space/1#build) directly or select
-**Build trail** in another room. No wallet is required.
-
-1. Pick **Path** and fill the glowing gap. Drag to build, tap to decorate,
-   or focus the grid and use the arrow keys and Enter. **Raise** cycles through
-   three heights. **Erase** removes the item first and then the tile.
-2. Press **Play**, collect all the stars and reach the ring. Move with WASD,
-   arrow keys or the joystick. Use Space or **Jump** on raised routes.
-3. Try **Layout** to start with a different challenge or a blank grid.
-   **Undo** restores the previous layout within this session.
-4. **Share → Copy** produces a fixed, playable copy. A browser opens the
-   link directly. In either phone app, paste it into **Share → Play a
-   friend’s trail**. Use **Remix** to replace your own draft after confirmation.
-
-**My islands → Connect Ekza** gives you a code to confirm in Ekza Hub.
-Choose **Save to account** once per island to copy a local draft to your
-account. Wait for **Cloud saved** before switching devices. Connect the
-same account in another browser or phone to resume. Saves are private,
-one per room, up to 100 per account. If both versions changed, compare the
-two previews and pick one. Copy a snapshot first to keep both versions.
-
-**Publish island** creates a playable link. Anyone with the link can
-play and remix the published version. Edits stay private until **Update
-link**. **Disable link** stops future opens. Friends retain any copies.
-**Share → Copy** still encodes a fixed grid in the URL and works offline.
-
-Guest drafts and pending edits live on this device. Clearing app or site
-storage removes local copies. Personal drafts and runs do not send room
-edits or gameplay poses to other players. Room Builder permissions and
-the separate reviewed guest build are unchanged.
-
-The feature lives in `src/features/sky-trail`. Run `npm test` for the model
-and `node scripts/smoke-sky-trail.mjs` for the Chromium and WebKit scenarios.
-Run `node scripts/smoke-trail-cloud.mjs` for account import, cross-device
-sync, publication and revocation against a disposable Registry fixture.
-The browser test uses the [local Rust server](docs/mobile-production-checklist.md#повтор-локальных-проверок),
-Playwright Core with both browsers, and temporary data. Set `PLAYWRIGHT_MODULE`
-or `PLAYWRIGHT_WEBKIT_EXECUTABLE` if using external installations.
+Orbit Isles, the public Sandbox and the Sky Trail editor have been removed from the live client. Old links open the underlying space. Drafts on devices and stored world data have been preserved. The fixed courses still use the Sky Trail engine.
 
 ## Try First Jump locally
 
@@ -409,7 +318,11 @@ Socket event names and payload shapes live in `src/realtime/protocol.ts`. The cl
 
 ## Room Builder
 
-The space scene includes a `Room Builder` panel for the space holder (and editors), plus local-draft mode in development. It can switch environments, add primitive 3D assets (`sphere`, `cube`, `torus`, `cone`), link portals and remote `.glb/.gltf` models, select objects in-world, and move/rotate/scale them with transform controls. Authorized production edits sync to the realtime server; local drafts never masquerade as published state.
+Choose **Furnish** in the current space card. Outside the main hall, visitors can try objects in a private preview. Closing the panel discards the preview. Files selected during preview stay on the device. Owners and editors sign in with their wallet to edit the shared scene. Changes sync automatically. Check for **Saved on server** before leaving.
+
+Upload a self-contained GLB with embedded textures (up to 16 MiB), link a public HTTPS or IPFS model, or use the furniture catalog. New file imports are centered at their base and scaled to fit two world units. Select a placement to move, rotate, resize, duplicate or remove it.
+
+The room server stores uploads in `room-assets.sqlite3` under its data directory. Back it up alongside the room snapshots. Each room can hold up to 200 distinct files totaling 64 MiB. Identical uploads in the same room count once. Anyone with the file URL can download it. Removing a placement keeps the file available for undo and older snapshots and does not free quota. Use only assets you can distribute.
 
 ### Runtime R3F games
 

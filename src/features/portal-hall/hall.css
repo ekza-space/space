@@ -1,4 +1,4 @@
-.hall-pill, .hall-menu, .hall-avatar, .hall-pin, .hall-servers, .hall-isles {
+.hall-pill, .hall-menu, .hall-avatar, .hall-pin, .hall-servers {
   position: fixed;
   z-index: 8950;
   display: flex;
@@ -78,82 +78,12 @@
 }
 .hall-enter[data-gate="Nightshift"] .hall-action { background: #ffbf5c; color: #191b21; }
 .hall-pin[data-gate="Origin"] {box-shadow: 0 0 0 4px #84fff078,0 0 20px #66dfca90;}
-.hall-servers, .hall-isles {
+.hall-servers {
   display: block; padding: 26px; width: min(382px, 92vw); margin: auto; border-radius: 26px;
   background: #122338; text-align: left; max-height: 86dvh; overflow-y:auto; touch-action: auto;
 }
-.hall-servers::backdrop, .hall-isles::backdrop {background: #0a152c80; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);}
-.hall-servers h2, .hall-isles h2 {font-size: 23px; letter-spacing: -.6px; margin: 0 36px 10px 0;}
-.hall-isles {
-  width: min(460px, 94vw); padding: clamp(14px, 4vw, 24px);
-  background: linear-gradient(150deg, #193651, #102238 65%);
-}
-.hall-isles .hall-close {border-radius:50%; background:#ffffff0d;}
-.hall-isles button:focus-visible {outline:2px solid #84fff0; outline-offset:2px;}
-.hall-isles h3 {display:flex; align-items:center; gap:10px; margin:20px 0 10px; font-size:15px;}
-.hall-isles h3 span,.hall-shared small {display:block; font-size:12px; color:#bfd0e1; font-weight:500;}
-.hall-islands {display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px;}
-.hall-islands button,.hall-shared {
-  display:flex; align-items:center; border-radius:16px; border:1px solid #ddf7ff30;
-  background:#28445b; padding:10px 2px 14px; gap:10px; flex-direction:column;
-}
-.hall-islands button {background:radial-gradient(ellipse at 50% 36%, #337777, #1c3d50 80%);}
-.hall-islands button:nth-child(2) {background:radial-gradient(ellipse at 50% 36%, #85518d, #3e345a 80%);}
-.hall-islands button:nth-child(3) {background:radial-gradient(ellipse at 50% 36%, #407097, #233958 80%);}
-.hall-islands svg {width:75%; max-width:88px; filter:drop-shadow(0 5px 4px #09153440);}
-.hall-shared {
-  width:100%; margin-top:16px; flex-direction:row; padding:15px;
-  text-align:left; font-size:16px; color:#84fff0; background:#174353; border-color:#84fff066;
-}
-.hall-shared span {flex:1;}
-.hall-shared small {color:#dbf4f8; margin-top:3px;}
-@media (hover:hover) {
-  .hall-isles button:hover {border-color:#a9fff4; filter:brightness(1.12);}
-}
-@media (max-width:380px) {
-  .hall-islands {gap:5px; font-size:12px;}
-  .hall-shared {padding:12px 8px; gap:8px;}
-}
-@media (max-height:460px) {
-  .hall-isles {padding:12px 18px; max-height:94dvh;}
-  .hall-isles .hall-close {top:4px; right:8px;}
-  .hall-isles h3 {margin:8px 0 6px;}
-  .hall-islands button {gap:4px; padding:4px 0 8px;}
-  .hall-islands svg {width:60px;}
-  .hall-shared {padding:8px 14px; margin-top:10px;}
-}
-/* A portrait phone has space for a vertical world list. Keep the picker
-   mounted on rotation so the same map or entrance is underneath it. */
-@media (orientation:portrait) and (max-width:630px) {
-  .hall-isles[open] {
-    --gutter:clamp(16px, 5vw, 28px);
-    --headroom:calc(env(safe-area-inset-top) + clamp(14px, 3dvh, 30px));
-    display:flex; flex-direction:column; align-items:stretch; inset:0; margin:0;
-    width:100%; max-width:none; height:var(--app-height, 100dvh); max-height:none;
-    padding:var(--headroom) max(var(--gutter), env(safe-area-inset-right))
-      calc(env(safe-area-inset-bottom) + var(--gutter)) max(var(--gutter), env(safe-area-inset-left));
-    background:radial-gradient(ellipse at 95% -20%, #1f5162, transparent 58%), linear-gradient(150deg, #142d48, #091828);
-    border:0; border-radius:0; gap:0;
-  }
-  .hall-isles .hall-close {top:var(--headroom); right:var(--gutter);}
-  .hall-isles h2 {margin:0 48px 0 0; font-size:clamp(27px, 8vw, 36px); line-height:44px; letter-spacing:-1px;}
-  .hall-isles h3 {margin:clamp(14px, 4dvh, 32px) 0 14px; justify-content:space-between;}
-  .hall-islands {
-    flex:1; grid-template-columns:1fr; grid-template-rows:repeat(3, minmax(68px, 1fr)); gap:clamp(8px, 1.6dvh, 16px);
-  }
-  .hall-islands button {
-    flex-direction:row; padding:0 26px 0 6px; gap:clamp(6px, 3vw, 16px);
-    font-size:clamp(16px, 4.6vw, 21px); letter-spacing:-.35px; border-radius:22px;
-  }
-  .hall-islands button::after {
-    content:""; margin-left:auto; width:9px; height:9px; transform:rotate(45deg);
-    border:solid #ffffffb0; border-width:2px 2px 0 0; margin-right:6px;
-  }
-  .hall-islands svg {width:38%; max-width:155px; height:84%; min-height:0; flex-shrink:0;}
-  .hall-shared {margin-top:clamp(14px, 3dvh, 26px); padding:clamp(14px, 2.6dvh, 24px) 14px; border-radius:22px;}
-  .hall-shared small {font-size:clamp(12px, 3.5vw, 15px);}
-  .hall-isles button:active {filter:brightness(1.2);}
-}
+.hall-servers::backdrop {background: #0a152c80; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);}
+.hall-servers h2 {font-size: 23px; letter-spacing: -.6px; margin: 0 36px 10px 0;}
 .hall-servers p {font-size:14px; font-weight:460; color:#c1d4e5; line-height:1.5; margin-bottom:20px;}
 .hall-servers input {width: 100%; margin:8px 0 14px; background:#071525; border:1px solid #8dabc661; font-size:16px; min-height:46px; padding:10px; border-radius:12px; user-select:text; }
 .hall-close {position:absolute; top:14px; right:14px; width:44px; height:44px; font-size:24px;}
@@ -272,7 +202,7 @@
 
 .hall-enter[data-gate="Origin"] .hall-main small { display:block; }
 
-.hall-compute {left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 21px);height:48px;padding:0 16px;gap:10px;}
+.hall-compute {min-width:44px;justify-content:center;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 21px);height:48px;padding:0 16px;gap:10px;}
 .hall-compute svg{color:#ffb05c;width:20px;height:20px}
 @media (max-height:540px) and (orientation:landscape) {.hall-compute{bottom:calc(env(safe-area-inset-bottom) + 8px)}}
 @media (max-width:550px){
@@ -280,18 +210,9 @@
  .hall-compute{left:44%;padding:0 12px;font-size:12px}
 }
 @media (max-width:360px){.hall-compute{left:44%;padding:0 9px;font-size:11px;gap:6px}.hall-home{padding-inline:10px}}
-.hall-map .hall-compute {left:calc(50% + 6px);transform:none}
-.hall-garden {right:calc(50% + 6px);bottom:calc(env(safe-area-inset-bottom) + 21px);height:48px;padding:0 16px;gap:8px}
-.hall-garden svg{color:#c6dc98;width:21px;height:21px}
-@media (max-height:540px) and (orientation:landscape) {.hall-garden{bottom:calc(env(safe-area-inset-bottom) + 8px)}}
-@media (max-width:780px){
- .hall-map .hall-compute span,.hall-map .hall-random span {display:none}
- .hall-garden{padding:0 11px;font-size:12px}
- .hall-map .hall-compute{left:calc(50% + 33px);padding:0 11px}
- .hall-map .hall-garden{right:calc(50% - 23px)}
+@media (max-width: 979px) {
+  .hall-pin[data-gate="Isles"] {max-width: 76px; white-space: normal; line-height: 1.15;}
 }
-@media (max-width:430px){
- .hall-map .hall-compute{left:calc(50% + 12px)}
- .hall-map .hall-garden{right:calc(50% - 4px)}
- .hall-map .hall-garden span {display:none}
+@media (max-width: 550px) {
+  .hall-map .hall-compute span {display:none}
 }

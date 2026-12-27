@@ -2,7 +2,7 @@ import { Garden } from "../garden/session";
 import {Education} from "../teachers/education";
 import {Facility} from "../compute-room/session";
 import { tr } from "../../i18n";
-import { lazy, useEffect, useMemo, useLayoutEffect, useSyncExternalStore } from "react";
+import { lazy, useEffect, useMemo, useLayoutEffect } from "react";
 import type { RoomStatus } from "../realtime/roomPresence";
 import type { PlayerPoseCallback } from "../realtime/useRealtimeMovementPublisher";
 import { parseGame } from "../arcade/catalog";
@@ -12,9 +12,7 @@ import { PlanetSession } from "../planets/session";
 import { nightInvite } from "../multiplayer/invite";
 import { Nightshift } from "../nightshift/session";
 import { ForestSession } from "../mushroom-forest/session";
-import { parseWorld, PERSONAL_CANVAS, SANDBOX, WorldSession } from "../orbit-isles/session";
 import { courses, startCourse } from "../sky-trail/courses";
-import { TrailSession } from "../sky-trail/session";
 
 import { Academy, academyRoom } from "../academy/session";
 
@@ -32,14 +30,11 @@ const PlanetWorld = lazy(() => import("../planets/World"));
 const ArcadeWorld = lazy(() => import("../arcade/ArcadeWorld"));
 const ArcadeHud = lazy(() => import("../arcade/ArcadeHud"));
 const TrailWorld = lazy(() => import("../sky-trail/TrailWorld"));
-const TrailHud = lazy(() => import("../sky-trail/TrailHud"));
 const CourseHud = lazy(() => import("../sky-trail/CourseHud"));
 const NightWorld = lazy(() => import("../nightshift/NightWorld"));
 const NightHud = lazy(() => import("../nightshift/NightHud"));
 const ForestWorld = lazy(() => import("../mushroom-forest/ForestWorld"));
 const ForestHud = lazy(() => import("../mushroom-forest/ForestHud"));
-const IslesHud = lazy(() => import("../orbit-isles/Hud"));
-const IslesWorld = lazy(() => import("../orbit-isles/World"));
 
 type Props = {
   accountId?:string;
@@ -53,7 +48,6 @@ type Props = {
   enabled: boolean;
 };
 
-const noSession = () => () => {};
 export type GamePresence = { status: RoomStatus; players: number; retry: () => void };
 
 // The host mounts one HUD and one world from the same session. A game
@@ -73,24 +67,8 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
   const night = useMemo(() => nightOpen ? new Nightshift() : null, [nightOpen]);
   const forestOpen = room === "1" && hash === "#forest";
   const forest = useMemo(() => (forestOpen ? new ForestSession() : null), [forestOpen]);
-  const route = room ? parseWorld(hash) : null;
-  const slot = route?.slot;
-  const publicSandbox = room === "1" && hash === SANDBOX;
-  const isles = useMemo(() => (room && slot ? new WorldSession(slot, publicSandbox) : null), [room, slot, publicSandbox]);
-  // Opening a copy removes its token from the URL after loading. Stay solo
-  // until the player explicitly returns to their own world.
-  const preview = useSyncExternalStore(isles?.subscribe ?? noSession, () => !!isles?.snapshot().shared);
-  const trailOpen = hash === "#build" || hash.startsWith("#trail=");
   const course = room === "1" ? courses.find((c) => c.hash === hash) : undefined;
-  const trail = useMemo(
-    () => (!room ? null : course ? startCourse(course, room) : trailOpen ? new TrailSession(room) : null),
-    [room, course, trailOpen],
-  );
-  useLayoutEffect(() => {
-    if (!trail || !hash.startsWith("#trail=") || hash.startsWith("#trail=live-")) return;
-    trail.preview(hash.slice(7));
-    go("#build");
-  }, [hash, trail, go]);
+  const trail = useMemo(() => course && room ? startCourse(course, room) : null, [room, course]);
 
   const controls = { leave: () => go(""), enabled: player.enabled };
   const publication = /^#garden=([a-f0-9]{32})$/.exec(hash)?.[1];
@@ -119,7 +97,7 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
     if (academy?.chess) academy.chess.library = undefined;
   }, [academy]);
   if (garden) return {
-    key:"garden", contributor:garden.pool, presenceId:"1/academy/garden",
+    key:"garden", returnGate:"Isles" as const, contributor:garden.pool, presenceId:"1/academy/garden",
     hud: (presence:GamePresence) => <GardenHud key={(accountId || "")+(publication || "")} garden={garden} {...controls} players={presence.players}/>,
     world: (onMovement: PlayerPoseCallback) => <GardenWorld garden={garden} {...player} nickname={nickname} onMovement={onMovement}/>,
   };
@@ -138,7 +116,7 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
       key: "academy", teacher,
       academy,
       presenceId: import.meta.env.MODE === "guest" ? undefined : "1/academy/" + (studio === "radar" || studio === "duel" ? "math" : studio),
-      returnGate: ({ math: "Math", radar: "Math", duel: "Math", chess: "Chess", museum: "Chess", piano: "Piano" } as const)[studio],
+      returnGate: ({ math: "Math", radar: "Reef", duel: "Math", chess: "Chess", museum: "Chess", piano: "Piano" } as const)[studio],
       hud: () => <><AcademyHud session={academy} room={studio} {...controls} teacherButton={teacher &&
         <button aria-label={tr("Виртуальный учитель")} title={tr("Виртуальный учитель")} onClick={() => teacher.open()}>AI</button>} />
         {teacher && <TeacherPanel key={teacher.topic} teacher={teacher} {...controls}/>}</>,
@@ -178,29 +156,10 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
       hud: () => <ForestHud session={forest} {...controls} run={() => go("#run=pines")} />,
       world: <ForestWorld session={forest} leave={controls.leave} {...player} />,
     };
-  if (isles) {
-    const key = publicSandbox ? "sandbox" : "world/" + isles.slot;
-    const presenceId = preview || route?.link || hash === PERSONAL_CANVAS ? undefined : room + "/world/" + isles.slot;
+  if (trail && course)
     return {
-      key,
-      returnGate: room === "1" ? "Isles" as const : undefined,
-      sandbox: publicSandbox ? isles : undefined,
-      presenceId,
-      arrive: isles.arrive,
-      hud: (presence: GamePresence) => <IslesHud key={key} session={isles} presence={presence} {...controls} />,
-      world: (onMovement: PlayerPoseCallback) => (
-        <IslesWorld key={key} session={isles} nickname={presenceId ? nickname : ""} onMovement={onMovement} {...player} />
-      ),
-    };
-  }
-  if (trail)
-    return {
-      key: course?.hash ?? "trail/" + room,
-      hud: () => course ? (
-        <CourseHud name={course.name} session={trail} {...controls} />
-      ) : (
-        <TrailHud key={room} session={trail} {...controls} />
-      ),
+      key: course.hash,
+      hud: () => <CourseHud name={course.name} session={trail} {...controls} />,
       world: <TrailWorld key={room} session={trail} {...player} />,
     };
   return null;

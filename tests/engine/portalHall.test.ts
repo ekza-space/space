@@ -1,5 +1,4 @@
 import { encode, LIMIT, protectedCell } from "../../src/features/orbit-isles/model";
-import { parseWorld } from "../../src/features/orbit-isles/session";
 import { catalog } from "../../src/features/arcade/catalog";
 import { arcadeGates, gamesByGate } from "../../src/features/portal-hall/games";
 import { bookmark, invitation } from "../../src/features/portal-hall/servers";
@@ -39,12 +38,9 @@ test("each authored portal, marker and spawn in the optimized hall agrees with t
   assert.equal(root.samplers[0].minFilter, 9728);
 });
 
-test("only Orbit Isles leads to block worlds, even when personal and public URLs differ", () => {
-  assert.deepEqual(gates.filter(id => {
-    const { target } = routes[id];
-    return target.kind === "isles" || (target.kind === "scene" && parseWorld(target.hash));
-  }), ["Isles"]);
-  assert.equal(routes.Isles.target.kind, "isles");
+test("retired editors are replaced with the garden and the intercept game", () => {
+  assert.deepEqual(routes.Isles.target, { kind:"scene", hash:"#garden" });
+  assert.deepEqual(routes.Reef.target, { kind:"scene", hash:"#radar" });
   for (const gate of ["Dunes", "Amethyst"] as const) {
     const game = gamesByGate[gate];
     assert.deepEqual(routes[gate].target, { kind: "arcade", game });
@@ -95,7 +91,7 @@ test("invitations distinguish internal rooms and explicit external HTTPS navigat
   const read = (input: string) => invitation(input, "http://localhost:7103");
   assert.deepEqual(read(" #87 "), { kind: "room", room: "87" });
   assert.deepEqual(read("https://space.ekza.io/s/13?tracking=no"), { kind: "room", room: "13", hash: "" });
-  assert.deepEqual(read("https://space.ekza.io/space/6#world=1"), { kind: "room", room: "6", hash: "#world=1" });
+  for (const hash of ["#build","#world=1","#world=3","#trail=demo"]) assert.equal(read("https://space.ekza.io/space/6" + hash), null);
   const link = read("https://space.ekza.io.other.example/space/1");
   assert.equal(link?.kind, "external");
   assert.equal(link.url.hostname, "space.ekza.io.other.example");
@@ -105,14 +101,14 @@ test("invitations distinguish internal rooms and explicit external HTTPS navigat
   }
 });
 
-test("full shared worlds and game links can be opened without extending external URL limits", () => {
+test("retired snapshots stay closed while supported invitations still open", () => {
   const origin = "https://space.ekza.io";
   const edits = new Map<number, number>();
   for (let i = 0; edits.size < LIMIT; i++) if (!protectedCell(i)) edits.set(i, 2);
   const hash = "#world=3." + encode(3, edits);
   const prefix = origin + "/space/1";
   assert.ok(hash.length > 6000);
-  assert.deepEqual(invitation(prefix + hash, origin), { kind: "room", room: "1", hash });
+  assert.equal(invitation(prefix + hash, origin), null);
   assert.equal(bookmark(prefix + hash, origin), null);
   assert.deepEqual(invitation(prefix + "#nightshift", origin), { kind: "room", room: "1", hash: "#nightshift" });
   assert.equal(invitation(origin + "/space/2#nightshift", origin), null);
@@ -230,14 +226,14 @@ test("arrivals stand apart, keep their spot and never teleport on roster changes
 test("magic sends players directly to an internal world without an immediate repeat", () => {
   assert.equal(routes.Origin.title, "Random World");
   assert.deepEqual(routes.Origin.target, { kind: "random" });
-  const expected = gates.filter(id => ["scene", "arcade", "isles"].includes(routes[id].target.kind));
+  const expected = gates.filter(id => ["scene", "arcade"].includes(routes[id].target.kind));
   const outcomes = expected.map((_, i) => randomWorld(undefined, (i + 0.5) / expected.length));
   assert.deepEqual(
     outcomes.map(result => result.id),
     expected,
   );
   for (const { hash } of outcomes) {
-    assert.match(hash, /^#(academy|agora|piano|club|nightshift|forest|build|run=\w+|game=\w+|world=1)$/);
+    assert.match(hash, /^#(academy|agora|piano|club|nightshift|forest|garden|radar|run=\w+|game=\w+)$/);
     for (let i = 0; i < expected.length - 1; i++)
       assert.notEqual(randomWorld(hash, (i + 0.5) / (expected.length - 1)).hash, hash);
   }
