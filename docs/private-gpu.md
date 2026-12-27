@@ -2,7 +2,11 @@
 
 The [server room guide](https://space.ekza.io/space/1#compute-guide) distributes [ekza-gpu.mjs](https://space.ekza.io/ekza-gpu.mjs). This Node ESM module is built from `scripts/gpu`. Importing it starts no listener. Both the personal client and the education worker use the Gemma model and build check in `local.mjs`. Public enrollment, scheduling, moderation and credit remain in the education worker. A private request has no relay, volunteer fallback or score.
 
-## Run Kepos on Linux
+## Sign in with Ekza
+
+For an enrolled machine, open [Kepos](https://kepos.ekza.io/) and select your computer. The phone needs no Tailscale or terminal code. See [account host and relay](../scripts/gpu/relay/README.md) for access boundaries, enrollment and revocation.
+
+## Run Kepos on Linux with Tailscale
 
 Use Node.js 22.13+ and a trusted [Kepos checkout](https://github.com/wotori/vibe-reactor-console#ekza-gpu) built with `make kepos-build`. Run Ollama on loopback with cloud access disabled and install `gemma4:26b-a4b-it-q4_K_M`. Use a personal, untagged Tailscale account with MagicDNS on the host and phone. In the Ekza Space core checkout run the following in separate terminals.
 

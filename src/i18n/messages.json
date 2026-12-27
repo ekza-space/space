@@ -1,4 +1,9 @@
 {
+  "Open Ekza ↗": {"ru":"Открыть Ekza ↗","zh":"打开 Ekza ↗"},
+  "Sign in to Ekza and confirm the matching Space code.": {"ru":"Войдите в Ekza и подтвердите совпадающий код Space.","zh":"登录 Ekza 并确认匹配的 Space 验证码。"},
+  "Войдите через Ekza и выберите подключённый компьютер. Беседы и деревья хранятся на нём. На телефоне не нужны Tailscale и SSH.": {"en":"Sign in with Ekza and select an enrolled computer. Your conversations and trees stay on that machine. Your phone needs neither Tailscale nor SSH.","zh":"通过 Ekza 登录并选择已绑定的电脑。对话和树保存在该电脑上。手机无需 Tailscale 或 SSH。"},
+  "Открыть Kepos": {"en":"Open Kepos","zh":"打开 Kepos"},
+  "Другой вариант · Tailscale": {"en":"Alternative · Tailscale","zh":"另一种方式 · Tailscale"},
   "Личный GPU для Kepos": {"en":"Personal GPU for Kepos","zh":"Kepos 个人 GPU"},
   "Откройте Kepos с телефона через Tailscale. Вопросы обрабатывает только ваш компьютер. Они не попадают в общий пул и не приносят очков.": {"en":"Open Kepos on your phone over Tailscale. Only your computer handles these requests. They stay out of the community pool and earn no points.","zh":"通过 Tailscale 在手机上打开 Kepos。问题只由你的电脑处理，不进入共享资源池，也不产生积分。"},
   "На Linux с Node.js 22.13+ запустите Ollama с Gemma 4 26B и соберите Kepos. Войдите в Tailscale на обоих устройствах под одной учётной записью с MagicDNS.": {"en":"On Linux with Node.js 22.13+, run Ollama with Gemma 4 26B and build Kepos. Use the same Tailscale account with MagicDNS on both devices.","zh":"在 Linux 上安装 Node.js 22.13+，使用 Ollama 运行 Gemma 4 26B 并构建 Kepos。在两台设备上使用同一 Tailscale 账号并启用 MagicDNS。"},
