@@ -1,3 +1,4 @@
+import { LightPicker } from "./LightPicker";
 import { LanguagePicker } from "../../i18n/LanguagePicker";
 import { tr } from "../../i18n";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -231,6 +232,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
       </button>
       <div className="hall-pill hall-tools">
         <LanguagePicker />
+        <LightPicker session={session} />
         <button onClick={() => session.camera()} aria-label={first ? tr("Show avatar") : tr("First person")}
           title={tr("Switch camera (V)")} aria-pressed={first}><Symbol name="eye"/></button>
         <button className="hall-action" onClick={() => session.map(true)} aria-label={tr("Portal map")} title={tr("Portal map (M)")}>

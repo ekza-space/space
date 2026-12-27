@@ -1,3 +1,4 @@
+import { readLightMode, saveLightMode, type LightMode } from "./lightCycle";
 import { tr } from "../../i18n";
 import layout from "./layout.json";
 import type { Vector3Tuple } from "../../engine/types";
@@ -106,9 +107,9 @@ function discovered(): Gate[] {
   return [];
 }
 
-type View = { explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
+type View = { lightMode: LightMode; explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
 export class HallSession {
-  private state: View = { explored: discovered(), map: false, first: false, near: "Origin", preview: null, revision: 0 };
+  private state: View = { lightMode: readLightMode(), explored: discovered(), map: false, first: false, near: "Origin", preview: null, revision: 0 };
   private listeners = new Set<() => void>();
   private arrival?: Vector3Tuple;
   // Run once per visit. A roster update or reconnect must never move a
@@ -134,6 +135,10 @@ export class HallSession {
   private patch(changes: Partial<View>) {
     this.state = { ...this.state, ...changes };
     for (const fn of this.listeners) fn();
+  }
+  setLightMode(lightMode: LightMode) {
+    this.patch({ lightMode });
+    saveLightMode(lightMode);
   }
   map(map: boolean) { this.patch({ map }); }
   camera() { this.patch({ first: !this.state.first }); }

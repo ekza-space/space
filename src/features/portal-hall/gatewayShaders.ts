@@ -19,6 +19,7 @@ export const surfaceVertex = /* glsl */ `
 
 const palette = /* glsl */ `
   uniform float t;
+  uniform float daylight;
   const float TAU = 6.2831853;
   vec3 spectrum(float phase) {
     vec3 wave = .5 + .5*cos(phase + vec3(0.,-2.0944,2.0944));
@@ -54,6 +55,10 @@ const palette = /* glsl */ `
 // transform so the same material also works in the linear mirror target.
 const output = /* glsl */ `
   void paint(vec3 col, float opacity) {
+    // Roll highlights off before the unlit portals reach display white.
+    float peak = max(0.,max(col.r,max(col.g,col.b)));
+    vec3 dim = col * (.92 / sqrt(1.18 + peak*peak));
+    col = mix(dim,col,daylight*daylight*daylight);
     gl_FragColor = vec4(pow(max(col,vec3(0.)),vec3(2.2)),clamp(opacity,0.,1.));
     #include <colorspace_fragment>
   }

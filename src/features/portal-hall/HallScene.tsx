@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame, useLoader, useThree, type ThreeEvent } from "@react-three/fiber";
 import { RigidBody, TrimeshCollider, useRapier } from "@react-three/rapier";
 import {
-  AgXToneMapping, DirectionalLight, Mesh, MeshStandardMaterial, OrthographicCamera, PCFShadowMap,
+  AgXToneMapping, Color, HemisphereLight, PointLight, DirectionalLight, Mesh, MeshStandardMaterial, OrthographicCamera, PCFShadowMap,
   PerspectiveCamera, PMREMGenerator, Vector3,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -11,6 +11,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { gates, overhead, type HallSession } from "./navigation";
 import { islandCollider, openBridges } from "./islands";
+import { LightCycle } from "./lightCycle";
 import { MeadowScene } from "./MeadowScene";
 import { IslandScenery } from "./IslandScenery";
 import GateSurfaces from "./GateSurfaces";
@@ -19,7 +20,31 @@ import collisionUrl from "./collision.glb?url";
 
 type Props = { session: HallSession; enabled: boolean; followTarget: Vector3 };
 
-function Lighting({ mobile }: { mobile: boolean }) {
+type LightingProps = {
+  mobile: boolean;
+  session: HallSession;
+  cycle: LightCycle;
+  architecture: MeshStandardMaterial;
+};
+
+function lightingPalette(night: number, day: number, dusk: number) {
+  const a = new Color(night), b = new Color(day), c = new Color(dusk);
+  return (color: Color, light: number, warm: number) => color.copy(a).lerp(b, light).lerp(c, warm);
+}
+const skyColor = lightingPalette(0x91aeff, 0xfff2d4, 0xe9b8cb);
+const groundColor = lightingPalette(0x64477e, 0xa2a585, 0x936287);
+const keyColor = lightingPalette(0x94bcff, 0xffd692, 0xff9457);
+const rimColor = lightingPalette(0x94aaff, 0xd5e6ff, 0x9696ff);
+const fogColor = lightingPalette(0x222e56, 0xffedd4, 0xd18c85);
+const mapColor = lightingPalette(0x101932, 0xd1deec, 0x63485f);
+
+function Lighting({ mobile, session, cycle, architecture }: LightingProps) {
+  const sky = useRef<HemisphereLight>(null);
+  const rim = useRef<DirectionalLight>(null);
+  const glow = useRef<PointLight>(null);
+  const background = useMemo(() => new Color(), []);
+  const reduced = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
+  const started = useRef(false);
   const sun = useRef<DirectionalLight>(null);
   const scene = useThree(s => s.scene);
   const gl = useThree(s => s.gl);
@@ -28,9 +53,7 @@ function Lighting({ mobile }: { mobile: boolean }) {
     // hosts the workshop and independent games, each with its own lighting.
     const { toneMapping, toneMappingExposure, shadowMap: shadows } = gl;
     const { enabled, type, autoUpdate } = shadows;
-    const { environment, environmentIntensity } = scene;
-    // The persistent renderer also hosts worlds with opaque backgrounds.
-    // Reveal the hall viewport's sky gradient after returning from those.
+    const { environment, environmentIntensity, background } = scene;
     scene.background = null;
     gl.setClearAlpha(0);
     // The source is a studio light rig, with no high-frequency details.
@@ -69,19 +92,41 @@ function Lighting({ mobile }: { mobile: boolean }) {
       gl.toneMapping = toneMapping;
       gl.toneMappingExposure = toneMappingExposure;
       Object.assign(shadows, { enabled, type, autoUpdate, needsUpdate: true });
+      scene.background = background;
       scene.environment = environment;
       scene.environmentIntensity = environmentIntensity;
       env.dispose();
       light.shadow.dispose();
     };
   }, [gl, scene, mobile]);
+  useFrame((_, dt) => {
+    const { lightMode, map } = session.snapshot();
+    cycle.update(lightMode, Date.now(), started.current && !reduced.matches ? 1 - Math.exp(-6 * dt) : 1);
+    started.current = true;
+    const day = cycle.daylight.value, warm = cycle.twilight.value;
+    // Keep the baked shadow direction and reflection map. Change only the
+    // incident light and exposure, even during sunrise and sunset.
+    skyColor(sky.current!.color, day, warm);
+    groundColor(sky.current!.groundColor, day, warm);
+    keyColor(sun.current!.color, day, warm);
+    rimColor(rim.current!.color, day, warm);
+    sky.current!.intensity = .43 + .30 * day;
+    sun.current!.intensity = 1.28 + 3.06 * day;
+    rim.current!.intensity = .48 + .35 * day;
+    glow.current!.intensity = 19 + 27 * day;
+    scene.environmentIntensity = .041 + .154 * day;
+    gl.toneMappingExposure = .69 + .38 * day;
+    architecture.emissiveIntensity = .26 + 1.38 * day;
+    if (scene.fog) fogColor(scene.fog.color, day, warm);
+    scene.background = map ? mapColor(background, day, warm) : null;
+  }, -2);
   const size = mobile ? 1024 : 2048;
   return <>
-    <hemisphereLight args={[0xfff2d4, 0xa2a585, .73]} />
-    <directionalLight ref={sun} color={0xffd692} intensity={4.34} position={[-45,61,-85]}
+    <hemisphereLight ref={sky} />
+    <directionalLight ref={sun} position={[-45,61,-85]}
       castShadow shadow-mapSize-width={size} shadow-mapSize-height={size} />
-    <directionalLight color={0xd5e6ff} intensity={.83} position={[41,31,53]} />
-    <pointLight color={0x55ffea} intensity={46} distance={14} position={[0,4,1.4]} />
+    <directionalLight ref={rim} position={[41,31,53]} />
+    <pointLight ref={glow} color={0x55ffea} distance={14} position={[0,4,1.4]} />
   </>;
 }
 
@@ -191,8 +236,8 @@ export default function HallScene({
     collider(physics.nodes.Barriers as Mesh, true),
     islandCollider(),
   ], [physics]);
+  const cycle = useMemo(() => new LightCycle(), [session]);
   useLayoutEffect(() => {
-    (model.materials.Architecture as MeshStandardMaterial).emissiveIntensity = 1.64;
     model.scene.traverse(node => {
       if (node instanceof Mesh) node.castShadow = node.receiveShadow = true;
     });
@@ -204,12 +249,12 @@ export default function HallScene({
     if (marker?.role === "screen" && gates.includes(marker.id)) session.enter(marker.id);
   };
   return <>
-    <Lighting mobile={mobile} />
+    <Lighting mobile={mobile} session={session} cycle={cycle} architecture={model.materials.Architecture as MeshStandardMaterial} />
     <Camera session={session} enabled={enabled} followTarget={followTarget} />
     <primitive object={model.scene} dispose={null} onClick={click} />
     <IslandScenery />
-    <MeadowScene session={session} mobile={mobile} grassInstances={grassInstances} visibleGrass={visibleGrass} />
-    <GateSurfaces session={session} enabled={enabled} mobile={mobile} />
+    <MeadowScene cycle={cycle} session={session} mobile={mobile} grassInstances={grassInstances} visibleGrass={visibleGrass} />
+    <GateSurfaces daylight={cycle.daylight} session={session} enabled={enabled} mobile={mobile} />
     <RigidBody type="fixed" colliders={false}>
       {colliders.map((args, i) => <TrimeshCollider key={i} args={args} friction={0}
         frictionCombineRule={rapier.CoefficientCombineRule.Min} />)}
