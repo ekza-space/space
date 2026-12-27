@@ -3,6 +3,7 @@ import * as T from "three";
 import { Kit, dispose, type XYZ } from "../academy/kit";
 import {
   islandGates,
+  groveTree,
   islands,
   bridgeEnd,
   landing,
@@ -136,13 +137,16 @@ function build(id: IslandGate) {
   for (const s of [-1, 1]) {
     landmark(k, id, 4.32 * s);
     // Small gardens mark the outer edge, leaving the central path clear.
-    for (const [x, z, h] of [
+    for (const planter of [
       [4.8, 4.72, 2.24],
-      [3.3, -1.78, 4.65],
+      groveTree,
       [1.68, -3.3, 3.1],
-    ]) {
+    ] as const) {
+      const [x, z, h] = planter;
       k.cyl([s * x, 0.18, z], 0.84, 0.36, trim, 0.72, 9);
       k.cyl([s * x, 0.38, z], 0.79, 0.075, tone[0], 0.81, 9);
+      // The meadow supplies the branching trees on these plinths.
+      if (planter === groveTree) continue;
       k.cyl([s * x, h * 0.43, z], 0.094, h * 0.85, "#785148", 0.2, 8);
       k.ball([s * x, h, z], [0.98, h * 0.39, 0.96], tone[1], 0);
       k.ball([s * (x + 0.47), h * 0.84, z + 0.54], [0.7, h * 0.25, 0.71], tone[2], 0);

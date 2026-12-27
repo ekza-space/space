@@ -11,6 +11,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { gates, overhead, type HallSession } from "./navigation";
 import { islandCollider, openBridges } from "./islands";
+import { MeadowScene } from "./MeadowScene";
 import { IslandScenery } from "./IslandScenery";
 import GateSurfaces from "./GateSurfaces";
 import modelUrl from "./hall.glb?url";
@@ -44,7 +45,7 @@ function Lighting({ mobile }: { mobile: boolean }) {
     };
     let env = reflections();
     scene.environment = env.texture;
-    scene.environmentIntensity = .356;
+    scene.environmentIntensity = .195;
     gl.toneMapping = AgXToneMapping;
     gl.toneMappingExposure = 1.07;
     shadows.enabled = true;
@@ -76,11 +77,11 @@ function Lighting({ mobile }: { mobile: boolean }) {
   }, [gl, scene, mobile]);
   const size = mobile ? 1024 : 2048;
   return <>
-    <hemisphereLight args={[0xf2ffff, 0x89aedc, 1.05]} />
-    <directionalLight ref={sun} color={0xffefdc} intensity={2.35} position={[58,109,43]}
+    <hemisphereLight args={[0xfff2d4, 0xa2a585, .73]} />
+    <directionalLight ref={sun} color={0xffd692} intensity={4.34} position={[-45,61,-85]}
       castShadow shadow-mapSize-width={size} shadow-mapSize-height={size} />
-    <directionalLight color={0xabdaff} intensity={1.52} position={[-41,31,-23]} />
-    <pointLight color={0x55ffea} intensity={92} distance={14} position={[0,4,1.4]} />
+    <directionalLight color={0xd5e6ff} intensity={.83} position={[41,31,53]} />
+    <pointLight color={0x55ffea} intensity={46} distance={14} position={[0,4,1.4]} />
   </>;
 }
 
@@ -178,7 +179,11 @@ function Shadow({ followTarget }: { followTarget: Vector3 }) {
   </mesh>;
 }
 
-export default function HallScene({ session, enabled, mobile, followTarget }: Props & { mobile: boolean }) {
+type HallSceneProps = Props & { mobile: boolean; grassInstances: number; visibleGrass: number };
+
+export default function HallScene({
+  session, enabled, mobile, followTarget, grassInstances, visibleGrass,
+}: HallSceneProps) {
   const [model, physics] = useLoader(GLTFLoader, [modelUrl, collisionUrl], loader => loader.setMeshoptDecoder(MeshoptDecoder));
   const { rapier } = useRapier();
   const colliders = useMemo(() => [
@@ -187,7 +192,7 @@ export default function HallScene({ session, enabled, mobile, followTarget }: Pr
     islandCollider(),
   ], [physics]);
   useLayoutEffect(() => {
-    (model.materials.Architecture as MeshStandardMaterial).emissiveIntensity = 2.16;
+    (model.materials.Architecture as MeshStandardMaterial).emissiveIntensity = 1.64;
     model.scene.traverse(node => {
       if (node instanceof Mesh) node.castShadow = node.receiveShadow = true;
     });
@@ -203,6 +208,7 @@ export default function HallScene({ session, enabled, mobile, followTarget }: Pr
     <Camera session={session} enabled={enabled} followTarget={followTarget} />
     <primitive object={model.scene} dispose={null} onClick={click} />
     <IslandScenery />
+    <MeadowScene session={session} mobile={mobile} grassInstances={grassInstances} visibleGrass={visibleGrass} />
     <GateSurfaces session={session} enabled={enabled} mobile={mobile} />
     <RigidBody type="fixed" colliders={false}>
       {colliders.map((args, i) => <TrimeshCollider key={i} args={args} friction={0}
