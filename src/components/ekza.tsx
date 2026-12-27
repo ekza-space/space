@@ -148,19 +148,20 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     spaceId: inSpace ? (showRoom ? spaceId : game?.presenceId) : undefined,
   });
   const teacher = game?.teacher;
+  const education = teacher?.education ?? game?.contributor;
   useEffect(() => {
     if (teacher && socketClient && import.meta.env.MODE !== "guest")
       return teacher.connect(socketClient.io.socket("/teacher/" + teacher.topic));
   }, [teacher, socketClient]);
   useEffect(() => {
-    if (teacher && socketClient && import.meta.env.MODE !== "guest")
-      return teacher.education.connect(socketClient.io.socket("/education"));
-  }, [teacher, socketClient]);
+    if (education && socketClient && import.meta.env.MODE !== "guest")
+      return education.connect(socketClient.io.socket("/education"));
+  }, [education, socketClient]);
   // Registry sign-in changes the identity of the same transport. Disconnecting
   // and reopening the namespace here can race the server's disconnect hook.
   useEffect(() => {
-    teacher?.education.identityChanged();
-  }, [teacher, ekzaState.account?.account.id]);
+    education?.identityChanged();
+  }, [education, ekzaState.account?.account.id]);
   const academy = game?.academy;
   useLayoutEffect(() => {
     if (!academy) return;

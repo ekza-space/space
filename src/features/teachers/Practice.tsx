@@ -154,7 +154,7 @@ export function Practice({
             {notice !== undefined && (
               <p role="status">{notice ? tr("Компьютер привязан к профилю.") : tr("Компьютеры отвязаны.")}</p>
             )}
-            {stats.owned > 0 && (
+            {(stats.owned > 0 || stats.registered > 0) && (
               <button
                 className="edu-withdraw"
                 onClick={() => {
@@ -162,7 +162,7 @@ export function Practice({
                     pool.withdraw();
                 }}
               >
-                {tr("Отвязать все компьютеры ({0})", stats.owned)}
+                {tr("Отвязать все компьютеры")}
               </button>
             )}
             {failure}

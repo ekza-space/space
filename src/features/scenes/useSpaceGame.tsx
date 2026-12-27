@@ -1,3 +1,4 @@
+import {Education} from "../teachers/education";
 import {Facility} from "../compute-room/session";
 import { tr } from "../../i18n";
 import { lazy, useEffect, useMemo, useLayoutEffect, useSyncExternalStore } from "react";
@@ -88,7 +89,9 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
   }, [hash, trail, go]);
 
   const controls = { leave: () => go(""), enabled: player.enabled };
-  const compute = room === "1" && hash === "#compute";
+  const guide = room === "1" && hash === "#compute-guide";
+  const compute = room === "1" && (hash === "#compute" || guide);
+  const contributor = useMemo(() => guide ? new Education("agora") : null, [guide]);
   const facility = useMemo(() => compute ? new Facility() : null, [compute]);
   useEffect(() => facility?.connect(), [facility]);
   const studio = academyRoom(room, hash);
@@ -107,9 +110,9 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
     if (academy?.chess) academy.chess.library = undefined;
   }, [academy]);
   if (facility) return {
-    key:"compute", presenceId:"1/academy/compute",
-    hud: () => <ComputeHud facility={facility} {...controls} contribute={()=>go("#agora")}/>,
-    world: (onMovement: PlayerPoseCallback) => <ComputeWorld facility={facility} {...controls} onMovement={onMovement}/>,
+    key:"compute", contributor, presenceId:"1/academy/compute",
+    hud: () => <ComputeHud facility={facility} {...controls} contribute={()=>go("#agora")} guide={contributor} closeGuide={()=>go("#compute")}/>,
+    world: (onMovement: PlayerPoseCallback) => <ComputeWorld facility={facility} {...controls} enabled={controls.enabled && !guide} onMovement={onMovement}/>,
   };
   if (teacher?.topic === "agora") return {
     key: "agora", teacher, presenceId: "1/academy/agora", returnGate:"Agora" as const,

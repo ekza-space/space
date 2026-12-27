@@ -8,7 +8,7 @@ const [, , topic = "agora", file = resolve(homedir(), ".config/ekza-teachers/set
 if (!["agora", "math", "piano"].includes(topic)) throw Error("Unknown subject");
 const dir = dirname(resolve(file));
 const settings = JSON.parse(await readFile(file, "utf8"));
-const config = { ...settings.defaults, ...settings[topic] };
+const config = { ...settings.defaults, ...settings[topic], grantFile: resolve(dir, topic + ".grant") };
 const key = (await readFile(resolve(dir, topic + ".key"), "utf8")).trim();
 // One socket and one lease per device even when several classrooms are enabled.
 const extra = {},

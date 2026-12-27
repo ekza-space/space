@@ -1,3 +1,4 @@
+import { savedGrant, storeGrant } from "./registration.mjs";
 import { inventory } from "./inventory.mjs";
 // Fixed local inference only. Neither commands nor network addresses come from a job.
 import { io } from "socket.io-client";
@@ -37,6 +38,8 @@ export async function contribute(
     reconnection: !!key,
   });
   let active;
+  const file = config.grantFile;
+  let writing = Promise.resolve();
   const send = (data) => {
     if (s.connected) s.emit("education", data);
   };
@@ -49,7 +52,22 @@ export async function contribute(
     s.disconnect();
     closed?.();
   };
-  s.on("eduReady", () => send({ op: "offer", topic, key, extra }));
+  s.on("eduReady", async () => {
+    const connection = s.id;
+    try {
+      await writing;
+      const grant = await savedGrant(file);
+      if (connection === s.id) send({ op: "offer", topic, key, extra, persistent: !!file, grant });
+    } catch {
+      console.error("Cannot read device registration.");
+      stop();
+    }
+  });
+  s.on("eduGrant", (grant) => {
+    writing = storeGrant(file, grant).catch(() =>
+      console.error("Could not save registration. Re-link after restarting."),
+    );
+  });
   s.on("eduInventory", async (salt) => {
     if (!config.reportGpu) return;
     const connection = s.id;
@@ -59,7 +77,7 @@ export async function contribute(
   s.on("eduCode", (pin) => {
     if (/^[a-f0-9]{16}$/.test(pin)) code?.(pin);
   });
-  s.on("eduLinked", () => linked?.());
+  s.on("eduLinked", () => writing.then(() => linked?.()));
   s.on("eduRevoked", stop);
   s.on("eduJob", async (job) => {
     if (

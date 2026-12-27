@@ -2,6 +2,7 @@
 // planet IDs, VRM URLs and binary room data.
 const gates: Record<string, string> = {
   "#compute": "compute",
+  "#compute-guide":"compute",
   "#agora": "agora",
   "#academy": "academy",
   "#piano": "piano",
