@@ -92,7 +92,7 @@ await withRoomServer(async ({ dir, url }) => {
       // Resize is delivered on the next frame, which can run late during
       // shader compilation in a software WebKit renderer.
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-      assert.equal(await page.locator(".hall-pin").count(), 14);
+      assert.equal(await page.locator(".hall-pin").count(), 15);
       const overlaps = await page.locator(".hall-map button").evaluateAll(buttons => {
         const overlaps = [];
         for (const button of buttons) {
@@ -114,10 +114,10 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Surprise me");
     await button("Portal map").waitFor();
     await tap("Portal map");
-    await page.getByText("2 / 14 explored", { exact: true }).waitFor();
+    await page.getByText("2 / 15 explored", { exact: true }).waitFor();
     await tap("Return to start");
     await visit("Random World");
-    for (const [name, hash] of [["Chess club", "#club"], ["Grand piano", "#piano"], ["Math studio", "#academy"]]) {
+    for (const [name, hash] of [["Chess club", "#club"], ["Grand piano", "#piano"], ["Math studio", "#academy"], ["Agora", "#agora"]]) {
       await walk(name, "Return to Portal Hall", hash);
       await button("Enter " + name).waitFor();
     }
@@ -274,8 +274,8 @@ await withRoomServer(async ({ dir, url }) => {
     await tap(run);
     await button("Portal map").waitFor();
     await tap("Portal map");
-    await page.getByText("14 / 14 explored", { exact: true }).waitFor();
-    assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 14);
+    await page.getByText("15 / 15 explored", { exact: true }).waitFor();
+    assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 15);
     await tap("Games");
     await page.setViewportSize({width:390,height:765});
     await tap("Play Light Loop");

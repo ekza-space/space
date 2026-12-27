@@ -18,6 +18,7 @@ const trim = "#495573",
   stone = "#e7f1ff",
   brass = "#edb365";
 const colors = {
+  Agora: ["#34436b","#da8a40","#ffdb9a"],
   Chess: ["#612fa6", "#9d60d6", "#e0abff"],
   Piano: ["#a54423", "#ee7935", "#ffcb5c"],
   Math: ["#00777c", "#22baa3", "#84f4c9"],
@@ -56,7 +57,12 @@ function landmark(k: Kit, id: IslandGate, x: number) {
     z = 0.9;
   k.cyl([x, 0.22, z], 1.04, 0.44, trim, 1.15, 12);
   k.cyl([x, 0.48, z], 0.98, 0.11, brass, 1.06, 12, 1);
-  if (id === "Chess") {
+  if (id === "Agora") {
+    k.cyl([x,2.1,z],.41,3.04,"#ffe7c0",.53,16);
+    for(const y of [.68,.86,3.45,3.6]) k.cyl([x,y,z],.63,.13,brass,.63,16,1);
+    k.box([x,3.81,z],[1.41,.27,1.41],"#ffeece");
+    k.ball([x,4.35,z],[.32,.56,.32],tone[2],1,2);
+  } else if (id === "Chess") {
     const c = x < 0 ? "#f7f1e2" : "#332452";
     k.cyl([x, 0.7, z], 0.87, 0.36, c, 0.98, 20);
     k.cyl([x, 1.82, z], 0.53, 1.96, c, 0.78, 20);

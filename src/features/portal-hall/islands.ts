@@ -1,6 +1,6 @@
 // Each spoke bisects a free gap between two of the original walkways.
 // Bearings line up with vertices of the 14.36 m rim in collision.glb.
-export const islandGates = ["Math", "Chess", "Piano", "Isles"] as const;
+export const islandGates = ["Math", "Chess", "Piano", "Isles", "Agora"] as const;
 export type IslandGate = (typeof islandGates)[number];
 export function isIslandGate(id: string): id is IslandGate {
   return islandGates.some((g) => g === id);
@@ -26,13 +26,14 @@ function island(bearing: number) {
 }
 
 export const islands = {
+  Agora: island(0),
   Math: island(-51.39),
   Piano: island(51.39),
   Chess: island(-113.28),
   Isles: island(113.28),
 };
 
-// Keep the original ramps, walls and arches. Cut just the four openings
+// Keep the original ramps, walls and arches. Cut just the openings
 // through the outer wall, testing triangles on that rim only.
 export function openBridges(vertices: Float32Array, indices: Uint32Array) {
   const kept: number[] = [];

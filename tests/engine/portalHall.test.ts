@@ -237,7 +237,7 @@ test("magic sends players directly to an internal world without an immediate rep
     expected,
   );
   for (const { hash } of outcomes) {
-    assert.match(hash, /^#(academy|piano|club|nightshift|forest|build|run=\w+|game=\w+|world=1)$/);
+    assert.match(hash, /^#(academy|agora|piano|club|nightshift|forest|build|run=\w+|game=\w+|world=1)$/);
     for (let i = 0; i < expected.length - 1; i++)
       assert.notEqual(randomWorld(hash, (i + 0.5) / (expected.length - 1)).hash, hash);
   }
@@ -253,7 +253,7 @@ test("magic sends players directly to an internal world without an immediate rep
 });
 
 test("each satellite has a walkable approach, its own trigger and a clear route to the hub", () => {
-  const targets = { Chess: "#club", Math: "#academy", Piano: "#piano" };
+  const targets = { Agora: "#agora", Chess: "#club", Math: "#academy", Piano: "#piano" };
   const [positions, indices] = islandCollider();
   assert.ok(indices.length && indices.every(i => 3 * i + 2 < positions.length));
   for (const id of islandGates) {

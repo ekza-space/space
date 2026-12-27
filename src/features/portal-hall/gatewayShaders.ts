@@ -60,6 +60,12 @@ const output = /* glsl */ `
 `;
 
 const effects: Record<Gate, string> = {
+  Agora: /* glsl */ `
+    float ray=cos(24.*atan(p.y,p.x)-t*.35);
+    vec3 col=vec3(.07,.08,.23)+vec3(1.,.51,.1)*(.18+.82*glow(r-.84,35.)+.44*glow(r-.68+.07*ray,23.));
+    col+=vec3(1.,.88,.5)*(glow(r-.31,21.)+glow(r-.96,54.)+(1.-smoothstep(.12,.26,r)));
+    paint(col,1.);
+  `,
   Math: /* glsl */ `
     vec2 grid = abs(fract(4.*p+.5)-.5);
     float line = glow(min(grid.x,grid.y),50.);

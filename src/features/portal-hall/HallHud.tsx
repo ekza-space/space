@@ -28,6 +28,7 @@ function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home
     gate: "M7 21a10 10 0 1 1 10 0M10 21a6 8 0 1 1 4 0",
     home: "M2 11 12 2 22 11M5 9v12h5v-7h4v7h5V9",
     shuffle: "M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.5 0 2.7-1 3.8-2.5M14 8.5C15.1 7 16.5 6 18 6h3m-3-3 3 3-3 3",
+    Agora: "M2 9h20L12 3 2 9m2 3v7m5-7v7m6-7v7m5-7v7M2 21h20",
     Chess: "M5 21h14M6 17h12l-2-4 3-6-5 2-2-5-2 5-5-2 3 6-2 4M8 13h8",
     Piano: "M2 5h20v14H2zM7 5v8h2V5m6 0v8h2V5m-9 8v6m8-6v6",
     Math: "M2 12h20M12 2v20M3 4Q12 33 21 4",

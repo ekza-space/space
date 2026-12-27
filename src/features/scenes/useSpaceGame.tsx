@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { lazy, useEffect, useMemo, useLayoutEffect, useSyncExternalStore } from "react";
 import type { RoomStatus } from "../realtime/roomPresence";
 import type { PlayerPoseCallback } from "../realtime/useRealtimeMovementPublisher";
@@ -14,6 +15,9 @@ import { TrailSession } from "../sky-trail/session";
 
 import { Academy, academyRoom } from "../academy/session";
 
+import { Classroom } from "../teachers/session";
+const TeacherPanel = lazy(() => import("../teachers/Panel"));
+const Agora = lazy(() => import("../teachers/Agora"));
 const AcademyHud = lazy(() => import("../academy/Hud"));
 const AcademyWorld = lazy(() => import("../academy/OnlineWorld"));
 const PlanetHud = lazy(() => import("../planets/Hud"));
@@ -82,6 +86,8 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
 
   const controls = { leave: () => go(""), enabled: player.enabled };
   const studio = academyRoom(room, hash);
+  const topic = room === "1" && hash === "#agora" ? "agora" : studio === "math" || studio === "piano" ? studio : null;
+  const teacher = useMemo(() => topic ? new Classroom(topic) : null, [topic]);
   const inAcademy = !!studio;
   const academy = useMemo(() => inAcademy ? new Academy() : null, [inAcademy]);
   useLayoutEffect(() => {
@@ -94,13 +100,20 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
     academy?.chess?.library?.close();
     if (academy?.chess) academy.chess.library = undefined;
   }, [academy]);
+  if (teacher?.topic === "agora") return {
+    key: "agora", teacher, presenceId: "1/academy/agora", returnGate:"Agora" as const,
+    hud: (presence:GamePresence) => <TeacherPanel teacher={teacher} {...controls} players={presence.players}/>,
+    world: (onMovement: PlayerPoseCallback) => <Agora teacher={teacher} {...player} nickname={nickname} onMovement={onMovement}/>,
+  };
   if (academy && studio)
     return {
-      key: "academy",
+      key: "academy", teacher,
       academy,
       presenceId: import.meta.env.MODE === "guest" ? undefined : "1/academy/" + (studio === "radar" || studio === "duel" ? "math" : studio),
       returnGate: ({ math: "Math", radar: "Math", duel: "Math", chess: "Chess", museum: "Chess", piano: "Piano" } as const)[studio],
-      hud: () => <AcademyHud session={academy} room={studio} {...controls} />,
+      hud: () => <><AcademyHud session={academy} room={studio} {...controls} teacherButton={teacher &&
+        <button aria-label={tr("Виртуальный учитель")} title={tr("Виртуальный учитель")} onClick={() => teacher.open()}>AI</button>} />
+        {teacher && <TeacherPanel key={teacher.topic} teacher={teacher} {...controls}/>}</>,
       world: <AcademyWorld session={academy} room={studio} avatar={player.avatar} club={hash === "#club"} />,
     };
   if (planet) {

@@ -151,7 +151,7 @@ function LessonHud({ session: s }: { session: Academy }) {
   );
 }
 
-type Props = { session: Academy; room: Room; enabled: boolean; leave?: () => void };
+type Props = { teacherButton?: React.ReactNode; session: Academy; room: Room; enabled: boolean; leave?: () => void };
 const MuseumHud = lazy(() => import("./chess/museum/Hud"));
 const TowerHud = lazy(() => import("./duel/Hud"));
 export default function AcademyHud(props: Props) {
@@ -170,7 +170,7 @@ export default function AcademyHud(props: Props) {
   if (props.room === "radar") return <RadarConsole {...props} />;
   return <ClassroomHud {...props} />;
 }
-function ClassroomHud({ session: s, room, enabled, leave }: Props) {
+function ClassroomHud({ session: s, room, enabled, leave, teacherButton }: Props) {
   const { focus, notice, xr, roster, listening } = useSyncExternalStore(s.subscribe, s.snapshot);
   const music = room === "piano",
     chess = room === "chess";
@@ -244,6 +244,7 @@ function ClassroomHud({ session: s, room, enabled, leave }: Props) {
         )}
         {(!music || !listening) && (
           <div className="ac-view ac-glass">
+            {teacherButton}
             <button
               aria-label={
                 focus
