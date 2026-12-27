@@ -50,12 +50,38 @@ await withAccounts(
       sit(duplicate, id, "Lin");
       await until("self-play rejected", () => duplicate.errors[0] === "duplicate");
       sit(b, id, "Ваня");
-      sit(c, 0, "Саша");
+      act(c, "sit", 0, { blitz: "3+2" });
       await until("second table", () => watch.tables.length === 2 && watch.tables[0].black);
       assert.deepEqual(watch.tables.map(t => t.slot), [2,0]);
       const other = watch.tables[1].id;
+      assert.deepEqual(watch.tables[1].clock, { mode: "3+2", ms: [180000, 180000] });
       sit(d, other, "Катя");
+      await until("must accept the advertised clock", () => d.errors[0] === "blitz");
+      d.errors = [];
+      act(d, "sit", other, { blitz: "3+2" });
       await until("two live games", () => watch.tables[1].black);
+      // A third party cannot subscribe to a call by supplying a table number.
+      for (const user of clients) {
+        user.signals = [];
+        user.socket.on("voice", (signal) => user.signals.push(signal));
+        user.socket.on("voice-error", (table) => (user.refused = table));
+      }
+      const voice = (user, kind, extra = {}) => user.socket.emit("voice", { table: id, kind, ...extra });
+      voice(c, "join");
+      await until("other table refused", () => c.refused === id);
+      voice(a, "join");
+      await until("invitation", () => b.signals.length === 1);
+      const offer = { epoch: 0, sdp: "v=0\r\nm=audio 9 RTP/AVP 0\r\n" };
+      voice(a, "offer", offer);
+      await until("one-sided call refused", () => a.refused === id);
+      voice(b, "join");
+      await until("mutual consent", () => a.signals[1]?.joined.every(Boolean));
+      voice(a, "offer", offer);
+      await until("private offer", () => b.signals[2]?.kind === "offer");
+      voice(b, "leave");
+      await until("both disconnected", () => a.signals.at(-1)?.epoch === 1);
+      assert.deepEqual([watch.signals, c.signals, d.signals], [[], [], []]);
+      assert.ok(!("voice" in watch.tables[0]));
       move(watch, id, 0, "e2e4");
       move(b, id, 0, "e2e4");
       move(a, id, 0, "e2e5");
