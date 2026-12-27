@@ -9,7 +9,6 @@ import {
 import { PhantomWalletAdapter } from "@solana/wallet-adapter-phantom";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import Ekza from "./components/ekza";
-import { isLandingEmbed } from "./landingEmbed";
 import { NetworkProvider, useNetwork } from "./config/network";
 
 const DemoScene = lazy(() => import("./components/scenes/DemoScene"));
@@ -53,7 +52,13 @@ function ChainProviders({ children }: { children: ReactNode }) {
 
   return (
     <ConnectionProvider key={network} endpoint={endpoint}>
-      <WalletProvider key={studioPreview ? "studio" : "chain"} wallets={wallets} autoConnect={!studioPreview && !isLandingEmbed(window)} onError={handleWalletError}>
+      {/* A remembered wallet is only a preference. Connecting also starts room authentication. */}
+      <WalletProvider
+        key={studioPreview ? "studio" : "chain"}
+        wallets={wallets}
+        autoConnect={false}
+        onError={handleWalletError}
+      >
         <WalletModalProvider>{children}</WalletModalProvider>
       </WalletProvider>
     </ConnectionProvider>

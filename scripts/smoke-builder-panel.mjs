@@ -103,7 +103,9 @@ async function exercise(browser, url, mobile, scenario) {
       server.send(data);
     });
   });
+  let signatures = 0;
   await page.exposeFunction("signNonce", data => {
+    signatures++;
     const message = Buffer.from(data);
     assert.match(message.toString(), /^ekza-space:auth:[1-9A-HJ-NP-Za-km-z]{24,33}$/);
     return [...sign(null, message, wallet.privateKey)];
@@ -112,7 +114,12 @@ async function exercise(browser, url, mobile, scenario) {
     localStorage.setItem("walletName", JSON.stringify("Phantom"));
     window.isPhantomInstalled = true;
     window.phantom = { solana: {
-      isPhantom: true, isConnected: true, on() {}, off() {}, disconnect() {},
+      isPhantom: true, isConnected: false, on() {}, off() {}, disconnect() {},
+      connectCalls: 0,
+      async connect() {
+        this.connectCalls++;
+        this.isConnected = true;
+      },
       publicKey: { toBytes: () => Uint8Array.from(bytes) },
       signMessage: async message => ({ signature: Uint8Array.from(await window.signNonce([...message])) }),
     } };
@@ -127,8 +134,18 @@ async function exercise(browser, url, mobile, scenario) {
     await page.goto(url + "/space/1", { waitUntil: "domcontentloaded" });
     const ready = 'html[data-ekza-room="1"][data-ekza-scene="ready"]';
     await page.waitForSelector(ready, { timeout: 25_000 });
-    await showTools();
+    await button("Open menu").click();
     await page.getByText("Online", { exact: true }).waitFor();
+    const connect = button("Connect");
+    await connect.waitFor();
+    const connections = () => page.evaluate(() => window.phantom.solana.connectCalls);
+    assert.equal(await connections(), 0, "remembering Phantom must not start a connection");
+    assert.equal(signatures, 0, "joining a room must not request a signature");
+    assert.equal(await open.count(), 0);
+    await connect.click();
+    await open.waitFor();
+    assert.equal(await connections(), 1);
+    assert.ok(signatures > 0, "manual connection should authenticate the moderator");
     assert.deepEqual(chunks, [], "the panel loaded before the player opened it");
     const canvas = await page.locator("canvas[data-engine]").first().elementHandle();
     await open.click();
