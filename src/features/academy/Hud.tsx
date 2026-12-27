@@ -7,6 +7,9 @@ import "@fontsource/caveat/600.css";
 import "./academy.css";
 import { startGuide } from "./guide";
 import { Icon } from "./Icon";
+// The academy is already lazy. Keep the lesson and its interactive exercise
+// together so an open class can start the radar even after a new deployment.
+import RadarConsole from "./radar/Console";
 import { lessons, fmt, reading, type Academy, type Room } from "./session";
 const ChessHud = lazy(() => import("./chess/ChessHud"));
 const PianoHud = lazy(() => import("./piano/PianoHud"));
@@ -181,7 +184,6 @@ function LessonHud({ session: s }: { session: Academy }) {
 }
 
 type Props = { session: Academy; room: Room; enabled: boolean; leave?: () => void };
-const RadarConsole = lazy(() => import("./radar/Console"));
 const MuseumHud = lazy(() => import("./chess/museum/Hud"));
 const TowerHud = lazy(() => import("./duel/Hud"));
 export default function AcademyHud(props: Props) {
@@ -189,9 +191,8 @@ export default function AcademyHud(props: Props) {
   if (props.room === "duel") return (
     <Suspense fallback={null}><TowerHud {...props} /></Suspense>
   );
-  return props.room === "radar" ? (
-    <Suspense fallback={null}><RadarConsole {...props} /></Suspense>
-  ) : <ClassroomHud {...props} />;
+  if (props.room === "radar") return <RadarConsole {...props} />;
+  return <ClassroomHud {...props} />;
 }
 function ClassroomHud({ session: s, room, enabled, leave }: Props) {
   const { focus, notice, xr, roster } = useSyncExternalStore(s.subscribe, s.snapshot);
