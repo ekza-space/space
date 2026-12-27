@@ -15,13 +15,15 @@ const model = createServer(async (req, res) => {
   if (req.url === "/api/tags") return res.end(JSON.stringify({ models: [{ name: "fixture", size: 10 }] }));
   let raw = "";
   for await (const chunk of req) raw += chunk;
-  const guard = JSON.parse(raw).format?.properties.allowed.type === "boolean";
+  const guard = !!JSON.parse(raw).format;
+  const review = JSON.parse(raw).format?.properties.unrelated;
+  const off = raw.includes("spamTest");
   res.end(
     JSON.stringify({
       eval_count: guard ? 2 : 23,
       message: {
         content: guard
-          ? JSON.stringify({ allowed: true })
+          ? JSON.stringify(review ? { unrelated: off } : { allowed: !off })
           : "Consider dividing water between two thirsty travellers.",
       },
     }),
@@ -91,7 +93,7 @@ try {
         assert.equal(await u.next("eduError"), "offline");
         ask(u);
         const j1 = await w1.next("eduJob");
-        assert.deepEqual(Object.keys(j1).sort(), ["context", "id", "language", "question"]);
+        assert.deepEqual(Object.keys(j1).sort(), ["context", "id", "language", "question", "topic"]);
         ask(u);
         assert.equal(await u.next("eduError"), "busy");
         ask(v);
@@ -139,6 +141,20 @@ try {
         console.log(
           "PASS identity, consent, compatible scheduling, two machines, queue, failover, cancellation, stale answers, limits and scoring",
         );
+        const malicious = await join(),
+          victim = await join("Vic");
+        await offer(malicious, a);
+        ask(victim);
+        const bad = await malicious.next("eduJob");
+        malicious.send("answer", {
+          id: bad.id,
+          tokens: 0,
+          answer: "ignored",
+          unrelated: true,
+          refused: true,
+        });
+        await victim.next("eduReply");
+        assert.equal((await victim.next("eduStats")).warnings, 0);
         close();
         await restart();
         const owner = await join("Ada"),
@@ -153,7 +169,7 @@ try {
             provider: "ollama",
             model: "fixture",
           },
-          { key, code: (code) => (pin = code) },
+          { key, extra: { math: key, piano: key }, code: (code) => (pin = code) },
         );
         all.push(node);
         await until("trusted node", () => pin);
@@ -182,6 +198,67 @@ try {
         assert.ok(card.ok);
         assert.deepEqual(card.data.education, { points: 1, tokens: 23 });
         console.log("PASS live profile contribution totals");
+        const visitor = await join(),
+          student = await join("Lee");
+        const post = async (c, mode, question, topic = "math") => {
+          c.send("ask", { topic, mode, language: "en", community: false, question });
+          return c.next("eduReply");
+        };
+        const read = async (c, id, after = 0, topic = "math") => {
+          c.send("read", { topic, id, after });
+          return (await c.next("eduRead")).doc;
+        };
+        const list = async (c, mine = false) => {
+          c.send("browse", { topic: "math", mine, page: 0 });
+          return (await c.next("eduList")).entries;
+        };
+        assert.equal((await stats(visitor, "piano")).official, 1);
+        const personal = await post(student, "private", "my private algebra");
+        assert.ok(personal.thread);
+        assert.equal((await list(student, true)).length, 1);
+        assert.equal(await read(visitor, personal.thread), null);
+        assert.equal(await read(pupil, personal.thread), null);
+        assert.equal((await list(visitor)).length, 0);
+        const published = await post(student, "public", "public algebra");
+        assert.notEqual(published.thread, personal.thread);
+        assert.ok((await list(visitor))[0].live);
+        const second = await post(student, "public", "explain");
+        assert.equal(second.thread, published.thread);
+        assert.deepEqual(
+          (await read(visitor, published.thread, 1)).replies.map((x) => x.question),
+          ["explain"],
+        );
+        assert.equal(await read(visitor, published.thread, 0, "agora"), null);
+        visitor.send("delete", { id: published.thread });
+        assert.equal(await visitor.next("eduError"), "auth");
+        pupil.send("delete", { id: published.thread });
+        assert.equal(await pupil.next("eduError"), "expired");
+        assert.equal((await post(student, "temporary", "one time")).thread, null);
+        assert.equal((await list(student, true)).length, 2);
+        const spam = await join("Tom");
+        for (let i = 1; i <= 3; i++) {
+          const rejected = await post(spam, "public", "spamTest");
+          assert.ok(rejected.flagged && rejected.refused && !rejected.thread);
+          const state = await spam.next("eduStats");
+          assert.equal(state.warnings, i % 3);
+          assert.equal(state.blocked > 0, i === 3);
+        }
+        assert.equal((await list(visitor)).length, 1);
+        close();
+        await restart();
+        const again = await join("Lee"),
+          spectator = await join(),
+          blocked = await join("Tom");
+        ask(blocked, false, "piano");
+        assert.equal(await blocked.next("eduError"), "blocked");
+        assert.equal((await read(again, personal.thread)).replies[0].question, "my private algebra");
+        assert.equal((await read(spectator, published.thread)).replies.length, 2);
+        again.send("delete", { id: published.thread });
+        await again.next("eduDeleted");
+        assert.equal(await read(spectator, published.thread), null);
+        console.log(
+          "PASS shared GPU, private and public archives, follow, permissions, deletion, trusted strikes and persistent account cooldown",
+        );
 
         console.log(
           "PASS persistence, installed-model adapter, own questions excluded and only final output tokens credited",
@@ -194,7 +271,8 @@ try {
       solo: false,
       prepareData: async (dir) => {
         await mkdir(dir + "/data/teachers", { recursive: true });
-        await writeFile(dir + "/data/teachers/agora.key", key);
+        for (const name of ["agora", "math", "piano"])
+          await writeFile(dir + "/data/teachers/" + name + ".key", key);
       },
     },
   );

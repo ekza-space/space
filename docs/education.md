@@ -1,12 +1,26 @@
 # Ekza Education compute sharing
 
-The classroom panel exposes a public room, **Ask AI**, and **Contribute**. All three are available from Agora, math and piano in the connected site. Existing presenter codes control only the public conversation. Public lessons still use the designated teacher. They never enter the volunteer queue.
+The classroom panel exposes a public room, **Ask AI**, **Chats** and **Contribute**. All four are available from Agora, math and piano in the connected site. Existing presenter codes control only the separate stage lecture. Public lessons still use the designated teacher. They never enter the volunteer queue.
 
 ## Study
 
-Sign in with Ekza Hub and open **Ask AI**. By default, only a designated Ekza computer can receive the question. To include volunteers, select the consent checkbox. Changing that setting starts a fresh conversation. The computer serving a request receives the subject, language, question, a random lease ID and up to two prior exchanges in this conversation. It gets no account ID, session token or device address. A machine operator can see text sent to their machine and may run modified software. Avoid private information. Treat answers as unverified, especially those labelled as volunteer answers. Answers are plain text and never published in the hall.
+Sign in with Ekza Hub and open **Ask AI**. By default, only a designated Ekza computer can receive the question. To include volunteers, select the consent checkbox. Changing that setting starts a fresh conversation. The computer serving a request receives the subject, language, question, a random lease ID and up to two prior exchanges in this conversation. It gets no account ID, session token or device address. A machine operator can see text sent to their machine and may run modified software. Avoid private information. Treat answers as unverified, especially those labelled as volunteer answers. Answers are plain text. The audience sees only chats started in public mode.
 
 Each learner can have one request in progress. The server holds up to two previous exchanges in memory for 15 minutes after the last answer. The current browser displays up to six turns. **New chat**, changing subjects, leaving the world or losing the connection resets the session. Closing the panel keeps the session open. No question or answer text is stored in the score database.
+
+## Following and retention
+
+In **Ask AI**, choose a mode before sending the first question. Private (the displayed default) saves the transcript for the signed-in author. Unsaved skips the archive. Public publishes the author name and accepted exchanges to everyone, including guests, under **Chats** in that classroom and uses designated machines only. Start a new chat to change visibility. Changing mode clears the previous model context. Older clients without a mode stay unsaved. A stage lecture still has its own in-memory history.
+
+The archive is read-only. Lists refresh every five seconds and readers check for new pairs every three seconds. The live badge means the author's session still holds that conversation in memory. An active session may appear live for up to 15 minutes after its last reply. Chats split into chapters of up to 40 accepted exchanges. The author can delete a chapter under **Chats → Mine**. Previously seen text cannot be retracted from viewers or their copies.
+
+The relay stores accepted text, account ID, display name, subject and visibility in DATA_DIR/dialogues.sqlite3 for 90 days after the latest answer in each chapter. The relay checks ownership on each private read and excludes expired records. Physical pruning runs at startup and hourly. Protect database files, WAL and backups as personal data. Deletion affects the active database. Operators must handle backup retention separately.
+
+The existing authenticated Pulse report reads 30 days of hourly totals per subject for accepted requests, answers, public answers, confirmed off-topic requests and output tokens. It does not expose transcripts or account identifiers. The counts include unsaved sessions and remain after deletion. Requests and answers count in their own hours.
+
+## Topic limits
+
+A designated Ollama worker performs a second, stricter input review when the normal topic check explicitly rejects the question. Only a confirmed off-topic input for the active lease can cause a warning. A failed check, rejected model output or volunteer report cannot trigger one. These checks are probabilistic. Two warnings precede a pause on the third strike. Pauses increase from 5 minutes to 30 minutes, 2 hours and finally 24 hours. An account's warning count resets after 24 hours without a strike and its escalation level after seven days. The lock covers all practice subjects and survives reconnects. Reading and other gameplay remain available.
 
 ## Donate a session
 
@@ -17,7 +31,7 @@ Each learner can have one request in progress. The server holds up to two previo
 node ekza-education.cjs agora MODEL 60
 ```
 
-3. Use `agora`, `math` or `piano` as the subject. Enter the terminal code in the same world's contribution panel while signed in. Do not share that code. It expires in five minutes. The browser does not need the donor's API credentials or network address. The worker initiates an outgoing connection. No port forwarding is required.
+3. Use `agora`, `math`, `piano` or `all` as the subject. With `all`, link from any of the three classrooms. Enter the terminal code in the same world's contribution panel while signed in. Do not share that code. It expires in five minutes. The browser does not need the donor's API credentials or network address. The worker initiates an outgoing connection. No port forwarding is required.
 4. The last argument limits the session to 1–480 minutes, default 60. The session can consume electricity and GPU memory. Run one worker per independent compute device. Each worker handles one question at a time. Ctrl+C ends the session. Unlinking in the browser stops all volunteer sessions for that account. After a disconnect, restart the program and link again.
 
 ## Credit
@@ -33,6 +47,8 @@ Use the [teacher settings and per-topic key](teachers.md). The practice node acc
 ```sh
 node scripts/teachers/steward.mjs agora
 ```
+
+Set top-level `"sharedSubjects": ["math", "piano"]` in the settings of an Agora node to share its single execution slot. Each additional subject needs a matching key on the server and worker. The primary machine configuration selects the local model. Each job selects only its subject's local focus and guide. One code and one owner cover all subjects. For a new game, register its subject, translations, key and tutor policy on the server and worker before wiring the game to Education. Never accept a command, prompt template or endpoint from player input.
 
 The current linking code is in the private file `~/.config/ekza-teachers/runtime/agora.code`. Link it to your Ekza account in **Contribute**. The file is removed on successful pairing. Reconnects require a new pairing for credit. Disconnecting an account from the designated machine removes attribution. To end its compute service, stop the process itself.
 

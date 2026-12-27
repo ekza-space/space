@@ -155,7 +155,12 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   useEffect(() => {
     if (teacher && socketClient && import.meta.env.MODE !== "guest")
       return teacher.education.connect(socketClient.io.socket("/education"));
-  }, [teacher, socketClient, ekzaState.account?.account.id]);
+  }, [teacher, socketClient]);
+  // Registry sign-in changes the identity of the same transport. Disconnecting
+  // and reopening the namespace here can race the server's disconnect hook.
+  useEffect(() => {
+    teacher?.education.identityChanged();
+  }, [teacher, ekzaState.account?.account.id]);
   const academy = game?.academy;
   useLayoutEffect(() => {
     if (!academy) return;

@@ -5,6 +5,8 @@ import type { Education } from "./education";
 import "./practice.css";
 
 const errors: Record<string, string> = {
+  storage: tr("Ответ получен, но сохранить его не удалось."),
+  blocked: tr("Пока можно читать другие беседы."),
   auth: tr("Войдите в Ekza, чтобы продолжить."),
   busy: tr("Уже есть активный запрос или очередь заполнена."),
   rate: tr("Слишком много запросов. Подождите немного."),
@@ -28,12 +30,20 @@ export function Practice({
   starters: string[];
   support: boolean;
 }) {
-  const { stats, turns, community, progress, draft, error, notice } = useSyncExternalStore(
+  const { stats, turns, community, mode, until, progress, draft, error, notice } = useSyncExternalStore(
     pool.subscribe,
     pool.snapshot,
   );
   const last = useRef<HTMLElement>(null);
   const [show, setShow] = useState(false);
+  const [clock, tick] = useState(Date.now);
+  useEffect(() => {
+    tick(Date.now());
+    if (!until) return;
+    const timer = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [until]);
+  const remaining = Math.max(0, Math.ceil((until - clock) / 1000));
   const busy = progress !== "idle";
   useEffect(() => {
     if (notice) setShow(false);
@@ -100,6 +110,7 @@ export function Practice({
                   {tr("Скачать программу для компьютера")} ↓
                 </a>
                 <code>node ekza-education.cjs {pool.topic} MODEL 60</code>
+                <small>{tr("Для всех трёх классов замените {0} на all.", pool.topic)}</small>
                 <p>
                   {tr(
                     "Вместо MODEL укажите локальную модель из ollama list. Один запрос за раз, до 60 минут. Ctrl+C останавливает сеанс.",
@@ -179,9 +190,39 @@ export function Practice({
         {!turns.length && (
           <>
             {network}
+            {mine && (
+              <div className="edu-filter">
+                <button
+                  disabled={busy}
+                  aria-pressed={mode === "private"}
+                  onClick={() => pool.visibility("private")}
+                >
+                  {tr("Личная")}
+                </button>
+                <button
+                  disabled={busy}
+                  aria-pressed={mode === "public"}
+                  onClick={() => pool.visibility("public")}
+                >
+                  {tr("Открытая")}
+                </button>
+                <button
+                  disabled={busy}
+                  aria-pressed={mode === "temporary"}
+                  onClick={() => pool.visibility("temporary")}
+                >
+                  {tr("Без истории")}
+                </button>
+              </div>
+            )}
             <p>
+              {mode === "public"
+                ? tr("Все увидят ваш ник, вопросы и ответы в эфире и в архиве на 90 дней.")
+                : mode === "private"
+                  ? tr("Личная история доступна вам в разделе «Беседы» 90 дней.")
+                  : tr("Беседа не сохранится в архиве.")}{" "}
               {tr(
-                "Разговор не виден залу. Компьютер, который отвечает, получает вопрос и до двух последних реплик с ответами. Не указывайте личные данные.",
+                "Компьютер преподавателя получает вопрос и до двух последних пар реплик. Не указывайте личные данные.",
               )}
             </p>
             {login}
@@ -220,18 +261,31 @@ export function Practice({
       </div>
       {mine && (
         <footer>
-          <label className="edu-opt">
-            <input
-              type="checkbox"
-              checked={community}
-              disabled={busy}
-              onChange={(e) => {
-                if (!turns.length || confirm(tr("При смене сети начнётся новый разговор. Продолжить?")))
-                  pool.consent(e.target.checked);
-              }}
-            />
-            {tr("Разрешаю передавать беседу компьютерам добровольцев")}
-          </label>
+          {mode === "public" ? (
+            <small className="edu-broadcast">
+              <i className="live" /> {tr("Открытая беседа")} · {tr("Видна всем")}
+            </small>
+          ) : (
+            <label className="edu-opt">
+              <input
+                type="checkbox"
+                checked={community}
+                disabled={busy}
+                onChange={(e) => {
+                  if (!turns.length || confirm(tr("При смене сети начнётся новый разговор. Продолжить?")))
+                    pool.consent(e.target.checked);
+                }}
+              />
+              {tr("Разрешаю передавать беседу компьютерам добровольцев")}
+            </label>
+          )}
+          {(remaining > 0 || !!stats.warnings) && (
+            <small className="edu-warning" role="status">
+              {remaining
+                ? tr("Вопросы не по теме. Пауза ещё {0} мин.", String(Math.ceil(remaining / 60)))
+                : tr("Не по теме · {0} из 3. После третьего раза будет пауза.", String(stats.warnings))}
+            </small>
+          )}
           {busy ? (
             <div>
               <small role="status">{activity[progress]}</small>
@@ -247,7 +301,13 @@ export function Practice({
                 value={draft}
                 onChange={(e) => pool.edit(e.target.value)}
                 onKeyDown={(e) => {
-                  if (available && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  if (
+                    !remaining &&
+                    available &&
+                    e.key === "Enter" &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
                     e.preventDefault();
                     e.currentTarget.blur();
                     pool.ask();
@@ -255,10 +315,14 @@ export function Practice({
                 }}
               />
               <div>
-                <button onClick={pool.forget} disabled={!turns.length && !draft}>
+                <button onClick={pool.forget} disabled={!turns.length && !draft && mode === "private"}>
                   {tr("Новая беседа")}
                 </button>
-                <button className="primary" onClick={pool.ask} disabled={!available || !draft.trim()}>
+                <button
+                  className="primary"
+                  onClick={pool.ask}
+                  disabled={!!remaining || !available || !draft.trim()}
+                >
                   {tr("Спросить")}
                 </button>
               </div>
