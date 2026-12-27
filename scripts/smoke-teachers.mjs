@@ -14,12 +14,16 @@ const model = createServer(async (req, res) => {
   for await (const chunk of req) raw += chunk;
   const call = JSON.parse(raw);
   requests.push(call);
-  const guard = (call.max_tokens ?? call.options.num_predict) === 16;
-  const content = guard
-    ? raw.includes("denyMe")
-      ? "NO"
-      : "YES"
-    : "How would we distinguish knowledge from belief?";
+  const guard = call.max_tokens === 16;
+  const content = call.format
+    ? raw.includes("labelOnly")
+      ? "Справедливость и равенство"
+      : JSON.stringify({ allowed: !raw.includes("denyMe") })
+    : guard
+      ? raw.includes("denyMe")
+        ? "NO"
+        : "YES"
+      : "How would we distinguish knowledge from belief?";
   res.setHeader("content-type", "application/json");
   res.end(
     JSON.stringify(
@@ -81,6 +85,10 @@ try {
         await until("redirect", () => guest.lesson.turns.length === 2);
         assert.match(guest.lesson.turns.at(-1).answer, /return to this lesson/);
         assert.equal(requests.length, 4);
+        host.send("ask", { question: "labelOnly", language: "ru" });
+        await until("reject free text verdict", () => guest.lesson.turns.length === 3);
+        assert.match(guest.lesson.turns.at(-1).answer, /вернёмся/);
+        assert.equal(requests.length, 5);
         await denied("clear");
         host.send("clear");
         await until("cleared", () => !guest.lesson.turns.length);
