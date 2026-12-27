@@ -1,3 +1,4 @@
+import { inventory } from "./inventory.mjs";
 // Fixed local inference only. Neither commands nor network addresses come from a job.
 import { io } from "socket.io-client";
 import { subjects, completion, endpoint } from "./inference.mjs";
@@ -49,6 +50,12 @@ export async function contribute(
     closed?.();
   };
   s.on("eduReady", () => send({ op: "offer", topic, key, extra }));
+  s.on("eduInventory", async (salt) => {
+    if (!config.reportGpu) return;
+    const connection = s.id;
+    const devices = await inventory(salt);
+    if (devices && connection === s.id) send({ op: "inventory", devices });
+  });
   s.on("eduCode", (pin) => {
     if (/^[a-f0-9]{16}$/.test(pin)) code?.(pin);
   });

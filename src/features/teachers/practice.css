@@ -213,3 +213,5 @@
     display: block;
   }
 }
+
+.teacher-panel .edu-facility {display:block;text-align:center;padding:11px 6px;border:1px solid #81919f70;color:#f4f4f4;margin-bottom:12px;border-radius:4px;}

@@ -1,6 +1,7 @@
 // Do not return any URL component. Links can contain invitations, private
 // planet IDs, VRM URLs and binary room data.
 const gates: Record<string, string> = {
+  "#compute": "compute",
   "#agora": "agora",
   "#academy": "academy",
   "#piano": "piano",

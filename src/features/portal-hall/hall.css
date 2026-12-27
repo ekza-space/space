@@ -271,3 +271,12 @@
 }
 
 .hall-enter[data-gate="Origin"] .hall-main small { display:block; }
+
+.hall-compute {left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 21px);height:48px;padding:0 16px;gap:10px;}
+.hall-compute svg{color:#ffb05c;width:20px;height:20px}
+@media (max-height:540px) and (orientation:landscape) {.hall-compute{bottom:calc(env(safe-area-inset-bottom) + 8px)}}
+@media (max-width:550px){
+ .hall-random span{display:none}
+ .hall-compute{left:44%;padding:0 12px;font-size:12px}
+}
+@media (max-width:360px){.hall-compute{left:44%;padding:0 9px;font-size:11px;gap:6px}.hall-home{padding-inline:10px}}
