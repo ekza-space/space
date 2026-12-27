@@ -1,6 +1,3 @@
-.ac-chess {
-  --mint: #d9c3ff;
-}
 .ch-story {
   display: grid;
   grid-template-columns: minmax(210px, auto) minmax(44%, 1fr);
@@ -89,7 +86,7 @@
   border: 1px solid #ffffff2a;
 }
 .ch-tabs button[aria-pressed="true"] {
-  background: #e2c7ff1a;
+  background: #e6d5b61a;
 }
 .ch-results {
   max-height: 47dvh;
@@ -241,5 +238,81 @@
   .ac-root .ch-replay .ac-tools button {
     font-size: 13px;
     padding: 0 6px;
+  }
+}
+
+/* Lakeside club. Keep the contrast of the board and its move markers
+   independent of the controls used for study and live play. */
+.ac-root.ac-chess {
+  --mint: #e1caa0;
+  --gold: #f2d5a5;
+  color: #f8f3e7;
+  background: linear-gradient(180deg, #0d181840, transparent 23%, transparent 68%, #18191694);
+}
+.ac-root.ac-chess .ac-glass {
+  border-radius: 5px;
+  background: linear-gradient(125deg, #20302cec, #15201ef5);
+  border: 1px solid #e8dfbe4a;
+  box-shadow: 0 6px 24px #15181127;
+}
+.ac-root.ac-chess button:not(.ch-stick),
+.ac-root.ac-chess input:not([type="range"]) {
+  border-radius: 3px;
+  font-weight: 550;
+}
+.ac-root.ac-chess .ac-home {
+  letter-spacing: 0.13em;
+  font-weight: 650;
+}
+.ac-root.ac-chess .ac-online,
+.ac-root.ac-chess .ch-desk-list b {
+  color: #c8d7c6;
+}
+.ac-root.ac-chess .ch-duel-title strong,
+.ac-root.ac-chess .ch-story strong {
+  font:
+    normal 24px/1.16 Georgia,
+    "Times New Roman",
+    serif;
+}
+.ac-root.ac-chess .ch-duel-bottom p,
+.ac-root.ac-chess .ch-privacy,
+.ac-root.ac-chess .ch-collection .ac-row span span {
+  color: #d5d9d2;
+}
+.ac-root.ac-chess .ch-walk-tip {
+  font-weight: 500;
+  color: #e7e5d9;
+}
+.ac-root.ac-chess .ch-walk-tip kbd,
+.ac-root.ac-chess .ch-walking kbd {
+  border-color: #ebd5a978;
+  border-radius: 3px;
+}
+.ac-root.ac-chess .ch-museum,
+.ac-root.ac-chess .ch-club,
+.ac-root.ac-chess .ac-primary,
+.ac-root.ac-chess nav button[aria-pressed="true"] {
+  background: #e6d5b6;
+  color: #1e2826;
+  box-shadow: none;
+  font-weight: 700;
+}
+.ac-root.ac-chess .ac-float .ch-museum:hover,
+.ac-root.ac-chess .ac-primary:hover,
+.ac-root.ac-chess .ch-club:hover {
+  background: #fff1cf;
+}
+.ac-root.ac-chess .ch-stick {
+  background: #1b2926ab;
+  border-color: #f5eddb88;
+}
+.ac-root.ac-chess .ch-stick span {
+  background: #ebd9b8;
+}
+@media (max-width: 760px), (max-height: 600px) {
+  .ac-root.ac-chess .ch-duel-title strong,
+  .ac-root.ac-chess .ch-story strong {
+    font-size: 18px;
   }
 }

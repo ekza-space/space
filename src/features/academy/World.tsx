@@ -2,6 +2,7 @@ import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useSyncExternalStore 
 import { useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
 import { conservatory } from "./piano/conservatory";
+import { pavilion } from "./chess/pavilion";
 import { hall } from "./hall";
 import { dispose } from "./kit";
 import type { Academy, Room } from "./session";
@@ -139,15 +140,15 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
       const floor = session.match!.floor;
       drag.enter = 0;
       floor.az = drag.az;
-      const pitch = 0.55 + drag.el * 0.6 + floor.lean * 0.25;
+      const pitch = (narrow ? 0.41 : 0.345) + drag.el * 0.68 + floor.lean * 0.43;
       const radius = (narrow ? 4.65 : 4.52) * drag.zoom;
       const x = Math.sin(drag.az), z = Math.cos(drag.az);
-      // Shorten the boom as it meets the railing, keeping the camera above chairs.
+      // Shorten the boom at the perimeter, keeping the camera above chairs.
       const offset = floor.cameraOffset(radius * Math.cos(pitch));
       const height = 1.16 + radius * Math.sin(pitch);
       lens.position.set(floor.x + x * offset, height, floor.z + z * offset);
       const ahead = Math.min(1.65, offset * 0.45);
-      lens.lookAt(floor.x - x * ahead, 0.9, floor.z - z * ahead);
+      lens.lookAt(floor.x - x * ahead, 1.025, floor.z - z * ahead);
       lens.aspect = aspect;
       lens.fov = narrow ? 73 : 61;
       lens.clearViewOffset();
@@ -314,12 +315,7 @@ function Classroom({ session, room, avatar }: Props) {
       room.rotation.y = 0.96;
       return room;
     }
-    const environment = hall(music || chess, chess, multiple);
-    if (chess)
-      environment.traverse((o) => {
-        o.castShadow = false;
-      });
-    return environment;
+    return chess ? pavilion() : hall(music, multiple);
   }, [music, chess, multiple, concert]);
   useLayoutEffect(() => {
     const shadow = gl.shadowMap,
@@ -342,6 +338,17 @@ function Classroom({ session, room, avatar }: Props) {
   useFrame(({ clock }, dt) => {
     const target = chess ? (session.match?.hallScale ?? 1) : 1;
     const alpha = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1 - Math.exp(-dt * 12);
+    if (chess && light.current) {
+      // Fit all lobby tables, then concentrate the map on the individual pieces.
+      const camera = light.current.shadow.camera;
+      const span = session.match?.snapshot().view === "lobby" ? target * 5.2 : 1.65;
+      if (camera.right !== span) {
+        camera.left = camera.bottom = -span;
+        camera.right = camera.top = span;
+        camera.updateProjectionMatrix();
+        gl.shadowMap.needsUpdate = true;
+      }
+    }
     if (concert) set.rotation.y = T.MathUtils.lerp(set.rotation.y, extra ? 0.09 : 0.96, alpha);
     set.scale.x = T.MathUtils.lerp(set.scale.x, target + extra * (concert ? 0.29 : 0.24), alpha);
     set.scale.y = T.MathUtils.lerp(set.scale.y, target + extra * 0.06, alpha);
@@ -360,30 +367,34 @@ function Classroom({ session, room, avatar }: Props) {
         args={
           concert
             ? ["#fff6ee", "#cfb496", 0.94]
-            : ["#ffeedd", "#f8b5a4", chess ? 1.62 : music ? 0.84 : 1.37]
+            : chess
+              ? ["#fffbef", "#dbc5aa", 1.53]
+              : ["#ffeedd", "#f8b5a4", music ? 0.84 : 1.37]
         }
       />
       <directionalLight
         ref={light}
-        position={concert ? [-1.4, 5.5, 6] : chess ? [2.1, 5, 2.4] : [3.5, 5, 3.8]}
-        intensity={concert ? 2.15 : chess ? 2.05 : music ? 1.21 : 1.59}
-        color={concert ? "#ffeed7" : "#ffe1b4"}
+        position={concert ? [-1.4, 5.5, 6] : chess ? [-12, 20, -16] : [3.5, 5, 3.8]}
+        intensity={concert ? 2.15 : chess ? 2.29 : music ? 1.21 : 1.59}
+        color={concert || chess ? "#ffeed7" : "#ffe1b4"}
         castShadow
         shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={chess ? -1.5 : -5}
-        shadow-camera-right={chess ? 1.5 : 5}
-        shadow-camera-top={chess ? 2 : 5}
-        shadow-camera-bottom={chess ? -1 : -5}
+        shadow-camera-left={-5}
+        shadow-camera-right={5}
+        shadow-camera-top={5}
+        shadow-camera-bottom={-5}
         shadow-camera-near={0.3}
-        shadow-camera-far={18}
+        shadow-camera-far={chess ? 56 : 18}
         shadow-bias={-0.00035}
         shadow-normalBias={chess ? 0.0008 : 0.012}
       />
-      {concert ? (
+      {chess ? (
+        <directionalLight position={[3, 4, 5]} intensity={0.88} color="#f0f7ff" />
+      ) : concert ? (
         <directionalLight position={[4, 3, -4]} intensity={0.81} color="#dce8ff" />
       ) : (
         <>
-          <directionalLight position={[-3, 3, -4]} intensity={chess ? 2.45 : 1.56} color="#83b8ff" />
+          <directionalLight position={[-3, 3, -4]} intensity={1.56} color="#83b8ff" />
           <pointLight position={[-2.81, 2.51, 0.1]} color="#ffac59" intensity={3.86} distance={5} />
           <pointLight position={[2.75, 2, -1]} color="#ff8d4a" intensity={4.5} distance={5} />
         </>

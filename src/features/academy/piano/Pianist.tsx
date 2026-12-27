@@ -1,8 +1,9 @@
 import { useFrame, useLoader } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { useOrbitFinish } from "../../avatar/OrbitFinish";
 import { DEFAULT_AVATARS, ORBIT_AVATAR } from "../../avatar/defaultAvatars";
 import { KEY_BACK_Z, KEY_TOP_Y, PIANO_KEYS } from "./keyboard";
 import type { KeyboardSource } from "./practice";
@@ -168,23 +169,7 @@ export function Pianist({
       hands: [at(-0.46, 1.88, 1.97), at(0.37, 1.88, 1.97)],
     };
   }, [gltf, source]);
-  // Substitute a satin finish only on this instance of the bundled Orbit rig.
-  useLayoutEffect(() => {
-    if (!concert || source !== ORBIT_AVATAR) return;
-    const satin = new T.MeshStandardMaterial({ color: "#89765e", metalness: 0.61, roughness: 0.46 });
-    const originals = new Map<T.Mesh, T.Material | T.Material[]>();
-    actor.model.traverse((o) => {
-      if (!(o instanceof T.Mesh)) return;
-      originals.set(o, o.material);
-      o.material = satin;
-    });
-    return () => {
-      originals.forEach((material, mesh) => {
-        mesh.material = material;
-      });
-      satin.dispose();
-    };
-  }, [actor, concert, source]);
+  useOrbitFinish(actor.model, source.url, concert ? "#89765e" : undefined);
   useEffect(
     () => () =>
       actor.model.traverse((o) => {

@@ -4,6 +4,7 @@ import type { Move, Square } from "chess.js";
 import * as T from "three";
 import { Kit, dispose, type XYZ } from "../kit";
 import type { Academy } from "../session";
+import { armchair } from "./joinery";
 import { prototypes } from "./pieces";
 import { cell, top, labels, table } from "./table";
 import { match, type Match } from "./match";
@@ -169,12 +170,7 @@ function Chairs({ session, duel }: { session: Academy; duel: Match }) {
   const { table, flipped } = duel.snapshot();
   const chair = useMemo(() => {
     const k = new Kit();
-    k.cyl([0, 0.233, 0], 0.07, 0.42, "#633729", 0.16, 12);
-    k.cyl([0, 0.06, 0], 0.26, 0.075, "#68382c", 0.29, 24);
-    k.cyl([0, 0.42, 0], 0.28, 0.085, "#dfb26c", 0.25, 24);
-    k.cyl([0, 0.47, 0], 0.267, 0.067, "#873431", 0.27, 24);
-    k.box([0, 0.69, 0.24], [0.48, 0.5, 0.084], "#6e352d", [-0.11, 0, 0]);
-    k.box([0, 0.938, 0.268], [0.49, 0.027, 0.09], "#dfb26c");
+    armchair(k);
     const model = k.finish();
     return [model, model.clone()];
   }, []);

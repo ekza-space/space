@@ -1,13 +1,14 @@
+import { lightSquare, darkSquare, walnut, rail } from "./joinery";
 import * as T from "three";
 import { Kit, type XYZ, canvasMap, halo, seed } from "../kit";
 
 export const cell = 0.125,
   top = 0.88;
 const flat: XYZ = [-Math.PI / 2, 0, 0];
-const brass = "#dca765",
-  burl = "#653128",
+const brass = "#c39a63",
+  burl = walnut,
   gold = "#ffd886",
-  dark = "#26192a";
+  dark = rail;
 function lamp(k: Kit) {
   const x = -5.87,
     z = -2.46;
@@ -40,8 +41,8 @@ function lamp(k: Kit) {
 
 function books(k: Kit) {
   const x = 5.94,
-    z = -1.85;
-  ["#355465", "#8c352a", "#1b585a"].forEach((col, i) => {
+    z = 1.78;
+  ["#513935", "#964c35", "#2c4b40"].forEach((col, i) => {
     const y = -0.257 + i * 0.311,
       a = [0.24, 0.06, 0.147][i];
     k.box([x, y, z], [1.79, 0.245, 2.24], "#e6c690", [0, a, 0]);
@@ -96,25 +97,27 @@ function books(k: Kit) {
 
 export function table() {
   const k = new Kit();
-  k.cyl([0, -3.96, 0], 0.99, 6.12, dark, 1.67, 28);
-  k.cyl([0, -0.87, 0], 8.36, 0.662, burl, 8.15, 96);
-  k.cyl([0, -0.67, 0], 8.44, 0.318, dark, 8.395, 96);
-  k.cyl([0, -0.496, 0], 8.407, 0.069, brass, 8.411, 96, 1);
-  k.cyl([0, -0.46, 0], 8.371, 0.072, burl, 8.38, 96);
-  k.cyl([0, -0.44, 0], 7.584, 0.056, "#0a3b42", 7.58, 96);
-  for (const radius of [7.28, 7.52, 7.64, 8.256]) k.ring([0, -0.41, 0], radius, 0.022, brass, flat);
-  for (let i = 0; i < 120; i++) {
-    const a = (2 * Math.PI * i) / 120;
-    k.box([Math.sin(a) * 7.4, -0.407, Math.cos(a) * 7.4], [0.056, 0.012, 0.084], brass, [
-      0,
-      a + Math.PI / 4,
-      0,
-    ]);
+  // The playing desk is broader than a lobby table to leave room for the
+  // lamp and books. The playing surface keeps its eight-unit hit area.
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) {
+      k.bar([x * 7.18, -7.04, z * 5.35], [x * 6.78, -0.9, z * 5.07], 0.26, dark, 0.38, 8);
+    }
   }
+  k.box([0, -1.26, 0], [14.14, 0.86, 10.77], dark);
+  k.box([0, -0.773, 0], [15.58, 0.44, 11.84], burl);
+  k.box([0, -0.515, 0], [15.46, 0.085, 11.72], brass);
+  k.box([0, -0.463, 0], [15.38, 0.076, 11.64], burl);
+  k.box([0, -0.44, 0], [14.93, 0.056, 11.21], "#304036");
+  for (const s of [-1, 1]) {
+    k.box([s * 7.29, -0.413, 0], [0.019, 0.015, 10.84], brass);
+    k.box([0, -0.413, s * 5.42], [14.58, 0.015, 0.019], brass);
+  }
+  halo(k.group, [0, -6.99, 0], 24, 21, "#241811", 0.77, true);
   // Mitred frame with twin fillets and four compass roses.
   k.box([0, -0.29, 0], [9.32, 0.236, 9.32], dark);
   k.box([0, -0.18, 0], [9.294, 0.048, 9.294], brass);
-  k.box([0, -0.092, 0], [9.223, 0.149, 9.223], "#472129");
+  k.box([0, -0.092, 0], [9.223, 0.149, 9.223], "#39271e");
   for (const w of [4.041, 4.478, 4.529]) {
     for (const s of [-1, 1]) {
       k.box([s * w, -0.016, 0], [0.021, 0.014, 2 * w], brass);
@@ -129,7 +132,7 @@ export function table() {
   for (let i = 0; i < 64; i++) {
     const x = i % 8,
       z = Math.floor(i / 8);
-    k.box([x - 3.5, -0.043, z - 3.5], [0.997, 0.086, 0.997], (x + z) % 2 ? "#246672" : "#e9c997");
+    k.box([x - 3.5, -0.043, z - 3.5], [0.997, 0.086, 0.997], (x + z) % 2 ? darkSquare : lightSquare);
   }
   lamp(k);
   books(k);

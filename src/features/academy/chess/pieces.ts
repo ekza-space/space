@@ -10,9 +10,9 @@ const flat: [number, number, number] = [-Math.PI / 2, 0, 0];
 export function carve(type: PieceSymbol, side: Color) {
   const k = new Kit(),
     ivory = side === "w";
-  const main = ivory ? "#ffedc5" : "#292644",
-    edge = ivory ? "#ffe3ad" : "#413954",
-    inset = ivory ? "#815137" : "#0e1226";
+  const main = ivory ? "#fdf1d9" : "#28251f",
+    edge = ivory ? "#e7d0ac" : "#403931",
+    inset = ivory ? "#815137" : "#171615";
   const metal = ivory ? "#c07c2b" : "#e9b360";
   const lathe = (points: number[][], color = main) => {
     const shape = points.map(([r, y]) => new T.Vector2(r, y));
