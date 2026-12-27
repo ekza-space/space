@@ -1,4 +1,10 @@
 {
+  "Сократ": {"en":"Socrates","zh":"苏格拉底"},
+  "О скульптуре": {"en":"About the sculpture","zh":"关于雕塑"},
+  "Философия": {"en":"Philosophy","zh":"哲学"},
+  "Задать вопрос Сократу": {"en":"Ask Socrates","zh":"向苏格拉底提问"},
+  "Открытые беседы": {"en":"Public discussions","zh":"公开讨论"},
+  "Вопросы для размышления": {"en":"Questions to consider","zh":"值得思考的问题"},
   "Вклад в обучение": {"en":"Teaching contributions","zh":"教学贡献"},
   "Рейтинг учитывает выходные токены принятых ответов другим ученикам. По каждой модели видны число ответов и токены. Благодарности считаются отдельно.": {"en":"Ranking counts output tokens from accepted answers to other learners. Each model shows its answer and token counts. Thanks are counted separately.","zh":"排名按为其他学员提供并通过审核的回答所生成的词元数计算。每个模型分别显示回答数和词元数。感谢单独计数。"},
   "Установите Node.js 22 или новее и Ollama. Сейчас поддерживается только одна сборка Gemma 4 26B. Установите её командой": {"en":"Install Node.js 22 or later and Ollama. Only one Gemma 4 26B build is supported. Install it with","zh":"安装 Node.js 22 或更高版本和 Ollama。目前只支持一个版本的 Gemma 4 26B，请运行以下命令安装"},

@@ -2,11 +2,12 @@ import { Library } from "./Library";
 import { Practice } from "./Practice";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr } from "../../i18n";
-import MobileControls from "../../components/MobileControls";
+import { AgoraHud } from "./AgoraHud";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
 import type { Classroom } from "./session";
 import "@fontsource-variable/manrope";
 import "./panel.css";
+import "./agora.css";
 
 const lessons = {
   agora: [
@@ -68,10 +69,17 @@ type Props = { teacher: Classroom; enabled: boolean; leave: () => void; players?
 export default function Panel({ teacher, enabled, leave, players }: Props) {
   const { topic } = teacher,
     agora = topic === "agora";
-  const { presenter, presenting, online, busy, turns, open, example, error } = useSyncExternalStore(
-    teacher.subscribe,
-    teacher.snapshot,
-  );
+  const {
+    presenter,
+    presenting,
+    online,
+    busy,
+    turns,
+    open,
+    thirdPerson = false,
+    example,
+    error,
+  } = useSyncExternalStore(teacher.subscribe, teacher.snapshot);
   const mobile = useIsMobileUi();
   const pool = teacher.education;
   const { stats, online: connected } = useSyncExternalStore(pool.subscribe, pool.snapshot);
@@ -94,12 +102,9 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
     const key = (e: KeyboardEvent) => {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
       if (e.code === "Escape" && open) teacher.open(false);
-      if (
-        agora &&
-        e.code === "KeyE" &&
-        !(e.target as HTMLElement)?.closest?.("input,textarea,[contenteditable=true]")
-      )
-        teacher.open(!open);
+      if (!agora || (e.target as HTMLElement)?.closest?.("input,textarea,[contenteditable=true]")) return;
+      if (e.code === "KeyV" && !open) teacher.switchCamera();
+      if (e.code === "KeyE") teacher.open(!open);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -151,37 +156,19 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
   return (
     <>
       {agora && (
-        <>
-          <button className="teacher-exit" aria-label={tr("Вернуться в Portal Hall")} onClick={leave}>
-            ← Ekza Space{" "}
-            <span>
-              Agora　·　{players ?? 1} {tr("в зале")}
-            </span>
-          </button>
-          {!open && (
-            <>
-              {mobile && <MobileControls controlsEnabled={enabled} />}
-              <div className="teacher-start">
-                <button onClick={() => teacher.open()}>
-                  {!mobile && <kbd>E</kbd>}
-                  {tr("Открыть беседу")}
-                  <i className={online || !!stats?.official || !!stats?.community ? "live" : ""} />
-                  {names.agora}
-                </button>
-                {!mobile && (
-                  <small>
-                    WASD　{tr("Движение")}　·　Shift　{tr("Бег")}
-                  </small>
-                )}
-              </div>
-            </>
-          )}
-        </>
+        <AgoraHud
+          teacher={teacher}
+          thirdPerson={thirdPerson}
+          players={players ?? 1}
+          open={open}
+          mobile={mobile}
+          leave={leave}
+        />
       )}
       {open && (
         <section
           aria-label={names[topic]}
-          className="teacher-panel"
+          className={agora ? "teacher-panel stoa-panel" : "teacher-panel"}
           onPointerDown={(e) => e.stopPropagation()}
           onWheel={(e) => e.stopPropagation()}
           onKeyDown={(e) => {
@@ -194,7 +181,7 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
             <div>
               <small>
                 <i className={(tab === "public" ? online : connected) ? "live" : ""} />
-                {status}
+                {agora && tab === "public" && !online ? tr("Философия") : status}
               </small>
               <h2>{names[topic]}</h2>
             </div>
@@ -227,12 +214,12 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
               <div ref={log} className="teacher-history" role="log">
                 {!online && stats && stats.official + stats.community > 0 && (
                   <button className="primary edu-connect" onClick={() => view("practice")}>
-                    {tr("Начать практику с ИИ")} →
+                    {agora ? tr("Задать вопрос Сократу") : tr("Начать практику с ИИ")} →
                   </button>
                 )}
                 {connected && (
                   <button className="edu-connect" onClick={() => view("archive")}>
-                    {tr("Смотреть открытые беседы")} →
+                    {agora ? tr("Открытые беседы") : tr("Смотреть открытые беседы")} →
                   </button>
                 )}
                 {turns.length > 0 && <small>{tr("Общая беседа")}</small>}
@@ -244,7 +231,7 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
                   </article>
                 ))}
                 {busy && <p>{tr("Учитель обдумывает ответ…")}</p>}
-                {!online && (
+                {!online && !agora && (
                   <p>
                     {tr(
                       "Откройте готовый пример. Для живой беседы ведущий запускает модель на своём компьютере.",
@@ -260,7 +247,13 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
                 )}
                 {(!online || (presenter && !turns.length && !busy)) && (
                   <div className="teacher-prompts">
-                    <small>{online ? tr("Начать с вопроса") : tr("Готовые примеры")}</small>
+                    <small>
+                      {online
+                        ? tr("Начать с вопроса")
+                        : agora
+                          ? tr("Вопросы для размышления")
+                          : tr("Готовые примеры")}
+                    </small>
                     {presenter
                       ? starters[topic].map((q) => (
                           <button key={q} onClick={() => draft(q)}>

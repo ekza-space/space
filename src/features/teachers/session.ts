@@ -5,7 +5,14 @@ export type Topic = "agora" | "math" | "piano";
 export type Turn = { id: number; question: string; answer: string };
 type Lesson = { revision: number; turns: Turn[]; busy: boolean; online: boolean; presenting: boolean };
 const empty: Lesson = { revision: -1, turns: [], busy: false, online: false, presenting: false };
-type State = Lesson & { open: boolean; presenter: boolean; error: string; typing: boolean; example?: Turn };
+type State = Lesson & {
+  thirdPerson?: boolean;
+  open: boolean;
+  presenter: boolean;
+  error: string;
+  typing: boolean;
+  example?: Turn;
+};
 export class Classroom {
   readonly education: Education;
   constructor(readonly topic: Topic) {
@@ -23,6 +30,7 @@ export class Classroom {
     this.state = { ...this.state, ...patch };
     this.listeners.forEach((cb) => cb());
   }
+  switchCamera = () => this.set({ thirdPerson: !this.state.thirdPerson });
   open = (open = true) => this.set({ open, error: "", typing: false });
   typing = (typing: boolean) => this.set({ typing });
   preview = (example?: Turn) => this.set({ example, open: true });

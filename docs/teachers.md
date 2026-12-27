@@ -2,7 +2,9 @@
 
 For individual questions and volunteer GPU sessions, see [Ekza Education](education.md).
 
-Open Agora from the Portal Hall or at `/space/1#agora`. Walk with WASD, hold Shift to run, drag to look around. Press E or select the Oracle to open the discussion. Math and piano have an AI button in their room controls. Prepared examples run locally and never enter the public conversation.
+Open Agora from the Portal Hall or at `/space/1#agora`. Walk with WASD, hold Shift to run, drag to look around. Press E or select the sculpture to open the discussion. Switch between first-person and avatar views with V or the camera button. Math and piano have an AI button in their room controls. Prepared examples run locally and never enter the public conversation.
+
+The [Socrates scan by Rama](https://commons.wikimedia.org/wiki/File:Socrates-MAHG_19575-High-poly-001.stl) depicts MAHG 19575 in Geneva. Keep the optimized model and [attribution](../public/models/agora/CREDITS.txt) together in both builds. The adapted model is distributed under [CC BY-SA 3.0 France](https://creativecommons.org/licenses/by-sa/3.0/fr/).
 
 ## Run a teacher
 
