@@ -1,5 +1,5 @@
 import { useFrame, useLoader } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -141,7 +141,15 @@ function humanoid(model: T.Object3D) {
     });
   };
 }
-export function Pianist({ avatar, piano }: { avatar: string; piano?: KeyboardSource }) {
+export function Pianist({
+  avatar,
+  piano,
+  concert,
+}: {
+  avatar: string;
+  piano?: KeyboardSource;
+  concert?: boolean;
+}) {
   // Never apply a rig-specific pose to an unrecognised skeleton or change a cached scene.
   const source = DEFAULT_AVATARS.find((a) => a.url === avatar) ?? ORBIT_AVATAR;
   const gltf = useLoader(GLTFLoader, source.url);
@@ -160,6 +168,23 @@ export function Pianist({ avatar, piano }: { avatar: string; piano?: KeyboardSou
       hands: [at(-0.46, 1.88, 1.97), at(0.37, 1.88, 1.97)],
     };
   }, [gltf, source]);
+  // Substitute a satin finish only on this instance of the bundled Orbit rig.
+  useLayoutEffect(() => {
+    if (!concert || source !== ORBIT_AVATAR) return;
+    const satin = new T.MeshStandardMaterial({ color: "#89765e", metalness: 0.61, roughness: 0.46 });
+    const originals = new Map<T.Mesh, T.Material | T.Material[]>();
+    actor.model.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return;
+      originals.set(o, o.material);
+      o.material = satin;
+    });
+    return () => {
+      originals.forEach((material, mesh) => {
+        mesh.material = material;
+      });
+      satin.dispose();
+    };
+  }, [actor, concert, source]);
   useEffect(
     () => () =>
       actor.model.traverse((o) => {

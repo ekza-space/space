@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useState, useSyncExternalSt
 import "@fontsource-variable/manrope";
 import "@fontsource/caveat/600.css";
 import "./academy.css";
+import "./piano/conservatory.css";
 import { startGuide } from "./guide";
 import { Icon } from "./Icon";
 // The academy is already lazy. Keep the lesson and its interactive exercise
@@ -171,7 +172,7 @@ export default function AcademyHud(props: Props) {
   return <ClassroomHud {...props} />;
 }
 function ClassroomHud({ session: s, room, enabled, leave, teacherButton }: Props) {
-  const { focus, notice, xr, roster, listening } = useSyncExternalStore(s.subscribe, s.snapshot);
+  const { focus, notice, xr, roster, listening, pianoRoom } = useSyncExternalStore(s.subscribe, s.snapshot);
   const music = room === "piano",
     chess = room === "chess";
   useLayoutEffect(() => {
@@ -184,7 +185,11 @@ function ClassroomHud({ session: s, room, enabled, leave, teacherButton }: Props
   }, [s, notice]);
   return (
     <div
-      className={"ac-root " + (music ? "ac-music" : chess ? "ac-chess" : "") + (focus ? " ac-focus" : "")}
+      className={
+        "ac-root " + (music ? "ac-music" : chess ? "ac-chess" : "") +
+        (music && pianoRoom === "conservatory" ? " ac-conservatory" : "") +
+        (focus ? " ac-focus" : "")
+      }
       lang={locale}
       hidden={xr}
     >
@@ -225,6 +230,24 @@ function ClassroomHud({ session: s, room, enabled, leave, teacherButton }: Props
             </svg>
             <span>EKZA SPACE</span>
           </span>
+        )}
+        {music && (
+          <label className="vp-venue ac-glass" title={tr("Интерьер зала")}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+              <path d="M2 8h20L12 3 2 8Zm3 2v8m5-8v8m4-8v8m5-8v8M2 21h20" />
+            </svg>
+            <select
+              aria-label={tr("Интерьер зала")}
+              value={pianoRoom}
+              onChange={(e) => {
+                s.setPianoRoom(e.target.value === "orbit" ? "orbit" : "conservatory");
+                e.target.blur();
+              }}
+            >
+              <option value="conservatory">{tr("Консерватория")}</option>
+              <option value="orbit">{tr("Орбита")}</option>
+            </select>
+          </label>
         )}
         {(!roster || (room !== "math" && !music)) && (
           <nav className="ac-glass" aria-label={tr("Залы")}>

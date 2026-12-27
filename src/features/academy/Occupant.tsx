@@ -199,7 +199,7 @@ export function Occupant({
   session,
   avatar,
 }: SeatProps & { avatar: string; session: Academy }) {
-  const { roster } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { roster, pianoRoom } = useSyncExternalStore(session.subscribe, session.snapshot);
   const local = !id || roster?.id === id;
   const peer = !local ? roster?.peers[id!] : null;
   const path = useVerifiedAvatar(local ? avatar : peer?.avatar || ORBIT_AVATAR.url);
@@ -209,7 +209,7 @@ export function Occupant({
     <AvatarInstance url={ORBIT_AVATAR.url} rotationY={Math.PI} targetHeight={1.5} />
   ) : (
     <group scale={0.49} position={[0, -0.5586, -1.4896]}>
-      <Pianist avatar={ORBIT_AVATAR.url} piano={piano} />
+      <Pianist avatar={ORBIT_AVATAR.url} piano={piano} concert={!!piano && pianoRoom === "conservatory"} />
     </group>
   );
   return (

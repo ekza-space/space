@@ -136,11 +136,20 @@ type State = {
   answer: number | null;
   passed: number[];
   focus: boolean;
+  pianoRoom: "conservatory" | "orbit";
   volume: boolean;
   xr: boolean;
   caption: string;
   notice: string;
 };
+const interiorKey = "ekza.piano.interior.v1";
+function savedInterior(): State["pianoRoom"] {
+  try {
+    if (localStorage.getItem(interiorKey) === "orbit") return "orbit";
+  } catch { /* Storage is optional in embedded browsers. */ }
+  return "conservatory";
+}
+
 export class Academy {
   private state: State = {
     lesson: 0,
@@ -150,11 +159,18 @@ export class Academy {
     answer: null,
     passed: completed(),
     focus: false,
+    pianoRoom: savedInterior(),
     volume: false,
     xr: false,
     caption: "",
     notice: "",
   };
+  setPianoRoom(pianoRoom: State["pianoRoom"]) {
+    this.change({ pianoRoom });
+    try {
+      localStorage.setItem(interiorKey, pianoRoom);
+    } catch { /* Retain the choice for this session. */ }
+  }
   private listeners = new Set<() => void>();
   snapshot = () => this.state;
   subscribe = (cb: () => void) => {
