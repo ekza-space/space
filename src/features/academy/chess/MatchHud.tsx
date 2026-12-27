@@ -260,9 +260,11 @@ export function MatchHud({ match, enabled }: { match: Match; enabled: boolean })
                     ? tr("Выбрано поле") + " " + selected
                     : ply
                       ? match.note
-                      : live
-                        ? tr("Выход из зала завершит партию")
-                        : tr("Выберите фигуру, затем поле")}
+                      : watch
+                        ? tr("Потяните, чтобы повернуть камеру")
+                        : live
+                          ? tr("Выход из зала завершит партию")
+                          : tr("Выберите фигуру, затем поле")}
               </p>
               {local ? (
                 <button disabled={!ply} onClick={() => (result ? reset() : ask(true))}>

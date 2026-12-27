@@ -168,6 +168,15 @@ function Chairs({ session, duel }: { session: Academy; duel: Match }) {
   const Seat = useSeats();
   const { focus, xr, roster } = session.snapshot();
   const { table, flipped } = duel.snapshot();
+  const seats = useRef<(T.Group | null)[]>([]);
+  useFrame(({ camera }) => {
+    // When looking over a player's shoulder, keep the near head clear of
+    // the back rank. Both seats reappear when orbiting to the side.
+    const { x, z } = camera.position;
+    seats.current.forEach((seat) => {
+      if (seat) seat.visible = xr || Math.sign(seat.position.z) * z < Math.abs(x) * 0.9;
+    });
+  });
   const chair = useMemo(() => {
     const k = new Kit();
     armchair(k);
@@ -183,9 +192,16 @@ function Chairs({ session, duel }: { session: Academy; duel: Match }) {
         if (player === null || (xr && (!player || player.id === roster?.id))) return null;
         const sign = i === 0 ? 1 : -1;
         return (
-          <group key={i} position={[-1.16 * sign, 0, 0.495 * sign]} rotation-y={-1.167 + i * Math.PI}>
+          <group
+            key={i}
+            ref={(node) => {
+              seats.current[i] = node;
+            }}
+            position={[0, 0, 1.085 * sign]}
+            rotation-y={i * Math.PI}
+          >
             <primitive object={chair[i]} />
-            <Seat at={[0, 0.581, 0]} id={player?.id} size={0.96} />
+            <Seat at={[0, 0.55, 0]} id={player?.id} size={0.88} />
           </group>
         );
       })}
