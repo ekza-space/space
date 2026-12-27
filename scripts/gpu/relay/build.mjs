@@ -30,3 +30,36 @@ for (const target of ["run", "server", "provision"]) {
         : undefined,
   });
 }
+
+// A portable, headless host. The site already serves the web assets.
+// Exclude desktop entry points and local sensor scripts from the download.
+await build({
+  entryPoints: ["client.mjs"],
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  target: "node22",
+  minifySyntax: true,
+  outfile: join(pub, "kepos-gpu.mjs"),
+  alias: { "kepos-runtime": join(web, "../kepos/ekza.mjs") },
+  banner: { js: "import {createRequire} from 'node:module'; const require=createRequire(import.meta.url);" },
+  plugins: [
+    {
+      name: "headless-kepos",
+      setup(api) {
+        api.onLoad({ filter: /[/\\]kepos[/\\]assets\.mjs$/ }, () => ({
+          contents: "export const webAssets=()=>()=>false",
+        }));
+        api.onLoad({ filter: /[/\\](talk|cloudflare|memory)\.mjs$/ }, async ({ path }) => {
+          const src = await readFile(path, "utf8");
+          return {
+            contents: src.replaceAll("import.meta.url===pathToFileURL(process.argv[1]).href", "false"),
+          };
+        });
+        api.onLoad({ filter: /[/\\]kepos[/\\]power\.mjs$/ }, async ({ path }) => ({
+          contents: (await readFile(path, "utf8")).replaceAll("process.platform", "'portable'"),
+        }));
+      },
+    },
+  ],
+});

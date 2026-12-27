@@ -75,7 +75,8 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
         </header>
         <details className="cr-private">
           <summary>{tr("Личный GPU для Kepos")}</summary>
-          <p>{tr("Войдите через Ekza и выберите подключённый компьютер. Беседы и деревья хранятся на нём. На телефоне не нужны Tailscale и SSH.")}</p>
+          <p>{tr("Войдите в Kepos через Ekza и нажмите «Подключить GPU». Запустите kepos-gpu.mjs на своём компьютере с Ollama и Node.js 22.13+. Код действует пять минут. Введите его в Kepos и подтвердите свой аккаунт в терминале.")}</p>
+          <p>{tr("По умолчанию доступ есть только у вас. Можно пригласить друзей или открыть временный чат для сообщества Kepos. Владелец компьютера может видеть сообщения. Для образовательных миров нужна отдельная регистрация ниже.")}</p>
           <a className="cr-download" href="https://kepos.ekza.io/" target="_blank" rel="noopener noreferrer">
             {tr("Открыть Kepos")} ↗
           </a>

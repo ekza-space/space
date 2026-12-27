@@ -1,3 +1,4 @@
+import { temporary, forwardReply } from "./guest.mjs";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { lstatSync, readFileSync, mkdirSync } from "node:fs";
@@ -38,10 +39,10 @@ export function connect({ url, secret, keys, token, origin, endpoint, closed, re
     for (const job of peers.get(id)?.jobs.values() || []) job.abort();
     peers.delete(id);
   };
-  socket.onopen = () => socket.send(JSON.stringify({ secret }));
-  socket.onclose = () => {
+  socket.onopen = () => socket.send(JSON.stringify({ secret, protocol: 2 }));
+  socket.onclose = (event) => {
     for (const id of peers.keys()) cancel(id);
-    closed();
+    closed(event.code);
   };
   socket.onerror = () => socket.close();
   socket.onmessage = (event) => {
@@ -51,15 +52,26 @@ export function connect({ url, secret, keys, token, origin, endpoint, closed, re
         if (data.ready) return ready();
         if (data.end) return cancel(data.end);
         if (!/^[a-f0-9]{48}$/.test(data.open) || peers.size >= 8) throw Error();
-        return peers.set(data.open, { jobs: new Map(), box: channel(keys, data.key, data.open, true) });
+        if (data.role !== "owner" && data.role !== "guest") throw Error();
+        return peers.set(data.open, {
+          guest: data.role === "guest",
+          jobs: new Map(),
+          box: channel(keys, data.key, data.open, true),
+        });
       }
       const frame = Buffer.from(event.data);
       const id = frame.subarray(0, 48).toString();
       const peer = peers.get(id);
       if (!peer) return;
-      const request = peer.box.open(new Uint8Array(frame.subarray(48)));
+      let request;
+      try {
+        request = peer.box.open(new Uint8Array(frame.subarray(48)));
+      } catch {
+        return cancel(id);
+      }
+      if (!request || typeof request !== "object") return cancel(id);
       const { seq, path, body, stop } = request;
-      if (!Number.isSafeInteger(seq)) throw Error();
+      if (!Number.isSafeInteger(seq)) return cancel(id);
       if (stop) return peer.jobs.get(seq)?.abort();
       const send = (data) => {
         if (!peers.has(id) || socket.readyState !== 1) return;
@@ -67,6 +79,8 @@ export function connect({ url, secret, keys, token, origin, endpoint, closed, re
         socket.send(Buffer.concat([Buffer.from(id), peer.box.seal({ seq, ...data })]));
       };
       if (!paths.has(path) || typeof body !== "string" || peer.jobs.has(seq)) return send({ error: 403 });
+      const payload = peer.guest ? path === "/temporary" && temporary(body) : body;
+      if (peer.guest && (!payload || peer.jobs.size)) return send({ error: 403 });
       if (peer.jobs.size >= 12) return send({ error: 429 });
       const job = new AbortController();
       peer.jobs.set(seq, job);
@@ -76,13 +90,9 @@ export function connect({ url, secret, keys, token, origin, endpoint, closed, re
           redirect: "error",
           signal: AbortSignal.any([job.signal, AbortSignal.timeout(315000)]),
           headers: { origin, "content-type": "application/json", "x-session": token },
-          body,
+          body: payload,
         });
-        send({ status: response.status });
-        for await (const text of response.body.pipeThrough(new TextDecoderStream())) {
-          if (!job.signal.aborted) send({ text });
-        }
-        send({ done: true });
+        await forwardReply(response, job, send, peer.guest);
       })()
         .catch(() => {
           if (!job.signal.aborted)
@@ -100,18 +110,22 @@ export function connect({ url, secret, keys, token, origin, endpoint, closed, re
   return socket;
 }
 
-export async function online(root, port, configFile) {
+export async function online(root, port, configFile, bundled, storage = "history") {
   process.umask(0o077);
   const guard = (path) => {
     const f = lstatSync(path);
-    if (f.isSymbolicLink() || f.uid !== process.getuid() || f.mode & 0o077)
+    if (
+      f.isSymbolicLink() ||
+      (process.platform !== "win32" && (f.uid !== process.getuid() || f.mode & 0o077))
+    )
       throw Error("Use owner-only files.");
   };
   guard(configFile);
   const { secret, key } = JSON.parse(readFileSync(configFile, "utf8"));
   if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(secret)) throw Error("Bad device config");
   const keys = { secretKey: new Uint8Array(Buffer.from(key, "hex")) };
-  const { ekzaServer } = await import(pathToFileURL(resolve(root, "tools/qwen-runner/kepos/ekza.mjs")));
+  const ekzaServer =
+    bundled ?? (await import(pathToFileURL(resolve(root, "tools/qwen-runner/kepos/ekza.mjs")))).ekzaServer;
   const gpu = privateGpu({ port: Number(port) });
   await gpu.check();
   const dir = join(homedir(), ".local/share/ekza-kepos");
@@ -120,7 +134,7 @@ export async function online(root, port, configFile) {
   const token = randomBytes(32).toString("hex");
   const origin = "http://127.0.0.1";
   const authenticated = (req) => req.headers["x-session"] === token;
-  const app = ekzaServer(join(dir, "history"), gpu, {
+  const app = ekzaServer(join(dir, storage), gpu, {
     restricted: true,
     origin,
     authenticated,
@@ -146,7 +160,11 @@ export async function online(root, port, configFile) {
         delay = 1500;
         console.log("Ekza personal GPU online");
       },
-      closed: () => {
+      closed: (code) => {
+        if (code === 4003) {
+          console.error("Устройство отключено владельцем.");
+          return stop();
+        }
         if (!stopped) {
           timer = setTimeout(start, delay);
           delay = Math.min(30000, delay * 2);

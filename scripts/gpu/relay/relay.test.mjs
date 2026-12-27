@@ -77,7 +77,9 @@ test("verified account sees only owned online GPU, single-use tickets and bounde
   assert.equal((await post("login")).status, 403);
   assert.deepEqual((await (await post("devices", "other")).json()).devices, []);
   const list = await (await post("devices")).json();
-  assert.deepEqual(list.devices, [{ id: "a", label: "GPU", online: true }]);
+  assert.deepEqual(list.devices, [
+    { id: "a", label: "GPU", online: true, mode: "private", friends: [], upgrade: false },
+  ]);
   const browser = generateKey();
   const selection = { id: "a", key: publicName(browser) };
   assert.equal((await post("ticket", "other", selection)).status, 404);

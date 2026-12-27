@@ -1,3 +1,4 @@
+import { registry, operations, role } from "./registry.mjs";
 import { WebSocketServer } from "ws";
 import { randomBytes, createHash } from "node:crypto";
 import { createServer } from "node:http";
@@ -32,12 +33,34 @@ export async function account(req, res, action, body) {
   return { id: user.id, username: user.username };
 }
 
-export function relay({ devices, identity = account, staticFiles }) {
+export function relay({ devices, file, identity = account, staticFiles }) {
   const hosts = new Map(),
     tickets = new Map(),
     rooms = new Map();
   const browsers = new WebSocketServer({ noServer: true, maxPayload: limit, perMessageDeflate: false });
   const limits = new Map();
+  const directory = registry({
+    devices,
+    file,
+    invalidate(d, removed) {
+      const host = hosts.get(d.id);
+      if (!host) return;
+      for (const [key, t] of tickets)
+        if (t.host === host && (removed || t.role === "guest")) tickets.delete(key);
+      for (const [id, r] of rooms) if (r.host === host && (removed || r.role === "guest")) drop(id);
+      if (removed) {
+        hosts.delete(d.id);
+        host.close(4003, "Revoked");
+      }
+    },
+  });
+  const entries = directory.entries;
+  const allowed = (key, n) => {
+    const count = limits.get(key) || 0;
+    if (count >= n) return false;
+    limits.set(key, count + 1);
+    return true;
+  };
   const server = createServer(async (req, res) => {
     const origin = req.headers.origin;
     res.setHeader("Cache-Control", "private, no-store");
@@ -51,7 +74,8 @@ export function relay({ devices, identity = account, staticFiles }) {
       if (!clients.has(origin) || !req.url.startsWith(prefix)) return send(403);
       const action = req.url.slice(prefix.length);
       if (
-        !["me", "devices", "ticket", "login", "logout"].includes(action) ||
+        !["me", "devices", "ticket", "login", "logout", ...operations].includes(action) ||
+        (operations.includes(action) && origin !== "https://kepos.ekza.io") ||
         (["login", "logout"].includes(action) && !accounts.has(origin))
       )
         return send(403);
@@ -73,6 +97,8 @@ export function relay({ devices, identity = account, staticFiles }) {
         if (raw.length > 4096) return send(413);
       }
       const body = JSON.parse(raw);
+      if (!body || typeof body !== "object" || Array.isArray(body)) return send(400);
+      if (operations.includes(action) && !allowed(key + ":manage", 30)) return send(429);
       if (
         action === "login" &&
         (typeof body.email !== "string" ||
@@ -89,14 +115,22 @@ export function relay({ devices, identity = account, staticFiles }) {
         return send(200);
       }
       if (!user?.id) return send(401);
+      if (operations.includes(action)) {
+        if (!allowed(user.id + ":manage", 18)) return send(429);
+        return send(200, directory.manage(action, user, body));
+      }
       if (action === "ticket") {
-        const device = devices.find((d) => d.owner === user.id && d.id === body.id);
+        const device = entries.find((d) => d.id === body.id);
+        const access = device && role(device, user.id, hosts.get(device.id));
+        if (!access) return send(404);
         if (!device || !hosts.has(device.id)) return send(404);
         if (!/^[a-f0-9]{64}$/.test(body.key) || tickets.size > 1000) return send(400);
         const ticket = random();
         tickets.set(ticket, {
           origin,
           host: hosts.get(device.id),
+          role: access,
+          userId: user.id,
           key: body.key,
           expires: Date.now() + 30000,
           fingerprint: digest(req.headers.cookie || ""),
@@ -107,9 +141,23 @@ export function relay({ devices, identity = account, staticFiles }) {
         username: user.username,
         devices:
           action === "devices"
-            ? devices
+            ? entries
                 .filter((d) => d.owner === user.id)
-                .map(({ id, label, model }) => ({ id, label, model, online: hosts.has(id) }))
+                .map((d) => ({
+                  id: d.id,
+                  label: d.label,
+                  model: d.model,
+                  online: hosts.has(d.id),
+                  mode: d.mode,
+                  friends: d.friends,
+                  upgrade: hosts.has(d.id) && !hosts.get(d.id).supportsSharing,
+                }))
+            : undefined,
+        shared:
+          action === "devices"
+            ? entries
+                .filter((d) => role(d, user.id, hosts.get(d.id)) === "guest")
+                .map(({ id, label, model, mode }) => ({ id, label, model, mode }))
             : undefined,
       });
     } catch (error) {
@@ -135,13 +183,14 @@ export function relay({ devices, identity = account, staticFiles }) {
     )
       return socket.destroy();
     browsers.handleUpgrade(req, socket, head, (ws) => {
-      let device, id;
+      let device, id, enrollment;
       const timer = setTimeout(() => ws.terminate(), 8000);
       ws.alive = true;
       ws.on("pong", () => (ws.alive = true));
       ws.on("error", () => ws.terminate());
       ws.on("close", () => {
         clearTimeout(timer);
+        enrollment?.cancel();
         if (id) drop(id);
         if (device && hosts.get(device.id) === ws) {
           hosts.delete(device.id);
@@ -155,16 +204,39 @@ export function relay({ devices, identity = account, staticFiles }) {
               const key = data.subarray(0, 48).toString();
               const r = rooms.get(key);
               if (r?.host === ws) forward(r.browser, data.subarray(48));
-            } else if (id && rooms.has(id))
-              forward(rooms.get(id).host, Buffer.concat([Buffer.from(id), data]));
-            else throw Error();
+            } else if (id && rooms.has(id)) {
+              const r = rooms.get(id);
+              if (r.role === "guest" && (data.length > 65536 || !allowed(r.userId + ":guest", 32)))
+                throw Error();
+              forward(r.host, Buffer.concat([Buffer.from(id), data]));
+            } else throw Error();
             return;
           }
           if (data.length > 512 || device) throw Error();
           const input = JSON.parse(data);
           if (!req.headers.origin) {
-            const entry = devices.find((d) => d.secretHash === digest(input.secret));
-            if (!entry || hosts.has(entry.id)) throw Error();
+            if (enrollment) {
+              if (input.confirm !== true) throw Error();
+              const registered = enrollment.confirm();
+              enrollment = null;
+              ws.send(JSON.stringify({ registered }));
+              return ws.close(1000);
+            }
+            if (input.enroll) {
+              const ip = req.headers["x-real-ip"] || req.socket.remoteAddress;
+              if (!allowed(ip + ":register", 8)) throw Error();
+              enrollment = directory.begin(input.enroll, ws);
+              clearTimeout(timer);
+              ws.pairTimeout = setTimeout(() => ws.terminate(), 300000);
+              ws.once("close", () => clearTimeout(ws.pairTimeout));
+              return ws.send(JSON.stringify({ code: enrollment.code }));
+            }
+            if (typeof input.secret !== "string") throw Error();
+            const hash = digest(input.secret);
+            const entry = entries.find((d) => d.secretHash === hash);
+            if (!entry) return ws.close(4003, "Device unavailable");
+            if (hosts.has(entry.id)) throw Error();
+            ws.supportsSharing = input.protocol === 2;
             device = entry;
             hosts.set(entry.id, ws);
             clearTimeout(timer);
@@ -176,17 +248,23 @@ export function relay({ devices, identity = account, staticFiles }) {
             throw Error();
           if (id) {
             const r = rooms.get(id);
-            if (!r || r.host !== t.host || t.key !== r.key) throw Error();
+            if (!r || r.host !== t.host || t.key !== r.key || r.userId !== t.userId || r.role !== t.role)
+              throw Error();
             r.expires = Date.now() + 150000;
             r.fingerprint = t.fingerprint;
             return;
           }
-          const entry = devices.find((d) => hosts.get(d.id) === t.host);
-          if (!entry || [...rooms.values()].filter((r) => r.host === t.host).length >= 8) throw Error();
+          const entry = entries.find((d) => hosts.get(d.id) === t.host);
+          if (!entry || role(entry, t.userId, t.host) !== t.role) throw Error();
+          if (t.role === "guest") {
+            const guests = [...rooms.values()].filter((r) => r.host === t.host && r.role === "guest");
+            if (guests.length >= 3 || guests.some((g) => g.userId === t.userId)) throw Error();
+          }
+          if ([...rooms.values()].filter((r) => r.host === t.host).length >= 8) throw Error();
           id = random();
           clearTimeout(timer);
           rooms.set(id, { ...t, browser: ws, expires: Date.now() + 150000 });
-          t.host.send(JSON.stringify({ open: id, key: t.key }));
+          t.host.send(JSON.stringify({ open: id, key: t.key, role: t.role }));
           ws.send(JSON.stringify({ id, key: entry.publicKey }));
         } catch {
           ws.terminate();
@@ -211,6 +289,9 @@ export function relay({ devices, identity = account, staticFiles }) {
     }
   }, 20000);
   timer.unref();
-  server.on("close", () => clearInterval(timer));
+  server.on("close", () => {
+    clearInterval(timer);
+    directory.close();
+  });
   return server;
 }

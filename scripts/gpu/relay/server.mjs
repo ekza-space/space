@@ -5,13 +5,14 @@ import { join } from "node:path";
 const types = {
   html: "text/html; charset=utf-8",
   js: "text/javascript",
+  mjs: "application/octet-stream",
   css: "text/css",
   svg: "image/svg+xml",
 };
 export function staticFiles(req, res) {
   const pathname = req.url.split("?")[0].slice("/kepos/".length) || "index.html";
   if (
-    !/^(?:assets\/)?[a-zA-Z0-9_-][\w.-]*\.(html|js|css|svg)$/.test(pathname) ||
+    !/^(?:assets\/)?[a-zA-Z0-9_-][\w.-]*\.(html|js|css|svg|mjs)$/.test(pathname) ||
     !["GET", "HEAD"].includes(req.method)
   ) {
     res.writeHead(404);
@@ -25,6 +26,8 @@ export function staticFiles(req, res) {
     res.end();
     return;
   }
+  if (pathname === "kepos-gpu.mjs")
+    res.setHeader("content-disposition", 'attachment; filename="kepos-gpu.mjs"');
   res.setHeader("content-type", types[pathname.split(".").at(-1)]);
   res.setHeader("referrer-policy", "no-referrer");
   res.setHeader(
@@ -39,4 +42,4 @@ export function staticFiles(req, res) {
 const devices = JSON.parse(readFileSync("/data/devices.json"));
 for (const d of devices)
   if (!d.owner || !d.id || !d.publicKey || !d.secretHash) throw Error("Incomplete enrollment");
-relay({ devices, staticFiles }).listen(8791, "0.0.0.0");
+relay({ devices, file: "/state/devices.sqlite", staticFiles }).listen(8791, "0.0.0.0");
