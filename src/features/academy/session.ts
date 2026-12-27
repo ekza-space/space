@@ -1,9 +1,11 @@
 import { tr, locale } from "../../i18n";
 import type { Study } from "./chess/study";
 import type { Practice } from "./piano/practice";
+import { course } from "./course";
+import type { StudyBoard } from "../../world/types";
 import exercises from "./exercises.json";
 
-export const lessons = [
+const calculus = [
   {
     title: tr("Производная"),
     formula: "f(x) = x²",
@@ -14,8 +16,9 @@ export const lessons = [
     f: (x: number) => x * x,
     slope: (x: number) => 2 * x,
     talk: tr("Двигайте точку по параболе. Наклон золотой касательной в этой точке и есть производная."),
-    notes:
-      tr("Возьмём две точки на параболе. При смещении на h наклон секущей равен ((x + h)² − x²) / h = 2x + h. Когда h стремится к нулю, остаётся 2x. Попробуйте перейти через вершину и посмотрите, как наклон меняет знак."),
+    notes: tr(
+      "Возьмём две точки на параболе. При смещении на h наклон секущей равен ((x + h)² − x²) / h = 2x + h. Когда h стремится к нулю, остаётся 2x. Попробуйте перейти через вершину и посмотрите, как наклон меняет знак.",
+    ),
     options: [4, 7, 10],
     solution: tr("Производная суммы равна 2x + 3. При x = 2 получаем 4 + 3 = 7."),
   },
@@ -29,8 +32,9 @@ export const lessons = [
     f: (x: number) => x * x * x - 3 * x,
     slope: (x: number) => 3 * x * x - 3,
     talk: tr("Найдите две горизонтальные касательные. Где кривая переходит от роста к убыванию?"),
-    notes:
-      tr("В точках −1 и 1 производная равна нулю. Проведите точку слева направо. При смене знака производной с плюса на минус возникает локальный максимум, с минуса на плюс получается минимум. Одной горизонтальной касательной для вывода мало."),
+    notes: tr(
+      "В точках −1 и 1 производная равна нулю. Проведите точку слева направо. При смене знака производной с плюса на минус возникает локальный максимум, с минуса на плюс получается минимум. Одной горизонтальной касательной для вывода мало.",
+    ),
     options: [1, 2, -1],
     solution: tr("Только в точке x = −1 знак производной меняется с плюса на минус. Высота вершины равна 2."),
   },
@@ -44,18 +48,65 @@ export const lessons = [
     f: (x: number) => 2 * x,
     slope: () => 2,
     talk: tr("Меняйте правую границу. Площадь под прямой от 1 до b равна разности значений первообразной."),
-    notes:
-      tr("Функция 2x положительна на этом отрезке. Её интеграл от 1 до b равен площади трапеции. Первообразная x² даёт тот же результат по формуле Ньютона и Лейбница. Поставьте b = 1 и постепенно расширяйте область."),
+    notes: tr(
+      "Функция 2x положительна на этом отрезке. Её интеграл от 1 до b равен площади трапеции. Первообразная x² даёт тот же результат по формуле Ньютона и Лейбница. Поставьте b = 1 и постепенно расширяйте область.",
+    ),
     options: [6, 8, 9],
     solution: tr("Из значения первообразной на правой границе вычитаем значение на левой. Получаем 3² − 1² = 8."),
   },
-].map((lesson, i) => ({ ...lesson, exercise: { ...exercises[i], text: tr(exercises[i].text), hint: tr(exercises[i].hint) } }));
+].map((lesson, i) => ({
+  ...lesson,
+  module: 25 + i,
+  step: 0.1,
+  exercise: { ...exercises[i], text: tr(exercises[i].text), hint: tr(exercises[i].hint) },
+}));
+
+// Keep the familiar calculus starting point. Navigation and sharing use
+// curriculum numbers so reordering the local array cannot change a link.
+export const lessons = [
+  ...calculus,
+  ...course.map((item) => ({
+    ...item,
+    slope: (x: number) => (item.f(x + 0.001) - item.f(x - 0.001)) / 0.002,
+  })),
+];
+export const syllabus = lessons.map((_, i) => i).sort((a, b) => lessons[a].module - lessons[b].module);
+export const byModule = (id: number) => lessons.findIndex((l) => l.module === id);
+export function nextLesson(i: number) {
+  const module = lessons[i].module;
+  return byModule(module === 28 ? 1 : module + 1);
+}
+function coordinate(i: number, x: number) {
+  const l = lessons[i];
+  return Math.max(l.min, Math.min(l.max, Number((Math.round(x / l.step) * l.step).toFixed(1))));
+}
+const progressKey = "ekza.math.completed.v1";
+function completed() {
+  try {
+    const data = JSON.parse(localStorage.getItem(progressKey) ?? "[]");
+    return syllabus.filter((i) => Array.isArray(data) && data.includes(lessons[i].module));
+  } catch {
+    return [];
+  }
+}
+export const boardFor = ({
+  lesson,
+  x,
+  quiz,
+  volume,
+}: Pick<State, "lesson" | "x" | "quiz" | "volume">): StudyBoard => ({
+  module: lessons[lesson].module,
+  x10: Math.round(x * 10),
+  quiz,
+  volume,
+});
 
 export const fmt = (v: number) =>
   String(Math.round(v * 100) / 100)
     .replace(".", locale === "ru-RU" ? "," : ".")
     .replace("-", "−");
 export function reading(index: number, x: number) {
+  if (index >= calculus.length) return "y = " + fmt(lessons[index].f(x));
   return index === 2 ? "S = " + fmt(x * x - 1) : "f′(" + fmt(x) + ") = " + fmt(lessons[index].slope(x));
 }
 export type Room = "museum" | "math" | "piano" | "chess" | "radar" | "duel";
@@ -94,7 +145,7 @@ export class Academy {
     draw: 0,
     quiz: false,
     answer: null,
-    passed: [],
+    passed: completed(),
     focus: false,
     volume: false,
     xr: false,
@@ -111,6 +162,7 @@ export class Academy {
     this.state = { ...this.state, ...patch };
     this.listeners.forEach((cb) => cb());
   };
+  mathSocket?: import("../../realtime/protocol").RealtimeSocket;
   chess?: Study;
   match?: import("./chess/match").Match;
   connectDuel?: () => import("socket.io-client").Socket;
@@ -123,7 +175,29 @@ export class Academy {
   // The standalone club and native document have no Space route.
   toChess = () => this.go(this.connectClub && this.state.roster ? "#club" : "#chess");
   go: (hash: string) => void = () => {};
+  // Copy only the visible board, once. Never copy a peer's answers or subscribe to their controls.
+  copyBoard = (board: StudyBoard) => {
+    const lesson = byModule(board.module);
+    if (
+      lesson < 0 ||
+      !Number.isInteger(board.x10) ||
+      typeof board.volume !== "boolean" ||
+      typeof board.quiz !== "boolean"
+    )
+      return false;
+    this.cancelGuide?.();
+    this.change({
+      lesson,
+      x: coordinate(lesson, board.x10 / 10),
+      quiz: board.quiz,
+      volume: board.volume,
+      answer: null,
+      draw: this.state.draw + 1,
+    });
+    return true;
+  };
   select = (index: number) => {
+    if (!lessons[index]) return;
     this.cancelGuide?.();
     this.change({
       lesson: index,
@@ -135,15 +209,19 @@ export class Academy {
   };
   move = (value: number) => {
     this.cancelGuide?.();
-    const l = lessons[this.state.lesson];
-    this.change({ x: Math.max(l.min, Math.min(l.max, Math.round(value * 10) / 10)) });
+    this.change({ x: coordinate(this.state.lesson, value) });
   };
   answer = (value: number) => {
     const { lesson, passed } = this.state;
     const correct = lessons[lesson].exercise.answer === value;
-    this.change({
-      answer: value,
-      passed: correct && !passed.includes(lesson) ? [...passed, lesson] : passed,
-    });
+    const next = correct && !passed.includes(lesson) ? [...passed, lesson] : passed;
+    if (next !== passed) {
+      try {
+        localStorage.setItem(progressKey, JSON.stringify(next.map((i) => lessons[i].module)));
+      } catch {
+        /* Optional device progress. */
+      }
+    }
+    this.change({ answer: value, passed: next });
   };
 }

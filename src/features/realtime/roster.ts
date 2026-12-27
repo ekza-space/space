@@ -22,6 +22,7 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
 
   function update(id: string, data: Partial<RemoteClient>, position?: Vector3Tuple) {
     const old = Object.prototype.hasOwnProperty.call(clients, id) ? clients[id] : undefined;
+    const study = data.study === undefined ? old?.study : data.study;
     const nickname = data.nickname ?? old?.nickname;
     const avatar = data.avatar ?? old?.avatar;
     // A full avatar record can clear a prior scale. A pose-only packet must
@@ -39,11 +40,11 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
         motion = { position, rotation };
       }
     }
-    if (old && old.motion === motion && old.avatar === avatar &&
+    if (old && old.study === study && old.motion === motion && old.avatar === avatar &&
         old.nickname === nickname && old.avatarHeightScale === avatarHeightScale) return;
     clients = {
       ...clients,
-      [id]: { id, avatar, nickname, avatarHeightScale, motion,
+      [id]: { id, avatar, nickname, avatarHeightScale, motion, ...(study ? {study} : {}),
         position: motion?.position, rotation: motion?.rotation },
     };
     return clients;

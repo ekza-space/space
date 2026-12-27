@@ -30,7 +30,7 @@ session.go = (hash) => {
 const cards = [
   ["chess", tr("Шахматы"), tr("5 задач · игра вдвоём"), chess],
   ["piano", tr("Рояль"), tr("15 инвенций Баха"), piano],
-  ["academy", tr("Лекторий"), tr("Матанализ и игра «Перехват»"), academy],
+  ["academy", tr("Лекторий"), tr("28 тем и игра «Перехват»"), academy],
 ];
 
 // A standalone copy opens a shelf. Installed apps start directly from their

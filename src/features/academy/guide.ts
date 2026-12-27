@@ -1,5 +1,5 @@
 import { tr, locale, language } from "../../i18n";
-import type { Academy } from "./session";
+import { lessons, type Academy } from "./session";
 
 // The visual steps remain usable on devices without a local speech engine.
 const scripts: [number, string][][] = [
@@ -24,9 +24,23 @@ const scripts: [number, string][][] = [
 ];
 
 export function startGuide(s: Academy) {
-  const script = scripts[s.snapshot().lesson],
+  const index = s.snapshot().lesson,
+    item = lessons[index];
+  const script: [number, string][] = scripts[index] ?? [
+      [item.min, item.talk],
+      [item.start, item.notes],
+      [item.max, item.exercise.text],
+    ],
     synth = window.speechSynthesis;
-  const voice = synth?.getVoices().find((v) => v.localService && (language === "zh" ? /^zh(?:[-_](?:CN|Hans|SG)\b|$)/i.test(v.lang) : v.lang.toLowerCase().startsWith(language)));
+  const voice = synth
+    ?.getVoices()
+    .find(
+      (v) =>
+        v.localService &&
+        (language === "zh"
+          ? /^zh(?:[-_](?:CN|Hans|SG)\b|$)/i.test(v.lang)
+          : v.lang.toLowerCase().startsWith(language)),
+    );
   let live = true,
     timer = 0,
     speaking = false;

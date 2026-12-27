@@ -84,8 +84,21 @@ await withAccounts(async ({ dir, url, origin, login }) => {
       await a.enter(room);
       await until("departed from previous hall", () => !b.peers[a.socket.id]);
       assert.equal(a.peers[b.socket.id], undefined);
+      const board = { module: 12, x10: 15, volume: true, quiz: false };
+      if (hall === "math") a.socket.emit(events.mathStudy, { study: board });
       await b.enter(room);
       await together();
+      if (hall === "math") {
+        await until("board on arrival", () => b.peers[a.socket.id]?.study);
+        assert.deepEqual(b.peers[a.socket.id].study, board);
+        a.socket.emit(events.mathStudy, { study: null });
+        await until("board hidden", () => !b.peers[a.socket.id]?.study);
+        assert.equal(b.peers[a.socket.id].avatar, a.avatar);
+        a.socket.emit(events.mathStudy, { study: { ...board, quiz: true } });
+        await until("independent quiz snapshot", () => b.peers[a.socket.id]?.study?.quiz);
+      } else {
+        assert.equal(b.peers[a.socket.id].study, undefined);
+      }
     }
     await a.play();
     await until("first seat", () => a.tables[0]?.white?.id === a.socket.id);

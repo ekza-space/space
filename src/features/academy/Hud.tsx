@@ -1,4 +1,4 @@
-import { LanguagePicker } from "../../i18n/LanguagePicker";
+import StudyHall, { type Panel } from "./StudyHall";
 import { tr, locale } from "../../i18n";
 import { embedded } from "./embedded";
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
@@ -10,38 +10,40 @@ import { Icon } from "./Icon";
 // The academy is already lazy. Keep the lesson and its interactive exercise
 // together so an open class can start the radar even after a new deployment.
 import RadarConsole from "./radar/Console";
-import { lessons, fmt, reading, type Academy, type Room } from "./session";
+import { lessons, fmt, reading, nextLesson, type Academy, type Room } from "./session";
 const ChessHud = lazy(() => import("./chess/ChessHud"));
 const PianoHud = lazy(() => import("./piano/PianoHud"));
 
 function LessonHud({ session: s }: { session: Academy }) {
-  const {
-    lesson: i,
-    x,
-    caption,
-    volume,
-    quiz,
-    answer,
-    passed,
-  } = useSyncExternalStore(s.subscribe, s.snapshot);
+  const { lesson: i, x, caption, volume, quiz, answer } = useSyncExternalStore(s.subscribe, s.snapshot);
   useEffect(() => () => s.cancelGuide?.(), [s]);
   const item = lessons[i],
     { exercise } = item;
-  const [panel, set] = useState<"notes" | "list" | null>(null);
+  const [panel, set] = useState<Panel>(null);
   const correct = answer === exercise.answer;
   const select = (index: number) => {
     s.select(index);
     set(null);
   };
-  const next = () => select((i + 1) % lessons.length);
+  const next = () => select(nextLesson(i));
   const toggle = (p: typeof panel) => set(panel === p ? null : p);
   return (
     <>
       <div className="ac-float ac-glass">
-        <button className="ac-radar" onClick={() => s.go("#duel")}>{tr("Башни 3D")}</button>
+        <button className="ac-radar" onClick={() => s.go("#duel")}>
+          {tr("Башни 3D")}
+        </button>
         <button className="ac-practice" onClick={() => s.go("#radar")} aria-label={tr("Играть в Перехват")}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <path d="M12 12 20 4M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M11 12a1 1 0 1 1 2 0 1 1 0 1 1-2 0"/>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
+          >
+            <path d="M12 12 20 4M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M11 12a1 1 0 1 1 2 0 1 1 0 1 1-2 0" />
           </svg>
           {tr("Перехват")}
         </button>
@@ -67,47 +69,12 @@ function LessonHud({ session: s }: { session: Academy }) {
           <span>{tr("Конспект")}</span>
         </button>
       </div>
-      {panel && (
-        <aside className="ac-pop ac-glass">
-          <header>
-            <small>{tr("Simple Math · Модули 25–27")}</small>
-            <button aria-label={tr("Закрыть")} onClick={() => set(null)}>
-              <Icon id="close" />
-            </button>
-          </header>
-          {panel === "list" ? (
-            <>
-              <h2>{tr("Математический анализ")} <LanguagePicker /></h2>
-              {lessons.map((l, j) => (
-                <button className="ac-row" key={j} onClick={() => select(j)} aria-pressed={j === i}>
-                  0{j + 1}　{l.title} {passed.includes(j) ? <Icon id="check" /> : <Icon id="next" />}
-                </button>
-              ))}
-            </>
-          ) : (
-            <>
-              <h2>{item.title}</h2>
-              <p>{item.notes}</p>
-              {!embedded && (
-                <a
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  href={
-                    "https://math.wotori.io/learning/algebra-5-11/module-" + (25 + i) + "/" + exercise.lesson
-                  }
-                >
-                  {tr("Полный урок в «Счётно» ↗")}
-                </a>
-              )}
-            </>
-          )}
-        </aside>
-      )}
+      <StudyHall s={s} panel={panel} set={set} />
       <section className="ac-panel ac-glass">
         <div className="ac-lesson">
           <button className="ac-title" onClick={() => toggle("list")} aria-label={tr("Выбрать тему")}>
             <small>
-              {quiz ? tr("Задача") : tr("Лекция")} 0{i + 1} / 03
+              {quiz ? tr("Задача") : tr("Лекция")} {String(item.module).padStart(2, "0")} / {lessons.length}
             </small>
             <strong>
               {item.title}
@@ -121,7 +88,7 @@ function LessonHud({ session: s }: { session: Academy }) {
               <b>{exercise.text}</b>
               {answer !== null && (
                 <p className={correct ? "ac-ok" : "ac-warn"}>
-                  {correct ? (tr("Верно!") + " ") + item.solution : exercise.hint}
+                  {correct ? tr("Верно!") + " " + item.solution : exercise.hint}
                 </p>
               )}
             </div>
@@ -130,7 +97,8 @@ function LessonHud({ session: s }: { session: Academy }) {
         {quiz ? (
           <div className="ac-tools">
             <button className="ac-minimal" onClick={() => s.change({ quiz: false, answer: null })}>
-              <Icon id="prev" />{tr("К графику")}
+              <Icon id="prev" />
+              {tr("К графику")}
             </button>
             {item.options.map((n) => (
               <button
@@ -143,7 +111,7 @@ function LessonHud({ session: s }: { session: Academy }) {
             ))}
             {correct && (
               <button className="ac-primary" onClick={next}>
-                {i === 2 ? tr("К началу") : tr("Дальше")}
+                {item.module === 28 ? tr("К началу") : tr("Дальше")}
                 <Icon id="next" />
               </button>
             )}
@@ -160,7 +128,7 @@ function LessonHud({ session: s }: { session: Academy }) {
                 min={item.min}
                 max={item.max}
                 value={x}
-                step=".1"
+                step={item.step}
                 onChange={(e) => s.move(+e.target.value)}
               />
               <output>{reading(i, x)}</output>
@@ -187,10 +155,18 @@ type Props = { session: Academy; room: Room; enabled: boolean; leave?: () => voi
 const MuseumHud = lazy(() => import("./chess/museum/Hud"));
 const TowerHud = lazy(() => import("./duel/Hud"));
 export default function AcademyHud(props: Props) {
-  if (props.room === "museum") return <Suspense fallback={null}><MuseumHud key={location.hash} {...props} /></Suspense>;
-  if (props.room === "duel") return (
-    <Suspense fallback={null}><TowerHud {...props} /></Suspense>
-  );
+  if (props.room === "museum")
+    return (
+      <Suspense fallback={null}>
+        <MuseumHud key={location.hash} {...props} />
+      </Suspense>
+    );
+  if (props.room === "duel")
+    return (
+      <Suspense fallback={null}>
+        <TowerHud {...props} />
+      </Suspense>
+    );
   if (props.room === "radar") return <RadarConsole {...props} />;
   return <ClassroomHud {...props} />;
 }
@@ -222,10 +198,12 @@ function ClassroomHud({ session: s, room, enabled, leave }: Props) {
             <Icon id="back" />
             <span>
               EKZA SPACE
-              {roster && (
+              {roster && room !== "math" && (
                 <small className="ac-online">
                   {roster.online
-                    ? (tr("В зале ·") + " ") + (Object.keys(roster.peers).filter((id) => id !== roster.id).length + 1)
+                    ? tr("В зале ·") +
+                      " " +
+                      (Object.keys(roster.peers).filter((id) => id !== roster.id).length + 1)
                     : tr("Нет связи")}
                 </small>
               )}
@@ -248,27 +226,41 @@ function ClassroomHud({ session: s, room, enabled, leave }: Props) {
             <span>EKZA SPACE</span>
           </span>
         )}
-        <nav className="ac-glass" aria-label={tr("Залы")}>
-          <button aria-pressed={room === "math"} onClick={() => s.go("#academy")}>
-            <Icon id="math" />
-            {tr("Лекторий")}
-          </button>
-          <button aria-pressed={music} onClick={() => s.go("#piano")}>
-            <Icon id="keys" />
-            {tr("Рояль")}
-          </button>
-          <button aria-pressed={chess} onClick={() => !chess && s.toChess()}>
-            <Icon id="chess" />
-            {tr("Шахматы")}
-          </button>
-        </nav>
+        {(!roster || room !== "math") && (
+          <nav className="ac-glass" aria-label={tr("Залы")}>
+            <button aria-pressed={room === "math"} onClick={() => s.go("#academy")}>
+              <Icon id="math" />
+              {tr("Лекторий")}
+            </button>
+            <button aria-pressed={music} onClick={() => s.go("#piano")}>
+              <Icon id="keys" />
+              {tr("Рояль")}
+            </button>
+            <button aria-pressed={chess} onClick={() => !chess && s.toChess()}>
+              <Icon id="chess" />
+              {tr("Шахматы")}
+            </button>
+          </nav>
+        )}
         <div className="ac-view ac-glass">
           <button
             aria-label={
-              focus ? tr("Общий план") : chess ? tr("Вид сверху") : music ? tr("Вид от первого лица") : tr("Приблизить доску")
+              focus
+                ? tr("Общий план")
+                : chess
+                  ? tr("Вид сверху")
+                  : music
+                    ? tr("Вид от первого лица")
+                    : tr("Приблизить доску")
             }
             title={
-              focus ? tr("Общий план") : chess ? tr("Вид сверху") : music ? tr("Сесть за клавиши") : tr("Приблизить доску")
+              focus
+                ? tr("Общий план")
+                : chess
+                  ? tr("Вид сверху")
+                  : music
+                    ? tr("Сесть за клавиши")
+                    : tr("Приблизить доску")
             }
             onClick={() => s.change({ focus: !focus })}
           >

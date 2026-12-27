@@ -56,12 +56,18 @@ try {
   await page.goto(pathToFileURL(process.argv[2] || "dist/academy.html").href + "#academy");
   await page.getByLabel("Точка на графике").fill("-1.5");
   await page.getByText("f′(−1,5) = −3").waitFor();
-  for (const answer of ["7", "−1", "8"]) {
+  for (const answer of ["7", "−1", "8", "9"]) {
     await button("К задаче").click();
     await button(answer).click();
     await page.locator(".ac-lesson .ac-ok").waitFor();
-    await button(answer === "8" ? "К началу" : "Дальше").click();
+    await button(answer === "9" ? "К началу" : "Дальше").click();
   }
+  await button("Выбрать тему").click();
+  assert.equal(await page.locator(".sm-topic").count(), 28);
+  await page.getByRole("searchbox").fill("Дискриминант");
+  await page.locator(".sm-topic").first().click();
+  await page.getByLabel("Точка на графике").fill("1.5");
+  await page.getByText("y = 0,75").waitFor();
   await button("Рояль").click();
   await button("За клавиши").click();
   await button("MIDI").click();
@@ -164,7 +170,7 @@ try {
   assert.deepEqual(await tab.evaluate(() => window.checkScores()), { bars: 489, steps: 5721 });
   assert.deepEqual(errors, []);
   console.log(
-    "Academy offline preview, three exercises, chess mate and replay, BLE and system MIDI doubles, 489 bars and 5721 cursors passed.",
+    "Academy offline preview, 28 topics, four exercises, chess mate and replay, BLE and system MIDI doubles, 489 bars and 5721 cursors passed.",
   );
 } finally {
   await browser.close();

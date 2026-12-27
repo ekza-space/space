@@ -152,6 +152,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     academy.connectDuel = socketClient && import.meta.env.MODE !== "guest"
       ? () => socketClient.io.socket("/towers")
       : undefined;
+    academy.mathSocket = import.meta.env.MODE !== "guest" && socketClient ? socketClient : undefined;
     academy.ChessLogin = HubSignIn;
     academy.connectClub = socketClient && import.meta.env.MODE !== "guest"
       ? () => socketClient.io.socket("/chess")
