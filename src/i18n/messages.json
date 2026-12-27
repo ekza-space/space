@@ -1684,6 +1684,7 @@
   "Выберите фигуру": {"en":"Choose a piece for","zh":"请选择棋子，行棋方为"},
   "Выберите фигуру для превращения": {"en":"Choose a promotion piece","zh":"选择升变棋子"},
   "Выберите фигуру для превращения.": {"en":"Choose a promotion piece.","zh":"选择升变棋子。"},
+  "Потяните, чтобы повернуть камеру": {"en":"Drag to orbit the table","zh":"拖动以旋转视角"},
   "Выберите фигуру, затем поле": {"en":"Choose a piece, then a square","zh":"先选棋子，再选落点"},
   "Выбрано поле": {"en":"Selected","zh":"已选中"},
   "Выбрать комбинацию": {"en":"Choose a puzzle","zh":"选择习题"},

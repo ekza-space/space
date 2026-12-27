@@ -13,6 +13,14 @@ const Board = lazy(() => import("./chess/Board"));
 const Studio = lazy(() => import("./piano/Studio"));
 
 type Props = { session: Academy; room: Room; avatar: string };
+// Shared table coordinates run from White (+Z) to Black (-Z).
+// The player looks down the files. A spectator looks along the ranks.
+const chessViews = {
+  watch: { azimuth: Math.PI / 2, elevation: 0.77, radius: 3.08, width: 3.13, z: 0 },
+  seat: { azimuth: 0, elevation: 0.87, radius: 3.39, width: 2.13, z: -0.23 },
+  study: { azimuth: 0, elevation: 0.65, radius: 3.61, width: 3.81, z: 0.05 },
+};
+
 function Lens({ session, room, extra }: { session: Academy; room: Room; extra: number }) {
   const get = useThree((s) => s.get),
     set = useThree((s) => s.set);
@@ -107,8 +115,13 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
     const { xr, focus, roster, listening, pianoRoom } = session.snapshot();
     const music = room === "piano",
       chess = room === "chess";
-    const lobby = chess && session.match?.snapshot().view === "lobby";
+    const match = chess ? session.match?.snapshot() : undefined;
+    const chessView = match?.view;
+    const lobby = chessView === "lobby";
     const social = chess && !lobby && !focus && !!roster;
+    const tableView = social
+      ? chessViews[chessView === "watch" || chessView === "seat" ? chessView : "study"]
+      : undefined;
     const audience = focus ? 1 : extra + 1;
     const visiting = music && !!listening && !focus;
     const concert = music && pianoRoom === "conservatory" && !focus;
@@ -116,10 +129,17 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
     const scale = lobby ? session.match!.hallScale : 1;
     lens.far = 90 * scale;
     const parent = rig.current!;
+    parent.rotation.y = 0;
     if (xr || gl.xr.isPresenting) {
       if (lobby) parent.position.set(0, 2.1 * scale, 3.04 * scale);
-      else if (chess) parent.position.set(0, 1.52, 0.91);
-      else parent.position.set(0, music ? 1.365 : 1.55, music ? 1.63 : 2.46);
+      else if (chessView === "watch") {
+        parent.position.set(1.38, 1.58, 0);
+        parent.rotation.y = Math.PI / 2;
+      } else if (chess) {
+        const opposite = chessView === "seat" && match?.flipped !== (match?.side === "b");
+        parent.position.set(0, 1.52, opposite ? -0.91 : 0.91);
+        parent.rotation.y = opposite ? Math.PI : 0;
+      } else parent.position.set(0, music ? 1.365 : 1.55, music ? 1.63 : 2.46);
       drag.enter = 0;
       drag.first = true;
       return;
@@ -167,6 +187,7 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
       lobby ? 0.57 * scale : chess ? 0.923 : music ? (focus ? 1.02 : 0.82) : focus ? 2.05 : 1.48,
       chess ? 0.05 : music ? (focus ? 0.8 : 0.26) : -1.9,
     );
+    if (tableView) look.z = tableView.z;
     if (concert) look.y = gallery ? 1.12 : 1.27;
     const radius = lobby
       ? (focus ? 3.77 : 4.35) * scale
@@ -175,8 +196,8 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
           ? compact
             ? 3.15
             : 2.69
-          : social
-            ? 3.61 + approach * 0.45
+          : tableView
+            ? tableView.radius + approach * 0.45
             : 2.47 + approach * 0.97
         : music
           ? focus
@@ -193,7 +214,9 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
             : 8.85;
     const azimuth = focus
       ? 0
-      : (music ? (gallery ? 0.09 : visiting ? 0.76 : 0.96) : 0) + drag.az + approach * 0.63;
+      : (music ? (gallery ? 0.09 : visiting ? 0.76 : 0.96) : (tableView?.azimuth ?? 0)) +
+        drag.az +
+        approach * 0.63;
     const elevation = lobby
       ? focus
         ? 1.54
@@ -201,7 +224,7 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
       : chess
         ? focus
           ? 1.562
-          : (social ? 0.65 : narrow ? 0.94 : 0.81) + drag.el - approach * 0.58
+          : (tableView?.elevation ?? (narrow ? 0.94 : 0.81)) + drag.el - approach * 0.58
         : focus
           ? music
             ? 0.462
@@ -223,9 +246,7 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
       : chess
         ? focus
           ? 1.27
-          : social
-            ? 3.81
-            : 1.55
+          : (tableView?.width ?? 1.55)
         : music
           ? focus
             ? 1.94
@@ -263,7 +284,8 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
             : music
               ? 0.065
               : 0.042;
-    const center = concert && !narrow ? (size.height < 815 ? 0.12 : 0.096) : offset;
+    let center = concert && !narrow ? (size.height < 815 ? 0.12 : 0.096) : offset;
+    if (tableView === chessViews.seat && !narrow) center = 0.039;
     lens.setViewOffset(size.width, size.height, 0, size.height * center, size.width, size.height);
     lens.updateProjectionMatrix();
     if (
