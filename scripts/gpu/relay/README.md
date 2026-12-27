@@ -35,3 +35,19 @@ Serve the generated public directory at /app/public. The gateway needs Node.js 2
 Keep one gateway process until active channels, single-use codes and rate limits move to shared infrastructure. Up to 16 computers per account, 32 friends per computer and three concurrent guests per computer. Pending codes expire on restart. The server verifies Hub profile UUIDs on account requests. A 30-second single-use ticket binds the origin, role, account, browser key and host. Refresh every minute. The browser and host trust the gateway for identity and key distribution. It sees session metadata and encrypted frames. Do not log codes, keys, tickets, cookies, chat URLs or messages.
 
 Run server.cjs on port 8791 on the private reverse-proxy network. Route kepos.ekza.io to its /kepos/ prefix without forwarding cookies, and the Hub path /api/studio/ekza/ unchanged with WebSocket upgrades and a proxy-controlled X-Real-IP. Preserve Origin. Disable request logs and caching. Keep /state and /data out of static directories. Only the trusted Ekza login origins handle passwords. Only Kepos can change enrollment and access.
+
+## Optional voice input on a personal host
+
+Only the owner can dictate in a regular or temporary chat. The browser sends up to 90 seconds of mono PCM over the encrypted device connection when you choose **Отправить** or **В черновик**. At the time limit, recognition starts in draft mode. Whisper runs on the host CPU, leaving VRAM for Ollama. The host pipes audio through memory without writing a recording. Only submitted text enters the ordinary chat history. Temporary chats keep their existing retention behavior.
+
+Install the optional runtime once under the same OS user as the host. For example, on Linux with Python 3.11+ and a local copy of a CTranslate2 Whisper model such as Systran/faster-whisper-medium, run the following with the actual model directory.
+
+```sh
+base="$HOME/.local/share/ekza-kepos"
+mkdir -p "$base"
+python3 -m venv "$base/whisper-env"
+"$base/whisper-env/bin/python" -m pip install faster-whisper==1.2.1
+ln -s /path/to/faster-whisper-medium "$base/whisper-model"
+```
+
+Restart the updated host and reconnect in Kepos. The directory must include model.bin, tokenizer.json and config.json. The worker runs offline and accepts one transcription at a time. Use HTTPS and allow microphone access when prompted. Select **В черновик** to check recognition before sending.

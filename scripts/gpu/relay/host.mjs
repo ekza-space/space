@@ -1,3 +1,4 @@
+import { localWhisper } from "./voice.mjs";
 import { temporary, forwardReply } from "./guest.mjs";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -31,7 +32,7 @@ const paths = new Set([
   "/temporary",
   "/send",
 ]);
-export function connect({ url, secret, keys, token, origin, endpoint, closed, ready }) {
+export function connect({ url, secret, keys, token, origin, endpoint, closed, ready, whisper }) {
   const socket = new WebSocket(url);
   socket.binaryType = "arraybuffer";
   const peers = new Map();
@@ -78,13 +79,29 @@ export function connect({ url, secret, keys, token, origin, endpoint, closed, re
         if (socket.bufferedAmount > 7 * 1024 * 1024) throw Error();
         socket.send(Buffer.concat([Buffer.from(id), peer.box.seal({ seq, ...data })]));
       };
-      if (!paths.has(path) || typeof body !== "string" || peer.jobs.has(seq)) return send({ error: 403 });
+      const voice = path === "/voice" || path === "/voice/status";
+      if (voice && peer.guest) return send({ error: 403 });
+      if ((!voice && !paths.has(path)) || typeof body !== "string" || peer.jobs.has(seq))
+        return send({ error: 403 });
       const payload = peer.guest ? path === "/temporary" && temporary(body) : body;
       if (peer.guest && (!payload || peer.jobs.size)) return send({ error: 403 });
       if (peer.jobs.size >= 12) return send({ error: 429 });
       const job = new AbortController();
       peer.jobs.set(seq, job);
       void (async () => {
+        if (voice) {
+          const result =
+            path === "/voice/status"
+              ? { status: 200, available: !!whisper }
+              : whisper
+                ? await whisper(payload, job.signal)
+                : { status: 503 };
+          if (job.signal.aborted) return;
+          send({ status: result.status });
+          send({ text: JSON.stringify(result) });
+          send({ done: true });
+          return;
+        }
         const response = await fetch(endpoint + path, {
           method: "POST",
           redirect: "error",
@@ -144,6 +161,7 @@ export async function online(root, port, configFile, bundled, storage = "history
   app.server.listen(0, "127.0.0.1");
   await once(app.server, "listening");
   const endpoint = origin + ":" + app.server.address().port;
+  const whisper = localWhisper(dir);
   let socket,
     timer,
     stopped = false,
@@ -153,6 +171,7 @@ export async function online(root, port, configFile, bundled, storage = "history
       url: "wss://hub.ekza.io/api/studio/ekza/socket",
       keys,
       secret,
+      whisper,
       origin,
       endpoint,
       token,

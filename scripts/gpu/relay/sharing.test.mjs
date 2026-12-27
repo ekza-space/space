@@ -160,6 +160,8 @@ test(
     for (const path of [
       "/send",
       "/read",
+      "/voice",
+      "/voice/status",
       "/sessions",
       "/catalog",
       "/tree/export",
