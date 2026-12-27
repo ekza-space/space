@@ -6,7 +6,7 @@ import type { Match } from "./chess/match";
 import type { Study } from "./chess/study";
 import { startGuide } from "./guide";
 import { canvasMap } from "./kit";
-import { type Academy, type Room, fmt, lessons } from "./session";
+import { type Academy, type Room, fmt, lessons, nextLesson } from "./session";
 
 type Action = [string, () => void];
 
@@ -30,7 +30,9 @@ function boardControls(chess: Study): Action[] {
     ];
   const guessing = mode === "guess" || mode === "found";
   return [
-    ...(chess.canPick ? [[hint === 2 ? tr("Скрыть") : hint ? tr("Показать") : tr("Намёк"), chess.clue] as Action] : []),
+    ...(chess.canPick
+      ? [[hint === 2 ? tr("Скрыть") : hint ? tr("Показать") : tr("Намёк"), chess.clue] as Action]
+      : []),
     [guessing ? tr("К партии") : tr("Партия"), () => chess.seek(guessing ? ply : 0)],
     [tr("Поворот"), chess.flip],
     [tr("Дальше"), chess.another],
@@ -78,17 +80,17 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
   useEffect(() => () => texture.dispose(), [texture]);
   const row = useRef<Array<[string, () => void]>>([]);
   const xr = useThree((st) => st.gl.xr);
-  const next = () => s.select((lesson + 1) % lessons.length);
+  const next = () => s.select(nextLesson(lesson));
   const leave = () => void xr.getSession()?.end();
   const status = answer === item.exercise.answer ? tr("Верно!") : answer !== null ? tr("Попробуйте ещё раз") : "";
   const question = quiz ? item.exercise.text + "   " + status : state.caption || item.talk;
-  const player = board && chess?.canPick ? (tr("Ход") + " ") + chess.turn + " · " : "";
+  const player = board && chess?.canPick ? tr("Ход") + " " + chess.turn + " · " : "";
   const label = multiplayer
     ? duel.instruction
     : chess
       ? player + chess.instruction
       : piano
-        ? (tr("Инвенция №") + " ") + (midi + 1) + "   ·   " + piano.piece.title + "   ·   BWV " + piano.piece.bwv
+        ? tr("Инвенция №") + " " + (midi + 1) + "   ·   " + piano.piece.title + "   ·   BWV " + piano.piece.bwv
         : question;
   const actions: Action[] = multiplayer
     ? [...matchControls(duel), [tr("Выйти"), leave]]
@@ -119,8 +121,8 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
               [tr("Выйти"), leave],
             ]
           : [
-              ["− 0,1", () => s.move(x - 0.1)],
-              ["+ 0,1", () => s.move(x + 0.1)],
+              ["− " + fmt(item.step), () => s.move(x - item.step)],
+              ["+ " + fmt(item.step), () => s.move(x + item.step)],
               [
                 tr("Задача"),
                 () => {
@@ -128,7 +130,10 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
                   s.change({ quiz: true });
                 },
               ],
-              [state.caption ? tr("Стоп") : tr("Разбор"), () => (state.caption ? s.cancelGuide?.() : startGuide(s))],
+              [
+                state.caption ? tr("Стоп") : tr("Разбор"),
+                () => (state.caption ? s.cancelGuide?.() : startGuide(s)),
+              ],
               [tr("Шахматы"), s.toChess],
               [tr("Рояль"), () => s.go("#piano")],
               [tr("Выйти"), leave],

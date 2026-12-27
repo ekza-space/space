@@ -13,6 +13,7 @@ export const REALTIME_EVENTS = {
   setUserData: "set user data",
   profileDeferred: "profile deferred",
   chatMessage: "chat message",
+  mathStudy: "math study",
   joinSpace: "join-space",
   leaveSpace: "leave-space",
   requestRoomProgram: "request room program",
@@ -71,7 +72,7 @@ export type MoveServerPayload = MovePayload &
 
 export type NewUserPayload = {
   id: string;
-  userData?: Partial<PublicRealtimeUserData> & { wallet?: string; position?: Vector3Tuple; rotation?: number };
+  userData?: Partial<PublicRealtimeUserData> & { study?: import("../world/types").StudyBoard | null; wallet?: string; position?: Vector3Tuple; rotation?: number };
 };
 
 export type PresenceSupersededPayload = {
@@ -186,6 +187,7 @@ export type ClientToServerEvents = {
   [REALTIME_EVENTS.planetRequest]: (payload: { key: string; action: PlanetAction }, ack: (reply: PlanetResponse) => void) => void;
   [REALTIME_EVENTS.sandboxSync]: (ack: (reply: SandboxSnapshot | SandboxFailure) => void) => void;
   [REALTIME_EVENTS.sandboxEdit]: (edit: SandboxEdit, ack: (reply: SandboxPatch | SandboxFailure) => void) => void;
+  [REALTIME_EVENTS.mathStudy]: (payload: { study: import("../world/types").StudyBoard | null }) => void;
   [REALTIME_EVENTS.setUserData]: (payload: SetUserDataPayload) => void;
   [REALTIME_EVENTS.move]: (payload: MovePayload) => void;
   [REALTIME_EVENTS.chatMessage]: (

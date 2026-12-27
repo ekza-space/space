@@ -25,7 +25,10 @@ export type ChatBubbleState = {
 
 export type RemoteMotion = { position: Vector3Tuple; rotation: number };
 
+export type StudyBoard = {module:number;x10:number;quiz:boolean;volume:boolean};
+
 export type RemoteClient = {
+  study?: StudyBoard | null;
   motion?: RemoteMotion;
   id?: string;
   position?: Vector3Tuple;

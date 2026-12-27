@@ -1,4 +1,5 @@
 const icons = {
+  chat: "M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3 5h8m-8 4h5",
   back: "M20 12H4m7-7-7 7 7 7",
   math: "M3 19V5m0 14h18M4 6q8 24 16-3M9 10l11 8",
   keys: "M3 5h18v14H3zM9 5v14m6-14v14M8 5h2v7H8zm6 0h2v7h-2z",

@@ -22,6 +22,28 @@ A single Academy session keeps the canvas and any immersive session alive
 across these routes. The offline document uses Orbit and local controls.
 Five guided chess games are bundled. The full archive is an optional download.
 
+## Simple Math study hall
+
+Open **Topics** or tap the lesson title. Search by name or formula, read
+the notes, play the walkthrough and try one exercise per module. The 28
+short examples work locally in Russian, English and Chinese. Only the
+link to a full lesson requires a connection and a separate Schyotno login.
+Completed modules stay in local storage on this device.
+
+**In the room** counts everyone in the shared math space, including
+students in Radar and Tower Duel. The classroom seats up to 12 avatars.
+The list shows each shared board with a **Copy to my board** action.
+Copying takes a single snapshot. Playback, answers, progress and later
+edits stay independent. Students can turn off sharing in the room list.
+The preference is stored on the device. Class chat is live and clears
+locally when leaving the lecture.
+
+The server accepts `math study` only from a member of `1/academy/math`.
+A board holds the curriculum module number, the graph coordinate in
+tenths, the 3D toggle and exercise mode. Room entry includes existing
+snapshots. Changes use the roster patch channel. Hiding a board sends
+a null snapshot. Leaving clears the ephemeral server record.
+
 ## Tower Duel on Parabola
 
 Press **G** beside the Math studio arch, select **Башни 3D** in the
@@ -239,8 +261,9 @@ See [mobile](../mobile/README.md) for the installation and offline checks.
   requested in the integrated build. Both import paths verify the file
   before opening it. The lessons and 3D models are original to this scene.
 - `wotori/simple_math` at `7719f24f95d973f665ad5c376a7baad4609ba8b5`.
-  Modules 25–27 of `lib/module-guides.json` inform the new examples and
-  short explanations. Checkpoints m25-001, m26-001 and m27-003 keep their
+  The catalogue follows modules 1–28 of `lib/module-guides.json`.
+  Each entry links to its source lesson. Space includes a short interactive
+  example per module. Checkpoints m25-001, m26-001 and m27-003 keep their
   source prompts, hints, lesson identifiers and numeric answers. The
   choices and short solutions were written for Space.
 - `wotori/piano` at `bd274730fd329eb53731152f418e4ba3b0786a56`.
