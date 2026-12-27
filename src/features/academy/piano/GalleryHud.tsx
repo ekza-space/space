@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { PlayerNameLink } from "../../profile/PlayerLinks";
 import { tr } from "../../../i18n";
 import { Icon } from "../Icon";
 import type { Academy } from "../session";
@@ -153,9 +154,7 @@ export function GalleryHud({ s, seat }: { s: Academy; seat?: () => void }) {
                 {tr("Рояль № {0}", index + 1)}
                 {peer.piano ? " · " + tr("В эфире") : ""}
               </small>
-              <strong>
-                <bdi>{peer.nickname || tr("Гость")}</bdi>
-              </strong>
+              <strong><PlayerNameLink id={listening} name={peer.nickname || tr("Гость")} /></strong>
               <span>{description(peer.piano)}</span>
             </div>
             <button aria-label={tr("Следующий рояль")} disabled={people.length < 2} onClick={() => visit(1)}>

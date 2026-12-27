@@ -397,6 +397,10 @@ Environment variables:
 
 ## Realtime Protocol
 
+World chat stays open while walking, sprinting or using the touch stick. Focus the message field to type. Send, press Escape or click the world to release it. Click a name in chat or above an avatar to inspect a player in the same room.
+
+**My profile** in the chat header opens your card. Guests have a nickname and current avatar. Hub members can publish a short bio (240 characters) and opt in separately to show their registration day and their Space-compatible library. Clear the bio and turn both switches off to remove the saved card. The room server resolves live socket IDs and rechecks access with Registry. It stores only the bio and visibility choices under `DATA_DIR/profiles`.
+
 Socket event names and payload shapes live in `src/realtime/protocol.ts`. The client currently emits user data, chat messages, movement updates, and `join-space` / `leave-space` events. The server should treat `spaceId` as the room boundary so multiple worlds can scale independently.
 
 ## Room Builder

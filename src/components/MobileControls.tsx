@@ -1,7 +1,6 @@
 import { tr } from "../i18n";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { PointerEvent } from "react";
-import { flushSync } from "react-dom";
 import { useEngineInputStore } from "../engine/input";
 import { createMobileInput, KNOB_SIZE, PAD_SIZE } from "../utils/mobileInput";
 import "./MobileControls.css";
@@ -16,13 +15,11 @@ function keepControlTouch(event: PointerEvent<HTMLDivElement>) {
 type MobileControlsProps = {
   controlsEnabled: boolean;
   onOpenChat?: () => void;
-  onFocusChatInput?: () => void;
 };
 
 export default function MobileControls({
   controlsEnabled,
   onOpenChat,
-  onFocusChatInput,
 }: MobileControlsProps) {
   const store = useEngineInputStore();
 
@@ -57,14 +54,6 @@ export default function MobileControls({
 
   if (!controlsEnabled) return null;
 
-  const openChat = () => {
-    if (!onOpenChat) return;
-    input.reset();
-    // Focus while iOS still considers this a user gesture.
-    flushSync(onOpenChat);
-    onFocusChatInput?.();
-  };
-
   return (
     <div
       className="mobile-controls"
@@ -98,10 +87,10 @@ export default function MobileControls({
         <button
           type="button"
           style={{ gridArea: "chat", justifySelf: "end" }}
-          onClick={openChat}
+          onClick={onOpenChat}
           onPointerUp={(event) => {
             // Browsers can suppress click on a second finger while walking.
-            if (event.pointerType === "touch" && !event.isPrimary) openChat();
+            if (event.pointerType === "touch" && !event.isPrimary) onOpenChat();
           }}
           className="rounded-xl border border-white/20 bg-black/55 text-sm font-semibold text-white backdrop-blur active:bg-black/75"
         >

@@ -72,6 +72,7 @@ type SpaceSceneProps = {
   clients: RemoteClients;
   chatBubbles: Record<string, ChatBubbleState>;
   localClientId?: string;
+  onProfile?: (id: string) => void;
   presenceActive?: boolean;
   presenceEpoch?: number;
   controlsEnabled?: boolean;
@@ -157,6 +158,7 @@ export default function SpaceScene({
   clients,
   chatBubbles,
   localClientId,
+  onProfile,
   presenceActive = false,
   presenceEpoch = 0,
   controlsEnabled = true,
@@ -549,6 +551,7 @@ export default function SpaceScene({
           firstPerson={hallView?.first && !hallView.map}
           fallResetY={hall ? -4 : undefined}
           charName={charName}
+          onProfile={onProfile && localClientId ? () => onProfile(localClientId) : undefined}
           charPath={charPath}
           avatarHeightScale={avatarHeightScale}
           chatMessage={labelTune.chatText || localChatMessage}
@@ -586,6 +589,7 @@ export default function SpaceScene({
                 <Character
                   key={client}
                   charPath={avatar}
+                  onProfile={onProfile ? () => onProfile(client) : undefined}
                   avatarHeightScale={remoteAvatarHeightScale}
                   avatarScale={avatarScale}
                   motion={motion}
@@ -605,6 +609,7 @@ export default function SpaceScene({
                   position={position}
                   motion={motion}
                   name={name || "Undefined"}
+                  onProfile={onProfile ? () => onProfile(client) : undefined}
                   chatMessage={chatMessage}
                 />
               );
