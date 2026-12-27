@@ -86,6 +86,8 @@ await withAccounts(async ({ dir, url, origin, login }) => {
       assert.equal(a.peers[b.socket.id], undefined);
       const board = { module: 12, x10: 15, volume: true, quiz: false };
       if (hall === "math") a.socket.emit(events.mathStudy, { study: board });
+      const stage = { title: "Practice", hand: "both", demo: false };
+      if (hall === "piano") a.socket.emit(events.pianoStage, { stage, seq: 1 });
       await b.enter(room);
       await together();
       if (hall === "math") {
@@ -99,6 +101,41 @@ await withAccounts(async ({ dir, url, origin, login }) => {
       } else {
         assert.equal(b.peers[a.socket.id].study, undefined);
       }
+      if (hall === "piano") {
+        await until("programme on arrival", () => b.peers[a.socket.id]?.piano);
+        assert.deepEqual(b.peers[a.socket.id].piano, stage);
+        const heard = [],
+          outside = visitor("Outside", "astronaut");
+        const frames = [];
+        outside.socket.on(events.pianoKeys, (key) => frames.push(key));
+        b.socket.on(events.pianoKeys, (key) => heard.push(key));
+        await outside.enter("1");
+        const watch = { seq: 1, ids: [a.socket.id] };
+        outside.socket.emit(events.pianoWatch, watch);
+        b.socket.emit(events.pianoWatch, watch);
+        const pause = () => new Promise((resolve) => setTimeout(resolve, 80));
+        await pause();
+        const keys = [[60, -90, 1]];
+        a.socket.emit(events.pianoKeys, { id: b.socket.id, keys, seq: 3 });
+        a.socket.emit(events.pianoKeys, { keys, seq: 2 });
+        await until("live keys", () => heard.length);
+        assert.deepEqual(heard, [{ id: a.socket.id, seq: 2, keys }]);
+        await b.enter("1");
+        a.socket.emit(events.pianoKeys, { keys, seq: 4 });
+        await pause();
+        assert.equal(heard.length, 1);
+        assert.deepEqual(frames, []);
+        await b.enter(room);
+        await together();
+        b.socket.emit(events.pianoWatch, { ...watch, seq: 2 });
+        a.socket.emit(events.pianoStage, { stage: null, seq: 5 });
+        await until("private practice", () => !b.peers[a.socket.id]?.piano);
+        a.socket.emit(events.pianoKeys, { keys, seq: 6 });
+        await pause();
+        assert.equal(heard.length, 1);
+        a.socket.emit(events.pianoStage, { stage, seq: 7 });
+        await until("reopen piano", () => b.peers[a.socket.id]?.piano);
+      } else assert.equal(b.peers[a.socket.id].piano, undefined);
     }
     await a.play();
     await until("first seat", () => a.tables[0]?.white?.id === a.socket.id);

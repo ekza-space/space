@@ -123,12 +123,32 @@ identity provided by Space, subject to the same approval, account and
 availability checks as the hall.
 
 Each room has a separate roster. The lecture renders up to twelve students.
-At the piano the current user plays and up to six visitors appear as listeners.
-Lesson progress, MIDI and audio stay local to each participant. Close-up
-views hide bodies to keep the board and controls accessible. Chess positions
+Lesson progress stays local. Close-up views hide bodies to keep the
+board and controls accessible. Chess positions
 are synchronized. The club overview shows up to four detailed tables and
 four waiting avatars. Additional tables use low-detail pieces and figures.
 Opening any occupied table resolves both appearances for players and spectators.
+
+## Piano Room
+
+Each online visitor has a grand and a place in the row. Click a grand,
+avatar or nameplate to move the camera to that station. **Зал** lists
+everyone, with live performers first. Search by name, piece or station
+number. The 3D view renders up to five nearby grands and moves along
+the row as you change stations. The arrows visit the next or previous
+guest. **Мой рояль** returns to your own practice.
+
+Practice starts in private. **Играть для зала** shares the current title,
+hand, demo status and key activity with the room. **Завершить эфир** stops
+sharing. Visiting another player also ends your broadcast. Listeners see
+the active keys and hear only the selected instrument. Muting keeps the
+keys visible. Practice works offline with a single grand.
+
+The server scopes subscriptions to the piano room and forwards up to 24
+simultaneous notes per performer. The listener synthesizes sound locally,
+so timing depends on the network. The room uses no microphone and saves
+no performances. Held keys refresh periodically and expire after 2.6
+seconds without an update.
 
 ## Vibe Piano practice
 

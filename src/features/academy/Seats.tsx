@@ -1,5 +1,5 @@
 import { createContext, useContext, type ComponentType } from "react";
-import type { Practice } from "./piano/practice";
+import type { KeyboardSource } from "./piano/practice";
 import type { XYZ } from "./kit";
 
 // Only the full Space entry point installs an avatar provider. The bundled
@@ -9,7 +9,7 @@ export type SeatProps = {
   at: XYZ;
   yaw?: number;
   size?: number;
-  piano?: Practice;
+  piano?: KeyboardSource;
   standing?: boolean;
   label?: boolean;
 };

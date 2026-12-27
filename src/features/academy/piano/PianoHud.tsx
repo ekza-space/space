@@ -1,4 +1,6 @@
 import { tr } from "../../../i18n";
+import { gallery } from "./gallery";
+import { GalleryHud } from "./GalleryHud";
 import { embedded } from "../embedded";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Academy } from "../session";
@@ -13,7 +15,7 @@ import { practice, noteName, type Hand } from "./practice";
 export default function PianoHud({ session, enabled }: { session: Academy; enabled: boolean }) {
   const p = practice(session);
   const view = useSyncExternalStore(p.subscribe, p.snapshot);
-  const { focus, roster } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { focus, roster, listening } = useSyncExternalStore(session.subscribe, session.snapshot);
   const { piece, hand, needed, active, free, done, wrong, device, transport, audible, demo, tempo } = view;
   const [panel, setPanel] = useState<"midi" | "info" | "score" | "library" | null>(null);
   const toggle = (mode: typeof panel) => {
@@ -22,6 +24,13 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
     setPanel(mode === panel ? null : mode);
   };
   useEffect(() => p.dispose, [p]);
+  const socket = session.academySocket;
+  useEffect(() => {
+    if (roster?.online && socket?.connected) return gallery(session).bind(socket);
+  }, [socket, roster?.online, roster?.id, session]);
+  useEffect(() => {
+    if (listening) setPanel(null);
+  }, [listening]);
   useEffect(() => {
     if (embedded || location.hash !== "#piano") return;
     const params = new URLSearchParams(location.search);
@@ -31,7 +40,7 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
     const initial = p.piece;
     loadScore(id)
       .then((piece) => {
-        if (!live || p.piece !== initial) return;
+        if (!live || session.snapshot().listening || p.piece !== initial) return;
         applyLink(p, piece, params);
         session.change({ focus: true });
         setPanel("score");
@@ -56,6 +65,8 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
     const held = new Set<string>();
     const press = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (session.snapshot().listening && !document.querySelector(".pg-directory[open]"))
+          gallery(session).tune();
         setPanel(null);
         p.stop();
         return;
@@ -100,6 +111,7 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
       stop();
     };
   }, [p, enabled]);
+  if (listening) return <GalleryHud s={session} />;
   const played = [...new Set(active.map((n) => noteName(n.midi)))].join(" · ");
   const { title, bwv, license, credit, url } = p.piece;
   return (
@@ -236,6 +248,15 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
         </aside>
       )}
       <section className="ac-panel ac-glass">
+        {roster && (
+          <GalleryHud
+            s={session}
+            seat={() => {
+              session.change({ focus: true });
+              if (panel !== "score") toggle("score");
+            }}
+          />
+        )}
         <div className="ac-song">
           <button className="ac-title" onClick={() => toggle("library")}>
             <small>{bwv ? tr("И. С. Бах · BWV") + " " + bwv : "VIBE PIANO"}</small>
@@ -337,12 +358,11 @@ export default function PianoHud({ session, enabled }: { session: Academy; enabl
           </button>
         </div>
       </section>
-      {!focus && (
+      {!focus && !roster && (
         <button
           className="ac-seat ac-glass"
           onClick={() => {
             session.change({ focus: true });
-            if (roster && panel !== "score") toggle("score");
           }}
         >
           {tr("За клавиши")}

@@ -1,3 +1,4 @@
+import type {PianoKeys,PianoStage} from "../world/types";
 import type { PlanetAction, PlanetResponse } from "../features/planets/model";
 import type { Socket } from "socket.io-client";
 import type { RoomProgramState } from "../features/world-builder/types";
@@ -13,6 +14,9 @@ export const REALTIME_EVENTS = {
   setUserData: "set user data",
   profileDeferred: "profile deferred",
   chatMessage: "chat message",
+  pianoStage:"piano stage",
+  pianoWatch:"piano watch",
+  pianoKeys:"piano keys",
   mathStudy: "math study",
   joinSpace: "join-space",
   leaveSpace: "leave-space",
@@ -72,7 +76,7 @@ export type MoveServerPayload = MovePayload &
 
 export type NewUserPayload = {
   id: string;
-  userData?: Partial<PublicRealtimeUserData> & { study?: import("../world/types").StudyBoard | null; wallet?: string; position?: Vector3Tuple; rotation?: number };
+  userData?: Partial<PublicRealtimeUserData> & { piano?:PianoStage|null; study?: import("../world/types").StudyBoard | null; wallet?: string; position?: Vector3Tuple; rotation?: number };
 };
 
 export type PresenceSupersededPayload = {
@@ -170,6 +174,7 @@ export type ServerToClientEvents = {
   [REALTIME_EVENTS.planetChanged]: (id: number) => void;
   [REALTIME_EVENTS.sandboxBlock]: (block: SandboxPatch) => void;
   [REALTIME_EVENTS.existingClients]: (clients: RemoteClients) => void;
+  [REALTIME_EVENTS.pianoKeys]:(payload:PianoKeys&{id:string})=>void;
   [REALTIME_EVENTS.newUser]: (payload: NewUserPayload) => void;
   [REALTIME_EVENTS.deleteClient]: (id: string) => void;
   [REALTIME_EVENTS.presenceSuperseded]: (payload: PresenceSupersededPayload) => void;
@@ -187,6 +192,9 @@ export type ClientToServerEvents = {
   [REALTIME_EVENTS.planetRequest]: (payload: { key: string; action: PlanetAction }, ack: (reply: PlanetResponse) => void) => void;
   [REALTIME_EVENTS.sandboxSync]: (ack: (reply: SandboxSnapshot | SandboxFailure) => void) => void;
   [REALTIME_EVENTS.sandboxEdit]: (edit: SandboxEdit, ack: (reply: SandboxPatch | SandboxFailure) => void) => void;
+  [REALTIME_EVENTS.pianoStage]:(payload:{seq:number;stage:PianoStage|null})=>void;
+  [REALTIME_EVENTS.pianoWatch]:(payload:{seq:number;ids:string[]})=>void;
+  [REALTIME_EVENTS.pianoKeys]:(payload:PianoKeys)=>void;
   [REALTIME_EVENTS.mathStudy]: (payload: { study: import("../world/types").StudyBoard | null }) => void;
   [REALTIME_EVENTS.setUserData]: (payload: SetUserDataPayload) => void;
   [REALTIME_EVENTS.move]: (payload: MovePayload) => void;

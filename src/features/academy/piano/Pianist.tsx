@@ -5,7 +5,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { DEFAULT_AVATARS, ORBIT_AVATAR } from "../../avatar/defaultAvatars";
 import { KEY_BACK_Z, KEY_TOP_Y, PIANO_KEYS } from "./keyboard";
-import type { Practice } from "./practice";
+import type { KeyboardSource } from "./practice";
 
 const V = T.Vector3;
 const at = (x: number, y: number, z: number) => new V(x, y, z);
@@ -141,7 +141,7 @@ function humanoid(model: T.Object3D) {
     });
   };
 }
-export function Pianist({ avatar, piano }: { avatar: string; piano?: Practice }) {
+export function Pianist({ avatar, piano }: { avatar: string; piano?: KeyboardSource }) {
   // Never apply a rig-specific pose to an unrecognised skeleton or change a cached scene.
   const source = DEFAULT_AVATARS.find((a) => a.url === avatar) ?? ORBIT_AVATAR;
   const gltf = useLoader(GLTFLoader, source.url);

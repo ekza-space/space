@@ -102,7 +102,7 @@ export default function StudyHall({ s, panel, set }: Props) {
   const [copied, mark] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     log = useRef<HTMLDivElement>(null);
-  const socket = s.mathSocket;
+  const socket = s.academySocket;
   const online = !!(roster?.online && socket?.connected);
   const peers = roster?.peers ?? empty;
   const others = Object.entries(roster?.peers ?? {}).filter(([id]) => id !== roster?.id);
