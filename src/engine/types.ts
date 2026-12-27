@@ -12,6 +12,7 @@ export type EngineInputFrame = {
   left: boolean;
   right: boolean;
   jump: boolean;
+  sprint: boolean;
 };
 
 export const EMPTY_INPUT_FRAME: EngineInputFrame = {
@@ -20,11 +21,13 @@ export const EMPTY_INPUT_FRAME: EngineInputFrame = {
   left: false,
   right: false,
   jump: false,
+  sprint: false,
 };
 
 export type PlayerPose = {
   position: Vector3Tuple;
   rotationY: number;
+  sprint?: boolean;
 };
 
-export type PlayerAnimationState = "idle" | "walk";
+export type PlayerAnimationState = "idle" | "walk" | "run";

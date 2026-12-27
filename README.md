@@ -119,7 +119,10 @@ Follow the bridges to visit individual worlds or choose one on **Map**.
 **Enter** opens the selected destination immediately. **Visit gate** places
 your avatar on its approach bridge. The eye switches between third and first
 person. Desktop shortcuts include M for the map, V for the camera, E for the
-nearby destination and WASD or arrow keys to move. The EKZA menu contains
+nearby destination and WASD or arrow keys to move. Hold either **Shift** key
+while moving to sprint at 1.65 times walking speed. Release it to walk again.
+Other players see the running animation. Avatars without a dedicated run
+use a quicker cycle derived from their walk. The EKZA menu contains
 the account and room controls. **Surprise me** takes players to an unexplored
 approach without launching anything. Checkmarks on the map track the 14
 directions in local storage, separately from world and account saves.

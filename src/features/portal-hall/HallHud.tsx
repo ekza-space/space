@@ -238,6 +238,7 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
           <Symbol name="map"/> <span>{tr("Map")}</span>
         </button>
       </div>
+      {!mobile && <span className="hall-pill hall-sprint"><kbd>Shift</kbd> {tr("Sprint")}</span>}
       {near ? <div className="hall-pill hall-enter" data-gate={near}>
       <button className="hall-main" onClick={() => enter(near)}
         aria-label={(tr("Enter") + " ") + routes[near].title}>

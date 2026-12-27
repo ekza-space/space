@@ -18,8 +18,16 @@ describe("engine input", () => {
         left: true,
         right: false,
         jump: true,
+        sprint: false,
       }
     );
+  });
+
+  it("keeps running while either Shift is held and releases it with controls", () => {
+    assert.equal(mergeInputFrames({ shiftLeft: true }, null).sprint, true);
+    assert.equal(mergeInputFrames({ shiftLeft: false, shiftRight: true }, null).sprint, true);
+    assert.equal(mergeInputFrames({ shiftRight: true }, null, false).sprint, false);
+    assert.equal(mergeInputFrames(null, null).sprint, false);
   });
 
   it("returns an empty frame when controls are disabled", () => {

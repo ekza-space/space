@@ -20,7 +20,7 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
     };
   }
 
-  function update(id: string, data: Partial<RemoteClient>, position?: Vector3Tuple) {
+  function update(id: string, data: Partial<RemoteClient>, position?: Vector3Tuple, sprint = false) {
     const old = Object.prototype.hasOwnProperty.call(clients, id) ? clients[id] : undefined;
     const piano=data.piano===undefined?old?.piano:data.piano;
     const study = data.study === undefined ? old?.study : data.study;
@@ -40,6 +40,8 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
       } else {
         motion = { position, rotation };
       }
+      if (sprint) motion.sprint = true;
+      else if (motion.sprint) delete motion.sprint;
     }
     if (old && old.piano===piano && old.study === study && old.motion === motion && old.avatar === avatar &&
         old.nickname === nickname && old.avatarHeightScale === avatarHeightScale) return;
@@ -75,7 +77,7 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
         if (!Number.isSafeInteger(serverSeq) || serverSeq <= (sequence.get(id) ?? 0)) return;
         sequence.set(id, serverSeq);
       }
-      return update(id, packet, position);
+      return update(id, packet, position, packet.sprint === true);
     },
   };
 }

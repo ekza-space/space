@@ -474,7 +474,8 @@ export function Character({
         Array.isArray(previousPosition) &&
         current.some((value, index) => value !== previousPosition[index]);
       if (characterMoving) walkingUntil.current = Date.now() + 140;
-      const nextState: PlayerAnimationState = Date.now() < walkingUntil.current ? "walk" : "idle";
+      const nextState: PlayerAnimationState = Date.now() >= walkingUntil.current
+        ? "idle" : motion?.sprint ? "run" : "walk";
       if (nextState !== remoteAnimationState) {
         setRemoteAnimationState(nextState);
       }
