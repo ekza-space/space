@@ -3,12 +3,12 @@ import { Kit, type XYZ, up, halo } from "./kit";
 
 // Professor Mira. Local +Z points into the audience, left arm carries the chalk stylus.
 const skin = "#e4946c",
-  hair = "#502333",
-  copper = "#963e31",
-  jacket = "#10706d",
-  teal = "#10555c",
+  hair = "#452921",
+  copper = "#793f30",
+  jacket = "#34594d",
+  teal = "#193d37",
   shirt = "#ffebca",
-  gold = "#f9ad46",
+  gold = "#d8a656",
   shoe = "#352037";
 function aim(obj: T.Object3D, a: T.Vector3, b: T.Vector3) {
   const delta = b.clone().sub(a);
@@ -18,8 +18,8 @@ function aim(obj: T.Object3D, a: T.Vector3, b: T.Vector3) {
 }
 export function professor() {
   const root = new T.Group();
-  root.position.set(-2.94, 0.045, -1.035);
-  root.scale.setScalar(1.13);
+  root.position.set(-3.03, 0.022, -1.035);
+  root.scale.setScalar(1.085);
   halo(root, [0, 0.008, 0], 1.18, 0.54, "#0c0b17", 0.85, true);
   for (const side of [-1, 1]) halo(root, [0.146 * side, 0.011, 0.04], 0.41, 0.51, "#0c0914", 0.98, true);
   const k = new Kit(),
@@ -40,8 +40,8 @@ export function professor() {
     eyes.ball([s * 0.103, 0.07, 0.244], [0.007, 0.008, 0.005], "#fff3cf");
     h.ball([s * 0.144, -0.02, 0.185], [0.047, 0.023, 0.02], "#d5674d");
   }
-  k.cyl([0, 0.579, 0], 0.21, 0.604, "#263659", 0.298, 10);
-  k.cyl([0, 0.29, 0], 0.296, 0.035, "#384568", 0.298, 10);
+  k.cyl([0, 0.579, 0], 0.21, 0.604, "#2a353d", 0.298, 10);
+  k.cyl([0, 0.29, 0], 0.296, 0.035, "#424e51", 0.298, 10);
   k.cyl([0, 0.828, 0], 0.199, 0.068, shoe, 0.22, 10);
   k.cyl([0, 1.043, 0], 0.247, 0.403, jacket, 0.2, 9);
   k.cyl([0, 0.765, 0], 0.2, 0.11, teal, 0.252, 10);

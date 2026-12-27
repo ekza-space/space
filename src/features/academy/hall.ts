@@ -10,7 +10,7 @@ const gold = "#e9b05c",
 const flat: XYZ = [-Math.PI / 2, 0, 0];
 const choose = (arr: string[], r: () => number) => arr[Math.floor(arr.length * r())];
 
-function sky(k: Kit, music: boolean) {
+function sky(k: Kit) {
   const skydome = new T.Mesh(
     new T.SphereGeometry(68, 64, 32),
     new T.ShaderMaterial({
@@ -56,8 +56,7 @@ function sky(k: Kit, music: boolean) {
     ),
   );
   const planet = new T.Group();
-  if (music) planet.position.set(-16, 2.1, -3);
-  else planet.position.set(9.22, 4.45, -14);
+  planet.position.set(-16, 2.1, -3);
   planet.rotation.z = 0.33;
   const sphere = new T.Mesh(
     new T.SphereGeometry(2.31, 64, 36),
@@ -145,10 +144,10 @@ function pendant(k: Kit, x: number, y: number, z: number) {
   halo(k.group, [x, y - 0.11, z + 0.06], 1.4, 1.4, "#ff9b37", 0.53);
 }
 
-export function hall(music: boolean, gallery = false) {
+export function orbitHall(gallery = false) {
   const k = new Kit(),
     r = seed(6236);
-  sky(k, music);
+  sky(k);
   // Walnut parquet, treads, concentric brass inlays.
   k.box([0, -0.17, 0], [16, 0.3, 16], dark);
   for (let i = 0; i < 54; i++) {
@@ -165,7 +164,6 @@ export function hall(music: boolean, gallery = false) {
       const angle = (Math.PI * i) / 7;
       const x = side * 6.9 * Math.sin(angle),
         z = -5.15 * Math.cos(angle) + 0.35;
-      if (!i && !music) continue;
       k.cyl([x, 3.2, z], 0.134, 6.4, dark, 0.185, 10);
       k.cyl([x, 0.47, z], 0.258, 0.94, oak, 0.265, 10);
       for (const h of [0.14, 0.88, 1.05, 4.42, 4.55]) k.cyl([x, h, z], 0.2, 0.054, gold, 0.21, 10, 1);
@@ -191,7 +189,7 @@ export function hall(music: boolean, gallery = false) {
   k.ring([0, 4.61, 0], 0.77, 0.035, gold, flat);
   for (const side of [-1, 1]) {
     const x = side * 3.48;
-    const z = music ? -3.4 : -2.54;
+    const z = -3.4;
     k.box([x, 2.35, z], [0.27, 4.7, 0.34], oak);
     for (const dx of [-0.106, 0, 0.106])
       k.box([x + dx, 2.26, z + 0.18], [0.022, 4.6, 0.02], dx === 0 ? honey : gold);
@@ -211,61 +209,14 @@ export function hall(music: boolean, gallery = false) {
     plant(k, side * 3.94, z + 1.09, 1.3, r);
     plant(k, side * 5.36, z + 0.94, 0.88, r);
   }
-  if (music) {
-    for (let i = gallery ? 2 : 0; i < (gallery ? 5 : 6); i++)
-      pendant(k, Math.sin(i * 1.047) * 3.2, 2.83 + 0.44 * (i % 2), Math.cos(i * 1.047) * 3.23);
-    k.cyl([0, 0.007, 0], 2.65, 0.011, petrol, 2.65, 64);
-    for (const rad of [2.28, 2.35, 2.58]) k.ring([0, 0.017, 0], rad, 0.012, gold, flat);
-    for (let i = 0; i < 60; i++) {
-      const a = (i * Math.PI) / 30;
-      k.box([2.47 * Math.cos(a), 0.019, 2.47 * Math.sin(a)], [0.081, 0.002, 0.081], honey, [0, 0.785 - a, 0]);
-    }
-    halo(k.group, [0, 0.024, 0.12], 3.7, 4.8, "#100c20", 0.93, true);
-  } else {
-    // Proscenium, chalk rail and lectern.
-    k.box([0, 1.82, -2.36], [6.58, 3.69, 0.24], "#291d31");
-    for (let i = -16; i < 17; i++)
-      k.box([i * 0.2, 1.67, -2.21], [0.183, 3.55, 0.14], i % 2 ? "#693733" : "#7d4333");
-    for (const h of [0.17, 0.32, 3.56, 3.76]) {
-      k.box([0, h, -2.18], [6.7, 0.145, 0.29], oak);
-      k.box([0, h + 0.075, -2.02], [6.66, 0.018, 0.036], gold);
-    }
-    k.box([0, 2.05, -2.052], [5.98, 2.739, 0.174], dark);
-    k.box([0, 2.05, -1.952], [5.91, 2.67, 0.07], honey);
-    k.box([0, 2.05, -1.911], [5.78, 2.54, 0.022], gold);
-    k.box([0, 0.766, -1.854], [6, 0.086, 0.291], oak);
-    k.box([0, 0.815, -1.73], [5.99, 0.022, 0.03], gold);
-    k.box([1.98, 0.855, -1.81], [0.26, 0.078, 0.115], "#c48f58");
-    k.box([1.98, 0.829, -1.81], [0.258, 0.042, 0.113], dark);
-    ["#fffdf2", "#78ebdd", "#ffb052"].forEach((c, i) =>
-      k.bar([1.41 + i * 0.14, 0.83, -1.783], [1.51 + i * 0.14, 0.83, -1.78], 0.017, c),
-    );
-    for (const x of [-1.77, 0, 1.77]) {
-      k.bar([x, 3.62, -2.1], [x, 3.62, -1.71], 0.04, dark);
-      k.box([x, 3.57, -1.69], [1.31, 0.1, 0.18], "#392733");
-      k.box([x, 3.523, -1.63], [1.25, 0.04, 0.113], "#ffe4a8", undefined, 2);
-      halo(k.group, [x, 3.49, -1.61], 1.81, 0.32, "#ffac44", 0.48);
-    }
-    k.box([0, 0.022, -0.774], [6.6, 0.04, 2.21], "#255351");
-    for (const z of [-1.69, -1.63, 0.19, 0.25]) k.box([0, 0.046, z], [6.41, 0.004, 0.021], gold);
-    for (let row = 0; row < 3; row++)
-      for (const s of [-1, 1]) {
-        const x = s * 2.33,
-          z = 2.11 + row * 1.58;
-        k.box([x, 0.575, z], [3.46, 0.136, 0.647], oak);
-        k.box([x, 0.653, z], [3.48, 0.044, 0.66], honey);
-        k.box([x, 0.546, z + 0.33], [3.48, 0.023, 0.013], gold);
-        k.box([x, 0.255, z], [3.33, 0.5, 0.21], dark);
-        for (let j = 0; j < 4; j++) {
-          const cx = s * (1.021 + j * 0.86);
-          k.box([cx, 0.58, z + 0.71], [0.72, 0.52, 0.174], oak, [-0.16, 0, 0]);
-          k.box([cx, 0.612, z + 0.74], [0.64, 0.439, 0.158], petrol, [-0.16, 0, 0]);
-          k.box([cx, 0.859, z + 0.76], [0.733, 0.047, 0.186], honey);
-          k.box([cx, 0.337, z + 0.566], [0.701, 0.14, 0.39], petrol);
-        }
-        k.box([x - s * 0.96, 0.697, z], [0.434, 0.04, 0.29], "#ead4a6", [0, s * 0.14, 0]);
-        k.box([x - s * 0.96, 0.725, z], [0.46, 0.025, 0.303], s > 0 ? petrol : "#973638", [0, s * 0.14, 0]);
-      }
+  for (let i = gallery ? 2 : 0; i < (gallery ? 5 : 6); i++)
+    pendant(k, Math.sin(i * 1.047) * 3.2, 2.83 + 0.44 * (i % 2), Math.cos(i * 1.047) * 3.23);
+  k.cyl([0, 0.007, 0], 2.65, 0.011, petrol, 2.65, 64);
+  for (const rad of [2.28, 2.35, 2.58]) k.ring([0, 0.017, 0], rad, 0.012, gold, flat);
+  for (let i = 0; i < 60; i++) {
+    const a = (i * Math.PI) / 30;
+    k.box([2.47 * Math.cos(a), 0.019, 2.47 * Math.sin(a)], [0.081, 0.002, 0.081], honey, [0, 0.785 - a, 0]);
   }
+  halo(k.group, [0, 0.024, 0.12], 3.7, 4.8, "#100c20", 0.93, true);
   return k.finish();
 }

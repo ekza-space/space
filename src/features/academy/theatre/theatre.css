@@ -1,0 +1,111 @@
+.ac-root.ac-theatre {
+  --mint: #f0d7a3;
+  --gold: #f3c778;
+  color: #fff9ec;
+  background: linear-gradient(180deg, #1d140c6b, transparent 22%, transparent 68%, #160e0aa3);
+}
+.ac-theatre .ac-glass,
+.ac-theatre .sm-card,
+.ac-theatre .ac-home {
+  background: linear-gradient(125deg, #202c29f5, #121c1af5);
+  border: 1px solid #e6ca8f55;
+  border-radius: 7px;
+  box-shadow:
+    0 6px 24px #170e0a38,
+    inset 0 1px #fff3da09;
+}
+.ac-theatre .ac-top nav,
+.ac-theatre .ac-panel,
+.ac-theatre .sm-nav,
+.ac-theatre .ac-float,
+.ac-theatre .ac-view {
+  border-radius: 7px;
+}
+.ac-root.ac-theatre button,
+.ac-theatre .sm-card input {
+  border-radius: 4px;
+  font-weight: 650;
+}
+.ac-root.ac-theatre .ac-home {
+  letter-spacing: 0.1em;
+  border-radius: 7px;
+}
+.ac-theatre .ac-logo {
+  text-shadow: 0 1px 5px #1a1610;
+}
+.ac-root.ac-theatre .ac-float .ac-radar {
+  background: #e9c98712;
+  color: var(--mint);
+}
+.ac-root.ac-theatre .ac-float button:hover {
+  background: #e9c98725;
+}
+.ac-root.ac-theatre .sm-nav button:first-child,
+.ac-root.ac-theatre button.sm-main,
+.ac-root.ac-theatre .ac-primary {
+  background: var(--mint);
+  color: #231d13;
+  font-weight: 760;
+}
+.ac-root.ac-theatre .sm-nav button:first-child:hover,
+.ac-root.ac-theatre button.sm-main:hover,
+.ac-root.ac-theatre .ac-primary:hover {
+  background: #ffedc8;
+}
+.ac-theatre .ac-title strong,
+.ac-theatre .sm-card h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ac-theatre .ac-title strong {
+  font-size: clamp(21px, 2vw, 29px);
+  line-height: 1.15;
+}
+.ac-theatre .ac-lesson p:not(.ac-ok, .ac-warn) {
+  color: #f4ede0;
+}
+.ac-theatre .sm-card input {
+  background: #101714;
+}
+.ac-theatre .sm-card input::placeholder {
+  color: #c0bdb3;
+}
+.ac-theatre .sm-card .sm-topic:hover {
+  background: #efcb8314;
+}
+.ac-theatre .sm-dialog::backdrop {
+  background: #130f0a66;
+}
+@media (min-width: 701px) and (min-height: 531px) {
+  .ac-theatre .ac-float,
+  .ac-theatre .ac-view,
+  .ac-theatre .sm-nav {
+    padding: 3px;
+  }
+  .ac-theatre .ac-float {
+    top: calc(var(--edge) + env(safe-area-inset-top) + 56px);
+  }
+  .ac-theatre .ac-float button {
+    padding: 0 10px;
+  }
+  .ac-theatre .ac-panel {
+    padding: 14px 21px;
+  }
+  .ac-theatre .ac-lesson {
+    padding-bottom: 11px;
+  }
+  .ac-theatre .ac-tools {
+    padding-top: 11px;
+  }
+}
+@media (max-width: 1280px), (max-height: 530px) {
+  .ac-theatre .ac-float span {
+    display: none;
+  }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  .ac-theatre .ac-float button {
+    padding: 0 7px;
+  }
+}

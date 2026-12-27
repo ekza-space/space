@@ -3,8 +3,8 @@ import { tr, locale } from "../../i18n";
 import { embedded } from "./embedded";
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import "@fontsource-variable/manrope";
-import "@fontsource/caveat/600.css";
 import "./academy.css";
+import "./theatre/theatre.css";
 import "./piano/conservatory.css";
 import { startGuide } from "./guide";
 import { Icon } from "./Icon";
@@ -186,7 +186,7 @@ function ClassroomHud({ session: s, room, enabled, leave, teacherButton }: Props
   return (
     <div
       className={
-        "ac-root " + (music ? "ac-music" : chess ? "ac-chess" : "") +
+        "ac-root " + (music ? "ac-music" : chess ? "ac-chess" : "ac-theatre") +
         (music && pianoRoom === "conservatory" ? " ac-conservatory" : "") +
         (focus ? " ac-focus" : "")
       }

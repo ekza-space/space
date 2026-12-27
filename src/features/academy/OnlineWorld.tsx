@@ -1,3 +1,4 @@
+import { studentPlace } from "./theatre/places";
 import { useEffect, useSyncExternalStore, useMemo } from "react";
 import { SeatContext, type SeatProps } from "./Seats";
 import { OrbitFinish } from "../avatar/OrbitFinish";
@@ -26,28 +27,15 @@ export default function OnlineWorld({ session, room, avatar, club }: Props) {
     .sort();
   return (
     <SeatContext.Provider value={Seat}>
-      <OrbitFinish.Provider value={room === "chess" ? "#897b64" : null}>
+      <OrbitFinish.Provider value={room === "chess" ? "#897b64" : room === "math" ? "#baa17d" : null}>
         <World room={room} session={session} avatar={avatar} />
         {room === "chess" && <Visitors match={match(session)} avatar={avatar} />}
+        {room === "math" &&
+          !focus &&
+          (!xr ? [undefined, ...others] : others)
+            .slice(0, 12)
+            .map((id, i) => <Seat key={id ?? "self"} id={id} {...studentPlace(i)} size={0.88} />)}
       </OrbitFinish.Provider>
-      {room === "math" && !focus && (
-        <>
-          {(!xr ? [undefined, ...others] : others).slice(0, 12).map((id, i) => {
-            const col = i % 4,
-              row = Math.floor(i / 4);
-            const x = (col % 2 === 0 ? -1 : 1) * (col < 2 ? 1.021 : 1.881);
-            return (
-              <Seat
-                key={id ?? "self"}
-                id={id}
-                at={[x, 0.44, 2.56 + row * 1.58]}
-                yaw={-x * 0.064}
-                size={0.88}
-              />
-            );
-          })}
-        </>
-      )}
     </SeatContext.Provider>
   );
 }
