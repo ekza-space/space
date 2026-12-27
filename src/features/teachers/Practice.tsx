@@ -1,3 +1,5 @@
+import { MODEL } from "../../../scripts/teachers/model.mjs";
+import { Contribution, Admission, modelName } from "./Contribution";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr, locale } from "../../i18n";
 import { HubSignIn } from "../ekza/HubSignIn";
@@ -80,7 +82,7 @@ export function Practice({
   if (support)
     return (
       <div className="teacher-history edu-support">
-        <h3>{tr("Очки просветления")}</h3>
+        <h3>{tr("Вклад в обучение")}</h3>
         {mine && (
           <div className="edu-score">
             <b>✧ {fmt(mine.points)}</b>
@@ -92,8 +94,10 @@ export function Practice({
             "Каждый ответ, который другой ученик отметил полезным, даёт одно очко. От одного ученика можно получить до 10 очков в день.",
           )}
         </p>
+        {mine && <Contribution score={mine} />}
+        <Admission pending={stats.pending} />
         {network}
-        <a className="edu-facility" href="#compute">
+        <a className="edu-facility" href="#compute-guide">
           {tr("Серверная")} ↗
         </a>
         {login}
@@ -112,21 +116,19 @@ export function Practice({
                 <a href="/ekza-education.cjs" download="ekza-education.cjs">
                   {tr("Скачать программу для компьютера")} ↓
                 </a>
-                <code>node ekza-education.cjs {pool.topic} MODEL 60</code>
+                <code>
+                  node ekza-education.cjs {pool.topic} {MODEL} 60
+                </code>
                 <small>
                   {tr(
                     "Добавьте --gpu, чтобы учесть видеокарты NVIDIA в серверной. Идентификаторы карт остаются на вашем ПК.",
                   )}
                 </small>{" "}
                 <small>{tr("Для всех трёх классов замените {0} на all.", pool.topic)}</small>
+                <p>{tr("Поддерживается только указанная сборка Gemma 4 26B. Ctrl+C останавливает сеанс.")}</p>
                 <p>
                   {tr(
-                    "Вместо MODEL укажите локальную модель из ollama list. Один запрос за раз, до 60 минут. Ctrl+C останавливает сеанс.",
-                  )}
-                </p>
-                <p>
-                  {tr(
-                    "Вводите код только со своего ПК. Ваш ник и вклад попадут в открытый рейтинг. Компьютер будет тратить электроэнергию и получать учебные вопросы.",
+                    "Вводите код только со своего ПК. Привязка действует 90 дней. После допуска ПК расходует электроэнергию на ответы. Ник и вклад видны в рейтинге.",
                   )}
                 </p>
                 <form
@@ -134,7 +136,7 @@ export function Practice({
                     e.preventDefault();
                     const f = e.currentTarget;
                     const field = f.elements.namedItem("code") as HTMLInputElement;
-                    pool.link(field.value);
+                    pool.link(field.value, true);
                     field.value = "";
                   }}
                 >
@@ -170,7 +172,7 @@ export function Practice({
         )}
         <h3>{tr("Вклад сообщества")}</h3>
         {!stats.top.length ? (
-          <p>{tr("Рейтинг появится после первой благодарности.")}</p>
+          <p>{tr("Рейтинг появится после первого принятого ответа другому ученику.")}</p>
         ) : (
           <ol>
             {stats.top.map((entry, i) => (
@@ -179,6 +181,7 @@ export function Practice({
                 <span>
                   {entry.name}
                   <small>{tr("{0} токенов", fmt(entry.tokens))}</small>
+                  <Contribution score={entry} />
                 </span>
                 <strong>✧ {fmt(entry.points)}</strong>
               </li>
@@ -249,7 +252,14 @@ export function Practice({
           <article key={t.id} ref={i === turns.length - 1 ? last : null}>
             <strong>{t.question}</strong>
             <small>
-              {t.official ? tr("Узел Ekza") : tr("Ответ добровольца")} · {tr("ИИ может ошибаться")}
+              {t.official ? tr("Узел Ekza") : tr("Ответ добровольца")}
+              {t.model && (
+                <>
+                  {" "}
+                  · {modelName(t.model)} · {tr("{0} токенов", fmt(t.tokens))}
+                </>
+              )}{" "}
+              · {tr("ИИ может ошибаться")}
             </small>
             <p>{t.answer}</p>
             {t.eligible && i === turns.length - 1 && (

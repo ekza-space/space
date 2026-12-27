@@ -1,3 +1,5 @@
+import { MODEL } from "../../../scripts/teachers/model.mjs";
+import { Contribution, Admission } from "../teachers/Contribution";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr, locale } from "../../i18n";
 import { useEkza } from "../ekza/store";
@@ -6,37 +8,15 @@ import type { Education } from "../teachers/education";
 import "./guide.css";
 
 function Command() {
-  const [model, edit] = useState("");
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
-  const name = model.trim();
-  // Only a model name goes into the command. Do not copy shell syntax from pasted text.
-  const valid = /^[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,179}$/.test(name);
-  const command = "node ekza-education.cjs all " + (valid ? name : "MODEL") + " 60 --gpu";
+  const command = "node ekza-education.cjs all " + MODEL + " 60 --gpu";
   return (
     <>
-      <label htmlFor="cr-model">{tr("Имя модели из ollama list")}</label>
-      <input
-        id="cr-model"
-        autoCapitalize="none"
-        spellCheck={false}
-        value={model}
-        placeholder="MODEL"
-        maxLength={180}
-        onChange={(e) => {
-          edit(e.target.value);
-          setCopied(false);
-          setManual(false);
-        }}
-      />
-      {name && !valid && (
-        <p role="alert">{tr("Укажите только имя модели, без пробелов и команды запуска.")}</p>
-      )}
       <div className="cr-command">
         <code>{command}</code>
         <button
           type="button"
-          disabled={!valid}
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(command);
@@ -94,10 +74,10 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
           </button>
         </header>
         <section className="cr-reward">
-          <h3>{tr("Очки просветления")}</h3>
+          <h3>{tr("Вклад в обучение")}</h3>
           <p>
             {tr(
-              "За ответы другим ученикам учитываются токены. Отметка «Полезно» даёт +1 очко в рейтинге, до 10 очков от одного ученика за сутки. За подключение и свои вопросы очков нет.",
+              "Рейтинг учитывает выходные токены принятых ответов другим ученикам. По каждой модели видны число ответов и токены. Благодарности считаются отдельно.",
             )}
           </p>
           {mine && (
@@ -109,7 +89,9 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
               <b data-tokens={mine.tokens}>{tr("{0} токенов", mine.tokens.toLocaleString(locale))}</b>
             </div>
           )}
+          {mine && <Contribution score={mine} />}
         </section>
+        <Admission pending={stats?.pending ?? 0} />
         <div className="cr-owner">
           {mine ? (
             <button type="button" onClick={() => pairing.current?.scrollIntoView({ block: "start" })}>
@@ -127,9 +109,10 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
             <h3>{tr("Подготовьте компьютер")}</h3>
             <p>
               {tr(
-                "Установите Node.js 22 или новее и Ollama. Запустите Ollama с локальной моделью для чата. В терминале проверьте список моделей командой ollama list.",
+                "Установите Node.js 22 или новее и Ollama. Сейчас поддерживается только одна сборка Gemma 4 26B. Установите её командой",
               )}
             </p>
+            <code style={{ userSelect: "all", overflowWrap: "anywhere" }}>ollama pull {MODEL}</code>
             <div className="cr-resources">
               <a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">
                 Node.js ↗
@@ -145,9 +128,7 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
               ↓　{tr("Скачать")} ekza-education.cjs
             </a>
             <p>
-              {tr(
-                "Введите имя модели ниже и выполните команду в папке загрузки. Сеанс длится 60 минут. Для остановки нажмите Ctrl+C.",
-              )}
+              {tr("Выполните команду в папке загрузки. Сеанс длится 60 минут. Для остановки нажмите Ctrl+C.")}
             </p>
             <Command />
             <p>
@@ -170,7 +151,7 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
             </p>
             <p>
               {tr(
-                "Компьютер будет получать вопросы учеников и расходовать электроэнергию. Ник и вклад видны в рейтинге.",
+                "После допуска компьютер сможет получать вопросы учеников и расходовать электроэнергию. Ник и вклад видны в рейтинге.",
               )}
             </p>
             {mine ? (

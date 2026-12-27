@@ -1,8 +1,9 @@
+import { MODEL, BUILD } from "./model.mjs";
 import { savedGrant, storeGrant } from "./registration.mjs";
 import { inventory } from "./inventory.mjs";
 // Fixed local inference only. Neither commands nor network addresses come from a job.
 import { io } from "socket.io-client";
-import { subjects, completion, endpoint } from "./inference.mjs";
+import { subjects, completion, endpoint, reviewAnswer } from "./inference.mjs";
 
 export async function verifyLocal(config) {
   const base = endpoint(config.baseURL);
@@ -17,9 +18,17 @@ export async function verifyLocal(config) {
   const res = await fetch(base + "/api/tags", { redirect: "error", signal: AbortSignal.timeout(6000) });
   if (!res.ok) throw Error("Local Ollama unavailable.");
   const data = await res.json();
-  const found = data.models?.find((m) => m.name === config.model || m.name === config.model + ":latest");
-  if (!found || !found.size || found.remote_model || found.remote_host || /cloud/i.test(found.name))
-    throw Error("Select an installed local model from ollama list.");
+  const found = data.models?.find((m) => m.name === config.model);
+  if (
+    config.model !== MODEL ||
+    found?.digest !== BUILD ||
+    !found ||
+    !found.size ||
+    found.remote_model ||
+    found.remote_host ||
+    /cloud/i.test(found.name)
+  )
+    throw Error("Install the approved local Gemma 26B build.");
 }
 
 export async function contribute(
@@ -30,6 +39,7 @@ export async function contribute(
   if (!Object.hasOwn(subjects, topic)) throw Error("Choose agora, math or piano.");
   const supported = new Set([topic, ...Object.keys(extra)]);
   for (const name of supported) if (!Object.hasOwn(subjects, name)) throw Error("Unknown tutor");
+  config = { ...config, pinned: true };
   await verifyLocal(config);
   const s = io(endpoint(config.relay) + "/education", {
     transports: ["websocket"],
@@ -57,7 +67,8 @@ export async function contribute(
     try {
       await writing;
       const grant = await savedGrant(file);
-      if (connection === s.id) send({ op: "offer", topic, key, extra, persistent: !!file, grant });
+      if (connection === s.id)
+        send({ op: "offer", model: MODEL, build: BUILD, topic, key, extra, persistent: !!file, grant });
     } catch {
       console.error("Cannot read device registration.");
       stop();
@@ -95,12 +106,22 @@ export async function contribute(
     const run = (active = { id: job.id, control: new AbortController() });
     try {
       const subject = job.topic ?? topic;
+      await verifyLocal(config);
+      const signal = AbortSignal.any([run.control.signal, AbortSignal.timeout(100000)]);
+      if (job.draft !== undefined) {
+        if (!key) throw Error("Reviewer authorization required");
+        const allowed = await reviewAnswer(subject, config, job, job.draft, signal);
+        await verifyLocal(config);
+        if (active === run) send({ op: "verdict", id: job.id, allowed });
+        return;
+      }
       const reply = await completion(
         subject,
         { ...config, moderate: !!key, focus: subject === topic ? config.focus : focuses[subject] },
         job,
-        AbortSignal.any([run.control.signal, AbortSignal.timeout(110000)]),
+        signal,
       );
+      await verifyLocal(config);
       if (active === run) send({ op: "answer", id: job.id, ...reply });
     } catch {
       if (active === run) send({ op: "fail", id: job.id });

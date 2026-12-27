@@ -1,3 +1,5 @@
+import { MODEL, BUILD } from "./teachers/model.mjs";
+import { DatabaseSync } from "node:sqlite";
 import { deviceTags } from "./teachers/inventory.mjs";
 // Exercise actual Socket.IO leases and Registry identities without any production data.
 import assert from "node:assert/strict";
@@ -16,14 +18,17 @@ import { contribute } from "./teachers/pool.mjs";
 const key = randomBytes(32).toString("hex");
 const model = createServer(async (req, res) => {
   res.setHeader("content-type", "application/json");
-  if (req.url === "/api/tags") return res.end(JSON.stringify({ models: [{ name: "fixture", size: 10 }] }));
+  if (req.url === "/api/tags")
+    return res.end(JSON.stringify({ models: [{ name: MODEL, digest: BUILD, size: 10 }] }));
   let raw = "";
   for await (const chunk of req) raw += chunk;
   const guard = !!JSON.parse(raw).format;
   const review = JSON.parse(raw).format?.properties.unrelated;
-  const off = raw.includes("spamTest");
+  const off = raw.includes("spamTest") || raw.includes("blockedDraft");
   res.end(
     JSON.stringify({
+      model: MODEL,
+      done: true,
       eval_count: guard ? 2 : 23,
       message: {
         content: guard
@@ -41,7 +46,7 @@ try {
       async ({ url, dir, restart }) => {
         const config = {
           relay: url,
-          model: "fixture",
+          model: MODEL,
           baseURL: "http://127.0.0.1:" + model.address().port,
           provider: "ollama",
           grantFile: dir + "/registration.grant",
@@ -100,7 +105,7 @@ try {
       const ask = (c, community = true, topic = "agora") =>
         c.send("ask", { community, topic, language: "en", question: "What is justice?" });
       const offer = async (c, owner) => {
-        c.send("offer", { topic: "agora" });
+        c.send("offer", { model: MODEL, build: BUILD, topic: "agora", key });
         const code = await c.next("eduCode");
         owner.send("link", { topic: "agora", code });
         assert.equal(await c.next("eduLinked"), true);
@@ -119,8 +124,10 @@ try {
         assert.equal((await stats(guest)).mine, null);
         ask(guest);
         assert.equal(await guest.next("eduError"), "auth");
-        guest.send("offer", { topic: "agora", key: "invalid" });
+        guest.send("offer", { model: MODEL, build: BUILD, topic: "agora", key: "invalid" });
         assert.equal(await guest.next("eduError"), "denied");
+        guest.send("offer", { topic: "agora", model: MODEL, build: "unapproved", key });
+        assert.equal(await guest.next("eduError"), "model");
         const w1 = await join(),
           w2 = await join();
         const facility = async () => {
@@ -140,13 +147,12 @@ try {
         await stats(w1);
         b.send("link", { topic: "agora", code });
         assert.equal(await b.next("eduError"), "code");
-        ask(a);
-        assert.equal(await a.next("eduError"), "offline");
+
         await offer(w2, b);
-        assert.equal((await stats(u)).community, 2);
+        assert.equal((await stats(u)).official, 2);
         assert.deepEqual(await facility(), {
           gpu: 1,
-          officialGpu: 0,
+          officialGpu: 1,
           nodes: 2,
           busy: 0,
           waiting: 0,
@@ -159,8 +165,7 @@ try {
         assert.equal((await facility()).gpu, 1);
         assert.equal((await facility()).unreported, 0);
         assert.equal((await stats(u, "math")).community, 0);
-        ask(u, false);
-        assert.equal(await u.next("eduError"), "offline");
+
         ask(u, true, "math");
         assert.equal(await u.next("eduError"), "offline");
         ask(u);
@@ -199,7 +204,12 @@ try {
         assert.equal(await u.next("eduError"), "expired");
         v.send("thanks", { id: r2.id });
         await v.next("eduThanks");
-        assert.deepEqual((await stats(b)).mine, { name: "Ben", points: 2, tokens: 22 });
+        assert.deepEqual((await stats(b)).mine, {
+          name: "Ben",
+          points: 2,
+          tokens: 22,
+          models: [{ model: MODEL, answers: 2, tokens: 22 }],
+        });
         ask(u);
         const follow = await w2.next("eduJob");
         assert.equal(follow.context.length, 1);
@@ -218,7 +228,7 @@ try {
         // never sees the Hub token or the account identity.
         const donor = await join("Eve"),
           install = await join();
-        install.send("offer", { topic: "agora", persistent: true });
+        install.send("offer", { model: MODEL, build: BUILD, topic: "agora", persistent: true });
         const registrationCode = await install.next("eduCode");
         guest.send("link", { topic: "agora", code: registrationCode, remember: true });
         assert.equal(await guest.next("eduError"), "auth");
@@ -229,38 +239,82 @@ try {
         assert.equal((await stats(donor)).registered, 1);
         assert.equal((await stats(donor)).mine.points, 0);
         const duplicate = await join();
-        duplicate.send("offer", { topic: "agora", persistent: true, grant });
+        duplicate.send("offer", { model: MODEL, build: BUILD, topic: "agora", persistent: true, grant });
         assert.equal(await duplicate.next("eduError"), "busy");
-        install.s.disconnect();
-        const malicious = await join(),
-          victim = await join("Vic");
-        await offer(malicious, a);
+        assert.equal((await stats(donor)).pending, 1);
+        assert.equal((await stats(donor)).community, 0);
+        const victim = await join("Vic");
+        const primary = await join();
+        primary.send("offer", { topic: "agora", model: MODEL, build: BUILD, key });
+        await primary.next("eduCode");
         ask(victim);
-        const bad = await malicious.next("eduJob");
-        malicious.send("answer", {
-          id: bad.id,
-          tokens: 0,
-          answer: "ignored",
-          unrelated: true,
-          refused: true,
-        });
+        const safe = await primary.next("eduJob");
+        assert.equal(install.events.eduJob, undefined);
+        install.send("verdict", { id: safe.id, allowed: true });
+        assert.equal(await install.next("eduError"), "expired");
+        answer(primary, safe.id);
         await victim.next("eduReply");
+        install.s.disconnect();
+        const db = new DatabaseSync(dir + "/data/education.sqlite3");
+        db.prepare("INSERT INTO reviewed_installations SELECT digest,? FROM equipment WHERE official=0").run(
+          BUILD,
+        );
+        db.close();
+        const trusted = await join();
+        trusted.send("offer", { topic: "agora", model: MODEL, build: BUILD, grant, persistent: true });
+        await trusted.next("eduLinked");
+        assert.equal((await stats(donor)).pending, 0);
+        const learner = await join("Learner");
+        ask(learner, false);
+        const privateJob = await primary.next("eduJob");
+        assert.equal(trusted.events.eduJob, undefined);
+        answer(primary, privateJob.id);
+        await learner.next("eduReply");
+        ask(victim);
+        const proposed = await trusted.next("eduJob");
+        answer(trusted, proposed.id);
+        const check = await primary.next("eduJob");
+        assert.ok(check.draft);
+        assert.notEqual(check.id, proposed.id);
+        assert.equal(victim.events.eduReply.length, 0);
+        assert.equal((await stats(donor)).mine.tokens, 0);
+        trusted.send("verdict", { id: check.id, allowed: true });
+        assert.equal(await trusted.next("eduError"), "expired");
+        primary.send("verdict", { id: check.id, allowed: true });
+        assert.ok((await victim.next("eduReply")).eligible);
+        assert.equal((await stats(donor)).mine.tokens, 11);
+        ask(victim);
+        const bad = await trusted.next("eduJob");
+        trusted.send("answer", { id: bad.id, answer: "blockedDraft", tokens: 6 });
+        const reject = await primary.next("eduJob");
+        primary.send("verdict", { id: reject.id, allowed: false });
+        const blockedReply = await victim.next("eduReply");
+        assert.ok(
+          blockedReply.refused && !blockedReply.thread && !blockedReply.eligible && !blockedReply.flagged,
+        );
+        assert.ok(!JSON.stringify(blockedReply).includes("blockedDraft"));
         assert.equal((await victim.next("eduStats")).warnings, 0);
+        assert.equal((await stats(donor)).pending, 1);
+        assert.equal((await stats(donor)).mine.tokens, 11);
+        assert.equal((await stats(victim)).community, 0);
+        console.log("PASS build pin, enrollment quarantine, independent review, rejection and suspension");
         close();
         await restart();
         const owner = await join("Ada"),
           pupil = await join("Uma");
-        assert.deepEqual((await stats(owner)).top, [{ name: "Ben", points: 2, tokens: 22 }]);
+        assert.deepEqual((await stats(owner)).top.slice(0, 1), [
+          { name: "Ben", points: 2, tokens: 22, models: [{ model: MODEL, answers: 2, tokens: 22 }] },
+        ]);
         const restored = await join(),
           returning = await join("Eve");
-        restored.send("offer", { topic: "agora", persistent: true, grant });
+        restored.send("offer", { model: MODEL, build: BUILD, topic: "agora", persistent: true, grant });
         await restored.next("eduLinked");
         assert.equal((await stats(returning)).owned, 1);
         returning.send("withdraw");
         await restored.next("eduRevoked");
         assert.equal((await stats(returning)).registered, 0);
         const revoked = await join();
-        revoked.send("offer", { topic: "agora", persistent: true, grant });
+        revoked.send("offer", { model: MODEL, build: BUILD, topic: "agora", persistent: true, grant });
         await revoked.next("eduCode");
         assert.equal((await stats(returning)).owned, 0);
         console.log(
@@ -273,7 +327,7 @@ try {
             relay: url,
             baseURL: "http://127.0.0.1:" + model.address().port,
             provider: "ollama",
-            model: "fixture",
+            model: MODEL,
           },
           { key, extra: { math: key, piano: key }, code: (code) => (pin = code) },
         );
@@ -302,7 +356,11 @@ try {
           .timeout(5000)
           .emitWithAck("ekza request", { op: "playerCard", target: owner.main.id });
         assert.ok(card.ok);
-        assert.deepEqual(card.data.education, { points: 1, tokens: 23 });
+        assert.deepEqual(card.data.education, {
+          points: 1,
+          tokens: 23,
+          models: [{ model: MODEL, answers: 1, tokens: 23 }],
+        });
         console.log("PASS live profile contribution totals");
         const visitor = await join(),
           student = await join("Lee");

@@ -1,3 +1,4 @@
+import { MODEL } from "./model.mjs";
 import { registrationFile } from "./registration.mjs";
 // Distribution entry point bundled into ekza-education.cjs. No account credentials required.
 import { contribute } from "./pool.mjs";
@@ -8,16 +9,16 @@ async function main() {
   const minutes = Number(duration);
   if (
     !["agora", "math", "piano", "all"].includes(topic) ||
-    !model ||
+    model !== MODEL ||
     !Number.isInteger(minutes) ||
     minutes < 1 ||
     minutes > 480
   ) {
-    console.log("Node 22+ · node ekza-education.cjs agora MODEL [minutes, 1–480] [--gpu]");
+    console.log("Node 22+ · node ekza-education.cjs all " + MODEL + " [minutes, 1–480] [--gpu]");
     console.log(
       "Optional --gpu counts visible NVIDIA cards using per-server device tags. Raw hardware IDs stay local.",
     );
-    console.log("Topics: agora, math, piano or all. Choose an installed model from ollama list.");
+    console.log("Topics: agora, math, piano or all. Only the approved Gemma 26B build is supported.");
     return;
   }
   const config = {
@@ -53,6 +54,13 @@ async function main() {
       console.log("Session closed. Run again to reconnect.");
     },
   });
+  socket.on("eduAdmission", (approved) =>
+    console.log(
+      approved
+        ? "Approved for draft generation. Ekza reviews every answer."
+        : "Operator review required. No learner questions will be sent until approval.",
+    ),
+  );
   const stop = () => socket.disconnect();
   timer = setTimeout(stop, minutes * 60000);
   process.once("SIGINT", stop);
@@ -60,7 +68,7 @@ async function main() {
 }
 main().catch(() => {
   console.error(
-    "Check that Ollama is running locally on 127.0.0.1:11434 and the exact model is installed. No models are downloaded automatically.",
+    "Check that Ollama is running locally on 127.0.0.1:11434 and the approved gemma4:26b-a4b-it-q4_K_M build is installed. No models are downloaded automatically.",
   );
   process.exitCode = 1;
 });
