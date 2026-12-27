@@ -1,3 +1,4 @@
+import { lookup } from "../piano/catalog";
 import { Academy, lessons } from "../session";
 import { moments } from "../chess/stories";
 import { study } from "../chess/study";
@@ -14,8 +15,12 @@ export function localWorlds(storage: Pick<Storage, "getItem" | "setItem"> | unde
     if (Number.isInteger(lesson) && lessons[lesson]) session.select(lesson);
     if (Array.isArray(passed))
       session.change({ passed: lessons.flatMap((_, i) => (passed.includes(i) ? [i] : [])) });
-    if (Number.isInteger(piece) && pieces[piece]) {
-      piano.choose(piece, hand === "left" || hand === "right" ? hand : "both");
+    const song =
+      typeof piece === "string" ? lookup(piece) : Number.isInteger(piece) && pieces[piece] ? piece : undefined;
+    if (song !== undefined) {
+      piano.choose(song, hand === "left" || hand === "right" ? hand : "both");
+      if (data.loop) piano.repeat(data.loop.start, data.loop.end);
+      if (data.ribbon) piano.ribbon(true);
       if (Number.isInteger(bar)) piano.jump(bar);
       if ([0.4, 0.6, 0.8, 1].includes(tempo)) piano.tempo(tempo);
     }
@@ -31,7 +36,9 @@ export function localWorlds(storage: Pick<Storage, "getItem" | "setItem"> | unde
     const raw = JSON.stringify({
       lesson,
       passed,
-      piece,
+      piece: piano.piece.id ?? piece,
+      loop: piano.snapshot().loop,
+      ribbon: piano.snapshot().ribbon,
       tempo,
       hand,
       bar: piano.bar,

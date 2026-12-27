@@ -7,6 +7,13 @@ const offline = process.argv.includes("--offline");
 const club = process.argv.includes("--club");
 if (offline && club) throw Error("Choose either --offline or --club");
 const file = process.argv[2] || "dist/academy.html";
+const localLibrary=async()=>{
+  const read=async file=>JSON.parse(await readFile("public/vibe/v1/"+file+".json","utf8"));
+  const catalog=await read("catalog"), practice=await read("practice");
+  if (catalog.sha!==practice.sha) throw Error("Vibe library revision mismatch");
+  catalog.items=catalog.items.filter(item=>item.group!=="vibe");
+  return JSON.stringify({catalog,practice});
+};
 const bundle = await build({
   write: false,
   bundle: true,
@@ -17,7 +24,7 @@ const bundle = await build({
   format: "iife",
   target: "es2020",
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"production"', __EKZA_OFFLINE__: String(offline) },
+  define: { __VIBE_OFFLINE__: offline ? await localLibrary() : "undefined", "process.env.NODE_ENV": '"production"', __EKZA_OFFLINE__: String(offline) },
   loader: { ".jpg": "dataurl", ".glb": "dataurl", ".woff2": "dataurl", ".woff": "dataurl" },
   stdin: {
     loader: "tsx",

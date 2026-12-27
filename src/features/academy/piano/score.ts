@@ -32,8 +32,8 @@ const durations: [number, string][] = [
   [32, "32"],
 ];
 
-// Only the current bar is engraved. Identical pixels feed the stand and the reading view.
-export function engrave(piece: Piece, bar: number) {
+// Ribbon tiles share a staff line. The first tile introduces the key and meter.
+export function engrave(piece: Piece, bar: number, join = false) {
   const sheet = document.createElement("canvas");
   sheet.width = WIDTH * 2;
   sheet.height = HEIGHT * 2;
@@ -51,10 +51,8 @@ export function engrave(piece: Piece, bar: number) {
   const [numerator, denominator] = piece.meter.split("/").map(Number);
   const staves = (["right", "left"] as const).map((hand, i) => {
     const clef = i ? "bass" : "treble";
-    const stave = new Stave(25, 4 + 100 * i, WIDTH - 45)
-      .addClef(clef)
-      .addKeySignature(piece.key)
-      .addTimeSignature(piece.meter);
+    const stave = new Stave(join && bar ? 0 : 25, 4 + 100 * i, WIDTH - (join ? (bar ? 0 : 25) : 45));
+    if (!join || !bar) stave.addClef(clef).addKeySignature(piece.key).addTimeSignature(piece.meter);
     const printed = barAccidentalFilter(alter);
     const beats: Beat[] = [];
     for (const row of piece.rows) {
@@ -78,7 +76,8 @@ export function engrave(piece: Piece, bar: number) {
       const rest = !beat.keys.length;
       let first = true;
       while (length >= 32) {
-        const [ticks, symbol] = durations.find(([ticks]) => ticks <= length)!;
+        const triplet = length === 128 || (length === 512 && cursor % 384 === 256);
+        const [ticks, symbol] = triplet ? ([128, "8"] as const) : durations.find(([ticks]) => ticks <= length)!;
         const spellings = beat.keys.map((n) => spellInKey(n, alter, piece.key)).map(printed);
         const keys = rest ? [i ? "d/3" : "b/4"] : spellings.map((s) => s.key);
         const note = new StaveNote({ clef, keys, duration: symbol + (rest ? "r" : ""), auto_stem: true });
@@ -102,7 +101,8 @@ export function engrave(piece: Piece, bar: number) {
             ties.push(new StaveTie({ first_note: note, first_indices: indices, last_indices: indices }));
         }
         notes.push(note);
-        if (ticks === 32 && cursor % 96 === 64) tuplets.push(new Tuplet(notes.slice(-3)));
+        if ((triplet && cursor % 384 === 256) || (ticks === 32 && cursor % 96 === 64))
+          tuplets.push(new Tuplet(notes.slice(-3)));
         first = false;
         length -= ticks;
         cursor += ticks;
@@ -133,7 +133,7 @@ export function engrave(piece: Piece, bar: number) {
     staves.map((s) => s.voice),
     top,
   );
-  new StaveConnector(top, bottom).setType("brace").setContext(context).draw();
+  if (!join || !bar) new StaveConnector(top, bottom).setType("brace").setContext(context).draw();
   new StaveConnector(top, bottom).setType("singleLeft").setContext(context).draw();
   for (const { stave, voice, beams, ties, tuplets } of staves) {
     voice.draw(context, stave);

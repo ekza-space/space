@@ -130,6 +130,34 @@ are synchronized. The club overview shows up to four detailed tables and
 four waiting avatars. Additional tables use low-detail pieces and figures.
 Opening any occupied table resolves both appearances for players and spectators.
 
+## Vibe Piano practice
+
+Open **Библиотека** or select the piece title. Search by title, composer,
+catalogue number or language variant. **В Ekza** shows the playable set.
+The 334 local entries include 15 inventions, 30 original school lessons,
+73 scales and 216 technique exercises. All are also in the offline build.
+The other 991 entries open the corresponding Vibe Piano lesson in another
+tab. Vibe handles account and subscription checks. No account data crosses
+between the services.
+
+**Ноты** opens the scrolling ribbon. Drag to scrub, tap to choose an attack,
+or switch to single-bar reading. Set **IN** on the first bar, move to the
+last bar and set **OUT**. Both bars are included. Manual play waits for
+the selected hand or chord. The demo keeps the written rests and returns
+to the first beat. Clear with the cross beside **OUT**. The link button
+copies a lesson, hand, tempo and loop for independent practice in Space.
+For example, open [bars 3–5 for the left hand](https://space.ekza.io/space/1?piece=bach-invention-01&loopBars=3-5&loopHands=left&tempo=0.6#piano).
+
+The web client fetches the index and exercise bank from `/vibe/v1/` on
+demand. A versioned export keeps the room usable when Vibe is unavailable.
+To refresh it, review the target revision of `wotori/piano`, update the
+pinned SHA in `scripts/sync-vibe.mjs`, and run `node scripts/sync-vibe.mjs`
+with a read-only `GITHUB_TOKEN` in the environment. The script uses the
+GitHub Contents API, reads literal metadata from manifests and builds
+the reviewed CC0 school and public-domain technique generators. It never
+imports the private score registry. Regenerate the offline package with
+`npm run mobile:offline` and check the counts in the smoke tests.
+
 ## Using the rooms
 
 - **Лекторий** opens three Russian lessons. Select the title to switch topics.
@@ -141,10 +169,10 @@ Opening any occupied table resolves both appearances for players and spectators.
 - **Рояль** seats the player automatically. Arm targets follow the latest note on each side, without finger tracking.
   **За клавиши** switches to the player's view. Drag the scene to orbit,
   use the wheel to zoom and double-click to reset the angle.
-- Choose the invention title, then both hands, one hand or free play.
+- Choose a piece, then both hands, one hand or free play.
   The score follows note onsets, accepts rolled chords and waits on wrong
   pitches. It does not grade timing. Mint shows target keys and gold shows
-  held keys. **Ноты** enlarges the current bar. **Демо** plays the supplied
+  held keys. **Ноты** opens the reading view. **Демо** plays the supplied
   note events using the local Web Audio monitor. A manual press stops it.
   The letter rows starting at Z and Q play from C3 and C4. Sharp keys are
   on the rows above. The keyboard also accepts pointer and touch input.
@@ -277,7 +305,7 @@ See [mobile](../mobile/README.md) for the installation and offline checks.
   onset in ticks followed by pairs of MIDI note and signed duration
   at 384 ticks per quarter. Negative durations identify the left hand.
   The events are unchanged. Metadata adds Russian key names and meters.
-  VexFlow renders a practice view one bar at a time from the events.
+  VexFlow engraves individual bars and assembles visible bars into a scrolling score.
   It rounds the two short irregular ornaments for display only.
   Original event timing drives playback.
 - The per-piece source, engraver and license are preserved in the data
