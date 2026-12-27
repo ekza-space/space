@@ -1,0 +1,152 @@
+.teacher-panel .edu-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 7px 12px;
+  border-bottom: 1px solid #ffdfa72e;
+  flex-shrink: 0;
+}
+.teacher-panel .edu-tabs button {
+  flex: 1;
+  background: transparent;
+  color: #dae4ee;
+  border: 1px solid transparent;
+  text-align: center;
+  padding: 8px 3px;
+  white-space: nowrap;
+}
+.teacher-panel .edu-tabs button[aria-pressed="true"] {
+  color: #ffe8b3;
+  border-color: #ffc47a66;
+  background: #ffbc5f14;
+}
+.edu-network {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.edu-network div {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  padding: 7px 3px;
+  background: #a9ffe80b;
+  border-radius: 12px;
+  color: #c0dedf;
+}
+.edu-network b {
+  display: block;
+  color: #a6f9ed;
+  font-size: 19px;
+}
+.edu-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.edu-score b {
+  font:
+    600 30px Georgia,
+    serif;
+  color: #ffda92;
+}
+.edu-support h3 {
+  margin: 0 0 8px;
+  color: #ffda92;
+  font-size: 17px;
+}
+.edu-support h3:not(:first-child) {
+  margin-top: 20px;
+}
+.edu-support p,
+.edu-login p,
+.edu-practice > p {
+  font-size: 13px;
+  color: #cfdaea;
+}
+.edu-support ol {
+  list-style: none;
+  padding: 0;
+}
+.edu-support li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid #ffffff19;
+}
+.edu-support li b {
+  font-size: 13px;
+  color: #cbd8ef;
+}
+.edu-support li strong {
+  background: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  color: #ffda92;
+  white-space: nowrap;
+}
+.edu-support li small {
+  display: block;
+}
+.edu-link {
+  margin-top: 12px;
+}
+.edu-link code {
+  user-select: text;
+  display: block;
+  padding: 9px;
+  background: #0b152a;
+  border-radius: 10px;
+  font-size: 12px;
+  margin: 9px 0;
+}
+.edu-link a {
+  color: #9fe6d9;
+  text-decoration: underline;
+}
+.edu-connect,
+.edu-withdraw {
+  width: 100%;
+  margin-bottom: 8px;
+  text-align: center !important;
+}
+.teacher-panel input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  accent-color: #ffc777;
+  margin: 0;
+}
+.edu-opt {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #cfe0eb;
+  margin: 0 0 7px;
+}
+.edu-practice article {
+  scroll-margin: 10px;
+  padding-bottom: 10px;
+}
+.edu-practice article p {
+  margin: 7px 0 10px;
+}
+@media (max-height: 560px) {
+  .teacher-panel:has(.edu-practice) {
+    overflow-y: auto;
+    display: block;
+  }
+  .teacher-panel:has(.edu-practice) .teacher-history {
+    overflow: visible;
+  }
+  .teacher-panel:has(.edu-practice) header {
+    position: sticky;
+    top: 0;
+    background: #142039;
+    z-index: 2;
+  }
+}

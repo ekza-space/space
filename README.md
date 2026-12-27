@@ -156,6 +156,8 @@ board. Escape pauses a round. Leaving discards an unfinished round.
 Only the best winning result is saved per device and game.
 See [adding an arcade game](src/features/arcade/README.md) for module boundaries.
 
+**[Ekza Education](docs/education.md)** distributes personal practice questions across opt-in machines. A learner can thank the contributor, and their profile shows points and output tokens.
+
 **[Agora and virtual tutors](docs/teachers.md)** (`/space/1#agora`) adds a walkable philosophy island. Open the Oracle with E, or select AI in math and piano. A presenter can run a local or hosted model while visitors watch the same conversation.
 
 The [Academy](docs/academy.md) adds three islands with their own bridges in

@@ -541,6 +541,7 @@ export function getEkzaSnapshot(): Readonly<State> {
 
 export type PlayerSettings = { bio: string; showDate: boolean; showLibrary: boolean };
 export type PublicPlayer = { member: false } | (PlayerSettings & {
+  education?: { points: number; tokens: number };
   member: true;
   username: string;
   registeredOn: string | null;

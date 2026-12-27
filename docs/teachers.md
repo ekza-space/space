@@ -1,5 +1,7 @@
 # Public lessons
 
+For individual questions and volunteer GPU sessions, see [Ekza Education](education.md).
+
 Open Agora from the Portal Hall or at `/space/1#agora`. Walk with WASD, hold Shift to run, drag to look around. Press E or select the Oracle to open the discussion. Math and piano have an AI button in their room controls. Prepared examples run locally and never enter the public conversation.
 
 ## Run a teacher

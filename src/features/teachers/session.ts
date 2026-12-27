@@ -1,3 +1,4 @@
+import { Education } from "./education";
 import type { Socket } from "socket.io-client";
 import { language } from "../../i18n";
 export type Topic = "agora" | "math" | "piano";
@@ -6,7 +7,10 @@ type Lesson = { revision: number; turns: Turn[]; busy: boolean; online: boolean;
 const empty: Lesson = { revision: -1, turns: [], busy: false, online: false, presenting: false };
 type State = Lesson & { open: boolean; presenter: boolean; error: string; typing: boolean; example?: Turn };
 export class Classroom {
-  constructor(readonly topic: Topic) {}
+  readonly education: Education;
+  constructor(readonly topic: Topic) {
+    this.education = new Education(topic);
+  }
   private state: State = { ...empty, open: false, presenter: false, error: "", typing: false };
   private listeners = new Set<() => void>();
   private socket?: Socket;

@@ -1,3 +1,4 @@
+import { Practice } from "./Practice";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr } from "../../i18n";
 import MobileControls from "../../components/MobileControls";
@@ -71,6 +72,18 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
     teacher.snapshot,
   );
   const mobile = useIsMobileUi();
+  const pool = teacher.education;
+  const { stats, online: connected } = useSyncExternalStore(pool.subscribe, pool.snapshot);
+  const [tab, view] = useState<"public" | "practice" | "contribute">("public");
+  useEffect(() => {
+    if (!open || !connected) return;
+    pool.refresh();
+    const timer = setInterval(pool.refresh, 12000);
+    return () => clearInterval(timer);
+  }, [pool, open, connected]);
+  useEffect(() => {
+    if (!connected) view("public");
+  }, [connected]);
   const [pairing, pair] = useState(false),
     [question, draft] = useState("");
   const log = useRef<HTMLDivElement>(null);
@@ -97,7 +110,7 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
     const last = articles[articles.length - 1];
     if (busy || !last) box.scrollTop = box.scrollHeight;
     else box.scrollTop += last.getBoundingClientRect().top - box.getBoundingClientRect().top - 18;
-  }, [turns, busy, open, example, enabled]);
+  }, [turns, busy, open, example, enabled, tab]);
   useEffect(() => {
     if (!presenter) {
       pending.current = "";
@@ -116,7 +129,16 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
   }, [enabled, teacher]);
   if (!enabled || (!agora && !open)) return null;
   const close = () => teacher.open(false);
-  const status = online ? (presenting ? tr("В эфире") : tr("Модель подключена")) : tr("Без модели");
+  const status =
+    tab === "contribute"
+      ? "Ekza Education"
+      : tab === "practice"
+        ? tr("Практика с ИИ")
+        : online
+          ? presenting
+            ? tr("В эфире")
+            : tr("Модель подключена")
+          : tr("Лекция не идёт");
   const ask = () => {
     if (!question.trim() || busy) return;
     pending.current = question;
@@ -140,7 +162,7 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
                 <button onClick={() => teacher.open()}>
                   {!mobile && <kbd>E</kbd>}
                   {tr("Открыть беседу")}
-                  <i className={online ? "live" : ""} />
+                  <i className={online || !!stats?.official || !!stats?.community ? "live" : ""} />
                   {names.agora}
                 </button>
                 {!mobile && (
@@ -168,7 +190,7 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
           <header>
             <div>
               <small>
-                <i className={online ? "live" : ""} />
+                <i className={(tab === "public" ? online : connected) ? "live" : ""} />
                 {status}
               </small>
               <h2>{names[topic]}</h2>
@@ -177,117 +199,141 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
               ×
             </button>
           </header>
-          <div ref={log} className="teacher-history" role="log">
-            {turns.length > 0 && <small>{tr("Общая беседа")}</small>}
-            {[...turns, ...(example ? [example] : [])].map((turn) => (
-              <article key={turn.id}>
-                {turn === example && <small>{tr("Пример · виден только вам")}</small>}
-                <strong>{turn.question}</strong>
-                <p>{turn.answer}</p>
-              </article>
-            ))}
-            {busy && <p>{tr("Учитель обдумывает ответ…")}</p>}
-            {!online && (
-              <p>
-                {tr(
-                  "Откройте готовый пример. Для живой беседы ведущий запускает модель на своём компьютере.",
+          {connected && (
+            <nav className="edu-tabs">
+              <button aria-pressed={tab === "public"} onClick={() => view("public")}>
+                {tr("Зал")}
+              </button>
+              <button aria-pressed={tab === "practice"} onClick={() => view("practice")}>
+                {tr("Спросить ИИ")}
+              </button>
+              <button aria-pressed={tab === "contribute"} onClick={() => view("contribute")}>
+                {tr("Вклад")}
+              </button>
+            </nav>
+          )}
+          {tab !== "public" ? (
+            <Practice key={tab} pool={pool} support={tab === "contribute"} starters={starters[topic]} />
+          ) : (
+            <>
+              <div ref={log} className="teacher-history" role="log">
+                {!online && stats && stats.official + stats.community > 0 && (
+                  <button className="primary edu-connect" onClick={() => view("practice")}>
+                    {tr("Начать практику с ИИ")} →
+                  </button>
                 )}
-              </p>
-            )}
-            {online && !presenter && !busy && (
-              <p>
-                {presenting
-                  ? tr("Вопросы задаёт ведущий. Беседу видят все в этом зале.")
-                  : tr("Ждём ведущего. Беседа будет видна всем в этом зале.")}
-              </p>
-            )}
-            {(!online || (presenter && !turns.length && !busy)) && (
-              <div className="teacher-prompts">
-                <small>{online ? tr("Начать с вопроса") : tr("Готовые примеры")}</small>
-                {presenter
-                  ? starters[topic].map((q) => (
-                      <button key={q} onClick={() => draft(q)}>
-                        {q}
-                      </button>
-                    ))
-                  : lessons[topic].map(([q, a], i) => (
-                      <button
-                        key={q}
-                        disabled={busy}
-                        onClick={() => teacher.preview({ id: -i - 1, question: q, answer: a })}
-                      >
-                        {q}
-                      </button>
-                    ))}
-              </div>
-            )}
-          </div>
-          {online && (
-            <footer>
-              {presenter ? (
-                <>
-                  <small>{tr("Вопрос и ответ увидят все. Не пишите личные данные.")}</small>
-                  <textarea
-                    rows={2}
-                    placeholder={tr("Задайте вопрос по теме")}
-                    maxLength={500}
-                    value={question}
-                    onChange={(e) => draft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                        e.preventDefault();
-                        ask();
-                      }
-                    }}
-                  />
-                  <div>
-                    <button onClick={() => teacher.command("release")}>{tr("Покинуть эфир")}</button>
-                    <button
-                      disabled={busy || !turns.length}
-                      onClick={() => {
-                        if (window.confirm(tr("Очистить беседу для всех?"))) teacher.command("clear");
-                      }}
-                    >
-                      {tr("Очистить")}
-                    </button>
-                    <button className="primary" disabled={busy || !question.trim()} onClick={ask}>
-                      {tr("Спросить")}
-                    </button>
+                {turns.length > 0 && <small>{tr("Общая беседа")}</small>}
+                {[...turns, ...(example ? [example] : [])].map((turn) => (
+                  <article key={turn.id}>
+                    {turn === example && <small>{tr("Пример · виден только вам")}</small>}
+                    <strong>{turn.question}</strong>
+                    <p>{turn.answer}</p>
+                  </article>
+                ))}
+                {busy && <p>{tr("Учитель обдумывает ответ…")}</p>}
+                {!online && (
+                  <p>
+                    {tr(
+                      "Откройте готовый пример. Для живой беседы ведущий запускает модель на своём компьютере.",
+                    )}
+                  </p>
+                )}
+                {online && !presenter && !busy && (
+                  <p>
+                    {presenting
+                      ? tr("Вопросы задаёт ведущий. Беседу видят все в этом зале.")
+                      : tr("Ждём ведущего. Беседа будет видна всем в этом зале.")}
+                  </p>
+                )}
+                {(!online || (presenter && !turns.length && !busy)) && (
+                  <div className="teacher-prompts">
+                    <small>{online ? tr("Начать с вопроса") : tr("Готовые примеры")}</small>
+                    {presenter
+                      ? starters[topic].map((q) => (
+                          <button key={q} onClick={() => draft(q)}>
+                            {q}
+                          </button>
+                        ))
+                      : lessons[topic].map(([q, a], i) => (
+                          <button
+                            key={q}
+                            disabled={busy}
+                            onClick={() => teacher.preview({ id: -i - 1, question: q, answer: a })}
+                          >
+                            {q}
+                          </button>
+                        ))}
                   </div>
-                </>
-              ) : (
-                !presenting &&
-                (pairing ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const input = e.currentTarget.elements.namedItem("code") as HTMLInputElement;
-                      teacher.command("pair", input.value);
-                      input.value = "";
-                    }}
-                  >
-                    <input
-                      name="code"
-                      type="password"
-                      autoComplete="off"
-                      placeholder={tr("Код из терминала")}
-                      required
-                      maxLength={16}
-                    />
-                    <button className="primary">{tr("Войти")}</button>
-                  </form>
-                ) : (
-                  <button onClick={() => pair(true)}>{tr("Я ведущий")}</button>
-                ))
+                )}
+              </div>
+              {online && (
+                <footer>
+                  {presenter ? (
+                    <>
+                      <small>{tr("Вопрос и ответ увидят все. Не пишите личные данные.")}</small>
+                      <textarea
+                        rows={2}
+                        placeholder={tr("Задайте вопрос по теме")}
+                        maxLength={500}
+                        value={question}
+                        onChange={(e) => draft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                            e.preventDefault();
+                            ask();
+                          }
+                        }}
+                      />
+                      <div>
+                        <button onClick={() => teacher.command("release")}>{tr("Покинуть эфир")}</button>
+                        <button
+                          disabled={busy || !turns.length}
+                          onClick={() => {
+                            if (window.confirm(tr("Очистить беседу для всех?"))) teacher.command("clear");
+                          }}
+                        >
+                          {tr("Очистить")}
+                        </button>
+                        <button className="primary" disabled={busy || !question.trim()} onClick={ask}>
+                          {tr("Спросить")}
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    !presenting &&
+                    (pairing ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const input = e.currentTarget.elements.namedItem("code") as HTMLInputElement;
+                          teacher.command("pair", input.value);
+                          input.value = "";
+                        }}
+                      >
+                        <input
+                          name="code"
+                          type="password"
+                          autoComplete="off"
+                          placeholder={tr("Код из терминала")}
+                          required
+                          maxLength={16}
+                        />
+                        <button className="primary">{tr("Войти")}</button>
+                      </form>
+                    ) : (
+                      <button onClick={() => pair(true)}>{tr("Я ведущий")}</button>
+                    ))
+                  )}
+                  {error && (
+                    <p role="alert">
+                      {error === "denied"
+                        ? tr("Проверьте код ведущего в терминале.")
+                        : tr("Ответ не получен. Проверьте модель и попробуйте ещё раз.")}
+                    </p>
+                  )}
+                </footer>
               )}
-              {error && (
-                <p role="alert">
-                  {error === "denied"
-                    ? tr("Проверьте код ведущего в терминале.")
-                    : tr("Ответ не получен. Проверьте модель и попробуйте ещё раз.")}
-                </p>
-              )}
-            </footer>
+            </>
           )}
         </section>
       )}

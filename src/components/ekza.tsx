@@ -152,6 +152,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     if (teacher && socketClient && import.meta.env.MODE !== "guest")
       return teacher.connect(socketClient.io.socket("/teacher/" + teacher.topic));
   }, [teacher, socketClient]);
+  useEffect(() => {
+    if (teacher && socketClient && import.meta.env.MODE !== "guest")
+      return teacher.education.connect(socketClient.io.socket("/education"));
+  }, [teacher, socketClient, ekzaState.account?.account.id]);
   const academy = game?.academy;
   useLayoutEffect(() => {
     if (!academy) return;

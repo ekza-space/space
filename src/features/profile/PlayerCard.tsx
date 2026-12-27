@@ -232,6 +232,13 @@ export default function PlayerCard({ target, self, avatar, name, online, close }
           <Editor initial={data} accountId={ownId} cancel={() => edit(false)} onSaved={retry} />
         ) : (
           <>
+            {data.education && (
+              <div className="pc-section">
+                <h3>Ekza Education</h3>
+                <div>✧ {tr("Очки просветления")} · {data.education.points.toLocaleString(locale)}</div>
+                <div>{tr("{0} токенов", data.education.tokens.toLocaleString(locale))}</div>
+              </div>
+            )}
             {data.bio && (
               <div className="pc-section">
                 <h3>{tr("О себе")}</h3>
