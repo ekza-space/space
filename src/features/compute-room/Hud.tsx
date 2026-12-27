@@ -1,9 +1,30 @@
+import { Link } from "react-router-dom";
+import Guide from "./Guide";
+import type { Education } from "../teachers/education";
 import { useEffect, useSyncExternalStore } from "react";
 import { tr } from "../../i18n";
 import { digits, type Facility } from "./session";
 import "./room.css";
 
-type Props = { facility: Facility; leave: () => void; contribute: () => void; enabled: boolean };
+type Props = {
+  guide: Education | null;
+  closeGuide: () => void;
+  facility: Facility;
+  leave: () => void;
+  contribute: () => void;
+  enabled: boolean;
+};
+function ManualLink({ inline = false }: { inline?: boolean }) {
+  return (
+    <Link
+      replace
+      className={inline ? "cr-manual-inline" : "cr-guide-link"}
+      to={{ search: location.search, hash: "#compute-guide" }}
+    >
+      {tr("Как подключить GPU")} <Arrow />
+    </Link>
+  );
+}
 function Arrow() {
   return (
     <svg
@@ -67,11 +88,11 @@ function Telemetry({ facility, contribute }: Pick<Props, "facility" | "contribut
           </div>
         ))}
       </div>
+      <ManualLink inline />
       <button className="cr-link" onClick={contribute}>
-        {tr("Подключить компьютер")}
+        {tr("Вклад в Агоре")}
         <Arrow />
       </button>
-      <small>{tr("Агора → Вклад → Поделиться мощностью")}</small>
     </aside>
   );
 }
@@ -110,10 +131,10 @@ function Pad({ facility }: { facility: Facility }) {
     </div>
   );
 }
-export default function Hud({ facility, leave, contribute, enabled }: Props) {
+export default function Hud({ facility, leave, contribute, enabled, guide, closeGuide }: Props) {
   const { current: m, panel } = useSyncExternalStore(facility.subscribe, facility.snapshot);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || guide) return;
     const key = (e: KeyboardEvent) => {
       if (
         e.repeat ||
@@ -130,8 +151,9 @@ export default function Hud({ facility, leave, contribute, enabled }: Props) {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [enabled, panel, facility]);
-  if (!enabled) return null;
+  }, [enabled, panel, facility, guide]);
+  // Opening our own modal also blocks gameplay. Keep it mounted until navigation closes it.
+  if (!enabled && !guide) return null;
   return (
     <section className="cr-hud" aria-label={tr("Серверная")}>
       <div className="cr-top">
@@ -149,6 +171,8 @@ export default function Hud({ facility, leave, contribute, enabled }: Props) {
         <i />
         {m ? tr("Прямой эфир") : tr("Нет данных")}
       </div>
+      {!guide && <ManualLink />}
+      {guide && <Guide pool={guide} close={closeGuide} />}
       <footer>
         <dl>
           {[

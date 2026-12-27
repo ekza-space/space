@@ -25,14 +25,16 @@ A designated Ollama worker performs a second, stricter input review when the nor
 ## Donate a session
 
 1. Install Node 22 or later. Run Ollama on 127.0.0.1:11434 and choose an already installed local chat model with `ollama list`. The client will not pull models or start a cloud provider.
-2. In **Contribute**, download [the desktop program](https://space.ekza.io/ekza-education.cjs). It bundles the [entry point](../scripts/teachers/volunteer.mjs), [pool client](../scripts/teachers/pool.mjs) and [teacher logic](../scripts/teachers/inference.mjs) with Socket.IO. Use a terminal in the download directory and replace MODEL with the local model name.
+2. Open the [GPU connection guide](https://space.ekza.io/space/1#compute-guide) in the server room and download [the desktop program](https://space.ekza.io/ekza-education.cjs). It bundles the [entry point](../scripts/teachers/volunteer.mjs), [pool client](../scripts/teachers/pool.mjs) and [teacher logic](../scripts/teachers/inference.mjs) with Socket.IO. Use a terminal in the download directory and replace MODEL with the local model name.
 
 ```sh
-node ekza-education.cjs agora MODEL 60
+node ekza-education.cjs all MODEL 60 --gpu
 ```
 
-3. Use `agora`, `math`, `piano` or `all` as the subject. With `all`, link from any of the three classrooms. Enter the terminal code in the same world's contribution panel while signed in. Do not share that code. It expires in five minutes. The browser does not need the donor's API credentials or network address. The worker initiates an outgoing connection. No port forwarding is required.
-4. The last argument limits the session to 1–480 minutes, default 60. The session can consume electricity and GPU memory. Run one worker per independent compute device. Each worker handles one question at a time. Ctrl+C ends the session. Unlinking in the browser stops all volunteer sessions for that account. After a disconnect, restart the program and link again.
+3. Use `agora`, `math`, `piano` or `all` as the subject. For `all` or `agora`, sign in to Ekza Hub from the server room guide and enter the terminal code to register the computer for 90 days. To link just this session, use **Contribute** in any classroom served by the worker. Do not share that code. It expires in five minutes. The browser does not need the donor's API credentials or network address. The worker initiates an outgoing connection. No port forwarding is required.
+4. The number after the model limits the session to 1–480 minutes, default 60. The session can consume electricity and GPU memory. Run one worker per independent compute device. Each worker handles one question at a time. Ctrl+C ends the session. Unlinking in the browser stops all volunteer sessions for that account. After a disconnect, restart the program. A registered installation reconnects automatically. The optional `--gpu` flag reports the count of NVIDIA cards to the server room and does not affect scoring.
+
+Each profile may register up to three installations. A registration only attributes work to the approved account. The worker stores a private grant in `~/.config/ekza-teachers/volunteer.grant` and the relay stores its digest. Unlinking all computers from the guide invalidates saved grants even if the machines are offline. After expiry or revocation, use a fresh terminal code. Keep the grant private and do not copy it between machines.
 
 ## Credit
 
@@ -50,7 +52,7 @@ node scripts/teachers/steward.mjs agora
 
 Set top-level `"sharedSubjects": ["math", "piano"]` in the settings of an Agora node to share its single execution slot. Each additional subject needs a matching key on the server and worker. The primary machine configuration selects the local model. Each job selects only its subject's local focus and guide. One code and one owner cover all subjects. For a new game, register its subject, translations, key and tutor policy on the server and worker before wiring the game to Education. Never accept a command, prompt template or endpoint from player input.
 
-The current linking code is in the private file `~/.config/ekza-teachers/runtime/agora.code`. Link it to your Ekza account in **Contribute**. The file is removed on successful pairing. Reconnects require a new pairing for credit. Disconnecting an account from the designated machine removes attribution. To end its compute service, stop the process itself.
+For a designated Agora service with the default configuration, run `node scripts/teachers/login.mjs` as its OS user. Use `--ssh` in an interactive SSH terminal to display the Hub approval link and open it on another device. Verify the signed-in profile, approve Ekza Space and keep the terminal open until confirmation. The short-lived login process never writes the Hub session to disk. The worker stores its registration in `~/.config/ekza-teachers/agora.grant`. Alternatively, enter the current private code from `~/.config/ekza-teachers/runtime/agora.code` in the server room guide. The code file is removed after successful pairing. Disconnecting an account from the designated machine removes attribution. To end its compute service, stop the process itself.
 
 ## Scheduling and storage
 

@@ -46,6 +46,7 @@ type Stats = {
   mine: Score | null;
   top: Score[];
   owned: number;
+  registered: number;
   warnings: number;
   blocked: number;
 };
@@ -242,9 +243,9 @@ export class Education {
     });
   };
   thank = (id: string) => this.send("thanks", { id });
-  link = (code: string) => {
+  link = (code: string, remember = false) => {
     this.set({ error: "", notice: undefined });
-    this.send("link", { topic: this.topic, code: code.trim().toLowerCase() });
+    this.send("link", { remember, topic: this.topic, code: code.trim().toLowerCase() });
   };
   withdraw = () => this.send("withdraw");
 }

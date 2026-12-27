@@ -7,7 +7,10 @@ import { createServer } from "node:http";
 import { mkdir, writeFile } from "node:fs/promises";
 import { io } from "socket.io-client";
 import { withAccounts } from "./testing/chess-accounts.mjs";
-import { until } from "./testing/room-server.mjs";
+import { authorize } from "./teachers/authorize.mjs";
+import { savedGrant } from "./teachers/registration.mjs";
+import { withTestAccount } from "./testing/space-account.mjs";
+import { withRoomServer, until } from "./testing/room-server.mjs";
 import { contribute } from "./teachers/pool.mjs";
 
 const key = randomBytes(32).toString("hex");
@@ -33,6 +36,46 @@ const model = createServer(async (req, res) => {
 model.listen(0, "127.0.0.1");
 await once(model, "listening");
 try {
+  await withTestAccount((registryPort) =>
+    withRoomServer(
+      async ({ url, dir, restart }) => {
+        const config = {
+          relay: url,
+          model: "fixture",
+          baseURL: "http://127.0.0.1:" + model.address().port,
+          provider: "ollama",
+          grantFile: dir + "/registration.grant",
+        };
+        let pin,
+          linked = false;
+        const start = () =>
+          contribute("agora", config, { code: (code) => (pin = code), linked: () => (linked = true) });
+        let worker = await start();
+        try {
+          await until("pairing", () => pin);
+          await authorize(
+            url,
+            async (u) => {
+              assert.equal(u.origin, "http://127.0.0.1:" + registryPort);
+            },
+            async () => pin,
+          );
+          await until("registration", () => linked);
+          assert.ok(await savedGrant(config.grantFile));
+          worker.disconnect();
+          linked = false;
+          pin = null;
+          await restart();
+          worker = await start();
+          await until("restored registration", () => linked);
+          assert.equal(pin, null);
+        } finally {
+          worker.disconnect();
+        }
+      },
+      { solo: true, registryPort },
+    ),
+  );
   await withAccounts(
     async ({ url, origin, login, restart, dir }) => {
       const all = [];
@@ -171,6 +214,24 @@ try {
         console.log(
           "PASS identity, consent, compatible scheduling, two machines, queue, failover, cancellation, stale answers, limits and scoring",
         );
+        // An authenticated browser enrolls an installation. The installation
+        // never sees the Hub token or the account identity.
+        const donor = await join("Eve"),
+          install = await join();
+        install.send("offer", { topic: "agora", persistent: true });
+        const registrationCode = await install.next("eduCode");
+        guest.send("link", { topic: "agora", code: registrationCode, remember: true });
+        assert.equal(await guest.next("eduError"), "auth");
+        donor.send("link", { topic: "agora", code: registrationCode, remember: true });
+        await donor.next("eduLinked");
+        const grant = await install.next("eduGrant");
+        assert.match(grant, /^[a-f0-9]{64}$/);
+        assert.equal((await stats(donor)).registered, 1);
+        assert.equal((await stats(donor)).mine.points, 0);
+        const duplicate = await join();
+        duplicate.send("offer", { topic: "agora", persistent: true, grant });
+        assert.equal(await duplicate.next("eduError"), "busy");
+        install.s.disconnect();
         const malicious = await join(),
           victim = await join("Vic");
         await offer(malicious, a);
@@ -190,6 +251,21 @@ try {
         const owner = await join("Ada"),
           pupil = await join("Uma");
         assert.deepEqual((await stats(owner)).top, [{ name: "Ben", points: 2, tokens: 22 }]);
+        const restored = await join(),
+          returning = await join("Eve");
+        restored.send("offer", { topic: "agora", persistent: true, grant });
+        await restored.next("eduLinked");
+        assert.equal((await stats(returning)).owned, 1);
+        returning.send("withdraw");
+        await restored.next("eduRevoked");
+        assert.equal((await stats(returning)).registered, 0);
+        const revoked = await join();
+        revoked.send("offer", { topic: "agora", persistent: true, grant });
+        await revoked.next("eduCode");
+        assert.equal((await stats(returning)).owned, 0);
+        console.log(
+          "PASS authenticated enrollment, zero idle points, restart, duplicate protection and revocation",
+        );
         let pin;
         const node = await contribute(
           "agora",

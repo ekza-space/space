@@ -1,3 +1,4 @@
+import { registrationFile } from "./registration.mjs";
 // Distribution entry point bundled into ekza-education.cjs. No account credentials required.
 import { contribute } from "./pool.mjs";
 
@@ -13,12 +14,15 @@ async function main() {
     minutes > 480
   ) {
     console.log("Node 22+ · node ekza-education.cjs agora MODEL [minutes, 1–480] [--gpu]");
-    console.log("Optional --gpu counts visible NVIDIA cards using per-server device tags. Raw hardware IDs stay local.");
+    console.log(
+      "Optional --gpu counts visible NVIDIA cards using per-server device tags. Raw hardware IDs stay local.",
+    );
     console.log("Topics: agora, math, piano or all. Choose an installed model from ollama list.");
     return;
   }
   const config = {
     model,
+    grantFile: registrationFile("volunteer"),
     reportGpu: args.includes("--gpu"),
     baseURL: "http://127.0.0.1:11434",
     provider: "ollama",
@@ -34,6 +38,8 @@ async function main() {
       console.log(
         "Ekza Education · " + topic + " · " + minutes + " min · one task at a time. Ctrl+C to stop.",
       );
+      if (topic === "all" || topic === "agora")
+        console.log("Sign in at https://space.ekza.io/space/1#compute-guide");
       console.log("Keep this code private. Link this machine inside a selected room within 5 minutes:", pin);
     },
     linked() {
