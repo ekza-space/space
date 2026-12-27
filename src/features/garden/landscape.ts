@@ -2,18 +2,7 @@ import * as T from "three";
 import { Kit, seed, halo, canvasMap, type XYZ } from "../academy/kit";
 import { Foliage, lantern } from "./botany";
 
-export const plots: XYZ[] = [
-  [0, 0, -1.7],
-  [-6, 0, -4],
-  [6, 0, -4],
-  [-7, 0, 3],
-  [7, 0, 3],
-  [0, 0, -9],
-  [-6, 0, 8],
-  [6, 0, 8],
-];
-
-function moss() {
+function moss(radius: number) {
   const map = canvasMap(1024, 1024),
     c = map.image.getContext("2d")!,
     r = seed(150);
@@ -29,20 +18,23 @@ function moss() {
     c.fillStyle = g;
     c.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
-  const mesh = new T.Mesh(new T.PlaneGeometry(34, 34), new T.MeshStandardMaterial({ map }));
+  const mesh = new T.Mesh(
+    new T.PlaneGeometry(2 * radius + 8, 2 * radius + 8),
+    new T.MeshStandardMaterial({ map }),
+  );
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = -0.011;
   return mesh;
 }
-export function landscape() {
+export function landscape(plots: XYZ[], radius: number) {
   const k = new Kit(),
     r = seed(1217);
   const leaves = new Foliage(r, ["#899338", "#a9ae51", "#516626", "#5a732c", "#384826", "#91a54d"]);
-  k.group.add(moss());
+  k.group.add(moss(radius));
   // Hills and two irregular rings of tall cedar trunks enclose the clearing.
   for (let i = 0; i < 150; i++) {
     const a = i * 2.4,
-      d = 14.9 + Math.pow(r(), 1.42) * 28;
+      d = radius + 1.9 + Math.pow(r(), 1.42) * 28;
     const x = d * Math.sin(a),
       z = d * Math.cos(a);
     const h = 10 + r() * 14,
@@ -59,9 +51,9 @@ export function landscape() {
       leaves.tuft(tip, 3.9, 1.78, 54, 0.68);
     }
   }
-  for (let i = 0; i < 49; i++) {
+  for (let i = 0; i < radius * 3; i++) {
     const a = i * 2.4,
-      d = 13.7 + r() * 2.2;
+      d = radius + 0.7 + r() * 2.2;
     k.ball(
       [d * Math.sin(a), -0.13, d * Math.cos(a)],
       [1.6, 0.65 + r(), 1.6],
@@ -73,7 +65,7 @@ export function landscape() {
   const under = new Foliage(r, ["#394728", "#6c7d39", "#4b612e", "#748548"]);
   for (let i = 0; i < 122; i++) {
     const a = i * 2.4,
-      d = 14.85 + r() * 9,
+      d = radius + 1.85 + r() * 9,
       x = d * Math.sin(a),
       z = d * Math.cos(a);
     const h = 0.43 + Math.pow(r(), 2) * 3.72;
@@ -82,16 +74,16 @@ export function landscape() {
   }
   k.group.add(under.finish());
   // Recessed stone path, kept flush with the single walkable floor collider.
-  for (let i = 0; i < 17; i++) {
+  for (let i = 0; i < (radius - 1) / 0.775; i++) {
     const z = 0.72 + i * 0.775,
       x = 0.31 * Math.sin(i * 0.65);
     k.cyl([x, 0.007, z], 0.665, 0.041, i % 2 ? "#aa9c7e" : "#c0b091", 0.68, 8, 0, [0, i * 0.733, 0]);
     for (const s of [-1, 1])
       k.cyl([x + s * 0.82, 0.001, z + r() * 0.28], 0.25 + r() * 0.26, 0.036, "#938974", 0.31, 7);
   }
-  for (let i = 0; i < 1350; i++) {
-    const x = r() * 27 - 13.5,
-      z = r() * 27 - 13.5;
+  for (let i = 0; i < 2300; i++) {
+    const x = (2 * r() - 1) * radius,
+      z = (2 * r() - 1) * radius;
     if ((z > 0 && Math.abs(x) < 1.44) || plots.some(([px, , pz]) => Math.hypot(x - px, z - pz) < 1.9))
       continue;
     if (i % 9 === 0) {
@@ -115,6 +107,14 @@ export function landscape() {
     for (const z of [4.5, 6.25]) k.box([s * 4, 0.205, z], [0.54, 0.41, 0.19], "#51483a");
     for (const dx of [-0.21, 0, 0.21]) k.box([s * 4 + dx, 0.461, 5.375], [0.19, 0.084, 2.38], "#754833");
   }
+  // A fork in the path leads to the public avenue on either side.
+  for (const side of [-1, 1])
+    for (let i = 0; i < radius * 1.2; i++) {
+      const z = 1.5 - i * 0.76;
+      const x = side * Math.min(4.05, 1 + i * 0.54);
+      k.cyl([x, 0.006, z], 0.41, 0.03, i % 2 ? "#aa9c7e" : "#acaa85", 0.42, 8, 0, [0, i * 0.733, 0]);
+      if (i % 10 === 8) lantern(k, side * 3, z);
+    }
   for (const [x, , z] of plots) {
     k.cyl([x, 0.035, z], 1.65, 0.115, "#696659", 1.695, 48);
     k.cyl([x, 0.123, z], 1.54, 0.08, "#9f9376", 1.56, 48);

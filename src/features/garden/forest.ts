@@ -9,7 +9,13 @@ import {
   type Exchange,
 } from "./kepos/document.mjs";
 
-export type Plant = { key: string; doc: TreeDocument; branch: string };
+export type Plant = {
+  key: string;
+  doc: TreeDocument;
+  branch: string;
+  sourceAuthor?: string;
+  imported?: boolean;
+};
 export type Grove = { plants: Plant[]; active: string };
 export const initial: Grove = { plants: [], active: "" };
 const shorten = (s: string, n: number) => Array.from(s).slice(0, n).join("");
@@ -18,8 +24,17 @@ export function selectPath(doc: TreeDocument, branch: string) {
   return path(doc, branch);
 }
 
-export function importPlant(doc: TreeDocument): Plant {
-  return { key: crypto.randomUUID(), doc: readTree(doc), branch: "root" };
+// Keep the illuminated node in sync with the reader, even on a newly forked branch.
+export function readingCursor(plant: Plant, selected?: string) {
+  const entries = selectPath(plant.doc, plant.branch);
+  const start = entries.findIndex((t) => t.branch === plant.branch);
+  const index = entries.findIndex((t) => t.id === selected);
+  const current = index >= 0 ? index : start < 0 ? entries.length - 1 : start;
+  return { entries, start, current, turn: entries[current] };
+}
+
+export function importPlant(doc: TreeDocument, sourceAuthor?: string): Plant {
+  return { key: crypto.randomUUID(), doc: readTree(doc), branch: "root", sourceAuthor };
 }
 
 export function fork(plant: Plant, turn: Exchange, quote: string) {

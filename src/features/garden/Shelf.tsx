@@ -31,8 +31,9 @@ export function Shelf({ garden, back, confirm }: { garden: Garden; back: () => v
   const [snapshot] = useState(garden.current?.doc);
   const { online, stats } = useSyncExternalStore(pool.subscribe, pool.snapshot);
   const [mine, own] = useState(false),
-    [page, jump] = useState(0),
+    [page, jump] = useState(garden.snapshot().page),
     [ask, check] = useState(confirm);
+  const [search, filter] = useState("");
   const [failure, fail] = useState(""),
     [busy, setBusy] = useState(false);
   const [news, posted] = useState(""),
@@ -47,7 +48,10 @@ export function Shelf({ garden, back, confirm }: { garden: Garden; back: () => v
     remove("");
     listing(pool, mine, page).then(
       (r) => {
-        if (live) display(r);
+        if (live) {
+          display(r);
+          if (!mine) garden.showPage(page, r.list, r.more);
+        }
       },
       () => {
         if (live) fail("failed");
@@ -56,7 +60,7 @@ export function Shelf({ garden, back, confirm }: { garden: Garden; back: () => v
     return () => {
       live = false;
     };
-  }, [pool, online, mine, page, ask, version]);
+  }, [garden, pool, online, mine, page, ask, version]);
   async function act(id?: string) {
     fail("");
     setBusy(true);
@@ -69,6 +73,7 @@ export function Shelf({ garden, back, confirm }: { garden: Garden; back: () => v
         own(true);
         check(false);
       }
+      void garden.page(0);
       jump(0);
       refresh((v) => v + 1);
     } catch (e) {
@@ -77,13 +82,20 @@ export function Shelf({ garden, back, confirm }: { garden: Garden; back: () => v
       setBusy(false);
     }
   }
+  const visible = rows?.list.filter((row) =>
+    (row.title + " " + row.author).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+  );
   return (
-    <aside className="kg-panel kg-shelf">
+    <aside
+      className="kg-panel kg-shelf"
+      onFocus={(e) => garden.set({ typing: e.target.matches("input") })}
+      onBlur={() => garden.set({ typing: false })}
+    >
       <header>
         <button onClick={back} disabled={busy}>
-          ←　{tr("Мои деревья")}
+          ←　{tr("Назад")}
         </button>
-        <button disabled={busy} onClick={garden.close}>
+        <button aria-label={tr("Закрыть")} disabled={busy} onClick={garden.close}>
           ×
         </button>
       </header>
@@ -152,18 +164,41 @@ export function Shelf({ garden, back, confirm }: { garden: Garden; back: () => v
             </div>
             {news && <p role="status">{tr("Дерево опубликовано")}</p>}
             {rows?.list.length === 0 && <p>{tr("Здесь пока нет деревьев.")}</p>}
-            {rows?.list.map((row) => (
+            {!!rows?.list.length && (
+              <>
+                <p>{tr("Подойдите к дереву или нажмите на его название.")}</p>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => filter(e.target.value)}
+                  placeholder={tr("Название или автор на этой странице")}
+                  aria-label={tr("Название или автор на этой странице")}
+                />
+                {!mine && (
+                  <button className="kg-tour" onClick={garden.close}>
+                    {tr("Гулять по аллее")} {page + 1} →
+                  </button>
+                )}
+                {!visible?.length && <p>{tr("Ничего не найдено")}</p>}
+              </>
+            )}
+            {visible?.map((row) => (
               <article key={row.id}>
                 <button
                   className="kg-title"
                   disabled={busy}
-                  onClick={() => garden.navigate("#garden=" + row.id)}
+                  onClick={() =>
+                    row.id === garden.publication ? back() : garden.navigate("#garden=" + row.id)
+                  }
                 >
                   {row.title} ↗
                 </button>
                 <small>
                   {row.author}　·　{tr("Вопросы")} {row.questions}　·　{tr("Ветви")} {row.branches}
                 </small>
+                {!mine && (
+                  <button onClick={() => garden.approachTree(row.id)}>{tr("Подойти к дереву")}</button>
+                )}
                 <LinkButton id={row.id} />
                 {row.mine && (
                   <button disabled={busy} onClick={() => (drop === row.id ? act(row.id) : remove(row.id))}>

@@ -74,8 +74,12 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
   const publication = /^#garden=([a-f0-9]{32})$/.exec(hash)?.[1];
   const inGarden = room === "1" && (hash === "#garden" || hash === "#kepos" || !!publication);
   const pool = useMemo(() => inGarden ? new Education("garden") : null, [inGarden]);
-  const garden = useMemo(() => pool ? new Garden(accountId ? "member:"+accountId : "guest",pool,publication,go) : null,[pool,accountId,publication,go]);
+  const garden = useMemo(
+    () => pool ? new Garden(accountId ? "member:" + accountId : "guest", pool, go) : null,
+    [pool, accountId, go],
+  );
   useEffect(() => garden?.start(), [garden]);
+  useEffect(() => garden?.visit(publication), [garden, publication]);
   const guide = room === "1" && hash === "#compute-guide";
   const compute = room === "1" && (hash === "#compute" || guide);
   const contributor = useMemo(() => guide ? new Education("agora") : null, [guide]);
@@ -98,7 +102,7 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
   }, [academy]);
   if (garden) return {
     key:"garden", returnGate:"Isles" as const, contributor:garden.pool, presenceId:"1/academy/garden",
-    hud: (presence:GamePresence) => <GardenHud key={(accountId || "")+(publication || "")} garden={garden} {...controls} players={presence.players}/>,
+    hud: (presence:GamePresence) => <GardenHud nickname={nickname} key={(accountId || "")+(publication || "")} garden={garden} {...controls} players={presence.players}/>,
     world: (onMovement: PlayerPoseCallback) => <GardenWorld garden={garden} {...player} nickname={nickname} onMovement={onMovement}/>,
   };
   if (facility) return {
