@@ -25,6 +25,7 @@ export function Walker({
   typing,
   thirdPerson,
   open,
+  panelWidth,
   aim = 2.45,
   spawn = defaultSpawn,
   heading = 0,
@@ -38,6 +39,7 @@ export function Walker({
   typing: boolean;
   thirdPerson: boolean;
   open: boolean;
+  panelWidth?: number;
   aim?: number;
   spawn?: XYZ;
   heading?: number;
@@ -91,7 +93,10 @@ export function Walker({
     if (shadow.current) shadow.current.position.set(follow.x, 0.032, follow.z);
     // Reframe the view without changing the walking direction when the reader opens.
     const sheet = size.width <= 700 && size.height >= 540;
-    const inset = open && !sheet ? Math.min(size.width <= 920 ? 380 : 430, size.width) * 0.5 : 0;
+    const sidebar = panelWidth
+      ? Math.min(panelWidth, size.width * 0.48)
+      : Math.min(size.width <= 920 ? 380 : 430, size.width);
+    const inset = open && !sheet ? sidebar * 0.5 : 0;
     const lift = open && sheet ? Math.min(size.height * 0.34, 335) - size.height * 0.077 : 0;
     const current = camera.view?.offsetX ?? 0;
     const previousLift = camera.view?.offsetY ?? 0;

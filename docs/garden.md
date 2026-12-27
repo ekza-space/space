@@ -11,9 +11,13 @@ The garden uses the [Vibe Reactor tree core](https://github.com/wotori/vibe-reac
 3. Pick a branch to read or continue. Use **Export** for a portable copy. Downloaded files include all branches.
 4. Trees live in IndexedDB under the current account or a separate guest key in this browser. Sign-in changes the active library. Export guest trees before signing in. Clearing site data removes local copies. Use the same tab for editing a library.
 
-The active tree and seven other recent trees have places in the clearing. All local trees are available from the selector. The room roster, movements and VRM avatars are shared. Each visitor chooses the conversation they see.
+Use **Contents** to search questions and answers across branches. The arrows move through the selected path. **Reading mode** expands the panel. **Branch from here** starts a separate line of questions at the displayed answer. Otherwise a question continues the selected branch at its end.
+
+The clearing grows to fit the active tree, up to twelve other recent personal trees and a grove of up to twelve publications. **My trees** lists the entire local collection. **Forest** and **Wireframe** share the same positions and conversation data. The browser remembers the last style. The room roster, movements and VRM avatars are shared. Each visitor chooses the conversation they see.
 
 ## Sharing
+
+Select a label or approach a tree and press E to read it. In **Shared garden**, filter the current page by title or author and choose **Walk up to tree** to move there. The grove initially requests only listing data. It draws approximate crowns from the question counts until a visitor opens a publication. The displayed author is the publishing account. An imported file stays private until explicitly published.
 
 **Publish** shows a confirmation. With permission the relay stores a snapshot with the account username, all questions, answers, topics and notes. Anyone can browse **Shared garden** and open `/space/1#garden=<id>` without signing in. User publications may contain unreviewed content. A reader can export or **Save a copy** and continue independently. Private changes never update a publication. **My publications** allows the owner to unpublish. This removes the listing and prevents new downloads. Existing copies stay with their readers.
 
@@ -22,6 +26,8 @@ The Rust relay handles the `grove` event on the education socket using an indepe
 ## Implementation
 
 - `forest.ts` handles tree edits and bounded path selection. `storage.ts` manages local transactions. `session.ts` tracks the selected branch, saved library and in-flight request.
+- `layout.ts` places trees and chooses the nearest interaction. To add a style, register its ID and translated name in `themes.ts`, then provide ground, tree, palette, bench positions and particle visibility in `styles.ts`. Preserve the marker IDs and use the shared height function so the labels line up.
+- `Reader.tsx` controls path navigation. `Answer.tsx` renders a subset of Markdown and TeX locally and maps selected text back to the original exchange.
 - `botany.ts` builds stem splines, shoots and leaf clusters from Kepos graph geometry. `landscape.ts` builds the surrounding forest. `World.tsx` supplies walking, collisions and interaction. `scenes/Walker.tsx` is shared with Agora.
 - `Hud.tsx`, `Shelf.tsx` and `publications.ts` separate conversation, public library and transport.
 - The [education pool](education.md) requires authentication to ask. It receives the question and at most two preceding pairs from the selected path, capped at 500 and 650 characters per question and answer. Volunteer routing requires explicit consent. The relay uses temporary dialogue mode and records aggregate demand. Only accepted replies grow the tree. Imported text is untrusted learner context.

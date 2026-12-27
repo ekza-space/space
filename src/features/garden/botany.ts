@@ -1,6 +1,6 @@
 import * as T from "three";
 import { Kit, seed, halo, type XYZ } from "../academy/kit";
-import { topology } from "./kepos/topology";
+import { structure, treeHeight } from "./structure";
 import { growCrown } from "./kepos/crown";
 import type { TreeDocument } from "./kepos/document.mjs";
 import type { Spline } from "./kepos/visualizers";
@@ -66,15 +66,15 @@ export class Foliage {
 
 const bark = "#533421",
   gold = ["#e9ad49", "#cb6527", "#f2c563", "#de8137", "#f1a83c", "#ae4d21"];
-export function conversationTree(doc?: TreeDocument, small = false) {
+export function conversationTree(doc?: TreeDocument, small = false, previewCount = 0) {
   const k = new Kit(),
     r = seed(3533),
     leaves = new Foliage(r, !doc && small ? ["#879342", "#6d7f32", "#a5aa4a", "#bd963b"] : gold);
-  const count = doc?.turns.length ?? 0;
-  const { nodes } = topology(doc ?? { turns: [{ id: "seed", branch: "root" }], branches: [] });
+  const count = doc?.turns.length ?? previewCount;
+  const nodes = structure(doc, previewCount);
   const shoots = growCrown(nodes);
   const maxY = Math.max(...[...shoots.values()].map((g) => g.leaf[1]));
-  const height = 2.28 + 3.46 * (1 - Math.exp(-count * 0.215));
+  const height = treeHeight(count);
   const markers: { id: string; pos: XYZ }[] = [];
   const toWorld = ([x, y, z]: XYZ): XYZ => [
     x * 0.88 + 0.21 * Math.sin(y * 1.3),
