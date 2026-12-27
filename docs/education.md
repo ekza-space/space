@@ -59,3 +59,11 @@ The Rust scheduler in `ekza-rust-server/src/realtime/education.rs` owns a bounde
 Run one scheduling owner per pool. Replicating this relay without shared coordination would split the queue and totals. To scale horizontally, shard by subject or use shared atomic leases, a shared durable ledger with unique delivery and acknowledgement IDs, and cross-replica delivery. Multiple inference hosts work with the existing single relay.
 
 With the Rust debug binary built in a sibling checkout, run `node scripts/smoke-education.mjs` and `node scripts/smoke-teachers.mjs` from core. They use isolated databases, synthetic accounts and a local inference fixture.
+
+## Server room
+
+Open [Compute](https://space.ekza.io/space/1#compute) from the portal map or Contribute. WASD moves the first-person camera, dragging looks around, Shift runs, R resets, E opens telemetry. The display and floor use the same units across hosts. Each amber rack represents one reported GPU up to the first 24. The exact reported total remains on the monitor. When more than 32 devices are connected, one monitor cell represents a group.
+
+A read-only Socket.IO client requests a snapshot every three seconds. The relay counts connected, paired workers and designated machines across subjects, including machines on cooldown. Running means assigned jobs, not utilization. The local graph shows up to 30 samples of jobs and queue depth. No history is persisted by this view. The public payload contains integers only.
+
+The optional NVIDIA inventory runs once per connection. For volunteers, use `node ekza-education.cjs all MODEL 60 --gpu`. For designated machines, set `defaults.reportGpu` to true. The worker reads NVIDIA UUIDs with nvidia-smi, filters CUDA_VISIBLE_DEVICES and sends only per-process salted hashes to the relay for deduplication (up to 16 per worker). Raw device IDs stay local. Restart the worker after changing devices. Nodes without this diagnostic, unsupported drivers and older workers appear separately. Reports are self-declared and do not prove actual model placement. They have no effect on scheduling or credit.

@@ -1,3 +1,4 @@
+import {Facility} from "../compute-room/session";
 import { tr } from "../../i18n";
 import { lazy, useEffect, useMemo, useLayoutEffect, useSyncExternalStore } from "react";
 import type { RoomStatus } from "../realtime/roomPresence";
@@ -16,6 +17,8 @@ import { TrailSession } from "../sky-trail/session";
 import { Academy, academyRoom } from "../academy/session";
 
 import { Classroom } from "../teachers/session";
+const ComputeWorld=lazy(()=>import("../compute-room/World"));
+const ComputeHud=lazy(()=>import("../compute-room/Hud"));
 const TeacherPanel = lazy(() => import("../teachers/Panel"));
 const Agora = lazy(() => import("../teachers/Agora"));
 const AcademyHud = lazy(() => import("../academy/Hud"));
@@ -85,6 +88,9 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
   }, [hash, trail, go]);
 
   const controls = { leave: () => go(""), enabled: player.enabled };
+  const compute = room === "1" && hash === "#compute";
+  const facility = useMemo(() => compute ? new Facility() : null, [compute]);
+  useEffect(() => facility?.connect(), [facility]);
   const studio = academyRoom(room, hash);
   const topic = room === "1" && hash === "#agora" ? "agora" : studio === "math" || studio === "piano" ? studio : null;
   const teacher = useMemo(() => topic ? new Classroom(topic) : null, [topic]);
@@ -100,6 +106,11 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
     academy?.chess?.library?.close();
     if (academy?.chess) academy.chess.library = undefined;
   }, [academy]);
+  if (facility) return {
+    key:"compute", presenceId:"1/academy/compute",
+    hud: () => <ComputeHud facility={facility} {...controls} contribute={()=>go("#agora")}/>,
+    world: (onMovement: PlayerPoseCallback) => <ComputeWorld facility={facility} {...controls} onMovement={onMovement}/>,
+  };
   if (teacher?.topic === "agora") return {
     key: "agora", teacher, presenceId: "1/academy/agora", returnGate:"Agora" as const,
     hud: (presence:GamePresence) => <TeacherPanel teacher={teacher} {...controls} players={presence.players}/>,

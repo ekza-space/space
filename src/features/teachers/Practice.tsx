@@ -93,6 +93,9 @@ export function Practice({
           )}
         </p>
         {network}
+        <a className="edu-facility" href="#compute">
+          {tr("Серверная")} ↗
+        </a>
         {login}
         {mine && (
           <>
@@ -110,6 +113,11 @@ export function Practice({
                   {tr("Скачать программу для компьютера")} ↓
                 </a>
                 <code>node ekza-education.cjs {pool.topic} MODEL 60</code>
+                <small>
+                  {tr(
+                    "Добавьте --gpu, чтобы учесть видеокарты NVIDIA в серверной. Идентификаторы карт остаются на вашем ПК.",
+                  )}
+                </small>{" "}
                 <small>{tr("Для всех трёх классов замените {0} на all.", pool.topic)}</small>
                 <p>
                   {tr(

@@ -2,7 +2,8 @@
 import { contribute } from "./pool.mjs";
 
 async function main() {
-  const [topic, model, duration = "60"] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const [topic, model, duration = "60"] = args.filter((arg) => arg !== "--gpu");
   const minutes = Number(duration);
   if (
     !["agora", "math", "piano", "all"].includes(topic) ||
@@ -11,12 +12,14 @@ async function main() {
     minutes < 1 ||
     minutes > 480
   ) {
-    console.log("Node 22+ · node ekza-education.cjs agora MODEL [minutes, 1–480]");
+    console.log("Node 22+ · node ekza-education.cjs agora MODEL [minutes, 1–480] [--gpu]");
+    console.log("Optional --gpu counts visible NVIDIA cards using per-server device tags. Raw hardware IDs stay local.");
     console.log("Topics: agora, math, piano or all. Choose an installed model from ollama list.");
     return;
   }
   const config = {
     model,
+    reportGpu: args.includes("--gpu"),
     baseURL: "http://127.0.0.1:11434",
     provider: "ollama",
     relay: "https://wss.ekza.io",

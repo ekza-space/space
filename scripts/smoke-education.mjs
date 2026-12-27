@@ -1,3 +1,4 @@
+import { deviceTags } from "./teachers/inventory.mjs";
 // Exercise actual Socket.IO leases and Registry identities without any production data.
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -79,13 +80,41 @@ try {
         assert.equal(await guest.next("eduError"), "denied");
         const w1 = await join(),
           w2 = await join();
+        const facility = async () => {
+          guest.send("facility");
+          return guest.next("eduFacility");
+        };
+        const disconnected = await facility();
+        assert.equal(disconnected.nodes, 0);
         const code = await offer(w1, a);
+        const salt = await w1.next("eduInventory");
+        const fixture = "0, GPU-00000000-0000-0000-0000-111111111111";
+        const devices = deviceTags(fixture, salt);
+        assert.equal(devices.length, 1);
+        assert.notDeepEqual(devices, deviceTags(fixture, "different"));
+        assert.deepEqual(deviceTags(fixture, salt, "1"), []);
+        w1.send("inventory", { devices });
+        await stats(w1);
         b.send("link", { topic: "agora", code });
         assert.equal(await b.next("eduError"), "code");
         ask(a);
         assert.equal(await a.next("eduError"), "offline");
         await offer(w2, b);
         assert.equal((await stats(u)).community, 2);
+        assert.deepEqual(await facility(), {
+          gpu: 1,
+          officialGpu: 0,
+          nodes: 2,
+          busy: 0,
+          waiting: 0,
+          cooling: 0,
+          unreported: 1,
+        });
+        assert.equal(await w2.next("eduInventory"), salt);
+        w2.send("inventory", { devices });
+        await stats(w2);
+        assert.equal((await facility()).gpu, 1);
+        assert.equal((await facility()).unreported, 0);
         assert.equal((await stats(u, "math")).community, 0);
         ask(u, false);
         assert.equal(await u.next("eduError"), "offline");
@@ -93,6 +122,7 @@ try {
         assert.equal(await u.next("eduError"), "offline");
         ask(u);
         const j1 = await w1.next("eduJob");
+        assert.equal((await facility()).busy, 1);
         assert.deepEqual(Object.keys(j1).sort(), ["context", "id", "language", "question", "topic"]);
         ask(u);
         assert.equal(await u.next("eduError"), "busy");
@@ -213,6 +243,8 @@ try {
           return (await c.next("eduList")).entries;
         };
         assert.equal((await stats(visitor, "piano")).official, 1);
+        visitor.send("facility");
+        assert.equal((await visitor.next("eduFacility")).nodes, 1);
         const personal = await post(student, "private", "my private algebra");
         assert.ok(personal.thread);
         assert.equal((await list(student, true)).length, 1);
