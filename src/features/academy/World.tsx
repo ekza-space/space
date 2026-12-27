@@ -5,6 +5,7 @@ import { hall } from "./hall";
 import { dispose } from "./kit";
 import type { Academy, Room } from "./session";
 import Lecture from "./Lecture";
+import Orbit from "./radar/Orbit";
 import { Immersive } from "./XR";
 const Board = lazy(() => import("./chess/Board"));
 const Studio = lazy(() => import("./piano/Studio"));
@@ -228,7 +229,6 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
   );
 }
 
-const Orbit = lazy(() => import("./radar/Orbit"));
 const MuseumScene = lazy(() => import("./chess/museum/Scene"));
 const TowerArena = lazy(() => import("./duel/Arena"));
 export default function World(props: Props) {
@@ -236,9 +236,8 @@ export default function World(props: Props) {
   if (props.room === "duel") return (
     <Suspense fallback={null}><TowerArena {...props} /></Suspense>
   );
-  return props.room === "radar" ? (
-    <Suspense fallback={null}><Orbit session={props.session} /></Suspense>
-  ) : <Classroom {...props} />;
+  if (props.room === "radar") return <Orbit session={props.session} />;
+  return <Classroom {...props} />;
 }
 function Classroom({ session, room, avatar }: Props) {
   const gl = useThree((s) => s.gl);
