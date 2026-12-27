@@ -1,3 +1,5 @@
+import RoomFilePicker from "./RoomFilePicker";
+import type { RealtimeSocket } from "../../realtime/protocol";
 import { tr } from "../../i18n";
 import PropStore from "../props/Store";
 import { propReference } from "../props/catalog";
@@ -18,7 +20,9 @@ import type {
 import type { Vector3Tuple } from "../../world/types";
 
 type RoomDesignerPanelProps = {
-  persistenceMode: "server" | "local";
+  persistenceMode: "server" | "local" | "preview";
+  socket?: RealtimeSocket | null;
+  roomId?: string;
   sync: Pick<ReturnType<typeof useRoomSync>, "status" | "supportsLevels">;
   version: number;
   objects: RoomAssetInstance[];
@@ -27,7 +31,7 @@ type RoomDesignerPanelProps = {
   environmentId: RoomEnvironmentId;
   transformMode: RoomTransformMode;
   onAddObject: (kind: RoomAssetKind) => void;
-  onAddModelUrl: (url: string) => void;
+  onAddModelUrl: (url: string, name?: string) => void;
   onAddExperience: (releaseId: string, label: string, manifestUrl?: string) => void;
   onClose: () => void;
   onDuplicateObject: (id: string) => void;
@@ -175,7 +179,7 @@ function GameCatalog({ onAdd }: { onAdd: RoomDesignerPanelProps["onAddExperience
 }
 
 export default function RoomDesignerPanel({
-  persistenceMode,
+  persistenceMode, socket, roomId,
   sync,
   version,
   objects,
@@ -204,8 +208,9 @@ export default function RoomDesignerPanel({
   onApplyPreset,
 }: RoomDesignerPanelProps) {
   const full = objects.length >= ROOM_OBJECT_LIMIT;
-  const canBuildLevel = persistenceMode === "local" || sync.supportsLevels;
-  const saveLabel = persistenceMode === "local" ? tr("Local draft")
+  const preview = persistenceMode === "preview";
+  const canBuildLevel = !preview && (persistenceMode === "local" || sync.supportsLevels);
+  const saveLabel = preview ? tr("Примерка · только у вас") : persistenceMode === "local" ? tr("Local draft")
     : sync.status === "saved" ? tr("Saved on server")
     : sync.status === "saving" ? tr("Saving…")
     : sync.status === "waiting" ? tr("Connecting…") : tr("Unsaved changes");
@@ -226,10 +231,10 @@ export default function RoomDesignerPanel({
   };
 
   return (
-    <aside className="fixed bottom-4 right-4 top-24 z-[2100] flex w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-white/15 bg-black/80 text-white backdrop-blur">
+    <aside className="fixed bottom-2 right-2 z-[2100] flex h-[48dvh] w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#111b19]/95 text-white shadow-2xl backdrop-blur md:bottom-4 md:right-4 md:top-4 md:h-auto md:w-[360px]">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
         <div>
-          <div className="text-sm font-semibold">{tr("Room Builder")}</div>
+          <div className="text-base font-semibold">{tr("Обустройство комнаты")}</div>
           <div
             className={
               persistenceMode === "local"
@@ -237,7 +242,7 @@ export default function RoomDesignerPanel({
                 : "text-xs text-white/55"
             }
           >
-            {saveLabel} · {objects.length} {tr("objects · v")}{version}
+            {saveLabel} · {objects.length}/{ROOM_OBJECT_LIMIT}
           </div>
           {full && <p role="status" className="text-xs text-amber-200">
             {tr("Limit of")} {ROOM_OBJECT_LIMIT} {tr("objects reached. Remove one to add more.")}
@@ -253,23 +258,50 @@ export default function RoomDesignerPanel({
       </div>
 
       <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
-        {objects.length === 0 && canBuildLevel && (
-          <section className="space-y-2 rounded-xl border border-cyan-300/30 bg-cyan-400/10 p-3">
-            <h2 className="text-sm font-semibold">{STARTER_COURSE.label}</h2>
-            <p className="text-xs leading-5 text-cyan-50/80">
-              {STARTER_COURSE.description} {tr("Close the builder and tap ↺ Start to play.")}
-            </p>
-            {version < 3 && (
-              <p className="text-xs leading-5 text-amber-200">
-                {tr("This upgrades the room to v3. Older editors will lose write access.")}
+        <fieldset disabled={full} className="min-w-0 space-y-3 disabled:opacity-50">
+          {persistenceMode !== "local" && (
+            <RoomFilePicker socket={socket} roomId={roomId} publish={!preview} add={onAddModelUrl} />
+          )}
+          {preview && <p className="text-xs leading-5 text-[#bed1bd]">{tr("Сохранять обстановку для всех могут владелец и редакторы после входа с кошельком.")}</p>}
+          <details>
+            <summary className="cursor-pointer text-xs font-semibold text-white/80">{tr("Add a 3D model by link")}</summary>
+            <div className="rounded-xl border border-dashed border-white/15 bg-white/5 p-3">
+
+              <div className="mt-2 flex gap-2">
+                <input
+                  id="room-model-url" aria-label={tr("Add a 3D model by link")}
+                  type="url"
+                  value={modelUrl}
+                  onChange={(event) => setModelUrl(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      addModelFromUrl();
+                    }
+                  }}
+                  placeholder={tr("https://… or ipfs://… (.glb / .gltf)")}
+                  className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-cyan-300/50"
+                />
+                <button
+                  type="button"
+                  onClick={addModelFromUrl}
+                  disabled={!modelUrl.trim()}
+                  className="min-h-[40px] rounded-lg border border-cyan-300/35 px-3 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
+                >
+                  {tr("Add")}
+                </button>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-white/55">
+                {tr("Use a public GLB or glTF file up to 16 MiB including textures. Everyone in the room receives the link. Files stay on the host.")}
               </p>
-            )}
-            <button type="button" onClick={() => onApplyPreset(STARTER_COURSE)}
-              className="min-h-[44px] w-full rounded-lg bg-cyan-300 px-3 text-sm font-semibold text-slate-950">
-              {tr("Build starter course")}
-            </button>
-          </section>
-        )}
+              {modelImportError ? (
+                <p className="mt-2 text-xs leading-5 text-red-200">
+                  {modelImportError}
+                </p>
+              ) : null}
+            </div>
+          </details>
+        </fieldset>
         {objects.length > 0 && (
           <label className="block text-xs font-semibold">
             {tr("Room objects")}
@@ -298,7 +330,7 @@ export default function RoomDesignerPanel({
                 className={[
                   "min-h-[36px] rounded-lg px-2 text-xs font-semibold transition-colors",
                   transformMode === option.mode
-                    ? "bg-cyan-300 text-slate-950"
+                    ? "bg-[#dfebd7] text-slate-950"
                     : "text-white/70 hover:bg-white/10 hover:text-white",
                 ].join(" ")}
               >
@@ -338,7 +370,7 @@ export default function RoomDesignerPanel({
               </div>
             </div>
 
-            {selectedObject.kind === "cube" && (
+            {!preview && selectedObject.kind === "cube" && (
               <div className="space-y-2">
                 <label className="block text-xs font-semibold">
                   {tr("Block behavior")}
@@ -434,7 +466,7 @@ export default function RoomDesignerPanel({
                 </p>
               </div>
             ) : null}
-            <div className="space-y-2">
+            {selectedObject.kind !== "model" && <div className="space-y-2">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
                 {tr("Color")}
               </div>
@@ -453,7 +485,7 @@ export default function RoomDesignerPanel({
                   {selectedObject.color}
                 </span>
               </div>
-            </div>
+            </div>}
           </section>
         ) : (
           <section className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-5 text-white/60">
@@ -474,7 +506,7 @@ export default function RoomDesignerPanel({
                 className={[
                   "w-full rounded-xl border px-3 py-3 text-left transition-colors",
                   environmentId === environment.id
-                    ? "border-cyan-300/70 bg-cyan-300/15"
+                    ? "border-cyan-300/70 bg-[#dfebd7]/15"
                     : "border-white/10 bg-white/5 hover:bg-white/10",
                 ].join(" ")}
               >
@@ -489,7 +521,7 @@ export default function RoomDesignerPanel({
 
         <fieldset disabled={full} className="min-w-0 space-y-5 disabled:opacity-50">
           <PropStore compact onPlace={id => onAddModelUrl(propReference(id))} />
-          <GameCatalog onAdd={onAddExperience} />
+          {!preview && <GameCatalog onAdd={onAddExperience} />}
           <section className="space-y-2">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
               {tr("Asset Browser")}
@@ -515,47 +547,28 @@ export default function RoomDesignerPanel({
                 </button>
               ))}
             </div>
-            <div className="rounded-xl border border-dashed border-white/15 bg-white/5 p-3">
-              <label className="text-xs font-semibold text-white/70" htmlFor="room-model-url">
-                {tr("Add a 3D model by link")}
-              </label>
-              <div className="mt-2 flex gap-2">
-                <input
-                  id="room-model-url"
-                  type="url"
-                  value={modelUrl}
-                  onChange={(event) => setModelUrl(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      addModelFromUrl();
-                    }
-                  }}
-                  placeholder={tr("https://… or ipfs://… (.glb / .gltf)")}
-                  className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 text-sm text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-cyan-300/50"
-                />
-                <button
-                  type="button"
-                  onClick={addModelFromUrl}
-                  disabled={!modelUrl.trim()}
-                  className="min-h-[40px] rounded-lg border border-cyan-300/35 px-3 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
-                >
-                  {tr("Add")}
-                </button>
-              </div>
-              <p className="mt-2 text-xs leading-5 text-white/55">
-                {tr("Use a public GLB or glTF file up to 16 MiB including textures. Everyone in the room receives the link. Files stay on the host.")}
-              </p>
-              {modelImportError ? (
-                <p className="mt-2 text-xs leading-5 text-red-200">
-                  {modelImportError}
-                </p>
-              ) : null}
-            </div>
+
           </section>
         </fieldset>
 
-        <section className="space-y-2">
+        {objects.length === 0 && canBuildLevel && (
+          <section className="space-y-2 rounded-xl border border-cyan-300/30 bg-cyan-400/10 p-3">
+            <h2 className="text-sm font-semibold">{STARTER_COURSE.label}</h2>
+            <p className="text-xs leading-5 text-cyan-50/80">
+              {STARTER_COURSE.description} {tr("Close the builder and tap ↺ Start to play.")}
+            </p>
+            {version < 3 && (
+              <p className="text-xs leading-5 text-amber-200">
+                {tr("This upgrades the room to v3. Older editors will lose write access.")}
+              </p>
+            )}
+            <button type="button" onClick={() => onApplyPreset(STARTER_COURSE)}
+              className="min-h-[44px] w-full rounded-lg bg-[#dfebd7] px-3 text-sm font-semibold text-slate-950">
+              {tr("Build starter course")}
+            </button>
+          </section>
+        )}
+        {!preview && <section className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-white/60">
             {tr("Location Presets")}
           </h2>
@@ -574,14 +587,14 @@ export default function RoomDesignerPanel({
               </button>
             ))}
           </div>
-        </section>
+        </section>}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 border-t border-white/10 p-3">
+      {!preview && <div className="grid grid-cols-2 gap-2 border-t border-white/10 p-3">
         <button
           type="button"
           onClick={onSaveLocation}
-          className="min-h-[44px] w-full rounded-xl bg-cyan-300 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-200"
+          className="min-h-[44px] w-full rounded-xl bg-[#dfebd7] text-sm font-semibold text-slate-950 transition-colors hover:bg-white"
         >
           {tr("Save Location")}
         </button>
@@ -592,7 +605,7 @@ export default function RoomDesignerPanel({
         >
           {tr("Reset Room")}
         </button>
-      </div>
+      </div>}
     </aside>
   );
 }

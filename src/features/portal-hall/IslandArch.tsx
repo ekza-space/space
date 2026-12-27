@@ -154,15 +154,15 @@ export function IslandArch({
         ) : id === "Chess" ? (
           <Crown />
         ) : id === "Isles" ? (
-          <group rotation={[0.42, 0.64, 0]}>
-            <mesh>
-              <boxGeometry args={[1.32, 1.08, 1.32]} />
-              <meshStandardMaterial color="#95552f" />
+          <group rotation={[0,0,-0.28]}>
+            <mesh position-y={-0.21}>
+              <cylinderGeometry args={[0.032,0.06,1.22,10]}/>
+              <meshStandardMaterial color="#b4ab64"/>
             </mesh>
-            <mesh position-y={0.53}>
-              <boxGeometry args={[1.35, 0.32, 1.35]} />
-              <meshStandardMaterial color="#8cfa83" />
-            </mesh>
+            {[-1,1].map(side=><mesh key={side} position={[side*.31,.2+side*.17,0]} rotation-z={-side*.83} scale={[.29,.57,.13]}>
+              <icosahedronGeometry args={[1,1]}/>
+              <meshStandardMaterial color={side>0?"#bdde70":"#73b67d"}/>
+            </mesh>)}
           </group>
         ) : null}
       </group>

@@ -24,33 +24,6 @@
   min-height: 48px;
 }
 
-.space-trail-entry {
-  top: calc(env(safe-area-inset-top) + 8.25rem);
-  right: calc(env(safe-area-inset-right) + 12px);
-}
-
-.space-world-entry {
-  position: fixed;
-  z-index: 8949;
-  top: calc(env(safe-area-inset-top) + 11.5rem);
-  right: calc(env(safe-area-inset-right) + 12px);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  border-radius: 24px;
-  padding: 0 10px 0 7px;
-  min-height: 44px;
-  font: 800 12px system-ui, sans-serif;
-  color: #28144a;
-  background: linear-gradient(125deg, #d9bbff, #ffd7ca);
-  box-shadow: inset 0 0 0 1px #ffffff5c;
-}
-.space-world-entry:hover { filter: brightness(1.08); }
-@media (orientation: landscape) and (max-height: 485px) {
-  .space-world-entry { top: calc(env(safe-area-inset-top) + 5rem); right: calc(env(safe-area-inset-right) + 114px); }
-  .mobile-room-status { --room-side-space: 254px; }
-}
-
 /* Keep the room details clear of the avatar picker and the 112px stick. */
 .mobile-room-status {
   --room-side-space: 192px;
@@ -70,15 +43,6 @@
   .mobile-room-status {
     padding: 8px;
   }
-}
-
-/* Place Build next to Avatars above the native toolbar on short phones. */
-@media (orientation: landscape) and (max-height: 350px) {
-  .space-trail-entry {
-    top: calc(env(safe-area-inset-top) + 5rem);
-    right: calc(env(safe-area-inset-right) + 240px);
-  }
-  .mobile-room-status { --room-side-space: 370px; }
 }
 
 @media (orientation: portrait) {

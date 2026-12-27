@@ -1,4 +1,5 @@
 import { tr } from "../../i18n";
+import { roomFile } from "./roomFiles";
 import { referencedProp } from "../props/catalog";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buildRoomLevel, patchRoomObject } from "./level";
@@ -26,6 +27,7 @@ type RoomObjectUpdateOptions = {
 
 type UseRoomProgramOptions = {
   undoSteps?: number;
+  temporary?: boolean;
 };
 
 const createObjectId = () => {
@@ -65,7 +67,8 @@ const normalizeUndoLimit = (value: number | undefined): number => {
   return Math.max(1, Math.min(200, Math.floor(value as number)));
 };
 
-function initialProgram(roomId: string) {
+function initialProgram(roomId: string, temporary?: boolean) {
+  if (temporary) return { roomId, state: createDefaultRoomProgramState(), local: false };
   const pending = loadPendingRoomEdit(roomId);
   return { roomId, state: pending ?? loadRoomProgramState(roomId), local: !!pending };
 }
@@ -75,7 +78,7 @@ export function useRoomProgram(
   options: UseRoomProgramOptions = {}
 ) {
   const storageRoomId = roomId || "default";
-  const [program, setProgram] = useState(() => initialProgram(storageRoomId));
+  const [program, setProgram] = useState(() => initialProgram(storageRoomId, options.temporary));
   const { state, roomId: loadedRoomId } = program;
   const [history, setHistory] = useState<RoomProgramState[]>([]);
   const [redoStack, setRedoStack] = useState<RoomProgramState[]>([]);
@@ -115,7 +118,7 @@ export function useRoomProgram(
 
   useLayoutEffect(() => {
     if (storageRoomId === loadedRoomId) return;
-    const next = initialProgram(storageRoomId);
+    const next = initialProgram(storageRoomId, options.temporary);
     lastStateRef.current = next.state;
     preview.current = null;
     setIsTransforming(false);
@@ -125,14 +128,14 @@ export function useRoomProgram(
     setRedoStack([]);
     historyRef.current = [];
     redoStackRef.current = [];
-  }, [storageRoomId, loadedRoomId]);
+  }, [storageRoomId, loadedRoomId, options.temporary]);
 
   useEffect(() => {
     // A speculative v3 upgrade must not shadow a v1/v2 room if discarded.
     // The sync queue keeps it in sessionStorage until the server confirms it.
-    if (program.local && state.version === 3) return;
+    if (options.temporary || (program.local && state.version === 3)) return;
     if (loadedRoomId === storageRoomId) saveRoomProgramState(storageRoomId, state);
-  }, [state, storageRoomId, loadedRoomId, program.local]);
+  }, [state, storageRoomId, loadedRoomId, program.local, options.temporary]);
 
   const applyWithHistory = useCallback(
     (
@@ -202,21 +205,24 @@ export function useRoomProgram(
   );
 
   const addModelUrl = useCallback(
-    (rawUrl: string) => {
+    (rawUrl: string, fileName?: string) => {
       if (lastStateRef.current.objects.length >= ROOM_OBJECT_LIMIT) return;
       const prop = referencedProp(rawUrl);
-      const modelUrl = prop ? rawUrl : normalizeModelUrl(rawUrl);
+      const file = fileName && (roomFile(rawUrl) || /^ekza:asset:[a-f0-9]{64}$/.test(rawUrl));
+      const modelUrl = prop || file ? rawUrl : normalizeModelUrl(rawUrl);
       if (!modelUrl) {
         throw new Error(tr("Use a public HTTPS or IPFS link without credentials, up to 512 bytes."));
       }
 
-      const label = prop?.title ?? modelLabelFromUrl(modelUrl);
+      const label = file ? roomLabel(fileName!.replace(/\.glb$/i, "").trim()) || tr("Model")
+        : prop?.title ?? modelLabelFromUrl(modelUrl);
       applyWithHistory((prev) => {
         const object: RoomAssetInstance = {
           id: createObjectId(),
           kind: "model",
           label,
-          position: prop ? [((prev.objects.length % 5) - 2) * 3, 0, -4 - Math.floor(prev.objects.length / 5) * 3] : nextPosition(prev.objects.length),
+          position: file ? [((prev.objects.length % 5 + 2) % 5 - 2) * 2.5, -1.7, -3 - Math.floor(prev.objects.length / 5) * 2.5]
+            : prop ? [((prev.objects.length % 5) - 2) * 3, 0, -4 - Math.floor(prev.objects.length / 5) * 3] : nextPosition(prev.objects.length),
           rotation: [0, 0, 0],
           scale: [1, 1, 1],
           color: "#e2e8f0",

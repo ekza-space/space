@@ -5,9 +5,6 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSpaceGame } from "../features/scenes/useSpaceGame";
 import { HallSession } from "../features/portal-hall/navigation";
-import { Piece } from "../features/sky-trail/TrailIcons";
-import { bindSandbox } from "../features/orbit-isles/sandbox";
-import { worldPath } from "../features/orbit-isles/session";
 import { useSceneSelection } from "./SceneSelector";
 import { PlayerLinks } from "../features/profile/PlayerLinks";
 import ChatPanel from "./ChatPanel";
@@ -115,8 +112,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       ? spaceIdNumber
       : null
   );
-  const roomProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
-  const [roomDesignerRequested, setRoomDesignerRequested] = useState(false);
+  const sharedProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
+  const draft = useRoomProgram(spaceId, { undoSteps: undoLimit, temporary: true });
+  const [roomDesignerRequested, setRoomDesignerRequested] = useState<false | "preview" | "edit">(false);
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [roomTransformMode, setRoomTransformMode] =
     useState<RoomTransformMode>("translate");
@@ -182,22 +180,19 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   useEffect(() => {
     if (planet && socketClient && (!planet.id || presenceActive)) return planet.bind(socketClient);
   }, [planet, socketClient, presenceActive, presenceEpoch]);
-  const sandbox = game?.sandbox;
-  useEffect(() => {
-    if (sandbox && socketClient && presenceActive) return bindSandbox(socketClient, sandbox);
-  }, [sandbox, socketClient, presenceActive, presenceEpoch]);
   const roomSync = useRoomSync({
     roomId: spaceId,
     socket: socketClient,
-    program: roomProgram,
+    program: sharedProgram,
     canEdit: canEdit && !studio.active,
     presenceActive: showRoom && presenceActive,
   });
-  // Keep the room builder usable as a local draft while developing without
-  // the realtime server. Server sync still requires canEdit,
-  // and import.meta.env.DEV is compiled to false in production builds.
-  const canUseRoomDesigner = !studio.active && (canEdit || import.meta.env.DEV);
-  const roomDesignerOpen = roomDesignerRequested && showRoom && canUseRoomDesigner && activeScene === "space";
+  // A role change closes the preview. It must never become a pending shared edit.
+  const preview = !canEdit && !(import.meta.env.DEV && spaceId === "1");
+  const canUseRoomDesigner = !studio.active && (!preview || (!!spaceId && spaceId !== "1"));
+  const roomDesignerOpen = roomDesignerRequested === (preview ? "preview" : "edit") &&
+    showRoom && canUseRoomDesigner && activeScene === "space";
+  const roomProgram = roomDesignerOpen && preview ? draft : sharedProgram;
   const { Panel: RoomDesignerPanel, failed: builderFailed } = useBuilderPanel(roomDesignerOpen);
   const editingRoom = roomDesignerOpen && !!RoomDesignerPanel;
   const {
@@ -227,15 +222,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     chatInputRef.current?.blur();
     setChatTyping(false);
     setChatOpen(false);
-    setRoomDesignerRequested(true);
-  }, [chatInputRef, setChatOpen, setChatTyping]);
-  const openTrail = () => {
-    chatInputRef.current?.blur();
-    setChatTyping(false);
-    setChatOpen(false);
-    navigate({ pathname, search, hash: "#build" }, { replace: true });
-  };
-  const canStartTrail = inSpace && spaceId && showRoom && !roomDesignerOpen && !gameplayBlocked && !chatTyping;
+    if (preview) draft.replaceState(sharedProgram.state);
+    setRoomDesignerRequested(preview ? "preview" : "edit");
+  }, [chatInputRef, setChatOpen, setChatTyping, preview, draft.replaceState, sharedProgram.state]);
+  const navigationEnabled = inSpace && spaceId && showRoom && !roomDesignerOpen && !gameplayBlocked && !chatTyping;
   const [locationPresets] = useState(
     () => {
       const loaded = loadRoomLocationPresets();
@@ -449,37 +439,20 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             close={hideProfile} />
         </Suspense>}
         {!game && <RoomSyncNotice sync={roomSync} />}
-        {canStartTrail && !inHall && (
-          <button type="button" aria-label={tr("Build a world")} className="space-world-entry"
-            onClick={() => navigate({pathname, search, hash: worldPath(1)}, {replace: true})}>
-            <svg width="23" height="23" viewBox="0 0 28 28" aria-hidden="true">
-              <path d="m2 12 12-6 12 6-12 6z" fill="#fff1bd"/>
-              <path d="m2 12 12 6v8L2 20z" fill="#8d61cf"/><path d="m26 12-12 6v8l12-6z" fill="#cb96ff"/>
-              <path d="m15 1 1.6 5 4.4 1.5L16.6 9 15 14l-1.6-5L9 7.5 13.4 6Z" fill="white"/>
-            </svg>{tr("Build world")}
-          </button>
-        )}
-        {canStartTrail && !inHall && (
-          <button type="button" aria-label={tr("Build a trail")} onClick={openTrail}
-            className="space-trail-entry fixed z-[8949] flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-100/60 bg-[#86ffdc] px-3 text-xs font-extrabold text-[#102939] shadow-lg active:scale-95">
-            <span className="[&_svg]:h-6 [&_svg]:w-6"><Piece tool="grass" /></span>
-            {tr("Build trail")}
-          </button>
-        )}
         {inHall && <Suspense fallback={null}>
-          <HallHud games={gamesOpen} session={hall} enabled={canStartTrail === true} mobile={mobileUi}
+          <HallHud games={gamesOpen} session={hall} enabled={navigationEnabled === true} mobile={mobileUi}
             go={(to, room = "1") => navigate({ pathname: "/space/" + room, search: room === spaceId ? search : "", hash: to },
               { replace: true, state: room !== "1" ? { fromHall: true } : null })} />
         </Suspense>}
-        {showRoom && spaceId && spaceId !== "1" && state?.fromHall && canStartTrail &&
+        {showRoom && spaceId && spaceId !== "1" && state?.fromHall && navigationEnabled &&
           <button className="hall-return" onClick={() => navigate("/space/1", { replace: true })}>{tr("← Portal Hall")}</button>}
         {game && <Suspense fallback={null}>
           {game.hud({ status: roomStatus, players: Object.keys(clients).length + 1, retry: retryRoom })}
         </Suspense>}
-        {showRoom && !mapOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined}
+        {showRoom && !mapOpen && !roomDesignerOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined}
           online={inHall && presenceActive ? Object.keys(clients).length + 1 : 0} activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
-        {showRoom && !mapOpen && !studio.active && <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.selected ? undefined : passport} />}
+        {showRoom && !mapOpen && !roomDesignerOpen && !studio.active && <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.selected ? undefined : passport} />}
 
         {activeScene === "space" && spaceId && <SceneProgress phase={scene.phase} />}
         <SceneErrorBoundary resetKey={spaceId} onFailed={() => scene.report("error")} studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>
@@ -578,7 +551,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
           />
         )}
 
-        {showRoom && !mapOpen && (mobileUi ? (
+        {showRoom && !mapOpen && !roomDesignerOpen && (mobileUi ? (
           chatPanel
         ) : (
           <div
@@ -595,7 +568,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         )}
         {roomDesignerOpen && RoomDesignerPanel && (
           <RoomDesignerPanel
-            persistenceMode={canEdit ? "server" : "local"}
+            persistenceMode={canEdit ? "server" : preview ? "preview" : "local"}
+            socket={canEdit ? socketClient : null}
+            roomId={spaceId}
             objects={roomProgram.state.objects}
             sync={roomSync}
             version={roomProgram.state.version}

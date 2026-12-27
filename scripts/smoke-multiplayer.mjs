@@ -42,31 +42,6 @@ await withTestAccount(registryPort => withRoomServer(async ({ dir, url }) => {
     });
     const ready = () => page.waitForSelector('html[data-ekza-scene="ready"]');
     const online = n => page.getByTitle(n + " online in Space 1").waitFor();
-    if (path.includes("#world=")) {
-      // Inspect visible remote avatars at render time, not just the online counter.
-      await page.addInitScript(() => {
-        window.__THREE_DEVTOOLS__ = new EventTarget();
-        window.__THREE_DEVTOOLS__.addEventListener("observe", ({ detail: scene }) => {
-          if (!scene.isScene) return;
-          const before = scene.onBeforeRender;
-          scene.onBeforeRender = function (gl, root, camera, target) {
-            before.apply(this, arguments);
-            if (target || !camera.isPerspectiveCamera || !location.hash.startsWith("#world=")) return;
-            window.visitors = [];
-            root.traverseVisible(object => {
-              if (!object.userData.ekzaHasInitialRemotePosition) return;
-              const pos = object.position.clone().setFromMatrixPosition(object.matrixWorld);
-              const screen = pos.clone().project(camera);
-              let model = false;
-              object.traverseVisible(child => { if (child.isSkinnedMesh) model = true; });
-              if (model && Math.abs(screen.x) < 0.95 && Math.abs(screen.y) < 0.95 && Math.abs(screen.z) < 1) {
-                window.visitors.push(pos.toArray());
-              }
-            });
-          };
-        });
-      });
-    }
     await page.goto(url + path, { waitUntil: "domcontentloaded" });
     await ready();
     await until("guest join", () => joins.length && outbound.length);
@@ -103,6 +78,9 @@ await withTestAccount(registryPort => withRoomServer(async ({ dir, url }) => {
       const button = b.page.getByRole("button", { name, exact: true });
       return phone ? button.tap() : button.click();
     };
+    await act("Portal map");
+    await act("Visit gate");
+    await act("Garden of Thoughts");
     await act("Play Light Loop");
     await a.page.locator(".hall-online").waitFor({ state: "detached" });
     await act("Back to Portal Hall");
@@ -147,67 +125,22 @@ await withTestAccount(registryPort => withRoomServer(async ({ dir, url }) => {
     console.log("PASS solo exit, same-tab return, reload, separate profile and clean departures");
     await a.page.close();
 
-    const sandbox = "/space/1#world=3";
-    const enter = async () => visit(await browser.newContext(phone
-      ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
-      : { viewport: { width: 1100, height: 720 } }), sandbox);
-    const first = await enter();
-    const count = (peer, n) => peer.page.getByText(n + " online", { exact: true }).waitFor();
-    await count(first, 1);
-    const second = await enter();
-    const together = async () => {
-      await Promise.all([count(first, 2), count(second, 2)]);
-      for (const peer of [first, second]) {
-        await peer.page.bringToFront();
-        await peer.page.waitForFunction(() => window.visitors?.length === 1);
-      }
-    };
-    await together();
-    for (const [peer, x, name] of [[first, 2.1, "sandbox-first"], [second, 0, "sandbox-second"]]) {
-      await peer.page.bringToFront();
-      await peer.page.waitForFunction(x => Math.abs(window.visitors?.[0]?.[0] - x) < 0.08, x);
+    const visitors = await Promise.all(["#world=3", "#build"].map(async hash => {
+      const peer = await visit(await browser.newContext(phone
+        ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+        : { viewport: { width: 1100, height: 720 } }), "/space/1" + hash);
+      await peer.page.getByRole("button", { name: "Portal map" }).waitFor();
+      return peer;
+    }));
+    for (const peer of visitors) {
+      await peer.online(2);
       assert.deepEqual(peer.events.filter(([event]) => event === "presence ready")
-        .map(([, data]) => data.roomId), ["1/world/3"]);
-      assert.ok(!peer.events.some(([event]) => event === "room program state" || event === "room access"));
-      await capture(peer.page, name);
+        .map(([, data]) => data.roomId), ["1"]);
     }
-    await second.page.keyboard.down("w");
-    try {
-      await until("sandbox friend sees walking", () => first.events.some(([event, data]) =>
-        event === "move" && data.position[0] > 1 && data.position[2] < 6.3));
-    } finally { await second.page.keyboard.up("w"); }
-    await first.page.bringToFront();
-    await first.page.waitForFunction(() => window.visitors?.[0]?.[2] < 6.5);
-    console.log("PASS independent Sandbox guests see both models in frame at separate spawns and real movement");
-    const change = hash => second.page.evaluate(value => { location.hash = value; }, hash);
-    await change("#world=2");
-    await Promise.all([count(first, 1), count(second, 1)]);
-    await first.page.waitForFunction(() => !window.visitors?.length);
-    await change("#world=3.oi1-3");
-    await second.page.getByText("Guest world").waitFor();
-    await second.page.waitForURL(url + sandbox + ".mine");
-    await count(first, 1);
-    assert.equal(await second.page.locator(".oi-presence").count(), 0);
-    await second.page.bringToFront();
-    await second.page.getByRole("button", { name: "Back to my world" }).click();
-    await second.page.getByText("Private world", { exact: true }).waitFor();
-    await count(first, 1);
-    await second.page.getByRole("button", { name: "My worlds" }).click();
-    await second.page.getByRole("button", { name: "Join public Sandbox" }).click();
-    await together();
-    await second.page.reload({ waitUntil: "domcontentloaded" });
-    await together();
-    await Promise.all([first, second].map(peer => peer.page.evaluate(() => { location.hash = "#world=1"; })));
-    await Promise.all([first, second].map(peer => until("both arrived in Mint lagoon", () =>
-      peer.events.some(([event, data]) => event === "presence ready" && data.roomId === "1/world/1"))));
-    await together();
-    const positions = await Promise.all([first, second].map(peer => peer.page.evaluate(() => window.visitors[0][0])));
-    assert.ok(Math.abs(positions[0] - positions[1]) > 1.9, "simultaneous arrivals overlap");
-    await second.page.getByRole("button", { name: "Leave Orbit Isles" }).click();
-    await count(first, 1);
-    await first.page.waitForFunction(() => !window.visitors?.length);
+    await visitors[0].page.close();
+    await visitors[1].page.locator(".hall-online").waitFor({ state: "detached" });
     assert.deepEqual(errors, []);
-    console.log("PASS separate world, private copy, rejoin, page reload, simultaneous arrivals and return to hall");
+    console.log("PASS retired destinations stay in the shared hall");
   } finally {
     await browser.close();
   }

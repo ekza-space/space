@@ -18,7 +18,6 @@ type Destination =
   | { kind: "release"; game: string }
   | { kind: "arcade"; game: GameId }
   | { kind: "random" }
-  | { kind: "isles" }
   | { kind: "servers" };
 type Entry = { title: string; detail: string; tint: string; target: Destination };
 
@@ -37,13 +36,13 @@ export const routes: Record<Gate, Entry> = {
   Piano: { title: tr("Grand piano"), detail: tr("Vibe Piano · Bach"), tint: "#ffce80", target: { kind: "scene", hash: "#piano" } },
   Nightshift: { title: tr("Nightshift"), detail: tr("Pier 09 · Solo / 2v2"), tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
   Origin:   { title: "Random World", detail: tr("Enter a random world"), tint: "#bff5ff", target: { kind: "random" } },
-  Isles:    { title: tr("Orbit Isles"), detail: tr("Build solo or together"), tint: "#77ffdf", target: { kind: "isles" } },
+  Isles:    { title: tr("Сад мыслей"), detail: tr("Вырастить дерево диалога"), tint: "#77ffdf", target: { kind: "scene", hash: "#garden" } },
   Forest:   { title: tr("Fablewood"), detail: tr("Gather magic mushrooms"), tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
   Dunes:    arcade("Dunes", tr("Push relics onto golden seals")),
   Stellar:  { title: tr("Computronium"), detail: tr("Puzzle · walk on for Sunset Rise"), tint: "#c6b9ff", target: { kind: "release", game: "computronium" } },
   Relay:    { title: tr("Servers"), detail: tr("Join friends · walk on for Ice Run"), tint: "#81dfff", target: { kind: "servers" } },
   Amethyst: arcade("Amethyst", tr("Bloom all nine flowers")),
-  Reef:     { title: tr("Sky Trail"), detail: tr("Build a trail"), tint: "#8dfff7", target: { kind: "scene", hash: "#build" } },
+  Reef:     { title: tr("Перехват"), detail: tr("Parabola · Перехват"), tint: "#8dfff7", target: { kind: "scene", hash: "#radar" } },
   Horizon:  { title: tr("Sunset Rise"), detail: tr("Jump between terraces"), tint: "#ffb589", target: { kind: "scene", hash: "#run=sunset" } },
   Lagoon:   { title: tr("Ice Run"), detail: tr("Follow the crystal path"), tint: "#adf5ff", target: { kind: "scene", hash: "#run=ice" } },
 };
@@ -97,13 +96,12 @@ export function arrivalPoint(peers: (Vector3Tuple | undefined)[]): Vector3Tuple 
   return lobby;
 }
 
-// Only internal destinations that open immediately. The picker, the server
+// Only internal destinations that open immediately. The server
 // list and remotely fetched releases are never opened by the Random World portal.
 const worlds = gates.flatMap(id => {
   const target = routes[id].target;
   if (target.kind === "scene") return [{ id, hash: target.hash }];
   if (target.kind === "arcade") return [{ id, hash: gameLink(target.game) }];
-  if (target.kind === "isles") return [{ id, hash: "#world=1" }];
   return [];
 });
 export function randomWorld(previous?: string, roll = Math.random()) {

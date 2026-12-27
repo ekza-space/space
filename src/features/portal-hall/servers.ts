@@ -1,24 +1,17 @@
 import { parseGame } from "../arcade/catalog";
 import { resolveLinkUrl } from "../scenes/portal";
 import { parsePlanet } from "../planets/model";
-import { parseWorld } from "../orbit-isles/session";
-import { decode } from "../orbit-isles/model";
 import { courses } from "../sky-trail/courses";
-import { readTrail } from "../sky-trail/model";
-import { liveId } from "../sky-trail/cloud";
 import { nightInvite } from "../multiplayer/invite";
 
 export const invitationLimit = 6600;
 
 function validFragment(hash: string, room: string) {
   if (room === "1" && parsePlanet(hash) !== undefined) return true;
-  if (!hash || hash === "#build" || parseGame(hash,room)) return true;
+  if (!hash || parseGame(hash,room)) return true;
   if (room === "1" && (hash === "#games" || hash === "#nightshift" || !!nightInvite(hash) || hash === "#radar" || hash === "#duel")) return true;
   if (room === "1" && (hash === "#forest" || courses.some(course => course.hash === hash))) return true;
-  if (!/^#(?:world|trail)=[\w.-]+$/.test(hash)) return false;
-  if (hash.startsWith("#trail=")) return !!(liveId(hash) || readTrail(hash));
-  const world = parseWorld(hash);
-  return !!world && (!world.link || !!liveId(world.link) || !!decode(world.link, world.slot));
+  return room === "1" && (hash === "#garden" || /^#garden=[a-f0-9]{32}$/.test(hash));
 }
 
 // Never connect a wallet, room socket or Ekza account to an invitation's host.
