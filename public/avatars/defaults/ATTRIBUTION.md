@@ -5,7 +5,13 @@
 [Ekza](https://ekza.io/) created Orbit, its thumbnail and its three looping
 animations for Ekza Space. The model in `orbit.glb` uses a custom skeleton.
 The `idle` clip plays at rest, `walk` in social rooms and `run` on playable levels.
-The CC0 credits below apply only to the other models and their animations.
+
+## Orbit Kitten
+
+Ekza created Orbit Kitten and its original Hop and Hello animation
+(`ekza-visual-development`, revision 87ee065). The shared model includes
+idle, walk and run clips authored in `scripts/kitten-motion.mjs`.
+Only Nightshift attaches equipment. The wardrobe uses the unarmed kitten.
 
 ## 100 Avatars R1
 

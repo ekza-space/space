@@ -1,5 +1,6 @@
 // Build the Nightshift LOD from ekza-visual-development/models/orbit-kitten.
 // This is intentionally specific to the standalone, tightly packed EKZA rig.
+import { addKittenClips } from "./kitten-motion.mjs";
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { MeshoptSimplifier } from "three/examples/jsm/libs/meshopt_simplifier.module.js";
@@ -70,6 +71,7 @@ for (const { attributes, indices, material } of asset.meshes[0].primitives) {
 }
 
 // Preserve original skin weights, animation, tangent space, and the six embedded textures.
+addKittenClips(asset, chunks);
 const pad = (n) => (4 - (n % 4)) % 4;
 let size = 0;
 const bin = Buffer.concat(
@@ -90,5 +92,5 @@ const output = Buffer.concat([
   words(bin.length, 0x004e4942),
   bin,
 ]);
-await writeFile(new URL("../src/features/nightshift/orbit-kitten.glb", import.meta.url), output);
+await writeFile(new URL("../public/avatars/defaults/orbit-kitten.glb", import.meta.url), output);
 console.log({ triangles, bytes: output.length });

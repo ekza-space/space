@@ -197,7 +197,7 @@ eliminate guards.
 The model is a reduced copy of `models/orbit-kitten/Orbit-Kitten.glb` from
 `ekza-visual-development` (87ee065). Run `node scripts/prepare-orbit-kitten.mjs`
 with that sibling checkout or pass the source GLB path. The script rebuilds
-the bundled model. The vest, insignia and scoped rifle attach in the game.
+the shared wardrobe model with idle, walk and run clips. The vest, insignia and scoped rifle attach in the game.
 
 Move with **WASD**, sprint with **Shift**, jump with **Space** and look with
 the mouse. Hold a mouse button to turn if the browser blocks pointer lock.

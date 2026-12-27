@@ -3,7 +3,7 @@ import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { orbitKitten } from "./kitten";
-import kittenUrl from "./orbit-kitten.glb?url";
+import { KITTEN_AVATAR } from "../avatar/defaultAvatars";
 import { actors } from "./actors";
 import { viewModel } from "./arsenal";
 import { disposeTree, haze } from "./kit";
@@ -14,7 +14,7 @@ import type { Nightshift } from "./session";
 
 export default function NightWorld({ session: s, enabled }: { session: Nightshift; enabled: boolean }) {
   const gl = useThree((state) => state.gl);
-  const source = useLoader(GLTFLoader, kittenUrl);
+  const source = useLoader(GLTFLoader, KITTEN_AVATAR.url);
   const kitten = useMemo(() => orbitKitten(source), [source]);
   const dock = useMemo(yard, []);
   const flare = useMemo(() => {

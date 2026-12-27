@@ -4,7 +4,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { useOrbitFinish } from "../../avatar/OrbitFinish";
-import { DEFAULT_AVATARS, ORBIT_AVATAR } from "../../avatar/defaultAvatars";
+import { DEFAULT_AVATARS, KITTEN_AVATAR, ORBIT_AVATAR } from "../../avatar/defaultAvatars";
 import { KEY_BACK_Z, KEY_TOP_Y, PIANO_KEYS } from "./keyboard";
 import type { KeyboardSource } from "./practice";
 
@@ -85,6 +85,53 @@ function orbit(model: T.Object3D) {
   };
 }
 
+// The kitten faces +Z, with short limbs and an X-out bind pose. Centre its
+// hips on the same seat as Orbit and reach toward the keys with both paws.
+function kitten(model: T.Object3D, atPiano: boolean) {
+  const scale = 2.45;
+  model.scale.setScalar(scale);
+  model.rotation.y = Math.PI;
+  const head = bone(model, "head");
+  const spine = bone(model, "spine");
+  const up = at(0, 1, 0);
+  const across = at(1, 0, 0);
+  const arms = ["left", "right"].map((side, i) => {
+    const sign = i ? -1 : 1;
+    return {
+      thigh: bone(model, side + "UpperLeg"),
+      shin: bone(model, side + "LowerLeg"),
+      upper: bone(model, side + "UpperArm"),
+      shoulder: bone(model, side + "Shoulder"),
+      lower: bone(model, side + "LowerArm"),
+      axis: at(sign, 0, 0),
+      direction: new V(),
+    };
+  });
+  return (seated: number, hands: T.Vector3[], t: number) => {
+    const lean = T.MathUtils.clamp((hands[0].x + hands[1].x) * 0.18, -0.3, 0.3);
+    const reach = atPiano ? seated : 0;
+    model.position.set(lean, seated * (1.3 - 0.269 * scale), lerp(2.59, 3.04, seated));
+    spine.rotation.x = reach * 0.28;
+    head.rotation.set(0.1 - reach * 0.24 + 0.036 * Math.sin(t * 2.5), -lean, 0.044 * Math.sin(t * 1.6));
+    arms.forEach(({ thigh, shin, shoulder, upper, lower, axis, direction }, i) => {
+      thigh.rotation.x = -1.42 * seated;
+      shin.rotation.x = 1.32 * seated;
+      const key = hands[i];
+      shoulder.rotation.y = -axis.x * reach * 0.77;
+      direction.set(
+        (lean - key.x - axis.x * 0.14 * scale) * seated,
+        lerp(-0.65, key.y + 0.12 * reach - model.position.y - 0.472 * scale, seated),
+        lerp(0.21, model.position.z - key.z, seated),
+      );
+      // Aim in the shoulder's local frame, undoing the forward lean first.
+      direction.applyAxisAngle(across, -spine.rotation.x).applyAxisAngle(up, -shoulder.rotation.y);
+      upper.quaternion.setFromUnitVectors(axis, direction.normalize());
+      upper.scale.x = 1 + reach * 0.26;
+      lower.rotation.y = -axis.x * 0.19;
+    });
+  };
+}
+
 function humanoid(model: T.Object3D) {
   const hips = bone(model, "Hips"),
     head = bone(model, "Head");
@@ -154,6 +201,7 @@ export function Pianist({
   // Never apply a rig-specific pose to an unrecognised skeleton or change a cached scene.
   const source = DEFAULT_AVATARS.find((a) => a.url === avatar) ?? ORBIT_AVATAR;
   const gltf = useLoader(GLTFLoader, source.url);
+  const atPiano = !!piano;
   const actor = useMemo(() => {
     const model = clone(gltf.scene);
     model.traverse((o) => {
@@ -164,11 +212,16 @@ export function Pianist({
     });
     return {
       model,
-      pose: source === ORBIT_AVATAR ? orbit(model) : humanoid(model),
+      pose:
+        source === ORBIT_AVATAR
+          ? orbit(model)
+          : source === KITTEN_AVATAR
+            ? kitten(model, atPiano)
+            : humanoid(model),
       start: -1,
       hands: [at(-0.46, 1.88, 1.97), at(0.37, 1.88, 1.97)],
     };
-  }, [gltf, source]);
+  }, [gltf, source, atPiano]);
   useOrbitFinish(actor.model, source.url, concert ? "#89765e" : undefined);
   useEffect(
     () => () =>

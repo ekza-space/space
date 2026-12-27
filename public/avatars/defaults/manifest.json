@@ -10,6 +10,15 @@
       "thumbnail": "thumbs/orbit.webp"
     },
     {
+      "slug": "orbit-kitten",
+      "display_name": "Orbit Kitten",
+      "collection": "Ekza Space",
+      "license": null,
+      "source_url": "https://ekza.io/",
+      "author": "Ekza",
+      "thumbnail": "thumbs/orbit-kitten.webp"
+    },
+    {
       "slug": "witch",
       "display_name": "Witch",
       "collection": "100 Avatars R1",

@@ -1,6 +1,6 @@
-// Space starts with Orbit, an Ekza GLB with its own idle, walk and run clips.
-// Other bundled avatars are CC0 VRMs. The renderer detects VRM by content
-// and handles both formats through the same loader. See public/avatars/defaults/ATTRIBUTION.md.
+// Orbit and Orbit Kitten have native idle, walk and run clips. Other bundled
+// avatars are CC0 VRMs. The renderer detects VRM by content and handles both
+// formats through one loader. See public/avatars/defaults/ATTRIBUTION.md.
 //
 // This module also holds the "bring your own VRM" selection: a persisted
 // custom URL (https:// or ipfs://, survives reloads on this device) and a
@@ -13,6 +13,7 @@ export type DefaultAvatarEntry = {
   name: string;
   url: string;
   thumbnail?: string;
+  keywords?: string;
   collection: string;
   author: string;
   license: "CC0" | null;
@@ -41,10 +42,20 @@ export const ORBIT_AVATAR: DefaultAvatarEntry = {
   sourceUrl: "https://ekza.io/",
 };
 
+export const KITTEN_AVATAR: DefaultAvatarEntry = {
+  ...ORBIT_AVATAR,
+  id: "orbit-kitten",
+  name: "Orbit Kitten",
+  keywords: "cat kitty nightshift котик котёнок котенок кошка 小猫",
+  url: `${DEFAULTS_BASE}/orbit-kitten.glb`,
+  thumbnail: `${DEFAULTS_BASE}/thumbs/orbit-kitten.webp`,
+};
+
 export const FALLBACK_DEFAULT_AVATAR = ORBIT_AVATAR;
 
 export const DEFAULT_AVATARS: DefaultAvatarEntry[] = [
   ORBIT_AVATAR,
+  KITTEN_AVATAR,
   { ...DEFAULT_AVATAR_ATTRIBUTION, id: "witch", name: "Witch", url: `${DEFAULTS_BASE}/witch.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/witch.webp` },
   { ...DEFAULT_AVATAR_ATTRIBUTION, id: "astronaut", name: "Astronaut", url: `${DEFAULTS_BASE}/astronaut.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/astronaut.webp` },
   { ...DEFAULT_AVATAR_ATTRIBUTION, id: "chad", name: "Chad", url: `${DEFAULTS_BASE}/chad.glb`, thumbnail: `${DEFAULTS_BASE}/thumbs/chad.webp` },
