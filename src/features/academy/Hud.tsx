@@ -171,7 +171,7 @@ export default function AcademyHud(props: Props) {
   return <ClassroomHud {...props} />;
 }
 function ClassroomHud({ session: s, room, enabled, leave }: Props) {
-  const { focus, notice, xr, roster } = useSyncExternalStore(s.subscribe, s.snapshot);
+  const { focus, notice, xr, roster, listening } = useSyncExternalStore(s.subscribe, s.snapshot);
   const music = room === "piano",
     chess = room === "chess";
   useLayoutEffect(() => {
@@ -242,37 +242,43 @@ function ClassroomHud({ session: s, room, enabled, leave }: Props) {
             </button>
           </nav>
         )}
-        <div className="ac-view ac-glass">
-          <button
-            aria-label={
-              focus
-                ? tr("Общий план")
-                : chess
-                  ? tr("Вид сверху")
-                  : music
-                    ? tr("Вид от первого лица")
-                    : tr("Приблизить доску")
-            }
-            title={
-              focus
-                ? tr("Общий план")
-                : chess
-                  ? tr("Вид сверху")
-                  : music
-                    ? tr("Сесть за клавиши")
-                    : tr("Приблизить доску")
-            }
-            onClick={() => s.change({ focus: !focus })}
-          >
-            <Icon id={focus ? "collapse" : "expand"} />
-          </button>
-          {!embedded && (
-            <button title={tr("Открыть в VR")} aria-label={tr("Открыть в VR")} onClick={() => void s.enterVR?.()}>
-              <Icon id="vr" />
-              <span>VR</span>
+        {(!music || !listening) && (
+          <div className="ac-view ac-glass">
+            <button
+              aria-label={
+                focus
+                  ? tr("Общий план")
+                  : chess
+                    ? tr("Вид сверху")
+                    : music
+                      ? tr("Вид от первого лица")
+                      : tr("Приблизить доску")
+              }
+              title={
+                focus
+                  ? tr("Общий план")
+                  : chess
+                    ? tr("Вид сверху")
+                    : music
+                      ? tr("Сесть за клавиши")
+                      : tr("Приблизить доску")
+              }
+              onClick={() => s.change({ focus: !focus })}
+            >
+              <Icon id={focus ? "collapse" : "expand"} />
             </button>
-          )}
-        </div>
+            {!embedded && (
+              <button
+                title={tr("Открыть в VR")}
+                aria-label={tr("Открыть в VR")}
+                onClick={() => void s.enterVR?.()}
+              >
+                <Icon id="vr" />
+                <span>VR</span>
+              </button>
+            )}
+          </div>
+        )}
       </header>
       {notice && (
         <div role="status" className="ac-notice ac-glass">

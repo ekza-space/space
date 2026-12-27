@@ -43,15 +43,6 @@ export default function OnlineWorld({ session, room, avatar, club }: Props) {
           })}
         </>
       )}
-      {room === "piano" &&
-        !focus &&
-        others.slice(0, 6).map((id, i) => {
-          const x = (i % 2 === 0 ? 1.59 : -2.42) + (i % 2 === 0 ? 1 : -1) * Math.floor(i / 2) * 0.99;
-          const z = (i % 2 === 0 ? -0.63 : 1.55) + Math.floor(i / 2) * 0.75;
-          return (
-            <Seat key={id} id={id} at={[x, 0, z]} yaw={Math.atan2(x, z - 0.6)} size={0.91} standing label />
-          );
-        })}
     </SeatContext.Provider>
   );
 }

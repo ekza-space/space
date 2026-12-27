@@ -11,7 +11,7 @@ const Board = lazy(() => import("./chess/Board"));
 const Studio = lazy(() => import("./piano/Studio"));
 
 type Props = { session: Academy; room: Room; avatar: string };
-function Lens({ session, room }: { session: Academy; room: Room }) {
+function Lens({ session, room, extra }: { session: Academy; room: Room; extra: number }) {
   const get = useThree((s) => s.get),
     set = useThree((s) => s.set);
   const lens = useMemo(() => new T.PerspectiveCamera(42, 1, 0.025, 90), []);
@@ -68,11 +68,7 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
       if (drag.id !== e.pointerId) return;
       const limit = room === "math" ? 0.62 : Math.PI;
       drag.az = T.MathUtils.clamp(drag.dx + (drag.x - e.clientX) * 0.006, -limit, limit);
-      drag.el = T.MathUtils.clamp(
-        drag.dy + (e.clientY - drag.y) * 0.004,
-        room === "chess" ? -0.55 : -0.18,
-        0.43,
-      );
+      drag.el = T.MathUtils.clamp(drag.dy + (e.clientY - drag.y) * 0.004, room === "chess" ? -0.55 : -0.18, 0.43);
       wake();
     };
     const end = () => {
@@ -104,12 +100,14 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
     };
   }, [gl, drag, room, session, get]);
   useFrame(({ size, invalidate, frameloop }, dt) => {
-    const { xr, focus, roster } = session.snapshot();
+    const { xr, focus, roster, listening } = session.snapshot();
     const music = room === "piano",
       chess = room === "chess";
     const lobby = chess && session.match?.snapshot().view === "lobby";
     const social = chess && !lobby && !focus && !!roster;
-    const audience = music && roster && Object.keys(roster.peers).length > 0;
+    const audience = focus ? 1 : extra + 1;
+    const visiting = music && !!listening && !focus;
+    const gallery = audience > 1 && !visiting;
     const scale = lobby ? session.match!.hallScale : 1;
     lens.far = 90 * scale;
     const parent = rig.current!;
@@ -147,11 +145,19 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
         : music
           ? focus
             ? 1.19
-            : 4.71
+            : visiting
+              ? 3.85
+              : gallery
+                ? audience > 3
+                  ? 7.4
+                  : 5.68
+                : 4.71
           : focus
             ? 4.375
             : 8.85;
-    const azimuth = focus ? 0 : (music ? 0.96 : 0) + drag.az + approach * 0.63;
+    const azimuth = focus
+      ? 0
+      : (music ? (gallery ? 0.09 : visiting ? 0.76 : 0.96) : 0) + drag.az + approach * 0.63;
     const elevation = lobby
       ? focus
         ? 1.54
@@ -164,7 +170,7 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
           ? music
             ? 0.462
             : 0
-          : (music ? 0.315 : 0.076) + drag.el;
+          : (music ? (gallery ? 0.47 : visiting ? 0.405 : 0.315) : 0.076) + drag.el;
     const distance = radius * (focus ? 1 : lobby ? Math.min(1.05, drag.zoom) : drag.zoom);
     const destination = new T.Vector3()
       .setFromSphericalCoords(distance, Math.PI / 2 - elevation, azimuth)
@@ -185,9 +191,13 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
         : music
           ? focus
             ? 1.94
-            : audience
-              ? 5.42
-              : 4.39
+            : visiting
+              ? 3.5
+              : gallery
+                ? narrow
+                  ? 6.75
+                  : audience * 3.12 + 0.98
+                : 4.39
           : focus
             ? 6.18
             : 8.11;
@@ -232,10 +242,18 @@ function Lens({ session, room }: { session: Academy; room: Room }) {
 const MuseumScene = lazy(() => import("./chess/museum/Scene"));
 const TowerArena = lazy(() => import("./duel/Arena"));
 export default function World(props: Props) {
-  if (props.room === "museum") return <Suspense fallback={null}><MuseumScene session={props.session}/></Suspense>;
-  if (props.room === "duel") return (
-    <Suspense fallback={null}><TowerArena {...props} /></Suspense>
-  );
+  if (props.room === "museum")
+    return (
+      <Suspense fallback={null}>
+        <MuseumScene session={props.session} />
+      </Suspense>
+    );
+  if (props.room === "duel")
+    return (
+      <Suspense fallback={null}>
+        <TowerArena {...props} />
+      </Suspense>
+    );
   if (props.room === "radar") return <Orbit session={props.session} />;
   return <Classroom {...props} />;
 }
@@ -244,15 +262,17 @@ function Classroom({ session, room, avatar }: Props) {
   const light = useRef<T.DirectionalLight>(null);
   const music = room === "piano",
     chess = room === "chess";
+  const { xr, roster } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const extra = music && roster?.online ? Math.min(Object.keys(roster.peers).length, 4) : 0;
+  const multiple = extra > 0;
   const set = useMemo(() => {
-    const environment = hall(music || chess, chess);
+    const environment = hall(music || chess, chess, multiple);
     if (chess)
       environment.traverse((o) => {
         o.castShadow = false;
       });
     return environment;
-  }, [music, chess]);
-  const { xr } = useSyncExternalStore(session.subscribe, session.snapshot);
+  }, [music, chess, multiple]);
   useLayoutEffect(() => {
     const shadow = gl.shadowMap,
       tone = gl.toneMapping,
@@ -274,7 +294,9 @@ function Classroom({ session, room, avatar }: Props) {
   useFrame(({ clock }, dt) => {
     const target = chess ? (session.match?.hallScale ?? 1) : 1;
     const alpha = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1 - Math.exp(-dt * 12);
-    set.scale.setScalar(T.MathUtils.lerp(set.scale.x, target, alpha));
+    set.scale.x = T.MathUtils.lerp(set.scale.x, target + extra * 0.24, alpha);
+    set.scale.y = T.MathUtils.lerp(set.scale.y, target + extra * 0.06, alpha);
+    set.scale.z = T.MathUtils.lerp(set.scale.z, target + extra * 0.12, alpha);
     if (clock.elapsedTime - last.current > (xr ? 0.18 : music ? 0.08 : 0.18)) {
       gl.shadowMap.needsUpdate = true;
       last.current = clock.elapsedTime;
@@ -282,7 +304,7 @@ function Classroom({ session, room, avatar }: Props) {
   });
   return (
     <>
-      <Lens session={session} room={room} />
+      <Lens session={session} room={room} extra={extra} />
       <Immersive session={session} room={room} />
       <color attach="background" args={["#152141"]} />
       <hemisphereLight args={["#ffeedd", "#f8b5a4", chess ? 1.62 : music ? 0.84 : 1.37]} />

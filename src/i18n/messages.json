@@ -2089,5 +2089,22 @@
   "Показать ещё": {"en":"Show more","zh":"显示更多"},
   "Пьесы со стрелкой открываются в Vibe Piano. Может потребоваться вход или подписка.": {"en":"Pieces marked ↗ open in Vibe Piano. Sign-in or a subscription may be required.","zh":"标有 ↗ 的曲目在 Vibe Piano 中打开，可能需要登录或订阅。"},
   "В ленте коснитесь ноты или потяните лист. Нажмите IN в первом такте и OUT в последнем. Крестик рядом с OUT снимает повтор.": {"en":"Tap a note or drag the ribbon to move. Set IN on the first bar and OUT on the last bar. The cross next to OUT clears the loop.","zh":"点按音符或拖动乐谱。在第一小节按 IN，最后一小节按 OUT。点击 OUT 旁的叉号即可取消循环。"},
-  "Сыграно до конца": {"en":"Piece complete","zh":"练习完成"}
+  "Сыграно до конца": {"en":"Piece complete","zh":"练习完成"},
+  "Играть для зала": {"en":"Play for the room","zh":"公开演奏"},
+  "Завершить эфир": {"en":"Stop sharing","zh":"结束演奏"},
+  "В эфире": {"en":"Live","zh":"演奏中"},
+  "Зал": {"en":"Room","zh":"大厅"},
+  "Рояли в зале": {"en":"Pianos in the room","zh":"演奏大厅"},
+  "Выберите рояль, чтобы подойти к нему. Звучит только выбранный инструмент.": {"en":"Select a piano to move closer. You’ll hear only that piano.","zh":"选择一架钢琴即可走近，只会听到所选的钢琴。"},
+  "Тихая практика": {"en":"Private practice","zh":"私密练习"},
+  "Мой рояль": {"en":"My piano","zh":"我的钢琴"},
+  "Имя или произведение": {"en":"Player or piece","zh":"演奏者或曲名"},
+  "Слушать": {"en":"Listen","zh":"聆听"},
+  "Рояль № {0}": {"en":"Piano {0}","zh":"{0} 号钢琴"},
+  "Предыдущий рояль": {"en":"Previous piano","zh":"上一架钢琴"},
+  "Следующий рояль": {"en":"Next piano","zh":"下一架钢琴"},
+  "Исполнитель пока не включил звук для зала.": {"en":"This player is practising privately.","zh":"这位演奏者还没有公开演奏。"},
+  "Исполнитель вышел из зала": {"en":"This player has left the room","zh":"演奏者已离开大厅"},
+  "«Играть для зала» передаёт нажатия клавиш и название пьесы. Микрофон не используется. Записи нет.": {"en":"Play for the room shares keystrokes on the piano and the piece title. No microphone or recording.","zh":"公开演奏仅分享琴键动作和曲名。不使用麦克风，也不会录音。"},
+  "Участники услышат только рояль. Нажмите ещё раз, чтобы выключить.": {"en":"Others hear your piano only. Click again to stop sharing.","zh":"其他人只能听到钢琴。再次点击即可停止分享。"}
 }

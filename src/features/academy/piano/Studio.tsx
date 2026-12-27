@@ -1,7 +1,9 @@
+import { tr } from "../../../i18n";
+import { gallery, row, spacing, type Feed } from "./gallery";
 import { useSeats } from "../Seats";
-import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { PMREMGenerator } from "three";
+import { Group, PMREMGenerator } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Academy } from "../session";
 import { canvasMap } from "../kit";
@@ -46,11 +48,94 @@ function Stand({ piano }: { piano: Practice }) {
     </group>
   );
 }
-export default function Studio({ session, avatar }: { session: Academy; avatar: string }) {
-  const { focus, xr } = useSyncExternalStore(session.subscribe, session.snapshot);
+function Plaque({
+  name,
+  number,
+  live,
+  selected,
+}: {
+  name: string;
+  number: number;
+  live: boolean;
+  selected: boolean;
+}) {
+  const map = useMemo(() => {
+    const image = canvasMap(640, 128),
+      c = image.image.getContext("2d") as CanvasRenderingContext2D;
+    c.fillStyle = selected ? "#09524e" : "#111929ed";
+    c.beginPath();
+    c.roundRect(5, 5, 630, 118, 52);
+    c.fill();
+    c.strokeStyle = live ? "#83f0d7" : "#ffdeb4b0";
+    c.lineWidth = 4;
+    c.stroke();
+    c.fillStyle = live ? "#8aefd6" : "#ffcb83";
+    c.font = "bold 44px system-ui";
+    c.fillText(String(number).padStart(2, "0"), 39, 80, 87);
+    c.fillStyle = "#fff";
+    c.font = "bold 49px system-ui";
+    c.fillText(name, 136, 82, live ? 330 : 452);
+    if (live) {
+      c.fillStyle = "#8aefd6";
+      for (let i = 0; i < 5; i++) {
+        const h = [22, 53, 36, 64, 28][i];
+        c.fillRect(500 + 18 * i, 64 - h / 2, 10, h);
+      }
+    }
+    image.needsUpdate = true;
+    return image;
+  }, [name, number, selected, live]);
+  useEffect(() => () => map.dispose(), [map]);
+  return (
+    <sprite position={[0, 2.12, 0.48]} scale={[1.59, 0.318, 1]} renderOrder={12}>
+      <spriteMaterial map={map} transparent depthWrite={false} depthTest={false} toneMapped={false} />
+    </sprite>
+  );
+}
+function Station({ x, onVisit, children }: { x: number; onVisit?: () => void; children: ReactNode }) {
+  const ref = useRef<Group>(null);
+  const initial = useRef(x);
+  useFrame((_, dt) => {
+    const node = ref.current!;
+    if (Math.abs(x - node.position.x) < 0.001 || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      node.position.x = x;
+    else node.position.x += (x - node.position.x) * (1 - Math.exp(-dt * 9));
+  });
+  return (
+    <group
+      ref={ref}
+      position-x={initial.current}
+      onClick={
+        onVisit
+          ? (e) => {
+              e.stopPropagation();
+              if (e.delta < 6) onVisit();
+            }
+          : undefined
+      }
+    >
+      {children}
+    </group>
+  );
+}
+const noop = () => {};
+function Visitor({ id, feed }: { id: string; feed: Feed }) {
   const Seat = useSeats();
-  const piano = practice(session);
-  const { active, needed, free, reading } = useSyncExternalStore(piano.subscribe, piano.snapshot);
+  const keys = useSyncExternalStore(feed.subscribe, feed.snapshot);
+  return (
+    <group position-y={0.03} scale={0.49}>
+      <GrandBody />
+      <Keyboard activeMidis={keys.active.map((n) => n.midi)} hintMidis={[]} onPress={noop} onRelease={noop} />
+      {Seat && <Seat id={id} at={[0, 1.14, 3.04]} size={1 / 0.49} piano={feed} />}
+    </group>
+  );
+}
+export default function Studio({ session, avatar }: { session: Academy; avatar: string }) {
+  const state = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { focus, xr, roster, listening, sharingPiano } = state;
+  const { ids, visible, me, start, center } = row(state);
+  const hall = gallery(session);
+
   // If the player switched halls in XR, the in-world controls can now bind the lazy piano.
   useLayoutEffect(() => {
     if (session.snapshot().xr) session.change({});
@@ -74,12 +159,48 @@ export default function Studio({ session, avatar }: { session: Academy; avatar: 
     };
   }, [scene, gl]);
   return (
+    <>
+      {visible.map((id, i) => {
+        const mine = id === me,
+          peer = roster?.peers[id],
+          selected = id === listening;
+        const title = mine ? tr("Вы здесь") : peer?.nickname || tr("Гость");
+        return (
+          <Station
+            key={id || "self"}
+            x={(start + i - center) * spacing}
+            onVisit={
+              focus || xr || selected || (mine && !listening) ? undefined : () => hall.tune(mine ? undefined : id)
+            }
+          >
+            {!focus && !listening && !xr && ids.length > 1 && (
+              <Plaque
+                number={start + i + 1}
+                name={title}
+                selected={selected}
+                live={mine ? !!sharingPiano : !!peer?.piano}
+              />
+            )}
+            {mine ? <Local session={session} avatar={avatar} /> : <Visitor id={id} feed={hall.feed(id)} />}
+          </Station>
+        );
+      })}
+    </>
+  );
+}
+
+function Local({ session, avatar }: { session: Academy; avatar: string }) {
+  const { focus, xr, listening } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const Seat = useSeats(),
+    piano = practice(session);
+  const { active, needed, free, reading } = useSyncExternalStore(piano.subscribe, piano.snapshot);
+  return (
     <group position={[0, 0.03, 0]} scale={0.49}>
       <GrandBody />
       {(!reading || !focus || xr) && <Stand piano={piano} />}
       <Keyboard
         activeMidis={active.map((n) => n.midi)}
-        hintMidis={free ? [] : needed}
+        hintMidis={free || listening ? [] : needed}
         onPress={piano.press}
         onRelease={piano.release}
       />

@@ -1,0 +1,213 @@
+.pg-controls,
+.pg-listening,
+.pg-notes,
+.pg-notes > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.ac-music .pg-actions {
+  position: absolute;
+  bottom: calc(100% + 13px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 29px;
+  padding: 5px;
+}
+.ac-music .pg-controls button {
+  font-size: 14px;
+  min-height: 40px;
+  border-radius: 22px;
+}
+.ac-music .pg-list {
+  color: var(--mint);
+  background: #8aefd612;
+}
+.pg-list i {
+  width: 8px;
+  height: 8px;
+  background: var(--mint);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #8aefd618;
+}
+.ac-music .pg-controls .pg-open,
+.ac-music .pg-home {
+  color: #302010;
+  background: var(--gold);
+}
+.ac-music .pg-controls .pg-open[aria-pressed="true"] {
+  background: var(--mint);
+  color: #08261f;
+}
+.ac-music .pg-controls .pg-open:hover,
+.ac-music .pg-home:hover {
+  filter: brightness(1.1);
+}
+.ac-music .pg-listener {
+  width: min(510px, 96vw);
+  pointer-events: auto;
+  padding: 17px;
+}
+.pg-listening {
+  justify-content: space-between;
+  text-align: center;
+}
+.pg-listening > div {
+  min-width: 0;
+}
+.pg-listening strong,
+.pg-listening span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-listening small {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.55px;
+  color: var(--gold);
+  font-weight: 780;
+}
+.pg-listening strong {
+  font-size: 22px;
+}
+.pg-listening span {
+  font-size: 14px;
+  color: #c2d0e0;
+}
+.pg-listening button,
+.pg-mute {
+  background: #ffffff0d;
+}
+.pg-notes {
+  gap: 14px;
+  height: 40px;
+  margin: 6px 0;
+  color: var(--mint);
+  font-size: 14px;
+}
+.pg-notes > div {
+  position: relative;
+  flex: 1;
+  max-width: 320px;
+  height: 31px;
+  background: #0d1528;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.pg-notes i {
+  position: absolute;
+  top: 0;
+  width: 1.923%;
+  height: 100%;
+  background: #fffaea;
+  transform: translateX(-50%);
+  border-right: 1px solid #273149;
+  border-radius: 0 0 2px 2px;
+}
+.pg-notes i[data-black="true"] {
+  width: 1.16%;
+  height: 64%;
+  background: #0d1528;
+  z-index: 1;
+}
+.pg-notes i[data-hand] {
+  background: var(--gold);
+  box-shadow: 0 0 9px var(--gold);
+  z-index: 2;
+}
+.pg-notes i[data-hand="left"] {
+  background: var(--mint);
+  box-shadow: 0 0 9px var(--mint);
+}
+.pg-notes span {
+  max-width: 40%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-notes[data-count="0"] {
+  opacity: 0.55;
+}
+.pg-listener p {
+  color: #c3cede;
+  text-align: center;
+  font-size: 13px;
+  margin: 12px 0 15px;
+}
+.pg-directory p {
+  margin: 0;
+  color: #d4dfeb;
+  font-size: 14px;
+}
+.pg-directory .pg-person em {
+  background: #ffcb8314;
+  color: var(--gold);
+  font: 700 14px/34px system-ui;
+  padding: 0 8px;
+  border-radius: 11px;
+}
+.pg-directory .pg-person > span {
+  flex: 1;
+}
+.pg-directory .pg-person[data-live="true"] em {
+  background: #8aefd614;
+  color: var(--mint);
+}
+.pg-directory .pg-person b {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--mint);
+}
+@media (max-width: 600px) {
+  .ac-music .pg-controls button {
+    padding: 0 9px;
+    font-size: 12px;
+    gap: 6px;
+    min-height: 37px;
+  }
+  .ac-music .pg-controls {
+    gap: 3px;
+    padding: 4px;
+  }
+  .pg-actions button svg {
+    display: none;
+  }
+  .pg-listening button {
+    padding: 0 7px;
+  }
+  .pg-directory .pg-person b svg {
+    display: none;
+  }
+  .pg-listening strong {
+    font-size: 19px;
+  }
+}
+@media (max-width: 370px) {
+  .ac-music .pg-controls button {
+    font-size: 11px;
+    padding: 0 7px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .ac-music .pg-actions {
+    position: static;
+    transform: none;
+    width: max-content;
+    margin: auto;
+    padding: 0 3px;
+  }
+  .ac-music .pg-controls button {
+    min-height: 27px;
+    font-size: 12px;
+  }
+  .ac-music .ac-panel:has(.pg-actions) {
+    max-height: 42dvh;
+  }
+  .ac-music .ac-panel.pg-listener {
+    max-height: 50dvh;
+  }
+}

@@ -22,6 +22,7 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
 
   function update(id: string, data: Partial<RemoteClient>, position?: Vector3Tuple) {
     const old = Object.prototype.hasOwnProperty.call(clients, id) ? clients[id] : undefined;
+    const piano=data.piano===undefined?old?.piano:data.piano;
     const study = data.study === undefined ? old?.study : data.study;
     const nickname = data.nickname ?? old?.nickname;
     const avatar = data.avatar ?? old?.avatar;
@@ -40,11 +41,11 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
         motion = { position, rotation };
       }
     }
-    if (old && old.study === study && old.motion === motion && old.avatar === avatar &&
+    if (old && old.piano===piano && old.study === study && old.motion === motion && old.avatar === avatar &&
         old.nickname === nickname && old.avatarHeightScale === avatarHeightScale) return;
     clients = {
       ...clients,
-      [id]: { id, avatar, nickname, avatarHeightScale, motion, ...(study ? {study} : {}),
+      [id]: { id, avatar, nickname, avatarHeightScale, motion, ...(study ? {study} : {}), ...(piano?{piano}:{}),
         position: motion?.position, rotation: motion?.rotation },
     };
     return clients;

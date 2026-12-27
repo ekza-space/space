@@ -124,6 +124,9 @@ export function academyRoom(room: string | undefined, hash: string): Room | null
         : null;
 }
 type State = {
+  listening?:string;
+  sharingPiano?:boolean;
+  mutedPiano?:boolean;
   chessName?: string;
   roster?: { id?: string; peers: import("../../world/types").RemoteClients; online: boolean };
   lesson: number;
@@ -162,7 +165,7 @@ export class Academy {
     this.state = { ...this.state, ...patch };
     this.listeners.forEach((cb) => cb());
   };
-  mathSocket?: import("../../realtime/protocol").RealtimeSocket;
+  academySocket?: import("../../realtime/protocol").RealtimeSocket;
   chess?: Study;
   match?: import("./chess/match").Match;
   connectDuel?: () => import("socket.io-client").Socket;
@@ -170,6 +173,7 @@ export class Academy {
   connectClub?: () => import("socket.io-client").Socket;
   nickname = "";
   piano?: Practice;
+  gallery?:import("./piano/gallery").Gallery;
   cancelGuide?: () => void;
   enterVR?: () => Promise<void>;
   // The standalone club and native document have no Space route.

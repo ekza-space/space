@@ -145,7 +145,7 @@ function pendant(k: Kit, x: number, y: number, z: number) {
   halo(k.group, [x, y - 0.11, z + 0.06], 1.4, 1.4, "#ff9b37", 0.53);
 }
 
-export function hall(music: boolean, chess = false) {
+export function hall(music: boolean, chess = false,gallery=false) {
   const k = new Kit(),
     r = seed(6236);
   sky(k, music);
@@ -212,7 +212,7 @@ export function hall(music: boolean, chess = false) {
     plant(k, side * 5.36, z + 0.94, 0.88, r);
   }
   if (music) {
-    if (!chess) for (let i = 0; i < 6; i++)
+    if (!chess) for (let i = gallery?2:0; i < (gallery?5:6); i++)
       pendant(k, Math.sin(i * 1.047) * 3.2, 2.83 + 0.44 * (i % 2), Math.cos(i * 1.047) * 3.23);
     k.cyl([0, 0.007, 0], 2.65, 0.011, petrol, 2.65, 64);
     for (const rad of [2.28, 2.35, 2.58]) k.ring([0, 0.017, 0], rad, 0.012, gold, flat);

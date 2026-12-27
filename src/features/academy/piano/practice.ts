@@ -34,7 +34,7 @@ export function unpack(row: number[], hand: Hand = "both") {
 }
 
 // Small offline instrument for monitoring key input. Independent voices for repeated keys.
-class Monitor {
+export class Monitor {
   ctx?: AudioContext;
   wave?: PeriodicWave;
   enable() {
@@ -81,7 +81,8 @@ class Monitor {
     this.wave = undefined;
   }
 }
-type Voice = { midi: number; side: string; off?: () => void };
+export type KeyboardSource = { snapshot(): { active: readonly { midi: number; side: string }[] } };
+type Voice = { velocity: number; strike: number; midi: number; side: string; off?: () => void };
 type View = {
   piece: number;
   selected?: Piece;
@@ -130,6 +131,16 @@ export class Practice {
   private set(patch: Partial<View>) {
     this.state = { ...this.state, ...patch };
     this.listeners.forEach((cb) => cb());
+  }
+  spectating = false;
+  private strike = 0;
+  chord() {
+    const keys = new Map<number, [number, number, number]>();
+    const add = (voice: Voice) =>
+      keys.set(voice.midi, [voice.midi, voice.side === "left" ? -voice.velocity : voice.velocity, voice.strike]);
+    this.sustained.forEach((set) => set.forEach(add));
+    this.down.forEach(add);
+    return [...keys.values()].slice(-24);
   }
   private down = new Map<string, Voice>();
   private pedals = new Set<string>();
@@ -263,13 +274,15 @@ export class Practice {
     void this.input.connect(kind);
   };
   press = (midi: number, token: string, velocity = 90, automatic = false) => {
-    if (midi < 21 || midi > 108) return;
+    if (this.spectating || midi < 21 || midi > 108) return;
     if (!automatic && this.state.demo) this.stop();
     if (!automatic && this.state.audible) this.monitor.enable();
     this.down.get(token)?.off?.();
     const { index, free, done, needed, hand } = this.state;
     const note = free ? undefined : unpack(this.piece.rows[index], hand).find((n) => n.midi === midi);
     this.down.set(token, {
+      velocity,
+      strike: ++this.strike,
       midi,
       side: note?.side ?? (midi < 60 ? "left" : "right"),
       off: this.state.audible ? this.monitor.play(midi, velocity) : undefined,
@@ -312,6 +325,7 @@ export class Practice {
         this.pedals.delete(channel);
         this.sustained.get(channel)?.forEach((v) => v.off?.());
         this.sustained.delete(channel);
+        this.set({});
       }
     }
     if (cmd === 176 && (key === 120 || key === 123)) this.stop();
@@ -334,6 +348,7 @@ export class Practice {
       : this.piece.rows[this.state.index][0];
   }
   demo = () => {
+    if (this.spectating) return;
     if (this.state.demo) {
       this.stop();
       return;
