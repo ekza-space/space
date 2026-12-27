@@ -90,7 +90,9 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
     : chess
       ? player + chess.instruction
       : piano
-        ? tr("Инвенция №") + " " + (midi + 1) + "   ·   " + piano.piece.title + "   ·   BWV " + piano.piece.bwv
+        ? midi < 0
+          ? piano.piece.title
+          : tr("Инвенция №") + " " + (midi + 1) + "   ·   " + piano.piece.title + "   ·   BWV " + piano.piece.bwv
         : question;
   const actions: Action[] = multiplayer
     ? [...matchControls(duel), [tr("Выйти"), leave]]
@@ -107,7 +109,7 @@ function Panel({ session: s, room }: { session: Academy; room: Room }) {
         ? [
             [tr("‹ Бах"), () => piano.choose((midi + 14) % 15)],
             [tr("Бах ›"), () => piano.choose((midi + 1) % 15)],
-            [tr("С начала"), () => piano.jump(0)],
+            [tr("С начала"), piano.restart],
             [tr("Демо / стоп"), piano.demo],
             [tr("Шахматы"), s.toChess],
             [tr("Лекторий"), () => s.go("#academy")],

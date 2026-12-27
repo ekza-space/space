@@ -226,7 +226,7 @@ function ClassroomHud({ session: s, room, enabled, leave }: Props) {
             <span>EKZA SPACE</span>
           </span>
         )}
-        {(!roster || room !== "math") && (
+        {(!roster || (room !== "math" && !music)) && (
           <nav className="ac-glass" aria-label={tr("Залы")}>
             <button aria-pressed={room === "math"} onClick={() => s.go("#academy")}>
               <Icon id="math" />

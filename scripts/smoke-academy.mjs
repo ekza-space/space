@@ -87,9 +87,12 @@ try {
   await page.keyboard.press("KeyE");
   await page.getByText("Сыграйте Фа4").waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByLabel("Инвенция", { exact: true }).selectOption("14");
+  await button("Библиотека").click();
+  await page.getByRole("searchbox").fill("BWV 786");
+  await page.locator(".vp-results button").first().click();
+  await button("Свернуть ноты").click();
   await button("Ноты").click();
-  await page.locator(".ac-sheet canvas").waitFor();
+  await page.locator(".vp-paper canvas.is-ribbon").waitFor();
   await button("Демо").click();
   await button("Пауза").click();
   // Switch from the mobile piano, then play both white moves on the actual board.
@@ -142,11 +145,12 @@ try {
       contents: `
     import { pieces } from "./src/features/academy/piano/practice";
     import { engrave } from "./src/features/academy/piano/score";
+    import { lessons } from "./public/vibe/v1/practice.json";
     window.checkScores=()=>{
       let bars=0,steps=0;
-      for(const piece of pieces){
+      for(const piece of [...pieces,...Object.values(lessons)]){
         for(let i=0;i<Math.ceil(piece.length/piece.bar);i++){
-          const score=engrave(piece,i);
+          const score=engrave(piece,i,true);
           let previous=0;
           for(const [tick] of piece.rows){
             if(Math.floor(tick/piece.bar)!==i)continue;
@@ -167,10 +171,10 @@ try {
   });
   const tab = await browser.newPage();
   await tab.addScriptTag({ content: engraving.outputFiles[0].text });
-  assert.deepEqual(await tab.evaluate(() => window.checkScores()), { bars: 489, steps: 5721 });
+  assert.deepEqual(await tab.evaluate(() => window.checkScores()), { bars: 1512, steps: 12803 });
   assert.deepEqual(errors, []);
   console.log(
-    "Academy offline preview, 28 topics, four exercises, chess mate and replay, BLE and system MIDI doubles, 489 bars and 5721 cursors passed.",
+    "Academy offline preview, 28 topics, four exercises, chess mate and replay, BLE and system MIDI doubles, 1512 bars and 12803 cursors passed.",
   );
 } finally {
   await browser.close();
