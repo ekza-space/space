@@ -35,7 +35,7 @@ export const routes: Record<Gate, Entry> = {
   Chess: { title: tr("Chess club"), detail: tr("Play or watch live"), tint: "#dfbcff", target: { kind: "scene", hash: "#club" } },
   Piano: { title: tr("Grand piano"), detail: tr("Vibe Piano · Bach"), tint: "#ffce80", target: { kind: "scene", hash: "#piano" } },
   Nightshift: { title: tr("Nightshift"), detail: tr("Pier 09 · Solo / 2v2"), tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
-  Origin:   { title: tr("Magic portal"), detail: tr("Enter a random world"), tint: "#bff5ff", target: { kind: "random" } },
+  Origin:   { title: "Random World", detail: tr("Enter a random world"), tint: "#bff5ff", target: { kind: "random" } },
   Isles:    { title: tr("Orbit Isles"), detail: tr("Build solo or together"), tint: "#77ffdf", target: { kind: "isles" } },
   Forest:   { title: tr("Fablewood"), detail: tr("Gather magic mushrooms"), tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
   Dunes:    arcade("Dunes", tr("Push relics onto golden seals")),
@@ -97,7 +97,7 @@ export function arrivalPoint(peers: (Vector3Tuple | undefined)[]): Vector3Tuple 
 }
 
 // Only internal destinations that open immediately. The picker, the server
-// list and remotely fetched releases are never opened by the magic portal.
+// list and remotely fetched releases are never opened by the Random World portal.
 const worlds = gates.flatMap(id => {
   const target = routes[id].target;
   if (target.kind === "scene") return [{ id, hash: target.hash }];

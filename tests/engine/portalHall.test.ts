@@ -228,6 +228,7 @@ test("arrivals stand apart, keep their spot and never teleport on roster changes
 });
 
 test("magic sends players directly to an internal world without an immediate repeat", () => {
+  assert.equal(routes.Origin.title, "Random World");
   assert.deepEqual(routes.Origin.target, { kind: "random" });
   const expected = gates.filter(id => ["scene", "arcade", "isles"].includes(routes[id].target.kind));
   const outcomes = expected.map((_, i) => randomWorld(undefined, (i + 0.5) / expected.length));

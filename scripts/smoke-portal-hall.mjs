@@ -116,7 +116,7 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Portal map");
     await page.getByText("2 / 14 explored", { exact: true }).waitFor();
     await tap("Return to start");
-    await visit("Magic portal");
+    await visit("Random World");
     for (const [name, hash] of [["Chess club", "#club"], ["Grand piano", "#piano"], ["Math studio", "#academy"]]) {
       await walk(name, "Return to Portal Hall", hash);
       await button("Enter " + name).waitFor();

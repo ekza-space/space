@@ -3,7 +3,9 @@ import * as T from "three";
 import { routes } from "./navigation";
 import type { IslandGate } from "./islands";
 
-function sign(id: IslandGate) {
+type SignGate = IslandGate | "Origin";
+
+function sign(id: SignGate) {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 212;
@@ -26,6 +28,25 @@ function sign(id: IslandGate) {
   map.anisotropy = 4;
   return map;
 }
+export function GateSign({ id }: { id: SignGate }) {
+  const map = useMemo(() => sign(id), [id]);
+  useEffect(() => () => map.dispose(), [map]);
+  if (id === "Origin") {
+    // The central arch can be approached from both sides.
+    return (
+      <sprite position={[0, 12.85, 0]} scale={[8.4, 1.74, 1]}>
+        <spriteMaterial map={map} alphaTest={0.1} toneMapped={false} />
+      </sprite>
+    );
+  }
+  return (
+    <mesh position={[0, 2.87, 0.15]}>
+      <planeGeometry args={[4.45, 0.92]} />
+      <meshBasicMaterial map={map} transparent alphaTest={0.1} side={T.DoubleSide} toneMapped={false} />
+    </mesh>
+  );
+}
+
 const outline = [
   [0.42, 0],
   [0.45, 0.05],
@@ -91,8 +112,6 @@ export function IslandArch({
   yaw: number;
   enter: () => void;
 }) {
-  const map = useMemo(() => sign(id), [id]);
-  useEffect(() => () => map.dispose(), [map]);
   const tint = routes[id].tint;
   return (
     <group
@@ -128,10 +147,7 @@ export function IslandArch({
           </mesh>
         </group>
       ))}
-      <mesh position={[0, 2.87, 0.15]}>
-        <planeGeometry args={[4.45, 0.92]} />
-        <meshBasicMaterial map={map} transparent alphaTest={0.1} side={T.DoubleSide} toneMapped={false} />
-      </mesh>
+      <GateSign id={id} />
       <group position={[0, 0.03, 0.43]}>
         {id === "Piano" ? (
           <Keys />
