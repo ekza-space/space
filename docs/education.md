@@ -2,6 +2,8 @@
 
 The classroom panel exposes a public room, **Ask AI**, **Chats** and **Contribute**. All four are available from Agora, math and piano in the connected site. Existing presenter codes control only the separate stage lecture. Public lessons still use the designated teacher. They never enter the volunteer queue.
 
+For a personal Kepos instance and reusable local inference API, see [Private GPU](private-gpu.md).
+
 ## Study
 
 Sign in with Ekza Hub and open **Ask AI**. By default, only a designated Ekza computer can receive the question. To include volunteers, select the consent checkbox. Changing that setting starts a fresh conversation. The computer serving a request receives the subject, language, question, a random lease ID and up to two prior exchanges in this conversation. It gets no account ID, session token or device address. A machine operator can see text sent to their machine and may run modified software. Avoid private information. Treat answers as unverified, especially those labelled as volunteer answers. Answers are plain text. The audience sees only chats started in public mode.

@@ -5,31 +5,8 @@ import { inventory } from "./inventory.mjs";
 import { io } from "socket.io-client";
 import { subjects, completion, endpoint, reviewAnswer } from "./inference.mjs";
 
-export async function verifyLocal(config) {
-  const base = endpoint(config.baseURL);
-  const url = new URL(base);
-  if (
-    config.provider !== "ollama" ||
-    !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
-    url.pathname !== "/" ||
-    config.apiKeyEnv
-  )
-    throw Error("Use a local Ollama daemon.");
-  const res = await fetch(base + "/api/tags", { redirect: "error", signal: AbortSignal.timeout(6000) });
-  if (!res.ok) throw Error("Local Ollama unavailable.");
-  const data = await res.json();
-  const found = data.models?.find((m) => m.name === config.model);
-  if (
-    config.model !== MODEL ||
-    found?.digest !== BUILD ||
-    !found ||
-    !found.size ||
-    found.remote_model ||
-    found.remote_host ||
-    /cloud/i.test(found.name)
-  )
-    throw Error("Install the approved local Gemma 26B build.");
-}
+import { verifyLocal } from "../gpu/local.mjs";
+export { verifyLocal };
 
 export async function contribute(
   topic,
