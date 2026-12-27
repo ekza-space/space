@@ -189,3 +189,118 @@
   max-height: 80vh;
   z-index: 5;
 }
+
+.ch-walk-tip {
+  position: absolute;
+  left: var(--edge);
+  top: calc(var(--edge) + env(safe-area-inset-top) + 64px);
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 11px 15px;
+  font-size: 13px;
+  border-radius: 22px;
+  pointer-events: none;
+}
+.ch-walk-tip kbd,
+.ch-walking kbd {
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  color: var(--mint);
+  font: bold 12px monospace;
+}
+.ch-walking kbd {
+  color: inherit;
+}
+.ac-root .ch-stick {
+  position: absolute;
+  width: clamp(90px, 16dvh, 124px);
+  aspect-ratio: 1;
+  bottom: calc(172px + env(safe-area-inset-bottom));
+  left: calc(20px + env(safe-area-inset-left));
+  border: 2px solid #eafffb66;
+  border-radius: 50%;
+  background: #0e223494;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  display: grid;
+  place-items: center;
+}
+.ch-stick span {
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #90f7d8;
+  box-shadow: 0 3px 14px #0005;
+  pointer-events: none;
+}
+@media (hover: none), (max-width: 760px) {
+  .ch-walk-tip,
+  .ch-walking kbd {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .ac-root .ch-stick {
+    bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+  .ac-root .ch-walking {
+    left: auto;
+    right: 12px;
+    width: min(40vw, 345px);
+    max-height: 54dvh;
+  }
+}
+
+@media (min-width: 760px) and (min-height: 601px) {
+  .ac-root .ch-walking {
+    width: min(860px, 95vw);
+    padding: 14px 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 22px;
+  }
+  .ch-walking .ch-duel-title {
+    display: contents;
+  }
+  .ch-walking .ch-duel-title > div:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .ch-walking .ch-duel-title small {
+    white-space: nowrap;
+  }
+  .ch-walking .ch-duel-title strong {
+    font-size: 17px;
+  }
+  .ch-walking .ch-hist {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+  .ch-walking .ch-hist button {
+    min-height: 28px;
+    font-size: 13px;
+  }
+  .ch-walking .ch-duel-bottom {
+    display: contents;
+  }
+  .ch-walking .ch-duel-bottom p {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+  }
+  .ch-walking .ch-duel-bottom > div {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+  .ch-walking .ch-privacy {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}

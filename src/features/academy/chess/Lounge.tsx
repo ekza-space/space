@@ -79,7 +79,9 @@ function Pod({
   z,
   size,
   detailed,
+  slot,
 }: {
+  slot?: number;
   detailed: boolean;
   table?: Table;
   match: Match;
@@ -89,7 +91,10 @@ function Pod({
 }) {
   const ref = useRef<T.Group>(null),
     id = table?.id ?? 0;
-  const color = table?.result ? lilac : table?.black ? gold : mint;
+  const walking = slot !== undefined;
+  const overhead = walking && !match.walking;
+  const nearby = walking && !overhead && match.snapshot().nearby === slot;
+  const color = nearby ? "#ffefad" : table?.result ? lilac : table?.black ? gold : mint;
   const occupied = !!table?.white,
     full = !!table?.black;
   const Provider = useSeats();
@@ -102,14 +107,15 @@ function Pod({
   const title = !id
     ? tr("+ Новый стол")
     : "№ " + id + "  ·  " + (table?.result ? tr("Итог") : full ? tr("Смотреть") : tr("Сесть"));
+  const names = walking && table ? [table.white?.name, table.black?.name].filter(Boolean).join("  ·  ") : "";
   const tag = useMemo(() => {
-    const map = canvasMap(512, 120),
+    const map = canvasMap(512, names ? 202 : 120),
       ctx = map.image.getContext("2d")!;
     ctx.fillStyle = "#101928";
     ctx.strokeStyle = color;
     ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.roundRect(6, 6, 500, 108, 52);
+    ctx.roundRect(6, 6, 500, names ? 190 : 108, names ? 37 : 52);
     ctx.fill();
     ctx.stroke();
     ctx.font = "bold 54px system-ui";
@@ -117,13 +123,19 @@ function Pod({
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(title, 256, 57, 466);
+    if (names) {
+      ctx.font = "600 48px system-ui";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(names, 256, 139, 460);
+    }
     return map;
-  }, [title, color]);
-  const cursor = useMemo(() => ({ activate: () => match.open(id) }), [match, id]);
+  }, [title, color, names]);
+  const cursor = useMemo(() => ({ activate: () => match.open(id, slot) }), [match, id, slot]);
   useEffect(() => () => dispose(scene), [scene]);
   useEffect(() => () => dispose(board), [board]);
   useEffect(() => () => tag.dispose(), [tag]);
   useFrame((_, dt) => {
+    if (walking) return;
     const g = ref.current!,
       a = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1 - Math.exp(-9 * dt);
     g.position.x += (x - g.position.x) * a;
@@ -133,8 +145,8 @@ function Pod({
   return (
     <group
       ref={ref}
-      scale={0.001}
-      position-y={0.014}
+      scale={walking ? 1 : 0.001}
+      position={walking ? [x, 0.024, z] : [0, 0.014, 0]}
       onClick={(e) => {
         e.stopPropagation();
         if (e.delta < 6) cursor.activate();
@@ -152,8 +164,12 @@ function Pod({
         <boxGeometry args={[2.52, 1.35, 1.9]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      <sprite position={[0, 0.37, 1.035]} scale={[1.77, 0.415, 1]} userData={cursor}>
-        <spriteMaterial map={tag} depthTest={false} depthWrite={false} toneMapped={false} />
+      <sprite
+        position={walking && !overhead ? [0, names ? 2.12 : 1.75, 0] : [0, 0.37, 1.035]}
+        scale={[1.77, names ? 0.7 : 0.415, 1]}
+        userData={cursor}
+      >
+        <spriteMaterial map={tag} depthTest={walking && !overhead} depthWrite={false} toneMapped={false} />
       </sprite>
     </group>
   );
@@ -163,6 +179,24 @@ export function Lounge({ match, session }: { match: Match; session: Academy }) {
   const { roster, xr, focus } = session.snapshot();
   const { tables, limit, status } = match.snapshot(),
     portrait = useThree((r) => r.size.width < r.size.height * 0.9);
+  if (match.onFloor) {
+    return (
+      <group name="club-floor">
+        {match.floor.plan.desks.map(({ slot, x, z, table }) => (
+          <Pod
+            key={slot}
+            match={match}
+            slot={slot}
+            table={table}
+            x={x}
+            z={z}
+            size={1}
+            detailed={slot < 4 || match.snapshot().nearby === slot}
+          />
+        ))}
+      </group>
+    );
+  }
   const desks: (Table | undefined)[] = [...tables];
   if (status === "ready" && tables.length < limit) desks.push(undefined);
   const count = desks.length;
