@@ -17,7 +17,7 @@ import {
 } from "@ekza/avatar-renderer/model";
 import * as T from "three";
 import { AvatarInstance } from "../avatar/AvatarInstance";
-import { ORBIT_AVATAR } from "../avatar/defaultAvatars";
+import { KITTEN_AVATAR, ORBIT_AVATAR } from "../avatar/defaultAvatars";
 import { useVerifiedAvatar } from "../ekza/useVerifiedAvatar";
 import { resolveAssetUrl } from "../../assets/avatarAssets";
 import type { Academy } from "./session";
@@ -205,11 +205,11 @@ export function Occupant({
   const path = useVerifiedAvatar(local ? avatar : peer?.avatar || ORBIT_AVATAR.url);
   const url = resolveAssetUrl(path) || ORBIT_AVATAR.url;
   const name = (local ? session.nickname : peer?.nickname) || tr("Гость");
-  const fallback = standing ? (
-    <AvatarInstance url={ORBIT_AVATAR.url} rotationY={Math.PI} targetHeight={1.5} />
+  const builtin = (source: string) => standing ? (
+    <AvatarInstance url={source} rotationY={Math.PI} targetHeight={1.5} />
   ) : (
     <group scale={0.49} position={[0, -0.5586, -1.4896]}>
-      <Pianist avatar={ORBIT_AVATAR.url} piano={piano} concert={!!piano && pianoRoom === "conservatory"} />
+      <Pianist avatar={source} piano={piano} concert={!!piano && pianoRoom === "conservatory"} />
     </group>
   );
   return (
@@ -221,9 +221,9 @@ export function Occupant({
       scale={size}
     >
       <Suspense fallback={null}>
-        <SafeModel key={url} fallback={fallback}>
-          {url === ORBIT_AVATAR.url ? (
-            fallback
+        <SafeModel key={url} fallback={builtin(ORBIT_AVATAR.url)}>
+          {url === ORBIT_AVATAR.url || url === KITTEN_AVATAR.url ? (
+            builtin(url)
           ) : standing ? (
             <AvatarInstance url={url} rotationY={Math.PI} targetHeight={1.54} />
           ) : (

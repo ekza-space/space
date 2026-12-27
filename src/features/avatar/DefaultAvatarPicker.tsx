@@ -278,7 +278,7 @@ function DevicePicker({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="mb-3 text-[11px] leading-5 text-white/60">
-        {tr("Orbit and its animations by Ekza.")}{" "}
+        {tr("Orbit, Orbit Kitten and their animations by Ekza.")}{" "}
         {DEFAULT_AVATAR_ATTRIBUTION.collection} {tr("by")}{" "}
         {DEFAULT_AVATAR_ATTRIBUTION.author} ({DEFAULT_AVATAR_ATTRIBUTION.license}) ·{" "}
         <a

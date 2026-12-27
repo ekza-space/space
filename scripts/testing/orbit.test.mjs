@@ -7,6 +7,24 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 test("Orbit loads offline and alternates foot contacts when walking and running", async () => {
   const bytes = await readFile(new URL("../../public/avatars/defaults/orbit.glb", import.meta.url));
   const { scene, animations } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, "");
+  checkGaits(scene, animations);
+});
+
+test("Orbit Kitten has grounded locomotion and retains the Nightshift greeting", async () => {
+  const bytes = await readFile(new URL("../../public/avatars/defaults/orbit-kitten.glb", import.meta.url));
+  // Skip image decoding in Node. Keep the GLB offsets, skin and animation data intact.
+  const jsonEnd = 20 + bytes.readUInt32LE(12);
+  const asset = JSON.parse(bytes.toString("utf8", 20, jsonEnd));
+  assert.deepEqual(asset.meshes.map(m => m.name), ["Orbit Kitten"]);
+  assert.ok(asset.animations.some(clip => clip.name.startsWith("Hop and Hello")));
+  asset.materials = asset.materials.map(() => ({}));
+  bytes.fill(32, 20, jsonEnd);
+  bytes.write(JSON.stringify(asset), 20);
+  const { scene, animations } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, "");
+  checkGaits(scene, animations);
+});
+
+function checkGaits(scene, animations) {
   const mixer = new AnimationMixer(scene);
   const meshes = [];
   scene.traverse(node => { if (node.isSkinnedMesh) meshes.push(node); });
@@ -45,4 +63,4 @@ test("Orbit loads offline and alternates foot contacts when walking and running"
     if (state !== "idle") assert.equal(contacts.size, 2, "both legs must take a step");
     action.stop();
   }
-});
+}

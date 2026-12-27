@@ -94,7 +94,7 @@ export function orbitKitten(asset: GLTF) {
   // The original motion drives ears, eyelids, head, tongue and the greeting jump.
   // Keep the rifle gripped even at the apex.
   const mixer = new T.AnimationMixer(body);
-  mixer.clipAction(asset.animations[0]).play();
+  mixer.clipAction(asset.animations.find((clip) => clip.name.startsWith("Hop and Hello"))!).play();
   let time = 0,
     lastGreeting = 0,
     jumpStart = -4,

@@ -61,7 +61,7 @@ export function AvatarWardrobe({ current, onClose, signIn }: {
   const isHub = shelf === "Ekza Hub";
   const matches: Look[] = isHub ? filterHubAvatars(hub || [], query, collection)
     : (shelf === "Saved" ? savedLooks(saved, hub || []) : builtins).filter(item =>
-        [item.name, item.author, item.collection].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+        [item.name, item.author, item.collection, item.keywords].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const worn = matches.findIndex(item => item.reference === current);
   if (isHub && worn > 0) matches.unshift(...matches.splice(worn, 1));
   const index = matches.findIndex(item => item.reference === look.reference);
