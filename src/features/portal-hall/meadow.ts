@@ -265,8 +265,7 @@ export function growMeadow(mobile: boolean) {
   for (const [id, g] of Object.entries(layout.gates)) {
     if (id === "Origin") continue;
     const along = Math.hypot(g.center[0], g.center[2]);
-    const start = id === "Horizon" || id === "Lagoon" ? 49 : 14.42;
-    border(g.forward[0], g.forward[2], start, along - 6.1, 1.83);
+    border(g.forward[0], g.forward[2], 14.42, along - 6.1, 1.83);
   }
   // The two primary groves frame the approach. Trunks stand outside the
   // walkable disc, midway between the arrival and diagonal bridges.
@@ -294,7 +293,8 @@ export function growMeadow(mobile: boolean) {
     if (Math.abs(angle) < 0.45) return;
     const x = sin(angle),
       z = cos(angle);
-    const span = (end - start) * 7.8 - 1.6;
+    // Limit the bed to the rim even where several spokes are absent.
+    const span = Math.min(3.2, (end - start) * 7.8 - 1.6);
     if (span < 1.17) return;
     mound(x * 15.3, z * 15.3, span, span, 0, 0.38);
     const sight = Math.abs(x * 15.56) / (25.75 - z * 15.56);

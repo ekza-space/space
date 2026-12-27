@@ -35,13 +35,9 @@ function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home
     Origin: "M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4ZM4 3v4M2 5h4m12 13v4m-2-2h4",
     Isles: "M5 18C-2 5 15 7 20 3C21 18 14 22 5 18ZM3 22 15 10",
     Forest: "M12 2 5 12h3l-5 6h18l-5-6h3ZM12 18v4",
-    Dunes: "M2 19l7-11 6 11ZM12 13l3-4 7 10h-7M19 3a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
     Stellar: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 7c-4 5 12 14 17 10s-7-13-12-12",
     Relay: "M2 5h20v6H2zm0 9h20v6H2zM6 8h2m-2 9h2",
-    Amethyst: catalog[gamesByGate.Amethyst].icon,
     Reef: "M3 17q4-5 8-1t10-1M3 11q4-5 8-1t10-1M3 5q4-5 8-1t10-1",
-    Horizon: "M2 16h20m-17 4h14M6 16a6 6 0 0 1 12 0M12 3v3M3 7l2 2m16-2-2 2",
-    Lagoon: "M12 2v20M3.3 7l17.4 10m0-10L3.3 17M9 4l3 3 3-3M9 20l3-3 3 3M4 10l3.5-.5L6 6M20 14l-3.5.5L18 18",
 
   };
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor"
@@ -177,7 +173,6 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
     if (target.kind === "release") { setGame(id); return; }
     session.discover(id);
     if (target.kind === "scene") go(target.hash);
-    if (target.kind === "arcade") go(gameLink(target.game));
     if (target.kind === "servers") setPanel(target.kind);
   };
   useLayoutEffect(() => {
@@ -221,12 +216,12 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   if (games) return (
     <GameShelf
       play={play}
-      academy={go}
+      open={go}
       nightshift={() => enter("Nightshift")}
       close={() => { session.map(false); go(""); }}
     />
   );
-  const mini = near && hasArcade(near) && routes[near].target.kind !== "arcade"
+  const mini = near && hasArcade(near)
     ? catalog[gamesByGate[near]] : null;
   return <>
     {map ? <MapView session={session} enter={enter} library={() => go("#games")} facility={()=>{session.map(false);go("#compute")}}/> : enabled && <section className="hall-walk" aria-label={tr("Portal Hall")}>

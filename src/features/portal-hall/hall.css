@@ -216,3 +216,6 @@
 @media (max-width: 550px) {
   .hall-map .hall-compute span {display:none}
 }
+@media (max-width: 360px) {
+  .hall-pin { max-width: 98px; font-size: 10px; white-space: normal; line-height: 1.15; justify-content: center; }
+}

@@ -2,13 +2,9 @@
   "spawn": [0,0,18.25],
   "gates": {
     "Forest": {"center":[-36.982358,1.2,-6.387963],"forward":[-0.985408,0,-0.170209],"halfExtents":[2.02,1.2,0.932],"kind":"destination"},
-    "Dunes": {"center":[36.982358,1.2,-6.387963],"forward":[0.985408,0,-0.170209],"halfExtents":[2.02,1.2,0.932],"kind":"destination"},
     "Stellar": {"center":[-19.604155,1.2,-38.809631],"forward":[-0.450878,0,-0.892586],"halfExtents":[1.83,1.2,1.08],"kind":"transit"},
     "Relay": {"center":[19.604155,1.2,-38.809631],"forward":[0.450878,0,-0.892586],"halfExtents":[1.83,1.2,1.08],"kind":"transit"},
-    "Amethyst": {"center":[-21.752604,1.2,32.249562],"forward":[-0.559193,0,0.829038],"halfExtents":[1.9299999999999997,1.2,1.08],"kind":"transit"},
     "Reef": {"center":[21.752604,1.2,32.249562],"forward":[0.559193,0,0.829038],"halfExtents":[1.9299999999999997,1.2,1.08],"kind":"transit"},
-    "Horizon": {"center":[-34.699536,1.2,-68.693405],"forward":[-0.450878,0,-0.892586],"halfExtents":[1.83,1.2,0.932],"kind":"destination"},
-    "Lagoon": {"center":[34.699536,1.2,-68.693405],"forward":[0.450878,0,-0.892586],"halfExtents":[1.83,1.2,0.932],"kind":"destination"},
     "Origin": {"center":[0,2.004,0],"forward":[0,0,-1],"halfExtents":[1.82,1.2,0.703],"kind":"origin"}
   }
 }

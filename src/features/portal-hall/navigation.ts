@@ -1,6 +1,4 @@
 import { tr } from "../../i18n";
-import { catalog, gameLink, type GameId } from "../arcade/catalog";
-import { gamesByGate } from "./games";
 import layout from "./layout.json";
 import type { Vector3Tuple } from "../../engine/types";
 import { islands, isIslandGate } from "./islands";
@@ -16,16 +14,9 @@ export type ArcadeGate = Exclude<keyof typeof layout.gates, "Origin"> | "Isles";
 type Destination =
   | { kind: "scene"; hash: string }
   | { kind: "release"; game: string }
-  | { kind: "arcade"; game: GameId }
   | { kind: "random" }
   | { kind: "servers" };
 type Entry = { title: string; detail: string; tint: string; target: Destination };
-
-function arcade(gate: ArcadeGate, detail: string): Entry {
-  const game = gamesByGate[gate];
-  const { name, accent } = catalog[game];
-  return { title: name, detail, tint: accent, target: { kind: "arcade", game } };
-}
 
 // Only the host interprets these destinations. The model never supplies an
 // executable URL and a game does not need to know about the lobby.
@@ -38,13 +29,9 @@ export const routes: Record<Gate, Entry> = {
   Origin:   { title: "Random World", detail: tr("Enter a random world"), tint: "#bff5ff", target: { kind: "random" } },
   Isles:    { title: tr("Сад мыслей"), detail: tr("Вырастить дерево диалога"), tint: "#77ffdf", target: { kind: "scene", hash: "#garden" } },
   Forest:   { title: tr("Fablewood"), detail: tr("Gather magic mushrooms"), tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
-  Dunes:    arcade("Dunes", tr("Push relics onto golden seals")),
-  Stellar:  { title: tr("Computronium"), detail: tr("Puzzle · walk on for Sunset Rise"), tint: "#c6b9ff", target: { kind: "release", game: "computronium" } },
-  Relay:    { title: tr("Servers"), detail: tr("Join friends · walk on for Ice Run"), tint: "#81dfff", target: { kind: "servers" } },
-  Amethyst: arcade("Amethyst", tr("Bloom all nine flowers")),
+  Stellar:  { title: tr("Computronium"), detail: tr("Logic puzzle"), tint: "#c6b9ff", target: { kind: "release", game: "computronium" } },
+  Relay:    { title: tr("Servers"), detail: tr("Join friends"), tint: "#81dfff", target: { kind: "servers" } },
   Reef:     { title: tr("Перехват"), detail: tr("Parabola · Перехват"), tint: "#8dfff7", target: { kind: "scene", hash: "#radar" } },
-  Horizon:  { title: tr("Sunset Rise"), detail: tr("Jump between terraces"), tint: "#ffb589", target: { kind: "scene", hash: "#run=sunset" } },
-  Lagoon:   { title: tr("Ice Run"), detail: tr("Follow the crystal path"), tint: "#adf5ff", target: { kind: "scene", hash: "#run=ice" } },
 };
 
 export const gates = Object.keys(routes) as Gate[];
@@ -59,8 +46,8 @@ export function locateGate([x, y, z]: Vector3Tuple) {
     const along = dx * f[0] + dz * f[2], across = Math.abs(dx * f[2] - dz * f[0]);
     if (Math.abs(y - center[1]) > half[1] + 1.25) continue;
     if (across <= half[0] && Math.abs(along) <= half[2]) {
-      // Stellar and Relay share a bridge with portals further along it.
-      const automatic = kind === "destination" || id === "Origin" || id === "Amethyst" || id === "Reef";
+      // Stellar and Relay open a remote release or server picker only on explicit input.
+      const automatic = kind === "destination" || id === "Origin" || id === "Reef";
       return { near: id, enter: automatic ? id : null };
     }
     const range = Math.hypot(dx, dz);
@@ -101,7 +88,6 @@ export function arrivalPoint(peers: (Vector3Tuple | undefined)[]): Vector3Tuple 
 const worlds = gates.flatMap(id => {
   const target = routes[id].target;
   if (target.kind === "scene") return [{ id, hash: target.hash }];
-  if (target.kind === "arcade") return [{ id, hash: gameLink(target.game) }];
   return [];
 });
 export function randomWorld(previous?: string, roll = Math.random()) {
@@ -209,28 +195,32 @@ export class HallSession {
 // The orthographic camera and HTML hit targets use the same metres-to-pixels scale.
 export function overhead(width: number, height: number) {
   const wide = width / height > 1.35;
+  // The longest bridges now end near z = -47 and +62. Use one centre
+  // for both the orthographic camera and the DOM overlays.
+  const centerZ = 7;
   const zoom = Math.max(
     1,
     wide
-      ? Math.min((width - 64) / 146, (height - 145) / 86)
+      ? Math.min((width - 64) / 126, (height - 145) / 86)
       : Math.min((width - 110) / 75, (height - 164) / 126),
   );
   const cx = width / 2,
     cy = height / 2;
   const project = ([x, , z]: number[]) => ({
-    left: cx + zoom * (wide ? z + 7 : x),
-    top: cy + zoom * (wide ? -x : z + 7),
+    left: cx + zoom * (wide ? z - centerZ : x),
+    top: cy + zoom * (wide ? -x : z - centerZ),
   });
 
   // One row per side of the hall (a column in portrait). Keep each label
   // near its own island while reserving enough room for every touch target.
   const pins = {} as Record<Gate, ReturnType<typeof project>>;
   const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
+  const column = cx - (width <= 360 ? 55 : width < 560 ? 65 : 94);
   for (const sign of [-1, 1]) {
     const row = gates
       .filter(id => sensors[id].center[0] * sign > 0)
       .sort((a, b) => sensors[a].center[2] - sensors[b].center[2]);
-    const gap = wide ? Math.min(163, (width - 10) / row.length) : 49;
+    const gap = wide ? Math.min(190, (width - 10) / row.length) : 49;
     const min = wide ? gap / 2 + 5 : 99;
     const max = wide ? width - min : height - 141;
     let last = min - gap;
@@ -239,7 +229,7 @@ export function overhead(width: number, height: number) {
       last = clamp(wide ? pt.left : pt.top, last + gap, max - gap * (row.length - 1 - i));
       const distance = wide
         ? clamp(Math.abs(pt.top - cy), 52, cy - 88)
-        : clamp(Math.abs(pt.left - cx), Math.min(158, cx - 55), cx - (width < 560 ? 55 : 82));
+        : clamp(Math.abs(pt.left - cx), Math.min(158, column), column);
       pins[id] = wide ? { left: last, top: cy - sign * distance } : { left: cx + sign * distance, top: last };
     });
   }
@@ -250,5 +240,5 @@ export function overhead(width: number, height: number) {
   pins.Nightshift = wide
     ? { left: Math.min(width - (width < 980 ? 57 : 78), pier.left), top: cy }
     : { left: cx, top: Math.min(height - 95, pier.top) };
-  return { wide, zoom, project, pins };
+  return { wide, zoom, centerZ, project, pins };
 }

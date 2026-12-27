@@ -141,21 +141,6 @@ const effects: Record<Gate, string> = {
     col += vec3(.68,1.,.38)*glow(r-.975,44.);
     paint(col, .72*veil + .74*sun + pollen + .6*arc);
   `,
-  // An annular eclipse, solar flares and blowing embers over the dunes.
-  Dunes: /* glsl */ `
-    vec2 s = p - vec2(0.,.26);
-    float d = length(s);
-    float az = atan(s.y,s.x+.00001);
-    float flare = .5+.5*cos(15.*az + 1.7*sin(9.*az-t) - .7*t);
-    float corona = glow(d-.255,19.-9.*flare) + .7*glow(d-.26,65.);
-    float dust = stars(12.*p + vec2(-1.2*t,.25*sin(p.x*8.+t)));
-    float heat = .5+.5*sin(8.*a+.89*t + 3.*cos(5.*a-9.*r-t));
-    float glowEdge = smoothstep(.64,.99,r)*(.7+.5*heat);
-    vec3 col = vec3(1.,.29,.07) + vec3(.4,.4,.16)*heat;
-    col += vec3(1.,.73,.55)*corona + dust + .5*glow(r-.96,55.);
-    col = mix(vec3(.21,.041,.14),col,smoothstep(.227,.25,d));
-    paint(col, .75*glowEdge + dust + .94*(1.-smoothstep(.24,.27,d))+.74*corona);
-  `,
   // These two tunnels are walk-throughs. Keep their centres clear.
   Stellar: /* glsl */ `
     vec2 q = turn(-.36)*p;
@@ -182,20 +167,6 @@ const effects: Record<Gate, string> = {
     col += packet + vec3(.15,.96,1.)*(pulse+glow(r-.965,44.));
     paint(col, .75*smoothstep(.49,.88,r)+smoothstep(.43,.62,r)*signal+.82*pulse);
   `,
-  // Repeated reflections of a cut gemstone around a slowly turning rosette.
-  Amethyst: /* glsl */ `
-    float theta = a + .18*t;
-    float petal = abs(fract(theta*8./TAU)-.5)*2.;
-    vec2 q = r*vec2(cos(.3927*petal),sin(.3927*petal));
-    float facet = abs(q.x+.44*q.y - .55-.14*cos(t*.5));
-    float v = abs(facet - .88*q.y);
-    float seam = glow(v-.07,69.) + glow(facet,110.);
-    float glint = .5+.5*cos(17.*q.y + 7.*facet - t);
-    vec3 col = mix(vec3(.12,.01,.39),vec3(.98,.22,.81),glint);
-    col += vec3(.44,.18,.79)*step(.07,v) + vec3(1.,.7,.91)*seam;
-    col += vec3(.5,.9,1.)*glow(r-.945,40.) + .85*stars(turn(-.1*t)*p*11.);
-    paint(col + glow(r,5.), .96);
-  `,
   Reef: /* glsl */ `
     vec2 ripple = vec2(sin(22.*p.y + 2.*t + 2.*sin(8.*p.x-t)),cos(16.*p.y-1.7*t+5.*p.x));
     float swell = cos(26.*r-3.1*t+1.3*ripple.y);
@@ -209,24 +180,6 @@ const effects: Record<Gate, string> = {
     col += .41*spectrum(9.*r+2.*ripple.x+t)*smoothstep(.49,.99,r);
     col += vec3(.43,.82,1.)*(.36*glow(swell-.9,10.)*smoothstep(.25,.9,r)+glow(r-.95,38.));
     paint(col, .98);
-  `,
-  Horizon: /* glsl */ `
-    float y = p.y+.11;
-    float disk = length(vec2(p.x,y-.33));
-    float sunset = (1.-smoothstep(.485,.5,disk))*smoothstep(.0,.03,y);
-    float bands = smoothstep(-.3,.03,sin(76.*y)+y*2.);
-    vec3 col = mix(vec3(.92,.075,.49),vec3(1.,.87,.25),smoothstep(0.,.74,y));
-    col = mix(vec3(.31,.034,.43),col,bands);
-    float grid = 0.;
-    if(y<0.) {
-      float depth = 1./(.13-y);
-      vec2 lines = abs(fract(vec2(2.*p.x*depth,depth+.72*t))-.5);
-      grid = glow(min(lines.x,lines.y),29.)*smoothstep(.01,.28,-y);
-      col = vec3(.12,.017,.34)+vec3(.98,.25,.73)*grid;
-    }
-    float neon = glow(y,53.) + glow(r-.953,41.);
-    col += vec3(1.,.43,.24)*neon;
-    paint(col, .26+.69*sunset + .6*step(y,0.)+.38*grid+neon);
   `,
   // Sunset through a moving rangefinder. A sweep catches the quay lights.
   Nightshift: /* glsl */ `
@@ -248,18 +201,6 @@ const effects: Record<Gate, string> = {
     col += amber*(.85*scope + .8*ticks + .6*glow(p.y-sweep,42.) + glow(r-.96,70.));
     col += vec3(1.,.98,.72)*(glow(r,69.)+.8*glow(r-.98,115.));
     paint(col,1.);
-  `,
-  Lagoon: /* glsl */ `
-    float polar = a-.13*t;
-    float fold = abs(fract(polar*6./TAU)-.5)*TAU/6.;
-    vec2 q = r*vec2(cos(fold),sin(fold));
-    float split = abs(fract((q.x-1.25*q.y)*5.+.12*sin(.74*t))-.5);
-    float crystal = max(glow(q.y,64.),glow(split,27.)*smoothstep(.34,.65,r));
-    float shine = .5+.5*cos(24.*r + 2.*t + 2.*sin(a*6.));
-    vec3 col = mix(vec3(.035,.18,.72),vec3(.16,.96,1.),shine);
-    col += vec3(.7,.91,1.)*(crystal + glow(r-.94,46.));
-    float snow = stars(12.*p+vec2(.35*sin(t+p.y*7.),.67*t));
-    paint(col+snow,.57*smoothstep(.4,1.,r)+.78*crystal+snow+.17);
   `,
 };
 

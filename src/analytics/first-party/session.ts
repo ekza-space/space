@@ -18,7 +18,7 @@ const gates: Record<string, string> = {
   "#planets": "planets",
   "#world=3": "sandbox",
 };
-const games = ["bloom", "circuit", "courier", "dash", "frost", "lanterns", "starfall", "tide", "vault"];
+const games = ["circuit", "courier", "dash", "frost", "lanterns", "starfall", "tide"];
 
 export function worldFor(path: string, hash: string): string {
   if (path === "/cosmos") return "cosmos";
@@ -33,7 +33,7 @@ export function worldFor(path: string, hash: string): string {
   if (hash === "#build" || hash.startsWith("#trail=")) return "build";
   if (/^#world=[123](?:\.|$)/.test(hash)) return "world";
   if (!hub) return "room";
-  if (/^#run=(pines|ice|garden|sunset)$/.test(hash)) return "trail";
+  if (/^#run=(pines|garden)$/.test(hash)) return "trail";
   if (/^#planet=[1-9]\d?$/.test(hash)) return "planet";
   return games.find((id) => hash === "#game=" + id) ?? "hall";
 }

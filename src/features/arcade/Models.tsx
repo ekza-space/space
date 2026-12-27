@@ -50,7 +50,6 @@ const extrusion = { depth: 0.08, bevelSize: 0.025, bevelThickness: 0.04, bevelSe
 
 function Model({ model, color }: { model: Prop; color: string }) {
   switch (model) {
-    case "box":
     case "parcel":
       return (
         <>
@@ -59,13 +58,6 @@ function Model({ model, color }: { model: Prop; color: string }) {
           <Block at={[0, 0.32, 0]} size={[0.68, 0.665, 0.12]} color="#ffebac" />
           <Block at={[0, 0.32, 0]} size={[0.685, 0.08, 0.685]} color="#743649" />
           <Block at={[0, 0.685, 0]} size={[0.18, 0.06, 0.18]} tilt={[0, 0.785, 0]} color="#ffe36c" bright />
-        </>
-      );
-    case "seal":
-      return (
-        <>
-          <Halo r={0.32} y={0.055} color={color} />
-          <Block at={[0, 0.04, 0]} size={[0.24, 0.06, 0.24]} tilt={[0, 0.785, 0]} color={color} bright />
         </>
       );
     case "pylon":
@@ -150,17 +142,6 @@ function Model({ model, color }: { model: Prop; color: string }) {
           <Block at={[-0.19, 0.51, 0]} size={[0.055, 1, 0.055]} color="#fff5e9" />
           <Block at={[0.066, 0.86, 0]} size={[0.51, 0.32, 0.1]} tilt={[-0.22, 0, 0]} color={color} bright />
           <Halo r={0.33} y={0.03} color={color} />
-        </>
-      );
-    case "flower":
-      return (
-        <>
-          {Array.from({ length: 6 }, (_, i) => (
-            <group key={i} rotation-y={(i * Math.PI) / 3}>
-              <Bead at={[0, 0.21, 0.236]} size={[0.28, 0.19, 0.47]} tilt={[-0.44, 0, 0]} color={color} />
-            </group>
-          ))}
-          <Bead at={[0, 0.28, 0]} size={[0.34, 0.27, 0.34]} color="#ffdc64" />
         </>
       );
     case "fly":

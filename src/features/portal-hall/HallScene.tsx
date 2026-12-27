@@ -100,10 +100,10 @@ function Camera({ session, enabled, followTarget }: Props) {
     return () => set({ camera: previous });
   }, [map, get, set, camera, plan]);
   useLayoutEffect(() => {
-    const { wide, zoom } = overhead(width, height);
-    plan.position.set(0, 140, -7);
+    const { wide, zoom, centerZ } = overhead(width, height);
+    plan.position.set(0, 140, centerZ);
     plan.up.set(wide ? 1 : 0, 0, wide ? 0 : -1);
-    plan.lookAt(0, 0, -7);
+    plan.lookAt(0, 0, centerZ);
     Object.assign(plan, { left: -width / 2, right: width / 2, top: height / 2, bottom: -height / 2, zoom });
     plan.updateProjectionMatrix();
     camera.aspect = width / height;

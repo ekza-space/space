@@ -20,13 +20,11 @@ own sessions.
    it on tab loss or a blocking dialog. The host owns restart, storage,
    controls, the camera, the selected Ekza avatar and navigation.
 4. Add metadata and a literal dynamic import in `catalog.ts`. Give the
-   game a stable ID because both links and personal bests use it. Pair
-   the entry with a gate in `../portal-hall/games.ts`. To make this game the
-   gate's main destination, use `arcade(gate, detail)` in the hall's
-   `navigation.ts`. This also hides the duplicate Play button.
+   game a stable ID because both links and personal bests use it. To add an optional shortcut, map the gate in
+   `../portal-hall/games.ts`. The shelf lists the entire catalog.
 5. Cover wins, failures, undo and timing as applicable in
    `tests/engine/arcade.test.ts`. Run `npm test` and the portal smoke
-   test. The current shelf requires a one-to-one mapping of games to gates.
+   test.
 
 A game may import the pure `contract.ts` and `grid.ts` modules. No game
 imports a sibling, the browser, the renderer or another game's save.
