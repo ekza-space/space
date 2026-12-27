@@ -8,7 +8,7 @@ async function main() {
   const [topic, model, duration = "60"] = args.filter((arg) => arg !== "--gpu");
   const minutes = Number(duration);
   if (
-    !["agora", "math", "piano", "all"].includes(topic) ||
+    !["agora", "math", "piano", "garden", "all"].includes(topic) ||
     model !== MODEL ||
     !Number.isInteger(minutes) ||
     minutes < 1 ||
@@ -18,7 +18,7 @@ async function main() {
     console.log(
       "Optional --gpu counts visible NVIDIA cards using per-server device tags. Raw hardware IDs stay local.",
     );
-    console.log("Topics: agora, math, piano or all. Only the approved Gemma 26B build is supported.");
+    console.log("Topics: agora, math, piano, garden or all. Only the approved Gemma 26B build is supported.");
     return;
   }
   const config = {
@@ -34,7 +34,7 @@ async function main() {
   let timer,
     total = 0;
   const socket = await contribute(topic === "all" ? "agora" : topic, config, {
-    extra: topic === "all" ? { math: "", piano: "" } : {},
+    extra: topic === "all" ? { math: "", piano: "", garden: "" } : {},
     code(pin) {
       console.log(
         "Ekza Education · " + topic + " · " + minutes + " min · one task at a time. Ctrl+C to stop.",

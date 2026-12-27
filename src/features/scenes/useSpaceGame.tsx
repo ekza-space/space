@@ -1,3 +1,4 @@
+import { Garden } from "../garden/session";
 import {Education} from "../teachers/education";
 import {Facility} from "../compute-room/session";
 import { tr } from "../../i18n";
@@ -18,6 +19,8 @@ import { TrailSession } from "../sky-trail/session";
 import { Academy, academyRoom } from "../academy/session";
 
 import { Classroom } from "../teachers/session";
+const GardenWorld = lazy(() => import("../garden/World"));
+const GardenHud = lazy(() => import("../garden/Hud"));
 const ComputeWorld=lazy(()=>import("../compute-room/World"));
 const ComputeHud=lazy(()=>import("../compute-room/Hud"));
 const TeacherPanel = lazy(() => import("../teachers/Panel"));
@@ -39,6 +42,7 @@ const IslesHud = lazy(() => import("../orbit-isles/Hud"));
 const IslesWorld = lazy(() => import("../orbit-isles/World"));
 
 type Props = {
+  accountId?:string;
   room?: string;
   hash: string;
   go: (hash: string) => void;
@@ -54,7 +58,7 @@ export type GamePresence = { status: RoomStatus; players: number; retry: () => v
 
 // The host mounts one HUD and one world from the same session. A game
 // never needs to import another game's rules or control the room socket.
-export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
+export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }: Props) {
   const planetId = room === "1" ? parsePlanet(hash) : undefined;
   const planet = useMemo(() => planetId !== undefined ? new PlanetSession(planetId) : null, [planetId]);
   const id = parseGame(hash, room);
@@ -89,6 +93,11 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
   }, [hash, trail, go]);
 
   const controls = { leave: () => go(""), enabled: player.enabled };
+  const publication = /^#garden=([a-f0-9]{32})$/.exec(hash)?.[1];
+  const inGarden = room === "1" && (hash === "#garden" || hash === "#kepos" || !!publication);
+  const pool = useMemo(() => inGarden ? new Education("garden") : null, [inGarden]);
+  const garden = useMemo(() => pool ? new Garden(accountId ? "member:"+accountId : "guest",pool,publication,go) : null,[pool,accountId,publication,go]);
+  useEffect(() => garden?.start(), [garden]);
   const guide = room === "1" && hash === "#compute-guide";
   const compute = room === "1" && (hash === "#compute" || guide);
   const contributor = useMemo(() => guide ? new Education("agora") : null, [guide]);
@@ -109,6 +118,11 @@ export function useSpaceGame({ room, hash, go, nickname, ...player }: Props) {
     academy?.chess?.library?.close();
     if (academy?.chess) academy.chess.library = undefined;
   }, [academy]);
+  if (garden) return {
+    key:"garden", contributor:garden.pool, presenceId:"1/academy/garden",
+    hud: (presence:GamePresence) => <GardenHud key={(accountId || "")+(publication || "")} garden={garden} {...controls} players={presence.players}/>,
+    world: (onMovement: PlayerPoseCallback) => <GardenWorld garden={garden} {...player} nickname={nickname} onMovement={onMovement}/>,
+  };
   if (facility) return {
     key:"compute", contributor, presenceId:"1/academy/compute",
     hud: () => <ComputeHud facility={facility} {...controls} contribute={()=>go("#agora")} guide={contributor} closeGuide={()=>go("#compute")}/>,

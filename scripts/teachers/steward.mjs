@@ -5,7 +5,7 @@ import { resolve, dirname } from "node:path";
 import { contribute } from "./pool.mjs";
 
 const [, , topic = "agora", file = resolve(homedir(), ".config/ekza-teachers/settings.json")] = process.argv;
-if (!["agora", "math", "piano"].includes(topic)) throw Error("Unknown subject");
+if (!["agora", "math", "piano", "garden"].includes(topic)) throw Error("Unknown subject");
 const dir = dirname(resolve(file));
 const settings = JSON.parse(await readFile(file, "utf8"));
 const config = { ...settings.defaults, ...settings[topic], grantFile: resolve(dir, topic + ".grant") };
@@ -15,7 +15,7 @@ const extra = {},
   focuses = {};
 for (const name of settings.sharedSubjects ?? []) {
   if (name === topic) continue;
-  if (!["agora", "math", "piano"].includes(name)) throw Error("Unknown subject");
+  if (!["agora", "math", "piano", "garden"].includes(name)) throw Error("Unknown subject");
   extra[name] = (await readFile(resolve(dir, name + ".key"), "utf8")).trim();
   focuses[name] = settings[name]?.focus;
 }

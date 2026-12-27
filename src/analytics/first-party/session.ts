@@ -3,6 +3,8 @@
 const gates: Record<string, string> = {
   "#compute": "compute",
   "#compute-guide":"compute",
+  "#garden": "garden",
+  "#kepos": "garden",
   "#agora": "agora",
   "#academy": "academy",
   "#piano": "piano",
@@ -24,6 +26,7 @@ export function worldFor(path: string, hash: string): string {
   if (path === "/demo" || path === "/demo2") return "demo";
   if (!/^\/space\/[1-9]\d{0,6}\/?$/.test(path)) return "site";
   const hub = path === "/space/1" || path === "/space/1/";
+  if (hub && hash.startsWith("#garden=")) return "garden";
   if (hub && hash.startsWith("#nightshift=")) return "nightshift";
   if (hub && /^#museum(?:=|$)/.test(hash)) return "museum";
   if (hub && Object.prototype.hasOwnProperty.call(gates, hash)) return gates[hash];

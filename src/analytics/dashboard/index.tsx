@@ -364,7 +364,7 @@ function Board({ report, hours }: { report: Report; hours: number }) {
                           ? t("Математика", "Math", "数学")
                           : r.topic === "piano"
                             ? t("Фортепиано", "Piano", "钢琴")
-                            : "Agora"}
+                            : r.topic === "garden" ? "Kepos" : "Agora"}
                       </td>
                       <td>{number(r.asked)}</td>
                       <td>{number(r.answered)}</td>

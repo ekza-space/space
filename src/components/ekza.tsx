@@ -105,7 +105,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   // lasts for this session and never contains an account or device ID.
   const [guest] = useState(() => "Guest " + (1000 + Math.floor(Math.random() * 9000)));
   const nickname = charName.trim() || guest;
-  const game = useSpaceGame({ room: inSpace ? spaceId : undefined, hash, go: goGame, avatar: charPath, nickname,
+  const game = useSpaceGame({ accountId: ekzaState.account?.account.id, room: inSpace ? spaceId : undefined, hash, go: goGame, avatar: charPath, nickname,
     strictAvatar, avatarHeightScale, enabled: !gameplayBlocked });
   const showRoom = !experience.active && !game;
   const scene = useScenePhase(activeScene === "space" ? spaceId : undefined);

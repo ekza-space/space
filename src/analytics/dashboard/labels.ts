@@ -25,6 +25,7 @@ const worlds: Record<string, [string, string, string]> = {
   hall: [t("Зал порталов", "Portal Hall", "传送大厅"), "◎", "#8db8ff"],
   academy: [t("Лекторий", "Lecture hall", "讲堂"), "∫", "#c0a3ff"],
   compute: [t("Серверная","Server room","服务器机房"), "▥", "#ffae58"],
+  garden: [t("Сад мыслей", "Kepos Garden", "思维花园"), "♧", "#bdce86"],
   agora: [t("Агора", "Agora", "哲学广场"), "Ω", "#ffcb81"],
   piano: [t("Рояль", "Grand piano", "三角钢琴"), "♫", "#ffc286"],
   museum: [t("Музей шахмат","Chess museum","国际象棋博物馆"),"♛","#ecbb75"],
