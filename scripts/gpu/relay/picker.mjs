@@ -1,3 +1,4 @@
+import { manager, guestChat } from "./sharing-ui.mjs";
 import { account, session } from "./browser.mjs";
 const panel = document.querySelector("#devices");
 const status = document.querySelector("#status");
@@ -31,27 +32,45 @@ async function choose(device) {
     status.textContent = "Компьютер недоступен. Проверьте подключение и повторите.";
   }
 }
+const manage = manager(panel, status, load);
 async function load() {
   if (busy) return;
   busy = true;
+  manage.reset();
   panel.replaceChildren();
   try {
-    const { username, devices } = await account("devices");
+    const { username, devices, shared = [] } = await account("devices");
     document.querySelector("#identity").textContent = "@" + username;
     status.textContent = devices.length
       ? "Выберите свой компьютер"
       : "К этому аккаунту пока не подключён компьютер.";
-    for (const device of devices)
+    for (const device of devices) {
       button(
         device.label,
         (device.online ? "В сети" : "Не в сети") + "  ·  " + device.model,
         () => choose(device),
         !device.online,
       );
-    if (!devices.length)
-      button("Как подключить GPU", "Серверная Ekza Space", () =>
-        location.assign("https://space.ekza.io/space/1#compute-guide"),
-      );
+      manage.settings(device);
+    }
+    manage.controls();
+    for (const mode of ["friends", "community"]) {
+      const group = shared.filter((d) => d.mode === mode);
+      if (!group.length) continue;
+      manage.group(mode === "friends" ? "Компьютеры друзей" : "Сообщество Kepos");
+      for (const device of group)
+        button(device.label, "Чат без истории · " + device.model, async () => {
+          if (busy) return;
+          busy = true;
+          try {
+            await guestChat(device, panel, status);
+          } catch {
+            status.textContent = "Не удалось подключиться. Обновите список.";
+          } finally {
+            busy = false;
+          }
+        });
+    }
     button("Обновить список", "", load);
   } catch (error) {
     if (error.status === 401) {

@@ -1,7 +1,8 @@
 {
   "Open Ekza ↗": {"ru":"Открыть Ekza ↗","zh":"打开 Ekza ↗"},
   "Sign in to Ekza and confirm the matching Space code.": {"ru":"Войдите в Ekza и подтвердите совпадающий код Space.","zh":"登录 Ekza 并确认匹配的 Space 验证码。"},
-  "Войдите через Ekza и выберите подключённый компьютер. Беседы и деревья хранятся на нём. На телефоне не нужны Tailscale и SSH.": {"en":"Sign in with Ekza and select an enrolled computer. Your conversations and trees stay on that machine. Your phone needs neither Tailscale nor SSH.","zh":"通过 Ekza 登录并选择已绑定的电脑。对话和树保存在该电脑上。手机无需 Tailscale 或 SSH。"},
+  "Войдите в Kepos через Ekza и нажмите «Подключить GPU». Запустите kepos-gpu.mjs на своём компьютере с Ollama и Node.js 22.13+. Код действует пять минут. Введите его в Kepos и подтвердите свой аккаунт в терминале.": {"en":"Sign in to Kepos with Ekza and select “Подключить GPU”. Run kepos-gpu.mjs on your computer with Ollama and Node.js 22.13+. Enter the five-minute code in Kepos and confirm your account in the terminal.","zh":"通过 Ekza 登录 Kepos，选择“Подключить GPU”。在安装了 Ollama 和 Node.js 22.13+ 的电脑上运行 kepos-gpu.mjs。在五分钟内将代码输入 Kepos，并在终端确认账号。"},
+  "По умолчанию доступ есть только у вас. Можно пригласить друзей или открыть временный чат для сообщества Kepos. Владелец компьютера может видеть сообщения. Для образовательных миров нужна отдельная регистрация ниже.": {"en":"Access starts private. Invite friends or offer temporary chat to the Kepos community. The host can read messages. Educational worlds require separate enrollment below.","zh":"默认仅本人可用。可以邀请好友或向 Kepos 社区开放临时聊天。电脑所有者可看到消息。教育世界需要在下方单独注册。"},
   "Открыть Kepos": {"en":"Open Kepos","zh":"打开 Kepos"},
   "Другой вариант · Tailscale": {"en":"Alternative · Tailscale","zh":"另一种方式 · Tailscale"},
   "Личный GPU для Kepos": {"en":"Personal GPU for Kepos","zh":"Kepos 个人 GPU"},
