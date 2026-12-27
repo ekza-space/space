@@ -3,39 +3,48 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Chess } from "chess.js";
 import * as T from "three";
-import { canvasMap, dispose, Kit, type XYZ } from "../kit";
+import { canvasMap, dispose, Kit, halo } from "../kit";
+import { armchair, walnut, rail, darkSquare, lightSquare, ivory, ebony } from "./joinery";
 import { useSeats } from "../Seats";
 import type { Academy } from "../session";
 import type { Match, Table } from "./match";
 
-const flat: XYZ = [-Math.PI / 2, 0, 0];
-const mint = "#70f5cf",
-  gold = "#ffca78",
-  lilac = "#d8c3ff";
-function furniture(white: boolean, black: boolean, color: string) {
+const mint = "#d9e3ce",
+  gold = "#eed3a5",
+  finished = "#bdbbb2";
+function furniture(white: boolean, black: boolean) {
   const k = new Kit();
-  k.cyl([0, 0.045, 0], 1.22, 0.04, "#203547", 1.24, 48);
-  k.ring([0, 0.07, 0], 1.18, 0.014, color, flat, 2);
-  k.cyl([0, 0.1, 0], 0.41, 0.08, "#bc7946", 0.45, 24, 1);
-  k.cyl([0, 0.4, 0], 0.14, 0.55, "#5c3229", 0.25, 24);
-  k.cyl([0, 0.68, 0], 0.82, 0.11, "#56332f", 0.74, 36);
-  k.cyl([0, 0.743, 0], 0.82, 0.025, gold, 0.82, 36, 1);
-  k.cyl([0, 0.768, 0], 0.79, 0.035, "#113e42", 0.79, 36);
-  k.box([0, 0.798, 0], [1.06, 0.046, 1.06], "#c3915e");
+  // Wool rug, narrow woven border and a contact shadow below the table.
+  k.box([0, -0.015, 0], [3.25, 0.019, 2.13], "#404a40");
+  for (const s of [-1, 1]) {
+    k.box([s * 1.544, -0.004, 0], [0.011, 0.003, 1.98], "#ad9268");
+    k.box([0, -0.004, s * 0.982], [3.09, 0.003, 0.011], "#ad9268");
+    for (const z of [-1, 1]) {
+      k.bar([s * 0.594, 0, z * 0.656], [s * 0.549, 0.73, z * 0.612], 0.038, rail, 0.054, 8);
+    }
+  }
+  halo(k.group, [0, 0, 0], 3.24, 2.4, "#15100b", 0.85, true);
+  k.box([0, 0.676, 0], [1.22, 0.119, 1.35], rail);
+  k.box([0, 0.75, 0], [1.38, 0.074, 1.57], walnut);
+  k.box([0, 0.798, 0], [1.085, 0.046, 1.085], rail);
+  // Twin analog chess clocks.
+  k.box([0, 0.856, -0.642], [0.354, 0.149, 0.112], rail);
+  for (const s of [-1, 1]) {
+    k.cyl([s * 0.087, 0.857, -0.58], 0.059, 0.011, ivory, 0.059, 22, 0, [Math.PI / 2, 0, 0]);
+    k.bar([s * 0.087, 0.857, -0.571], [s * 0.113, 0.878, -0.571], 0.005, ebony);
+    k.cyl([s * 0.087, 0.947, -0.64], 0.027, 0.035, "#c6ad81");
+  }
   for (let i = 0; i < 8; i++)
     for (let j = 0; j < 8; j++)
       k.box(
         [(i - 3.5) * 0.125, 0.825, (j - 3.5) * 0.125],
         [0.125, 0.015, 0.125],
-        (i + j) % 2 ? "#23515d" : "#f5cb91",
+        (i + j) % 2 ? darkSquare : lightSquare,
       );
   for (const s of [-1, 1]) {
     const x = s * 1.01,
-      shell = s < 0 ? "#bc91ff" : "#75edd6";
-    k.cyl([x, 0.234, 0], 0.09, 0.365, "#4f2e25", 0.13, 12);
-    k.cyl([x, 0.424, 0], 0.25, 0.1, "#983f37", 0.24, 20);
-    k.box([s * 1.214, 0.628, 0], [0.083, 0.47, 0.424], "#823e31", [0, 0, -s * 0.135]);
-    k.box([s * 1.24, 0.853, 0], [0.095, 0.035, 0.455], gold);
+      shell = s < 0 ? "#363530" : "#bbab8d";
+    armchair(k, x, s);
     if (!(s === 1 ? white : black)) continue;
     // Small seated pilots, with opposite visor colours for the two seats.
     k.ball([x, 0.7, 0], [0.192, 0.254, 0.212], shell, 2, 1);
@@ -57,7 +66,7 @@ function pieces(fen?: string) {
   const k = new Kit();
   for (const p of new Chess(fen).board().flat()) {
     if (!p) continue;
-    const c = p.color === "w" ? "#ffeac7" : "#241934";
+    const c = p.color === "w" ? ivory : "#211e1b";
     const x = (4.5 - Number(p.square[1])) * 0.125,
       z = (3.5 - "abcdefgh".indexOf(p.square[0])) * 0.125;
     const h = { p: 0.086, n: 0.12, r: 0.117, b: 0.142, q: 0.16, k: 0.185 }[p.type];
@@ -94,15 +103,12 @@ function Pod({
   const walking = slot !== undefined;
   const overhead = walking && !match.walking;
   const nearby = walking && !overhead && match.snapshot().nearby === slot;
-  const color = nearby ? "#ffefad" : table?.result ? lilac : table?.black ? gold : mint;
+  const color = nearby ? "#ffdfa7" : table?.result ? finished : table?.black ? gold : mint;
   const occupied = !!table?.white,
     full = !!table?.black;
   const Provider = useSeats();
   const Seat = detailed ? Provider : null;
-  const scene = useMemo(
-    () => furniture(!Seat && occupied, !Seat && full, color),
-    [Seat, occupied, full, color],
-  );
+  const scene = useMemo(() => furniture(!Seat && occupied, !Seat && full), [Seat, occupied, full]);
   const board = useMemo(() => pieces(table?.fen), [table?.fen]);
   const title = !id
     ? tr("+ Новый стол")
@@ -111,25 +117,25 @@ function Pod({
   const tag = useMemo(() => {
     const map = canvasMap(512, names ? 202 : 120),
       ctx = map.image.getContext("2d")!;
-    ctx.fillStyle = "#101928";
+    ctx.fillStyle = nearby ? "#ecdbbc" : "#1c2623ef";
     ctx.strokeStyle = color;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(6, 6, 500, names ? 190 : 108, names ? 37 : 52);
+    ctx.roundRect(6, 6, 500, names ? 190 : 108, 11);
     ctx.fill();
     ctx.stroke();
-    ctx.font = "bold 54px system-ui";
-    ctx.fillStyle = color;
+    ctx.font = "500 49px system-ui";
+    ctx.fillStyle = nearby ? "#242b26" : color;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(title, 256, 57, 466);
     if (names) {
       ctx.font = "600 48px system-ui";
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = nearby ? "#41311e" : "#ffffff";
       ctx.fillText(names, 256, 139, 460);
     }
     return map;
-  }, [title, color, names]);
+  }, [title, color, names, nearby]);
   const cursor = useMemo(() => ({ activate: () => match.open(id, slot) }), [match, id, slot]);
   useEffect(() => () => dispose(scene), [scene]);
   useEffect(() => () => dispose(board), [board]);
@@ -166,7 +172,7 @@ function Pod({
       </mesh>
       <sprite
         position={walking && !overhead ? [0, names ? 2.12 : 1.75, 0] : [0, 0.37, 1.035]}
-        scale={[1.77, names ? 0.7 : 0.415, 1]}
+        scale={[1.64, names ? 0.646 : 0.384, 1]}
         userData={cursor}
       >
         <spriteMaterial map={tag} depthTest={walking && !overhead} depthWrite={false} toneMapped={false} />

@@ -1,3 +1,4 @@
+import { useOrbitFinish } from "./OrbitFinish";
 import { useLayoutEffect, useRef } from "react";
 import { SkinnedMesh, type Group, type Skeleton } from "three";
 import { AvatarModel, type AvatarModelProps } from "@ekza/avatar-renderer/model";
@@ -7,6 +8,7 @@ import { AvatarModel, type AvatarModelProps } from "@ekza/avatar-renderer/model"
 // Capture the original instance before that swap. Its mesh data is shared.
 export function AvatarInstance(props: AvatarModelProps) {
   const root = useRef<Group>(null);
+  useOrbitFinish(root, props.url);
   useLayoutEffect(() => {
     const skeletons = new Set<Skeleton>();
     root.current?.traverse(node => {

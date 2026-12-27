@@ -1,6 +1,7 @@
-import { useContext, useRef, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { Group } from "three";
+import { dispose, halo } from "../kit";
+import { Group } from "three";
 import { Character } from "../../../components/character";
 import type { PlayerAnimationState } from "../../../engine/types";
 import { PlayerLinks } from "../../profile/PlayerLinks";
@@ -18,6 +19,12 @@ function Walkers({ match, avatar }: { match: Match; avatar: string }) {
   const { session, floor } = match;
   const { roster } = useSyncExternalStore(session.subscribe, session.snapshot);
   const local = useRef<Group>(null);
+  const shade = useMemo(() => {
+    const group = new Group();
+    halo(group, [0, 0.002, 0], 1.65, 1.03, "#251d10", 0.81, true);
+    return group;
+  }, []);
+  useEffect(() => () => dispose(shade), [shade]);
   const [motion, animate] = useState<PlayerAnimationState>("idle");
   const publish = useRealtimeMovementPublisher(roster?.online ? session.academySocket : undefined);
   const profile = useContext(PlayerLinks);
@@ -38,6 +45,7 @@ function Walkers({ match, avatar }: { match: Match; avatar: string }) {
   return (
     <>
       <group ref={local} name="club-walker">
+        <primitive object={shade} />
         <Character playerName="" animationState={motion} charPath={avatar} avatarScale={0.62} />
       </group>
       {visitors.map(([id, peer], i) => {
