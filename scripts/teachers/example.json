@@ -3,7 +3,7 @@
     "relay": "https://wss.ekza.io",
     "provider": "ollama",
     "baseURL": "http://127.0.0.1:11434",
-    "model": "gemma4:26b",
+    "model": "gemma4:26b-a4b-it-q4_K_M",
     "maxTokens": 500,
     "temperature": 0.35
   },

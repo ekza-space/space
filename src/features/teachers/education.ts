@@ -1,3 +1,4 @@
+import type { Usage } from "./usage";
 import type { Socket } from "socket.io-client";
 import { language } from "../../i18n";
 import type { Topic } from "./session";
@@ -26,8 +27,9 @@ export type Document = {
   live: boolean;
   replies: { n: number; question: string; answer: string; official: boolean }[];
 };
-type Score = { name: string; points: number; tokens: number };
+type Score = { models?: Usage[]; name: string; points: number; tokens: number };
 type Reply = {
+  model?: string | null;
   id: string;
   question: string;
   answer: string;
@@ -46,6 +48,7 @@ type Stats = {
   mine: Score | null;
   top: Score[];
   owned: number;
+  pending: number;
   registered: number;
   warnings: number;
   blocked: number;

@@ -1,3 +1,4 @@
+import { MODEL, BUILD } from "./teachers/model.mjs";
 import { strict as assert } from "node:assert";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -10,6 +11,8 @@ import { start, generate } from "./teachers/worker.mjs";
 const key = randomBytes(32).toString("hex");
 const requests = [];
 const model = createServer(async (req, res) => {
+  if (req.url === "/api/tags")
+    return res.end(JSON.stringify({ models: [{ name: MODEL, digest: BUILD, size: 1 }] }));
   let raw = "";
   for await (const chunk of req) raw += chunk;
   const call = JSON.parse(raw);
@@ -27,13 +30,15 @@ const model = createServer(async (req, res) => {
   res.setHeader("content-type", "application/json");
   res.end(
     JSON.stringify(
-      req.url === "/api/chat" ? { message: { content } } : { choices: [{ message: { content } }] },
+      req.url === "/api/chat"
+        ? { model: MODEL, done: true, message: { content } }
+        : { choices: [{ message: { content } }] },
     ),
   );
 });
 model.listen(0, "127.0.0.1");
 await once(model, "listening");
-const config = { baseURL: "http://127.0.0.1:" + model.address().port, provider: "ollama", model: "test" };
+const config = { baseURL: "http://127.0.0.1:" + model.address().port, provider: "ollama", model: MODEL };
 try {
   await withRoomServer(
     async ({ url }) => {
@@ -82,12 +87,12 @@ try {
         assert.deepEqual(late.lesson.turns, guest.lesson.turns);
         assert.equal(other.lesson.turns.length, 0);
         host.send("ask", { question: "denyMe", language: "en" });
-        await until("redirect", () => guest.lesson.turns.length === 2);
-        assert.match(guest.lesson.turns.at(-1).answer, /return to this lesson/);
+        await until("redirect", () => host.errs.length === 1);
+        assert.equal(guest.lesson.turns.length, 1);
         assert.equal(requests.length, 4);
         host.send("ask", { question: "labelOnly", language: "ru" });
-        await until("reject free text verdict", () => guest.lesson.turns.length === 3);
-        assert.match(guest.lesson.turns.at(-1).answer, /вернёмся/);
+        await until("reject free text verdict", () => host.errs.length === 2);
+        assert.equal(guest.lesson.turns.length, 1);
         assert.equal(requests.length, 5);
         await denied("clear");
         host.send("clear");

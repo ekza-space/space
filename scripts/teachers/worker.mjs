@@ -1,3 +1,5 @@
+import { MODEL, BUILD } from "./model.mjs";
+import { verifyLocal } from "./pool.mjs";
 // Run only on a trusted inference host. No inbound port or browser provider credentials.
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -28,7 +30,15 @@ export function start(topic, config, key, log = console.log) {
     active?.control.abort();
     active = null;
   };
-  socket.on("ready", () => send({ op: "host", key }));
+  socket.on("ready", async () => {
+    try {
+      await verifyLocal(config);
+      send({ op: "host", key, model: MODEL, build: BUILD });
+    } catch {
+      log("The approved local Gemma 26B build is required.");
+      socket.disconnect();
+    }
+  });
   socket.on("pairing", (pin) => {
     clearTimeout(renewal);
     log("Ekza " + topic + " · presenter code (5 min)", pin);
@@ -42,13 +52,16 @@ export function start(topic, config, key, log = console.log) {
     if (active) return;
     const run = (active = { id: job.id, control: new AbortController() });
     try {
-      const answer = await generate(
+      await verifyLocal(config);
+      const reply = await completion(
         topic,
-        config,
+        { ...config, pinned: true },
         job,
         AbortSignal.any([run.control.signal, AbortSignal.timeout(110000)]),
       );
-      if (active === run) send({ op: "answer", id: job.id, answer });
+      await verifyLocal(config);
+      if (active === run)
+        send(reply.refused ? { op: "fail", id: job.id } : { op: "answer", id: job.id, answer: reply.answer });
     } catch {
       if (active === run) {
         log("Model unavailable or response invalid. Check model, endpoint and provider credentials.");

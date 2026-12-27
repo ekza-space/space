@@ -6,9 +6,9 @@ Open Agora from the Portal Hall or at `/space/1#agora`. Walk with WASD, hold Shi
 
 ## Run a teacher
 
-Use Node 22 on the inference machine. Install the core dependencies first. The worker initiates a WebSocket connection to the Ekza server. Keep Ollama or another local inference service on loopback. It needs no public port.
+Use Node 22 on the inference machine. Install the core dependencies first. The worker initiates a WebSocket connection to the Ekza server. Keep Ollama on loopback. It needs no public port.
 
-1. Copy [example.json](../scripts/teachers/example.json) to `~/.config/ekza-teachers/settings.json`. Set the exact model ID shown by your installation. The example name is a placeholder. Each of `agora`, `math` and `piano` overrides the defaults independently. Use `focus` to narrow a subject, for example to quadratic equations. Restart the worker after edits.
+1. Copy [example.json](../scripts/teachers/example.json) to `~/.config/ekza-teachers/settings.json`. Install the pinned build with `ollama pull gemma4:26b-a4b-it-q4_K_M`. Keep the model ID from the example. Each of `agora`, `math` and `piano` overrides the defaults independently. Use `focus` to narrow a subject, for example to quadratic equations. Restart the worker after edits.
 2. On a new deployment, provision an independent random 32-byte secret encoded as hex per subject. Supply matching private files at `DATA_DIR/teachers/<topic>.key` on the Rust server and beside the settings file on the worker. Use mode 600 with the correct service owner, outside static roots. Restart the server after provisioning or rotating secrets. Without a configured secret the subject has no host.
 3. Test the model privately, then start the room. Keep the process running for the duration of the lesson.
 
@@ -21,21 +21,7 @@ Choose **I’m the host** inside the discussion and enter the current one-time c
 
 ## Inference and privacy
 
-For a rented endpoint use a per-topic override such as the following in settings. Supply the actual token via the named environment variable on the worker.
-
-```json
-{
-  "math": {
-    "provider": "openai",
-    "baseURL": "https://provider.example/v1",
-    "model": "your-deployment-id",
-    "apiKeyEnv": "MATH_PROVIDER_KEY",
-    "focus": "Quadratic equations and the discriminant"
-  }
-}
-```
-
-The OpenAI-compatible provider needs Chat Completions. Ollama uses the server root without /api. HTTPS is required outside loopback. A remote provider receives lesson content, including up to three prior exchanges. Its own retention and charges apply. The private test bypasses Ekza but still calls the selected model. A full turn can require three calls for classification, generation and review. Topic checks are probabilistic. Verify explanations before relying on them.
+The connected stage requires the pinned local Ollama build and the private subject key. The OpenAI-compatible adapter is available for independent tests only. A second inference pass checks the proposed answer. Rejected exchanges are withheld from the public stage. An automated filter can still make mistakes.
 
 ## Transport and scale
 

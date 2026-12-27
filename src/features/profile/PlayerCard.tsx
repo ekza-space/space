@@ -1,3 +1,4 @@
+import {Contribution} from "../teachers/Contribution";
 import { Component, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { tr, locale } from "../../i18n";
@@ -237,6 +238,7 @@ export default function PlayerCard({ target, self, avatar, name, online, close }
                 <h3>Ekza Education</h3>
                 <div>✧ {tr("Очки просветления")} · {data.education.points.toLocaleString(locale)}</div>
                 <div>{tr("{0} токенов", data.education.tokens.toLocaleString(locale))}</div>
+                <Contribution score={data.education}/>
               </div>
             )}
             {data.bio && (

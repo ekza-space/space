@@ -1,3 +1,4 @@
+import type {Usage} from "../teachers/usage";
 import { tr } from "../../i18n";
 import { useSyncExternalStore } from "react";
 import type { Socket } from "socket.io-client";
@@ -541,7 +542,7 @@ export function getEkzaSnapshot(): Readonly<State> {
 
 export type PlayerSettings = { bio: string; showDate: boolean; showLibrary: boolean };
 export type PublicPlayer = { member: false } | (PlayerSettings & {
-  education?: { points: number; tokens: number };
+  education?: { points: number; tokens: number; models?:Usage[] };
   member: true;
   username: string;
   registeredOn: string | null;
