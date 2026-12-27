@@ -36,7 +36,7 @@ type Clock = { value: number };
 
 // One real planar reflection, only while visible and within walking distance.
 // The shader interpolates into a procedural water surface farther away.
-function Mirror({ mobile, time, gate }: { mobile: boolean; time: Clock; gate: Surface }) {
+function Mirror({ mobile, time, daylight, gate }: { daylight: Clock; mobile: boolean; time: Clock; gate: Surface }) {
   const gl = useThree(s => s.gl);
   const mirror = useMemo(() => {
     const size = mobile ? 256 : 512;
@@ -57,6 +57,7 @@ function Mirror({ mobile, time, gate }: { mobile: boolean; time: Clock; gate: Su
     const mat = reflector.material as ShaderMaterial;
     mat.defines.MIRROR = 1;
     mat.uniforms.t = time;
+    mat.uniforms.daylight = daylight;
     mat.transparent = true;
     mat.depthWrite = false;
     mat.toneMapped = false;
@@ -78,7 +79,7 @@ function Mirror({ mobile, time, gate }: { mobile: boolean; time: Clock; gate: Su
       reflect.call(reflector, ...args);
     };
     return reflector;
-  }, [gate, gl, mobile, time]);
+  }, [gate, gl, mobile, time, daylight]);
   useEffect(() => () => { mirror.geometry.dispose(); mirror.dispose(); }, [mirror]);
   return <primitive object={mirror}/>;
 }
@@ -130,11 +131,11 @@ function Stardust({ time }: { time: Clock }) {
   );
 }
 
-type Props = { mobile: boolean; session: HallSession; enabled: boolean };
-export default function GateSurfaces({ mobile, session, enabled }: Props) {
+type Props = { daylight: Clock; mobile: boolean; session: HallSession; enabled: boolean };
+export default function GateSurfaces({ daylight, mobile, session, enabled }: Props) {
   const { map } = useSyncExternalStore(session.subscribe, session.snapshot);
   const motion = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
-  const uniforms = useMemo(() => ({ t: { value: 0 } }), []);
+  const uniforms = useMemo(() => ({ t: { value: 0 }, daylight }), [daylight]);
   useFrame((_, delta) => {
     if (!motion.matches && !map) uniforms.t.value += Math.min(delta, .1);
   });
@@ -161,7 +162,7 @@ export default function GateSurfaces({ mobile, session, enabled }: Props) {
         {isIslandGate(id) && <IslandArch id={id} position={position} yaw={yaw}
           enter={() => { if (enabled && !map) session.enter(id); }}/>}
         <group onClick={click}>
-        {id === "Reef" ? <Mirror mobile={mobile} gate={gate} time={uniforms.t}/> :
+        {id === "Reef" ? <Mirror daylight={daylight} mobile={mobile} gate={gate} time={uniforms.t}/> :
           <mesh name={id} position={position} rotation-y={yaw} scale={scale}>
             <planeGeometry args={[2, id === "Origin" ? 2.3 : 2]}/>
             <shaderMaterial transparent toneMapped={false} depthWrite={false} side={DoubleSide} forceSinglePass

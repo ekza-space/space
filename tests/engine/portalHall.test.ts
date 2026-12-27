@@ -1,3 +1,4 @@
+import { LightCycle } from "../../src/features/portal-hall/lightCycle";
 import { encode, LIMIT, protectedCell } from "../../src/features/orbit-isles/model";
 import { arcadeGates } from "../../src/features/portal-hall/games";
 import { bookmark, invitation } from "../../src/features/portal-hall/servers";
@@ -330,5 +331,51 @@ test("the walkable floor and barriers stop at the new ends of the bridges", () =
       const [dx, , dz] = sensors[id].forward;
       assert.ok(points.some(([x, z]) => x * dx + z * dz > 44 && Math.abs(x * dz - z * dx) < 2));
     }
+  }
+});
+
+test("the hall uses a ten-minute wall-clock cycle, independent of join time and manual overrides", () => {
+  const sky = new LightCycle();
+  const phases = [0, 150_000, 300_000, 450_000, 600_000];
+  const values = phases.map(t => {
+    sky.update("auto", t);
+    return [sky.daylight.value, sky.twilight.value, sky.elevation.value];
+  });
+  assert.deepEqual(values[0], [1, 0, 1]);
+  assert.deepEqual(values[2], [0, 0, -1]);
+  assert.deepEqual(values[0], values[4]);
+  for (const i of [1, 3]) {
+    assert.ok(values[i][0] > 0 && values[i][0] < 1);
+    assert.ok(values[i][1] > .99);
+  }
+  sky.update("night", 0);
+  assert.equal(sky.daylight.value, 0);
+  sky.update("day", 300_000);
+  assert.equal(sky.daylight.value, 1);
+  sky.update("auto", 27 * 600_000 + 300_000);
+  assert.equal(sky.daylight.value, 0);
+});
+
+test("lighting persists locally without changing another visitor's view or moving the player", () => {
+  const old = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const entries = new Map<string, string>();
+  try {
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true, value: { getItem: () => "invalid", setItem: entries.set.bind(entries) },
+    });
+    const first = new HallSession(), other = new HallSession();
+    const before = first.snapshot();
+    first.setLightMode("night");
+    assert.deepEqual(first.snapshot(), { ...before, lightMode: "night" });
+    assert.equal(other.snapshot().lightMode, "auto");
+    Object.defineProperty(globalThis, "localStorage", { value: {getItem: entries.get.bind(entries)} });
+    assert.equal(new HallSession().snapshot().lightMode, "night");
+    Object.defineProperty(globalThis, "localStorage", { get() { throw new Error("disabled"); } });
+    const guest = new HallSession();
+    guest.setLightMode("day");
+    assert.equal(guest.snapshot().lightMode, "day");
+  } finally {
+    if (old) Object.defineProperty(globalThis, "localStorage", old);
+    else Reflect.deleteProperty(globalThis, "localStorage");
   }
 });

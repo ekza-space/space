@@ -29,7 +29,7 @@
   box-shadow:0 0 0 2px #122338; text-align:center;
 }
 .hall-brand {border-left: 1px solid #ffffff47; padding-left: 12px; margin-left: 2px;}
-.hall-avatar {right: calc(env(safe-area-inset-right) + 234px); padding: 0 15px;}
+.hall-avatar {right: calc(env(safe-area-inset-right) + 284px); padding: 0 15px;}
 .hall-tools,.hall-switch {right: calc(env(safe-area-inset-right) + 14px); gap: 2px; padding: 2px;}
 .hall-tools .ek-language {width:60px;}
 .hall-tools button {width:48px;}
@@ -106,12 +106,12 @@
   .hall-enter, .hall-wait {bottom:calc(env(safe-area-inset-bottom) + 144px);}
 
 }
-@media (max-width: 620px) {
+@media (max-width: 700px) {
   .hall-tools .hall-action span {display:none;}
   .hall-tools .hall-action {width:48px;}
   .hall-brand,.hall-avatar span,.hall-pin svg {display: none;}
   .hall-tools,.hall-switch {right: calc(env(safe-area-inset-right) + 9px);}
-  .hall-avatar {right: calc(env(safe-area-inset-right) + 184px); width: 48px; justify-content: center; padding: 0;}
+  .hall-avatar {right: calc(env(safe-area-inset-right) + 234px); width: 48px; justify-content: center; padding: 0;}
   .hall-menu,.hall-back {left: calc(env(safe-area-inset-left) + 9px); padding: 0 12px;}
   .hall-pin {font-size: 11px; padding: 0 9px;}
 }
@@ -125,7 +125,6 @@
 @media (max-width: 360px) {
   .hall-tools .ek-language svg {display:none;}
   .hall-tools .ek-language {width:44px;min-width:44px;}
-  .hall-avatar {right:calc(env(safe-area-inset-right) + 165px);}
   .hall-menu {gap:6px; padding:0 10px;}
   .hall-menu .font-audiowide {font-size:15px;}
 }
@@ -177,7 +176,7 @@
 }
 .hall-planets svg { color:#c4a8ff; }
 .hall-planets small { color:#92ffdc; font-size:11px; }
-@media(max-width:865px) {
+@media(max-width:915px) {
   .hall-planets {
     left:calc(env(safe-area-inset-left) + 10px);
     top:calc(env(safe-area-inset-top) + 72px);
@@ -218,4 +217,27 @@
 }
 @media (max-width: 360px) {
   .hall-pin { max-width: 98px; font-size: 10px; white-space: normal; line-height: 1.15; justify-content: center; }
+}
+
+.hall-light {display:flex;}
+.hall-light > button {color:#ffd693;}
+.hall-light-panel {
+  position:absolute; right:0; top:calc(100% + 9px);
+  width:246px; padding:15px; border-radius:20px;
+  background:#101f33f7; border:1px solid #d5f4ff38;
+  box-shadow:0 10px 32px #0004;
+}
+.hall-light-panel > div {display:flex; margin:12px 0; gap:4px;}
+.hall-light-panel button {flex:1; flex-direction:column; padding:9px 0; border-radius:12px;}
+.hall-light-panel button[aria-pressed=true] {background:#84fff0; color:#0a3042;}
+.hall-light-panel small {font-size:12px; color:#b5c7dc; font-weight:500;}
+@media (max-width:411px) {
+  .hall-avatar {right:calc(env(safe-area-inset-right) + 184px);}
+  .hall-light {
+    position:absolute; right:0; top:calc(100% + 9px);
+    border-radius:30px; background:#0e2035e8; border:1px solid #efffff4f;
+  }
+}
+@media (max-width:360px) {
+  .hall-avatar {right:calc(env(safe-area-inset-right) + 165px);}
 }

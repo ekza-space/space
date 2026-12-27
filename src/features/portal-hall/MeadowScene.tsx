@@ -5,13 +5,14 @@ import { GrassBlades } from "../../components/3d/GrassField";
 import { SPACE_GRASS_CONFIG } from "../scenes/sceneConfig";
 import { dispose } from "../academy/kit";
 import type { HallSession } from "./navigation";
-import { Daylight } from "./Daylight";
+import { HallSky } from "./HallSky";
+import type { LightCycle } from "./lightCycle";
 import { growMeadow } from "./meadow";
 
 const grass = { width: 0.096, height: 0.245, joints: 3 };
 const compactGrass = { width: 0.132, height: 0.242, joints: 2 };
-type Props = { session: HallSession; mobile: boolean; grassInstances: number; visibleGrass: number };
-export function MeadowScene({ session, mobile, grassInstances, visibleGrass }: Props) {
+type Props = { cycle: LightCycle; session: HallSession; mobile: boolean; grassInstances: number; visibleGrass: number };
+export function MeadowScene({ cycle, session, mobile, grassInstances, visibleGrass }: Props) {
   const { map } = useSyncExternalStore(session.subscribe, session.snapshot);
   const meadow = useMemo(() => growMeadow(mobile), [mobile]);
   const reduced = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
@@ -35,7 +36,7 @@ export function MeadowScene({ session, mobile, grassInstances, visibleGrass }: P
   return (
     <>
       <fog attach="fog" args={["#ffedd4", map ? 300 : 29, map ? 400 : 126]} />
-      {!map && <Daylight />}
+      {!map && <HallSky cycle={cycle} />}
       <primitive object={meadow.root} dispose={null} />
       <Suspense fallback={null}>
         <GrassBlades
@@ -47,6 +48,7 @@ export function MeadowScene({ session, mobile, grassInstances, visibleGrass }: P
           windStrength={windStrength}
           windFrequency={windFrequency}
           gustAmplitude={gustAmplitude}
+          daylight={cycle.daylight}
           sunlight={1}
         />
       </Suspense>

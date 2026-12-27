@@ -52,6 +52,7 @@ type Planting = (index: number) => [number, number, number, number];
 type BladeProps = Omit<GrassFieldProps, "enableCollider" | "position" | "onReady"> & {
   planting?: Planting;
   windClock?: { value: number };
+  daylight?: { value: number };
   sunlight?: number;
 };
 
@@ -69,6 +70,7 @@ export function GrassBlades({
   gustAmplitude = 0.15,
   planting,
   windClock,
+  daylight,
   sunlight = 0,
 }: BladeProps) {
   const materialRef = useRef<RawShaderMaterial>(null);
@@ -140,6 +142,7 @@ export function GrassBlades({
           windStrength: { value: windStrength },
           windFrequency: { value: windFrequency },
           gustAmplitude: { value: gustAmplitude },
+          daylight: daylight ?? { value: 1 },
           sunlight: { value: sunlight },
         }}
         vertexShader={getVertexSource(bladeOptions.height)}
@@ -374,6 +377,7 @@ const fragmentShader = `
 precision mediump float;
 uniform sampler2D map;
 uniform sampler2D alphaMap;
+uniform float daylight;
 uniform float sunlight;
 varying mediump vec2 vUv;
 varying mediump float frc;
@@ -388,6 +392,7 @@ void main() {
   col = mix(vec4(0.0, 0.1, 0.0, 1.0), col, frc);
   // Backlit tips take on the warm colour of the hall sky.
   col.rgb += sunlight * vec3(0.17, 0.076, 0.045) * (0.27 + 0.73 * frc);
+  col.rgb *= mix(vec3(.24,.38,.72), vec3(1.), daylight);
   gl_FragColor = col;
 }`;
 

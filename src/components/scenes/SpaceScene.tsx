@@ -464,7 +464,7 @@ export default function SpaceScene({
             fov: 75,
           },
           style: { background: hall
-            ? "radial-gradient(ellipse at 54% 59%,#ffffff 0,#e1e9f2 43%,#aec3dc 94%)"
+            ? "#101932"
             : sceneConfig.background, visibility: isolatedGame ? "hidden" : "visible" },
           frameloop: hidden || isolatedGame ? "never" : "always",
         }}
