@@ -87,7 +87,8 @@
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - 68px);
-  z-index: 110;
+  /* The classroom controls (.ac-root) occupy layer 8990. */
+  z-index: 8991;
   overflow: hidden;
   text-align: left;
 }
