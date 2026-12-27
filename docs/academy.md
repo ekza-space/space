@@ -131,6 +131,13 @@ Opening any occupied table resolves both appearances for players and spectators.
 
 ## Piano Room
 
+The **Conservatory** interior is the default. Choose **Orbit** in the hall
+selector to return to the original open pavilion. The choice is local to
+this browser (`ekza.piano.interior.v1`) and lasts for the session if storage
+is unavailable. Both interiors use the same practice, seats and live room.
+The conservatory uses local procedural geometry and a generated parquet
+texture, so it needs no additional downloads in the offline build.
+
 Each online visitor has a grand and a place in the row. Click a grand,
 avatar or nameplate to move the camera to that station. **Зал** lists
 everyone, with live performers first. Search by name, piece or station

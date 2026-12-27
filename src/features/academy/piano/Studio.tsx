@@ -6,7 +6,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Group, PMREMGenerator } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Academy } from "../session";
-import { canvasMap } from "../kit";
+import { canvasMap, dispose, halo } from "../kit";
 import { GrandBody, Keyboard } from "./GrandPiano";
 import { practice, type Practice } from "./practice";
 import { engrave, paintScore } from "./score";
@@ -53,30 +53,33 @@ function Plaque({
   number,
   live,
   selected,
+  concert,
 }: {
   name: string;
   number: number;
   live: boolean;
   selected: boolean;
+  concert: boolean;
 }) {
   const map = useMemo(() => {
     const image = canvasMap(640, 128),
       c = image.image.getContext("2d") as CanvasRenderingContext2D;
-    c.fillStyle = selected ? "#09524e" : "#111929ed";
+    const accent = concert ? "#b6d7c6" : "#8aefd6";
+    c.fillStyle = concert ? "#1f1b18ee" : selected ? "#09524e" : "#111929ed";
     c.beginPath();
-    c.roundRect(5, 5, 630, 118, 52);
+    c.roundRect(5, 5, 630, 118, concert ? 12 : 52);
     c.fill();
-    c.strokeStyle = live ? "#83f0d7" : "#ffdeb4b0";
+    c.strokeStyle = live ? accent : "#ffdeb4b0";
     c.lineWidth = 4;
     c.stroke();
-    c.fillStyle = live ? "#8aefd6" : "#ffcb83";
+    c.fillStyle = live ? accent : concert ? "#ebd0a1" : "#ffcb83";
     c.font = "bold 44px system-ui";
     c.fillText(String(number).padStart(2, "0"), 39, 80, 87);
     c.fillStyle = "#fff";
     c.font = "bold 49px system-ui";
     c.fillText(name, 136, 82, live ? 330 : 452);
     if (live) {
-      c.fillStyle = "#8aefd6";
+      c.fillStyle = accent;
       for (let i = 0; i < 5; i++) {
         const h = [22, 53, 36, 64, 28][i];
         c.fillRect(500 + 18 * i, 64 - h / 2, 10, h);
@@ -84,7 +87,7 @@ function Plaque({
     }
     image.needsUpdate = true;
     return image;
-  }, [name, number, selected, live]);
+  }, [name, number, selected, live, concert]);
   useEffect(() => () => map.dispose(), [map]);
   return (
     <sprite position={[0, 2.12, 0.48]} scale={[1.59, 0.318, 1]} renderOrder={12}>
@@ -92,6 +95,17 @@ function Plaque({
     </sprite>
   );
 }
+function ContactShadow() {
+  const shadow = useMemo(() => {
+    const group = new Group();
+    halo(group, [0, 0.005, -0.15], 3.2, 4.4, "#160e08", 0.68, true);
+    halo(group, [0, 0.006, 1.43], 1.84, 1.17, "#160e08", 0.75, true);
+    return group;
+  }, []);
+  useEffect(() => () => dispose(shadow), [shadow]);
+  return <primitive object={shadow} />;
+}
+
 function Station({ x, onVisit, children }: { x: number; onVisit?: () => void; children: ReactNode }) {
   const ref = useRef<Group>(null);
   const initial = useRef(x);
@@ -173,8 +187,10 @@ export default function Studio({ session, avatar }: { session: Academy; avatar: 
               focus || xr || selected || (mine && !listening) ? undefined : () => hall.tune(mine ? undefined : id)
             }
           >
+            {state.pianoRoom === "conservatory" && <ContactShadow />}
             {!focus && !listening && !xr && ids.length > 1 && (
               <Plaque
+                concert={state.pianoRoom === "conservatory"}
                 number={start + i + 1}
                 name={title}
                 selected={selected}
@@ -190,7 +206,7 @@ export default function Studio({ session, avatar }: { session: Academy; avatar: 
 }
 
 function Local({ session, avatar }: { session: Academy; avatar: string }) {
-  const { focus, xr, listening } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { focus, xr, listening, pianoRoom } = useSyncExternalStore(session.subscribe, session.snapshot);
   const Seat = useSeats(),
     piano = practice(session);
   const { active, needed, free, reading } = useSyncExternalStore(piano.subscribe, piano.snapshot);
@@ -209,7 +225,7 @@ function Local({ session, avatar }: { session: Academy; avatar: string }) {
         (Seat ? (
           <Seat at={[0, 1.14, 3.04]} size={1 / 0.49} piano={piano} />
         ) : (
-          <Pianist avatar={avatar} piano={piano} />
+          <Pianist avatar={avatar} piano={piano} concert={pianoRoom === "conservatory"} />
         ))}
     </group>
   );

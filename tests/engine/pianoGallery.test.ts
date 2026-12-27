@@ -61,3 +61,41 @@ test("the programme carries no answers, account fields or MIDI device identifier
   p.message(new Uint8Array([176, 64, 0]), "local keyboard");
   assert.deepEqual(p.chord(), []);
 });
+
+test("switching piano interiors preserves the lesson and the selected performer", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const values = new Map<string, string>();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    },
+  });
+  try {
+    const s = new Academy();
+    assert.equal(s.snapshot().pianoRoom, "conservatory");
+    s.change({ roster: { id: "me", online: true, peers: { other: { nickname: "Other" } } } });
+    const p = practice(s);
+    p.hands("right");
+    gallery(s).tune("other");
+    const before = row(s.snapshot());
+    s.setPianoRoom("orbit");
+    assert.equal(s.snapshot().listening, "other");
+    assert.deepEqual(row(s.snapshot()), before);
+    assert.equal(practice(s).snapshot().hand, "right");
+    assert.equal(new Academy().snapshot().pianoRoom, "orbit");
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
+        throw Error("Storage unavailable");
+      },
+    });
+    const offline = new Academy();
+    offline.setPianoRoom("orbit");
+    assert.equal(offline.snapshot().pianoRoom, "orbit");
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+});

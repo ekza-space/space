@@ -1,6 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
+import { conservatory } from "./piano/conservatory";
 import { hall } from "./hall";
 import { dispose } from "./kit";
 import type { Academy, Room } from "./session";
@@ -102,13 +103,14 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
     };
   }, [gl, drag, room, session, get]);
   useFrame(({ size, invalidate, frameloop }, dt) => {
-    const { xr, focus, roster, listening } = session.snapshot();
+    const { xr, focus, roster, listening, pianoRoom } = session.snapshot();
     const music = room === "piano",
       chess = room === "chess";
     const lobby = chess && session.match?.snapshot().view === "lobby";
     const social = chess && !lobby && !focus && !!roster;
     const audience = focus ? 1 : extra + 1;
     const visiting = music && !!listening && !focus;
+    const concert = music && pianoRoom === "conservatory" && !focus;
     const gallery = audience > 1 && !visiting;
     const scale = lobby ? session.match!.hallScale : 1;
     lens.far = 90 * scale;
@@ -158,11 +160,13 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
     const approach = drag.enter * drag.enter * (3 - 2 * drag.enter);
     const compact = narrow && size.height < 725;
     const fov = lobby ? 55 : social ? 42 : chess ? 36 : music ? (focus ? 59 : 43) : 40;
+    const hallFov = gallery ? 46 : visiting ? 56 : 54;
     const look = new T.Vector3(
       0,
       lobby ? 0.57 * scale : chess ? 0.923 : music ? (focus ? 1.02 : 0.82) : focus ? 2.05 : 1.48,
       chess ? 0.05 : music ? (focus ? 0.8 : 0.26) : -1.9,
     );
+    if (concert) look.y = gallery ? 1.12 : 1.27;
     const radius = lobby
       ? (focus ? 3.77 : 4.35) * scale
       : chess
@@ -201,7 +205,9 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
           ? music
             ? 0.462
             : 0
-          : (music ? (gallery ? 0.47 : visiting ? 0.405 : 0.315) : 0.076) + drag.el;
+          : concert
+            ? (gallery ? 0.26 : visiting ? 0.18 : 0.075) + drag.el
+            : (music ? (gallery ? 0.47 : visiting ? 0.405 : 0.315) : 0.076) + drag.el;
     const distance = radius * (focus ? 1 : lobby ? Math.min(1.05, drag.zoom) : drag.zoom);
     const destination = new T.Vector3()
       .setFromSphericalCoords(distance, Math.PI / 2 - elevation, azimuth)
@@ -232,10 +238,11 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
           : focus
             ? 6.18
             : 8.11;
+    const field = concert ? hallFov : fov;
     const overview = lobby && session.match?.onFloor && focus;
     const viewH = overview
       ? Math.max(10 * scale, (10.45 * scale) / aspect)
-      : Math.max(2 * radius * Math.tan((fov * Math.PI) / 360), minWidth / aspect);
+      : Math.max(2 * radius * Math.tan((field * Math.PI) / 360), minWidth / aspect);
     lens.aspect = aspect;
     lens.fov = T.MathUtils.lerp(lens.fov, (Math.atan(viewH / (2 * radius)) * 360) / Math.PI, alpha);
     const offset = lobby
@@ -255,7 +262,8 @@ function Lens({ session, room, extra }: { session: Academy; room: Room; extra: n
             : music
               ? 0.065
               : 0.042;
-    lens.setViewOffset(size.width, size.height, 0, size.height * offset, size.width, size.height);
+    const center = concert && !narrow ? (size.height < 815 ? 0.12 : 0.096) : offset;
+    lens.setViewOffset(size.width, size.height, 0, size.height * center, size.width, size.height);
     lens.updateProjectionMatrix();
     if (
       frameloop === "demand" &&
@@ -296,17 +304,23 @@ function Classroom({ session, room, avatar }: Props) {
   const light = useRef<T.DirectionalLight>(null);
   const music = room === "piano",
     chess = room === "chess";
-  const { xr, roster } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { xr, roster, pianoRoom } = useSyncExternalStore(session.subscribe, session.snapshot);
   const extra = music && roster?.online ? Math.min(Object.keys(roster.peers).length, 4) : 0;
-  const multiple = extra > 0;
+  const concert = music && pianoRoom === "conservatory";
+  const multiple = !concert && extra > 0;
   const set = useMemo(() => {
+    if (concert) {
+      const room = conservatory();
+      room.rotation.y = 0.96;
+      return room;
+    }
     const environment = hall(music || chess, chess, multiple);
     if (chess)
       environment.traverse((o) => {
         o.castShadow = false;
       });
     return environment;
-  }, [music, chess, multiple]);
+  }, [music, chess, multiple, concert]);
   useLayoutEffect(() => {
     const shadow = gl.shadowMap,
       tone = gl.toneMapping,
@@ -328,7 +342,8 @@ function Classroom({ session, room, avatar }: Props) {
   useFrame(({ clock }, dt) => {
     const target = chess ? (session.match?.hallScale ?? 1) : 1;
     const alpha = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1 - Math.exp(-dt * 12);
-    set.scale.x = T.MathUtils.lerp(set.scale.x, target + extra * 0.24, alpha);
+    if (concert) set.rotation.y = T.MathUtils.lerp(set.rotation.y, extra ? 0.09 : 0.96, alpha);
+    set.scale.x = T.MathUtils.lerp(set.scale.x, target + extra * (concert ? 0.29 : 0.24), alpha);
     set.scale.y = T.MathUtils.lerp(set.scale.y, target + extra * 0.06, alpha);
     set.scale.z = T.MathUtils.lerp(set.scale.z, target + extra * 0.12, alpha);
     if (clock.elapsedTime - last.current > (xr ? 0.18 : music ? 0.08 : 0.18)) {
@@ -341,12 +356,18 @@ function Classroom({ session, room, avatar }: Props) {
       <Lens session={session} room={room} extra={extra} />
       <Immersive session={session} room={room} />
       <color attach="background" args={["#152141"]} />
-      <hemisphereLight args={["#ffeedd", "#f8b5a4", chess ? 1.62 : music ? 0.84 : 1.37]} />
+      <hemisphereLight
+        args={
+          concert
+            ? ["#fff6ee", "#cfb496", 0.94]
+            : ["#ffeedd", "#f8b5a4", chess ? 1.62 : music ? 0.84 : 1.37]
+        }
+      />
       <directionalLight
         ref={light}
-        position={chess ? [2.1, 5, 2.4] : [3.5, 5, 3.8]}
-        intensity={chess ? 2.05 : music ? 1.21 : 1.59}
-        color="#ffe1b4"
+        position={concert ? [-1.4, 5.5, 6] : chess ? [2.1, 5, 2.4] : [3.5, 5, 3.8]}
+        intensity={concert ? 2.15 : chess ? 2.05 : music ? 1.21 : 1.59}
+        color={concert ? "#ffeed7" : "#ffe1b4"}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={chess ? -1.5 : -5}
@@ -358,9 +379,15 @@ function Classroom({ session, room, avatar }: Props) {
         shadow-bias={-0.00035}
         shadow-normalBias={chess ? 0.0008 : 0.012}
       />
-      <directionalLight position={[-3, 3, -4]} intensity={chess ? 2.45 : 1.56} color="#83b8ff" />
-      <pointLight position={[-2.81, 2.51, 0.1]} color="#ffac59" intensity={3.86} distance={5} />
-      <pointLight position={[2.75, 2, -1]} color="#ff8d4a" intensity={4.5} distance={5} />
+      {concert ? (
+        <directionalLight position={[4, 3, -4]} intensity={0.81} color="#dce8ff" />
+      ) : (
+        <>
+          <directionalLight position={[-3, 3, -4]} intensity={chess ? 2.45 : 1.56} color="#83b8ff" />
+          <pointLight position={[-2.81, 2.51, 0.1]} color="#ffac59" intensity={3.86} distance={5} />
+          <pointLight position={[2.75, 2, -1]} color="#ff8d4a" intensity={4.5} distance={5} />
+        </>
+      )}
       <primitive object={set} />
       {chess ? (
         <Suspense fallback={null}>
