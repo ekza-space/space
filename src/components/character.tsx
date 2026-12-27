@@ -41,6 +41,7 @@ const CHAT_GAP_FRAC = 1.1; // speech bubble gap above head
 const LABEL_SCALE_FRAC = 0.5; // name / bubble text height, as a fraction of body height
 
 type PlayerNameProps = {
+  onProfile?: () => void;
   playerName: string;
   position?: Vector3Tuple | null;
   font?: string;
@@ -57,6 +58,7 @@ type ChatBubbleProps = {
 };
 
 type UserWrapperProps = {
+  onProfile?: () => void;
   motion?: RemoteMotion;
   position?: Vector3Tuple | false;
   name?: string;
@@ -65,6 +67,7 @@ type UserWrapperProps = {
 };
 
 type CharacterProps = {
+  onProfile?: () => void;
   charPath: string;
   rotationY?: number;
   rotationRef?: { readonly current: number };
@@ -122,6 +125,7 @@ function PanelText({
   scale = 0.45,
   font = DEFAULT_TEXT_FONT_URL,
   panel = true,
+  onProfile,
 }: {
   text?: string;
   position?: Vector3Tuple | null;
@@ -129,6 +133,7 @@ function PanelText({
   scale?: number;
   font?: string;
   panel?: boolean;
+  onProfile?: () => void;
 }) {
   const groupRef = useRef<Group>(null);
   // Local-space text extent (before the group's scale), measured on sync.
@@ -162,7 +167,12 @@ function PanelText({
     panel && box && roundedRectShape(box.w + PAD_X * 2, box.h + PAD_Y * 2, 0.6);
 
   return (
-    <group ref={groupRef} position={textPos} scale={scale}>
+    <group ref={groupRef} position={textPos} scale={scale}
+      onClick={onProfile ? event => {
+        if (event.delta > 5) return;
+        event.stopPropagation();
+        onProfile();
+      } : undefined}>
       {panelShape && (
         <mesh position={[0, 0, -0.05]} renderOrder={1}>
           <shapeGeometry args={[panelShape]} />
@@ -175,7 +185,10 @@ function PanelText({
         </mesh>
       )}
       <Text
-        font={font}
+        // Audiowide has no Cyrillic. Keep mixed names and speech local too.
+        font={font === DEFAULT_TEXT_FONT_URL && /\p{Script=Cyrillic}/u.test(text)
+          ? "/fonts/NotoSans/NotoSans-Bold.ttf"
+          : font}
         fontSize={1}
         maxWidth={9}
         overflowWrap="break-word"
@@ -203,6 +216,7 @@ function PanelText({
 }
 
 function PlayerName({
+  onProfile,
   playerName,
   position,
   font = DEFAULT_TEXT_FONT_URL,
@@ -212,6 +226,7 @@ function PlayerName({
   return (
     <PanelText
       text={playerName}
+      onProfile={onProfile}
       position={position}
       offset={offset}
       scale={scale}
@@ -246,6 +261,7 @@ function ChatBubble({
 }
 
 export function UserWrapper({
+  onProfile,
   position = false,
   motion,
   name = "Undefined",
@@ -270,7 +286,7 @@ export function UserWrapper({
   // A fallback pose is already at the center of the Rapier ball.
   return (
     <group ref={group}>
-      <PlayerName playerName={name} offset={radius + 0.7} />
+      <PlayerName onProfile={onProfile} playerName={name} offset={radius + 0.7} />
       <ChatBubble message={chatMessage} offset={radius + 2.5} />
       <mesh>
         <sphereGeometry args={[radius, 16, 16]} />
@@ -360,6 +376,7 @@ export function Character({
   isLocalPlayer = true,
   animationState = "idle",
   playerName = "undefined",
+  onProfile,
   chatMessage = "",
   chatScale,
   nameScale,
@@ -504,7 +521,7 @@ export function Character({
   ) : placeholder;
   const character = (
     <>
-      <PlayerName playerName={playerName} font={chatFont} offset={nameY} scale={nameScale ?? labelScale} />
+      <PlayerName onProfile={onProfile} playerName={playerName} font={chatFont} offset={nameY} scale={nameScale ?? labelScale} />
       <ChatBubble message={chatMessage} font={chatFont} offset={chatY} scale={chatScale ?? labelScale} />
       <group ref={facing}>
         <Suspense fallback={placeholder}>

@@ -539,6 +539,22 @@ export function getEkzaSnapshot(): Readonly<State> {
   return state;
 }
 
+export type PlayerSettings = { bio: string; showDate: boolean; showLibrary: boolean };
+export type PublicPlayer = { member: false } | (PlayerSettings & {
+  member: true;
+  username: string;
+  registeredOn: string | null;
+  avatars: { id: string; name: string }[] | null;
+});
+
+export function getPlayerCard(target: string) {
+  return request<PublicPlayer>({ op: "playerCard", target });
+}
+
+export function savePlayerCard(accountId: string, settings: PlayerSettings) {
+  return request({ op: "saveCard", accountId, settings });
+}
+
 // Use the currently authenticated connection. The browser supplies an
 // expected account for stale-tab detection, never a credential in a trail.
 export function requestSpaceTrail(operation: object): Promise<unknown> {

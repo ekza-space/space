@@ -37,7 +37,8 @@ export function accountFixture() {
     const account = accounts.get(req.headers.authorization?.replace(/^Bearer /, ""));
     if (!account) return reply({}, 401);
     if (req.url === "/v1/account/session") return reply({ projectId, account, expiresAt });
-    if (req.url === "/v1/account/library") return reply({ schema: "ekza.account.library.v1", projectId, items: [] });
+    if (req.url === "/v1/account/space/member-date") return reply({ registeredOn: "2025-03-14" });
+    if (req.url === "/v1/account/library") return reply({ schema: "ekza.account.library.v1", projectId, account, items: [] });
     if (req.url === "/v1/account/space/wardrobe") {
       assert.equal(account.id, body.accountId);
       if (body.action === "save") choices.set(account.id, body.avatar);

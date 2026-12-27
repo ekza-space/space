@@ -16,6 +16,7 @@ const FALLBACK_SPHERE_RADIUS = DEFAULT_FALLBACK_BODY.radius;
 type PlayerProps = {
   charPath?: string;
   charName?: string;
+  onProfile?: () => void;
   chatMessage?: string;
   controlsEnabled?: boolean;
   firstPerson?: boolean;
@@ -45,6 +46,7 @@ type PlayerProps = {
 export function Player({
   charPath = "",
   charName = "",
+  onProfile,
   chatMessage,
   controlsEnabled = true,
   firstPerson = false,
@@ -99,6 +101,7 @@ export function Player({
               rotationRef={rotationRef}
               charPath={charPath}
               playerName={charName}
+              onProfile={onProfile}
               chatMessage={chatMessage}
               animationState={animationState}
               chatScale={chatScale}
@@ -117,6 +120,7 @@ export function Player({
           ) : strictAvatar ? null : (
             <UserWrapper
               radius={FALLBACK_SPHERE_RADIUS}
+              onProfile={onProfile}
               name={charName ? charName : "undefined"}
               chatMessage={chatMessage}
             />

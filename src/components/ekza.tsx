@@ -9,6 +9,7 @@ import { Piece } from "../features/sky-trail/TrailIcons";
 import { bindSandbox } from "../features/orbit-isles/sandbox";
 import { worldPath } from "../features/orbit-isles/session";
 import { useSceneSelection } from "./SceneSelector";
+import { PlayerLinks } from "../features/profile/PlayerLinks";
 import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
 import SpaceStatusBar from "./SpaceStatusBar";
@@ -58,6 +59,8 @@ const sceneFromRoute = (routeContext?: RouteContext): SceneId | null => {
   if (!routeContext || routeContext.type === "default") return null;
   return routeContext.type;
 };
+
+const PlayerCard = lazy(() => import("../features/profile/PlayerCard"));
 
 export default function Ekza({ routeContext }: EkzaProps) {
   const { spaceId } = useParams();
@@ -217,7 +220,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     setChatOpen(false);
     navigate({ pathname, search, hash: "#build" }, { replace: true });
   };
-  const canStartTrail = inSpace && spaceId && showRoom && !roomDesignerOpen && !gameplayBlocked && !chatOpen;
+  const canStartTrail = inSpace && spaceId && showRoom && !roomDesignerOpen && !gameplayBlocked && !chatTyping;
   const [locationPresets] = useState(
     () => {
       const loaded = loadRoomLocationPresets();
@@ -290,7 +293,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const gamesOpen = inHall && hash === "#games";
   const mapOpen = inHall && (hallView.map || gamesOpen);
   const controlsEnabled =
-    showRoom && !mapOpen && !gameplayBlocked && !(mobileUi || inHall ? chatOpen : chatTyping) && !roomDesignerOpen;
+    showRoom && !mapOpen && !gameplayBlocked && !chatTyping && !roomDesignerOpen;
 
 
   useEffect(() => {
@@ -396,9 +399,15 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     ) : null;
 
   const spaceStatusBar = inHall ? null : roomDetails;
+  const [profile, showProfile] = useState<string>();
+  const hideProfile = useCallback(() => showProfile(undefined), []);
+  useLayoutEffect(hideProfile, [hideProfile, presenceEpoch, pathname, hash, localClientId, ekzaState.account?.account.id]);
+  const self = profile === localClientId;
+  const peer = profile && !self ? clients[profile] : undefined;
   const chatPanel = (
     <ChatPanel
       open={chatOpen}
+      selfId={presenceActive ? localClientId : undefined}
       onToggle={() => setChatOpen((prev) => !prev)}
       log={chatLog}
       input={chatInput}
@@ -416,7 +425,14 @@ function EkzaWorld({ routeContext }: EkzaProps) {
 
   return (
     <EngineInputProvider>
-      <>
+      <PlayerLinks.Provider value={presenceActive ? showProfile : null}>
+        {profile && <Suspense fallback={null}>
+          <PlayerCard key={profile} target={profile} self={self}
+            online={presenceActive && (self || !!peer)}
+            name={self ? nickname : peer?.nickname || tr("Guest")}
+            avatar={self ? charPath : peer?.avatar || ""}
+            close={hideProfile} />
+        </Suspense>}
         {!game && <RoomSyncNotice sync={roomSync} />}
         {canStartTrail && !inHall && (
           <button type="button" aria-label={tr("Build a world")} className="space-world-entry"
@@ -472,6 +488,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
               clients={academy ? {} : clients}
               chatBubbles={chatBubbles}
               localClientId={localClientId}
+              onProfile={presenceActive ? showProfile : undefined}
               presenceActive={presenceActive}
               presenceEpoch={presenceEpoch}
               controlsEnabled={controlsEnabled}
@@ -538,12 +555,11 @@ function EkzaWorld({ routeContext }: EkzaProps) {
           </div>
         )}
 
-        {showRoom && !mapOpen && mobileUi && !chatOpen && !roomDesignerOpen && !gameplayBlocked && (
+        {showRoom && !mapOpen && mobileUi && !roomDesignerOpen && !gameplayBlocked && (
           <MobileControls
             key={spaceId}
             controlsEnabled={controlsEnabled}
-            onOpenChat={() => setChatOpen(true)}
-            onFocusChatInput={() => chatInputRef.current?.focus()}
+            onOpenChat={chatOpen ? undefined : () => setChatOpen(true)}
           />
         )}
 
@@ -593,7 +609,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             onApplyPreset={roomProgram.applyPreset}
           />
         )}
-      </>
+      </PlayerLinks.Provider>
     </EngineInputProvider>
   );
 }

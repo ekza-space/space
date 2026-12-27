@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr, locale } from "../../i18n";
 import { LanguagePicker } from "../../i18n/LanguagePicker";
+import { PlayerNameLink } from "../profile/PlayerLinks";
 import { useWorldChat } from "../chat/useWorldChat";
 import { REALTIME_EVENTS } from "../../realtime/protocol";
 import { Icon } from "./Icon";
@@ -289,7 +290,7 @@ export default function StudyHall({ s, panel, set }: Props) {
                     const item = board && lessons[byModule(board.module)];
                     return (
                       <div key={id} className="sm-person">
-                        <bdi>{peer.nickname || tr("Гость")}</bdi>
+                        <PlayerNameLink id={id} name={peer.nickname || tr("Гость")} />
                         {item && board ? (
                           <>
                             <small>
@@ -350,7 +351,7 @@ export default function StudyHall({ s, panel, set }: Props) {
                   {chat.chatLog.map((entry) => (
                     <article key={entry.messageKey} data-self={entry.id === roster?.id}>
                       <small>
-                        <bdi>{entry.nickname}</bdi>　
+                        <PlayerNameLink id={entry.id} name={entry.nickname} />　
                         {new Date(entry.receivedAt).toLocaleTimeString(locale, {
                           hour: "2-digit",
                           minute: "2-digit",
