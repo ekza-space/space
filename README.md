@@ -109,7 +109,7 @@ room has its original empty grass environment. Published room objects, the
 room designer, Studio previews, reviewed guest builds and other spaces keep
 their own scenes. Direct links launch the requested game without loading the hall.
 
-Walk through the central **Magic portal**, click it or press **E** to enter
+Walk through the central **Random World** portal, click it or press **E** to enter
 one of 11 destinations at random. The last roll is excluded on the next
 trip in the same tab. Only destinations that open directly are eligible.
 Orbit Isles opens at Mint lagoon. Server invitations and downloaded releases

@@ -5,7 +5,7 @@ import { Group, DoubleSide, PlaneGeometry, ShaderMaterial, UnsignedByteType, typ
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { isIslandGate } from "./islands";
 import { gates, sensors, type Gate, type HallSession } from "./navigation";
-import { IslandArch } from "./IslandArch";
+import { GateSign, IslandArch } from "./IslandArch";
 import { spillFragment, surfaceFragment, surfaceVertex } from "./gatewayShaders";
 
 // Local cross-sections of the kit's inner rims. The screens are elliptical,
@@ -149,6 +149,13 @@ export default function GateSurfaces({ mobile, session, enabled }: Props) {
   };
   return <group visible={!map}>
     <Stardust time={uniforms.t} />
+    <group onClick={e => {
+      if (!enabled || map || e.delta > 5) return;
+      e.stopPropagation();
+      session.enter("Origin");
+    }}>
+      <GateSign id="Origin" />
+    </group>
     {portals.map(gate => {
       const { id, position, scale, yaw, fragment } = gate;
       return <group key={id}>
