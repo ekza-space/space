@@ -93,15 +93,23 @@ function Oracle({ teacher }: { teacher: Classroom }) {
   const { busy, example, turns } = useSyncExternalStore(teacher.subscribe, teacher.snapshot);
   const { body, arms } = useMemo(automaton, []);
   const until = useRef(0);
+  const { progress, turns: personal } = useSyncExternalStore(
+    teacher.education.subscribe,
+    teacher.education.snapshot,
+  );
+  const recent = personal[personal.length - 1];
   const last = example ?? turns[turns.length - 1];
   const reduce = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   useEffect(() => () => dispose(body), [body]);
   useEffect(() => {
     until.current = last ? performance.now() + Math.min(19000, 4000 + last.answer.length * 29) : 0;
   }, [last?.id, last?.answer]);
+  useEffect(() => {
+    if (recent) until.current = performance.now() + Math.min(19000, 4000 + recent.answer.length * 29);
+  }, [recent?.id]);
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime,
-      active = !reduce && (busy || performance.now() < until.current);
+      active = !reduce && (busy || progress === "running" || performance.now() < until.current);
     body.position.y = reduce ? 0 : 0.055 * Math.sin(t * 1.6);
     body.rotation.y = reduce ? 0 : 0.12 * Math.sin(t * 0.73);
     for (const { shoulder, elbow, side } of arms) {

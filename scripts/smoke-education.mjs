@@ -1,0 +1,200 @@
+// Exercise actual Socket.IO leases and Registry identities without any production data.
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import { mkdir, writeFile } from "node:fs/promises";
+import { io } from "socket.io-client";
+import { withAccounts } from "./testing/chess-accounts.mjs";
+import { until } from "./testing/room-server.mjs";
+import { contribute } from "./teachers/pool.mjs";
+
+const key = randomBytes(32).toString("hex");
+const model = createServer(async (req, res) => {
+  res.setHeader("content-type", "application/json");
+  if (req.url === "/api/tags") return res.end(JSON.stringify({ models: [{ name: "fixture", size: 10 }] }));
+  let raw = "";
+  for await (const chunk of req) raw += chunk;
+  const guard = JSON.parse(raw).options.num_predict === 16;
+  res.end(
+    JSON.stringify({
+      eval_count: guard ? 2 : 23,
+      message: { content: guard ? "YES" : "Consider dividing water between two thirsty travellers." },
+    }),
+  );
+});
+model.listen(0, "127.0.0.1");
+await once(model, "listening");
+try {
+  await withAccounts(
+    async ({ url, origin, login, restart, dir }) => {
+      const all = [];
+      const join = async (name) => {
+        const main = io(url, { extraHeaders: { Origin: origin }, forceNew: true, reconnection: false });
+        const s = main.io.socket("/education");
+        const c = { main, s, events: {}, send: (op, opt = {}) => s.emit("education", { op, ...opt }) };
+        s.onAny((event, data) => (c.events[event] ??= []).push(data));
+        c.next = async (event) => {
+          await until((name || "worker") + " " + event, () => c.events[event]?.length);
+          return c.events[event].shift();
+        };
+        all.push(main, s);
+        if (name) await login(main, name);
+        await c.next("eduReady");
+        return c;
+      };
+      const stats = async (c, topic = "agora") => {
+        c.send("stats", { topic });
+        return c.next("eduStats");
+      };
+      const ask = (c, community = true, topic = "agora") =>
+        c.send("ask", { community, topic, language: "en", question: "What is justice?" });
+      const offer = async (c, owner) => {
+        c.send("offer", { topic: "agora" });
+        const code = await c.next("eduCode");
+        owner.send("link", { topic: "agora", code });
+        assert.equal(await c.next("eduLinked"), true);
+        assert.equal(await owner.next("eduLinked"), true);
+        return code;
+      };
+      const answer = (c, id, tokens = 11) =>
+        c.send("answer", { id, answer: "What would an equal distribution mean?", tokens });
+      const close = () => all.splice(0).forEach((s) => s.disconnect());
+      try {
+        const a = await join("Ada"),
+          b = await join("Ben"),
+          u = await join("Uma"),
+          v = await join("Val"),
+          guest = await join();
+        assert.equal((await stats(guest)).mine, null);
+        ask(guest);
+        assert.equal(await guest.next("eduError"), "auth");
+        guest.send("offer", { topic: "agora", key: "invalid" });
+        assert.equal(await guest.next("eduError"), "denied");
+        const w1 = await join(),
+          w2 = await join();
+        const code = await offer(w1, a);
+        b.send("link", { topic: "agora", code });
+        assert.equal(await b.next("eduError"), "code");
+        ask(a);
+        assert.equal(await a.next("eduError"), "offline");
+        await offer(w2, b);
+        assert.equal((await stats(u)).community, 2);
+        assert.equal((await stats(u, "math")).community, 0);
+        ask(u, false);
+        assert.equal(await u.next("eduError"), "offline");
+        ask(u, true, "math");
+        assert.equal(await u.next("eduError"), "offline");
+        ask(u);
+        const j1 = await w1.next("eduJob");
+        assert.deepEqual(Object.keys(j1).sort(), ["context", "id", "language", "question"]);
+        ask(u);
+        assert.equal(await u.next("eduError"), "busy");
+        ask(v);
+        const j2 = await w2.next("eduJob");
+        answer(w2, j1.id);
+        assert.equal(await w2.next("eduError"), "expired");
+        ask(a);
+        assert.equal(await a.next("eduProgress"), "queued");
+        answer(w2, j2.id);
+        const r2 = await v.next("eduReply");
+        const j3 = await w2.next("eduJob");
+        assert.equal(j3.context.length, 0);
+        a.send("cancel");
+        assert.equal(await w2.next("eduCancel"), j3.id);
+        answer(w2, j3.id);
+        assert.equal(await w2.next("eduError"), "expired");
+        w1.s.disconnect();
+        const retry = await w2.next("eduJob");
+        assert.notEqual(retry.id, j1.id);
+        answer(w2, retry.id);
+        const received = await u.next("eduReply");
+        assert.equal(received.eligible, true);
+        assert.equal((await stats(b)).mine.points, 0);
+        assert.equal((await stats(b)).mine.tokens, 22);
+        b.send("thanks", { id: received.id });
+        assert.equal(await b.next("eduError"), "expired");
+        u.send("thanks", { id: received.id });
+        assert.ok((await u.next("eduThanks")).credited);
+        u.send("thanks", { id: received.id });
+        assert.equal(await u.next("eduError"), "expired");
+        v.send("thanks", { id: r2.id });
+        await v.next("eduThanks");
+        assert.deepEqual((await stats(b)).mine, { name: "Ben", points: 2, tokens: 22 });
+        ask(u);
+        const follow = await w2.next("eduJob");
+        assert.equal(follow.context.length, 1);
+        answer(w2, follow.id, 900000);
+        assert.equal(await u.next("eduError"), "failed");
+        assert.equal(await w2.next("eduError"), "answer");
+        b.send("withdraw");
+        assert.equal(await b.next("eduLinked"), false);
+        assert.equal((await stats(b)).owned, 0);
+        assert.equal(guest.events.eduReply, undefined);
+        assert.equal(guest.events.eduJob, undefined);
+        console.log(
+          "PASS identity, consent, compatible scheduling, two machines, queue, failover, cancellation, stale answers, limits and scoring",
+        );
+        close();
+        await restart();
+        const owner = await join("Ada"),
+          pupil = await join("Uma");
+        assert.deepEqual((await stats(owner)).top, [{ name: "Ben", points: 2, tokens: 22 }]);
+        let pin;
+        const node = await contribute(
+          "agora",
+          {
+            relay: url,
+            baseURL: "http://127.0.0.1:" + model.address().port,
+            provider: "ollama",
+            model: "fixture",
+          },
+          { key, code: (code) => (pin = code) },
+        );
+        all.push(node);
+        await until("trusted node", () => pin);
+        owner.send("link", { topic: "agora", code: pin });
+        await owner.next("eduLinked");
+        ask(owner, false);
+        assert.equal((await owner.next("eduReply")).eligible, false);
+        ask(pupil, false);
+        const result = await pupil.next("eduReply");
+        assert.equal(result.tokens, 23);
+        assert.equal(result.official, true);
+        pupil.send("thanks", { id: result.id });
+        await pupil.next("eduThanks");
+        assert.equal((await stats(owner)).mine.tokens, 23);
+        for (const user of [owner, pupil]) {
+          const joined = once(user.main, "existing clients");
+          user.main.emit("join-space", "1/academy/agora");
+          await Promise.race([
+            joined,
+            new Promise((_, reject) => setTimeout(() => reject(new Error("room join")), 3000).unref()),
+          ]);
+        }
+        const card = await pupil.main
+          .timeout(5000)
+          .emitWithAck("ekza request", { op: "playerCard", target: owner.main.id });
+        assert.ok(card.ok);
+        assert.deepEqual(card.data.education, { points: 1, tokens: 23 });
+        console.log("PASS live profile contribution totals");
+
+        console.log(
+          "PASS persistence, installed-model adapter, own questions excluded and only final output tokens credited",
+        );
+      } finally {
+        close();
+      }
+    },
+    {
+      solo: false,
+      prepareData: async (dir) => {
+        await mkdir(dir + "/data/teachers", { recursive: true });
+        await writeFile(dir + "/data/teachers/agora.key", key);
+      },
+    },
+  );
+} finally {
+  model.closeAllConnections();
+  model.close();
+}
