@@ -142,7 +142,9 @@ function Plot({ stats }: { stats: Summary }) {
               {i % (pts.length === 24 ? 4 : pts.length === 30 ? 6 : 1) === 0 && <small>{label(i)}</small>}
               {hover === i && (
                 <span
-                  className={"tip " + (i < pts.length / 3 ? "first" : i >= (2 * pts.length) / 3 ? "last" : "")}
+                  className={
+                    "tip " + (i < pts.length / 3 ? "first" : i >= (2 * pts.length) / 3 ? "last" : "")
+                  }
                 >
                   {stamp}
                   <strong>
@@ -275,7 +277,11 @@ function Board({ report, hours }: { report: Report; hours: number }) {
     <>
       {!report.storage && (
         <div className="alert" role="alert">
-          {t("Ошибка сохранения статистики на сервере.", "Storage error on the server.", "服务器数据保存失败。")}
+          {t(
+            "Ошибка сохранения статистики на сервере.",
+            "Storage error on the server.",
+            "服务器数据保存失败。",
+          )}
         </div>
       )}
       <div className="kpis">
@@ -332,6 +338,47 @@ function Board({ report, hours }: { report: Report; hours: number }) {
         </section>
       </div>
       <Worlds stats={stats} report={report} />
+      {report.education && (
+        <section className="card worlds">
+          <h2>{t("Спрос на занятия с ИИ", "AI tutoring demand", "AI 教学需求")}</h2>
+          {report.education.length === 0 ? (
+            <p>{empty}</p>
+          ) : (
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t("Предмет", "Subject", "科目")}</th>
+                    <th>{t("Запросы", "Requests", "请求")}</th>
+                    <th>{t("Ответы", "Answers", "回答")}</th>
+                    <th>{t("Из них публичных", "Of which public", "其中公开")}</th>
+                    <th>{t("Не по теме", "Off topic", "偏题")}</th>
+                    <th>{t("Токены", "Tokens", "词元")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.education.map((r) => (
+                    <tr key={r.topic}>
+                      <td>
+                        {r.topic === "math"
+                          ? t("Математика", "Math", "数学")
+                          : r.topic === "piano"
+                            ? t("Фортепиано", "Piano", "钢琴")
+                            : "Agora"}
+                      </td>
+                      <td>{number(r.asked)}</td>
+                      <td>{number(r.answered)}</td>
+                      <td>{number(r.shared)}</td>
+                      <td>{number(r.flagged)}</td>
+                      <td>{number(r.tokens)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
       <div className="split">
         <section className="card flows">
           <div className="line">
@@ -355,7 +402,9 @@ function Board({ report, hours }: { report: Report; hours: number }) {
           <h2>{t("Дошли до мира", "Reached a world", "进入世界")}</h2>
           <div
             className="ring"
-            style={{ background: "conic-gradient(" + colors[0] + " " + pct(engaged, sessions) + "%, #263342 0)" }}
+            style={{
+              background: "conic-gradient(" + colors[0] + " " + pct(engaged, sessions) + "%, #263342 0)",
+            }}
           >
             <strong>{sessions ? pct(engaged, sessions) + "%" : "—"}</strong>
           </div>
@@ -554,7 +603,9 @@ function App() {
               </div>
             )}
             <button type="submit" className="primary" disabled={busy}>
-              {busy ? t("Проверяем…", "Checking…", "正在验证…") : t("Открыть отчёт", "Open report", "打开报告")}
+              {busy
+                ? t("Проверяем…", "Checking…", "正在验证…")
+                : t("Открыть отчёт", "Open report", "打开报告")}
               <Icon kind="arrow" />
             </button>
           </form>

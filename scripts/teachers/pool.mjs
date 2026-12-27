@@ -20,8 +20,14 @@ export async function verifyLocal(config) {
     throw Error("Select an installed local model from ollama list.");
 }
 
-export async function contribute(topic, config, { key, code, linked, closed, done } = {}) {
+export async function contribute(
+  topic,
+  config,
+  { key, code, linked, closed, done, extra = {}, focuses = {} } = {},
+) {
   if (!Object.hasOwn(subjects, topic)) throw Error("Choose agora, math or piano.");
+  const supported = new Set([topic, ...Object.keys(extra)]);
+  for (const name of supported) if (!Object.hasOwn(subjects, name)) throw Error("Unknown tutor");
   await verifyLocal(config);
   const s = io(endpoint(config.relay) + "/education", {
     transports: ["websocket"],
@@ -42,7 +48,7 @@ export async function contribute(topic, config, { key, code, linked, closed, don
     s.disconnect();
     closed?.();
   };
-  s.on("eduReady", () => send({ op: "offer", topic, key }));
+  s.on("eduReady", () => send({ op: "offer", topic, key, extra }));
   s.on("eduCode", (pin) => {
     if (/^[a-f0-9]{16}$/.test(pin)) code?.(pin);
   });
@@ -52,6 +58,7 @@ export async function contribute(topic, config, { key, code, linked, closed, don
     if (
       active ||
       !job ||
+      !supported.has(job.topic ?? topic) ||
       !/^[a-f0-9]{32}$/.test(job.id) ||
       !["ru", "en", "zh"].includes(job.language) ||
       typeof job.question !== "string" ||
@@ -62,9 +69,10 @@ export async function contribute(topic, config, { key, code, linked, closed, don
       return;
     const run = (active = { id: job.id, control: new AbortController() });
     try {
+      const subject = job.topic ?? topic;
       const reply = await completion(
-        topic,
-        config,
+        subject,
+        { ...config, moderate: !!key, focus: subject === topic ? config.focus : focuses[subject] },
         job,
         AbortSignal.any([run.control.signal, AbortSignal.timeout(110000)]),
       );

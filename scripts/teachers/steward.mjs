@@ -10,6 +10,15 @@ const dir = dirname(resolve(file));
 const settings = JSON.parse(await readFile(file, "utf8"));
 const config = { ...settings.defaults, ...settings[topic] };
 const key = (await readFile(resolve(dir, topic + ".key"), "utf8")).trim();
+// One socket and one lease per device even when several classrooms are enabled.
+const extra = {},
+  focuses = {};
+for (const name of settings.sharedSubjects ?? []) {
+  if (name === topic) continue;
+  if (!["agora", "math", "piano"].includes(name)) throw Error("Unknown subject");
+  extra[name] = (await readFile(resolve(dir, name + ".key"), "utf8")).trim();
+  focuses[name] = settings[name]?.focus;
+}
 const runtime = resolve(dir, "runtime");
 await mkdir(runtime, { recursive: true, mode: 0o700 });
 const pinFile = resolve(runtime, topic + ".code");
@@ -17,6 +26,8 @@ const clean = () => rm(pinFile, { force: true });
 await clean();
 const socket = await contribute(topic, config, {
   key,
+  extra,
+  focuses,
   code: (pin) => writeFile(pinFile, pin + "\n", { mode: 0o600 }),
   linked: clean,
   closed: () => {

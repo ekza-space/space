@@ -150,3 +150,66 @@
     z-index: 2;
   }
 }
+.teacher-panel .edu-tabs button {
+  font-size: clamp(10px, 3vw, 12px);
+  padding-inline: 1px;
+}
+.edu-filter {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  align-items: center;
+}
+.teacher-panel > .edu-filter {
+  padding: 12px 18px 0;
+}
+.teacher-panel .edu-filter button {
+  text-align: center;
+  flex: 1;
+  padding: 8px 4px;
+  font-size: 12px;
+  color: #c5d6e8;
+}
+.edu-filter button[aria-pressed="true"] {
+  border-color: #86ebdc80;
+  color: #b1ffed;
+  background: #85ead619;
+}
+.edu-practice .edu-filter {
+  margin-bottom: 10px;
+}
+.teacher-panel .edu-filter .edu-remove {
+  color: #ffb89b;
+  flex: 0 0 auto;
+  padding-inline: 12px;
+}
+.teacher-panel .edu-story {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.edu-story b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.teacher-panel .edu-warning,
+.teacher-panel .edu-broadcast {
+  display: block;
+  color: #ffda92;
+  margin-bottom: 8px;
+}
+.teacher-panel .edu-library {
+  user-select: text;
+  min-height: 110px;
+}
+@media (max-height: 500px) {
+  .teacher-panel:has(.edu-library) {
+    overflow: auto;
+    display: block;
+  }
+}

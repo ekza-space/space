@@ -5,14 +5,14 @@ async function main() {
   const [topic, model, duration = "60"] = process.argv.slice(2);
   const minutes = Number(duration);
   if (
-    !["agora", "math", "piano"].includes(topic) ||
+    !["agora", "math", "piano", "all"].includes(topic) ||
     !model ||
     !Number.isInteger(minutes) ||
     minutes < 1 ||
     minutes > 480
   ) {
     console.log("Node 22+ · node ekza-education.cjs agora MODEL [minutes, 1–480]");
-    console.log("Topics: agora, math, piano. Choose an installed model from ollama list.");
+    console.log("Topics: agora, math, piano or all. Choose an installed model from ollama list.");
     return;
   }
   const config = {
@@ -25,12 +25,13 @@ async function main() {
   };
   let timer,
     total = 0;
-  const socket = await contribute(topic, config, {
+  const socket = await contribute(topic === "all" ? "agora" : topic, config, {
+    extra: topic === "all" ? { math: "", piano: "" } : {},
     code(pin) {
       console.log(
         "Ekza Education · " + topic + " · " + minutes + " min · one task at a time. Ctrl+C to stop.",
       );
-      console.log("Keep this code private. Link this machine inside the same room within 5 minutes:", pin);
+      console.log("Keep this code private. Link this machine inside a selected room within 5 minutes:", pin);
     },
     linked() {
       console.log("Linked. Your username and accepted contributions can appear on the public leaderboard.");

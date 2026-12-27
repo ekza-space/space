@@ -1,3 +1,4 @@
+import { Library } from "./Library";
 import { Practice } from "./Practice";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr } from "../../i18n";
@@ -74,7 +75,7 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
   const mobile = useIsMobileUi();
   const pool = teacher.education;
   const { stats, online: connected } = useSyncExternalStore(pool.subscribe, pool.snapshot);
-  const [tab, view] = useState<"public" | "practice" | "contribute">("public");
+  const [tab, view] = useState<"public" | "practice" | "contribute" | "archive">("public");
   useEffect(() => {
     if (!open || !connected) return;
     pool.refresh();
@@ -130,15 +131,17 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
   if (!enabled || (!agora && !open)) return null;
   const close = () => teacher.open(false);
   const status =
-    tab === "contribute"
-      ? "Ekza Education"
-      : tab === "practice"
-        ? tr("Практика с ИИ")
-        : online
-          ? presenting
-            ? tr("В эфире")
-            : tr("Модель подключена")
-          : tr("Лекция не идёт");
+    tab === "archive"
+      ? tr("Беседы")
+      : tab === "contribute"
+        ? "Ekza Education"
+        : tab === "practice"
+          ? tr("Практика с ИИ")
+          : online
+            ? presenting
+              ? tr("В эфире")
+              : tr("Модель подключена")
+            : tr("Лекция не идёт");
   const ask = () => {
     if (!question.trim() || busy) return;
     pending.current = question;
@@ -210,9 +213,14 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
               <button aria-pressed={tab === "contribute"} onClick={() => view("contribute")}>
                 {tr("Вклад")}
               </button>
+              <button aria-pressed={tab === "archive"} onClick={() => view("archive")}>
+                {tr("Беседы")}
+              </button>
             </nav>
           )}
-          {tab !== "public" ? (
+          {tab === "archive" ? (
+            <Library pool={pool} practice={() => view("practice")} />
+          ) : tab !== "public" ? (
             <Practice key={tab} pool={pool} support={tab === "contribute"} starters={starters[topic]} />
           ) : (
             <>
@@ -220,6 +228,11 @@ export default function Panel({ teacher, enabled, leave, players }: Props) {
                 {!online && stats && stats.official + stats.community > 0 && (
                   <button className="primary edu-connect" onClick={() => view("practice")}>
                     {tr("Начать практику с ИИ")} →
+                  </button>
+                )}
+                {connected && (
+                  <button className="edu-connect" onClick={() => view("archive")}>
+                    {tr("Смотреть открытые беседы")} →
                   </button>
                 )}
                 {turns.length > 0 && <small>{tr("Общая беседа")}</small>}

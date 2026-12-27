@@ -11,6 +11,14 @@ type Bucket = {
   lengths: number[];
 };
 export type Report = {
+  education?: {
+    topic: string;
+    asked: number;
+    answered: number;
+    shared: number;
+    flagged: number;
+    tokens: number;
+  }[];
   now: number;
   uptime: number;
   latest: number;
