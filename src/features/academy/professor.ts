@@ -1,136 +1,123 @@
 import * as T from "three";
-import { Kit, type XYZ, up, halo } from "./kit";
+import { halo, Kit, up } from "./kit";
+import { portrait } from "./lecturer/portrait";
+import { jacket, stance } from "./lecturer/costume";
+import { fabric, gold, ivory, skin, ink } from "./lecturer/sculpt";
 
-// Professor Mira. Local +Z points into the audience, left arm carries the chalk stylus.
-const skin = "#e4946c",
-  hair = "#452921",
-  copper = "#793f30",
-  jacket = "#34594d",
-  teal = "#193d37",
-  shirt = "#ffebca",
-  gold = "#d8a656",
-  shoe = "#352037";
-function aim(obj: T.Object3D, a: T.Vector3, b: T.Vector3) {
-  const delta = b.clone().sub(a);
-  obj.position.copy(a).lerp(b, 0.5);
+const V = T.Vector3;
+function sleeve(top: number, bottom: number) {
+  const k = new Kit();
+  k.cyl([0, 0.5, 0], bottom, 1, fabric, top, 12);
+  return k.finish();
+}
+
+function aim(obj: T.Object3D, a: T.Vector3, b: T.Vector3, delta: T.Vector3) {
+  delta.subVectors(b, a);
+  obj.position.copy(a);
   obj.scale.y = delta.length();
   obj.quaternion.setFromUnitVectors(up, delta.normalize());
 }
+
+function pointer() {
+  const k = new Kit();
+  k.cyl([0, 23, 0], 0.45, 62, ink, 0.94, 12);
+  for (const y of [-7.8, 6, 7.4, 53]) k.cyl([0, y, 0], y > 10 ? 0.61 : 1.04, 0.96, gold);
+  k.ball([0, 54, 0], [0.73, 1.4, 0.73], ivory);
+  k.ball([0, 0, -1.7], [3.58, 4.51, 2.73], skin, 2);
+  for (let i = 0; i < 4; i++) {
+    k.ball([0.05, 3 - i * 1.92, 0.31], [2.26 - i * 0.11, 1.07, 1.35], skin, 2, 0, [0, 0.09, -0.13]);
+  }
+  k.ball([-1.87, 2.27, 0.64], [1.35, 2.54, 1.28], skin, 2, 0, [0.4, 0, -0.32]);
+  return k.finish();
+}
+
+// Mira faces +Z. All body parts use centimetres. Only the root converts to room units.
 export function professor() {
   const root = new T.Group();
-  root.position.set(-3.03, 0.022, -1.035);
-  root.scale.setScalar(1.085);
-  halo(root, [0, 0.008, 0], 1.18, 0.54, "#0c0b17", 0.85, true);
-  for (const side of [-1, 1]) halo(root, [0.146 * side, 0.011, 0.04], 0.41, 0.51, "#0c0914", 0.98, true);
-  const k = new Kit(),
-    h = new Kit(),
-    eyes = new Kit(),
-    mouth = new Kit();
-  for (const s of [-1, 1]) {
-    k.ball([s * 0.146, 0.065, 0.044], [0.1, 0.079, 0.164], shoe, 1, 0, [0, s * 0.16, 0]);
-    k.bar([s * 0.143, 0.08, 0], [s * 0.14, 0.38, 0], 0.084, "#2b2741", 0.068);
-    k.cyl([s * 0.141, 0.166, 0], 0.081, 0.025, gold);
-    h.ball([s * 0.245, 0.02, 0], [0.057, 0.083, 0.061], skin);
-    h.ball([s * 0.267, -0.055, 0.035], [0.029, 0.041, 0.03], gold);
-    h.ring([s * 0.113, 0.058, 0.232], 0.09, 0.011, "#632d25");
-    h.ring([s * 0.113, 0.058, 0.237], 0.092, 0.007, gold);
-    h.bar([s * 0.209, 0.061, 0.233], [s * 0.254, 0.069, 0.018], 0.009, hair);
-    h.bar([s * 0.055, 0.159, 0.229], [s * 0.158, 0.177, 0.208], 0.014, hair, 0.012);
-    eyes.ball([s * 0.107, 0.058, 0.227], [0.021, 0.034, 0.019], "#201729");
-    eyes.ball([s * 0.103, 0.07, 0.244], [0.007, 0.008, 0.005], "#fff3cf");
-    h.ball([s * 0.144, -0.02, 0.185], [0.047, 0.023, 0.02], "#d5674d");
-  }
-  k.cyl([0, 0.579, 0], 0.21, 0.604, "#2a353d", 0.298, 10);
-  k.cyl([0, 0.29, 0], 0.296, 0.035, "#424e51", 0.298, 10);
-  k.cyl([0, 0.828, 0], 0.199, 0.068, shoe, 0.22, 10);
-  k.cyl([0, 1.043, 0], 0.247, 0.403, jacket, 0.2, 9);
-  k.cyl([0, 0.765, 0], 0.2, 0.11, teal, 0.252, 10);
-  k.cyl([0, 0.875, 0], 0.215, 0.041, "#95452e", 0.214, 10);
-  k.box([0, 0.874, 0.213], [0.077, 0.046, 0.021], gold);
-  k.cyl([0, 1.294, 0], 0.09, 0.174, skin);
-  for (const s of [-1, 1]) k.box([s * 0.07, 1.186, 0.191], [0.127, 0.116, 0.044], shirt, [0.09, 0, s * 0.69]);
-  k.cyl([0, 1.267, 0], 0.169, 0.087, "#e26932", 0.18);
-  k.ball([0.073, 1.23, 0.206], [0.072, 0.065, 0.05], gold);
-  k.bar([0.076, 1.217, 0.206], [0.144, 1.021, 0.213], 0.042, "#ee8930", 0.055);
-  for (let i = 0; i < 3; i++) k.ball([0, 0.958 + i * 0.082, 0.22], [0.016, 0.016, 0.012], gold);
-  k.ball([-0.259, 1.18, 0], [0.116, 0.13, 0.126], shirt);
-  k.bar([-0.271, 1.171, 0.003], [-0.377, 0.884, 0.091], 0.066, shirt, 0.104);
-  k.bar([-0.377, 0.9, 0.099], [-0.246, 0.947, 0.247], 0.06, skin, 0.074);
-  k.ball([-0.22, 0.952, 0.25], [0.072, 0.077, 0.061], skin);
-  k.box([-0.242, 1.003, 0.279], [0.23, 0.316, 0.044], "#47243a", [0.12, 0.25, -0.27]);
-  k.box([-0.245, 1.003, 0.309], [0.221, 0.292, 0.018], "#bc683c", [0.12, 0.25, -0.27]);
-  k.box([-0.254, 1.04, 0.329], [0.113, 0.026, 0.008], gold, [0.12, 0.25, -0.27]);
-  k.ball([0.256, 1.178, 0], [0.119, 0.129, 0.114], shirt);
-  root.add(k.finish());
-  const head = h.group;
-  head.position.set(0, 1.491, 0);
-  h.ball([0, 0.049, 0], [0.267, 0.298, 0.241], skin, 2);
-  h.ball([0, 0.022, 0.241], [0.031, 0.037, 0.039], "#d78558");
-  h.bar([-0.031, 0.055, 0.235], [0.031, 0.055, 0.235], 0.009, gold);
-  h.ball([0, 0.12, -0.065], [0.303, 0.314, 0.273], hair, 2);
-  h.ball([0.022, 0.389, -0.129], [0.184, 0.18, 0.176], copper, 1);
-  h.cyl([0, 0.323, -0.126], 0.169, 0.032, gold, 0.17);
-  h.bar([-0.134, 0.273, -0.14], [0.219, 0.559, -0.115], 0.009, "#eeb362", 0.017);
-  h.ball([0.212, 0.559, -0.115], [0.022, 0.022, 0.022], gold);
-  h.ball([-0.12, 0.239, 0.151], [0.181, 0.097, 0.097], copper, 1, 0, [0, 0.15, 0.54]);
-  h.ball([0.159, 0.246, 0.123], [0.145, 0.112, 0.096], "#713031", 1, 0, [0, 0, -0.7]);
-  h.ball([-0.245, 0.09, 0.062], [0.059, 0.197, 0.09], "#79303a", 1);
-  h.ball([0.249, 0.14, 0.062], [0.059, 0.14, 0.09], hair, 1);
-  const eyesGroup = eyes.finish();
-  const lips = mouth.group;
-  eyesGroup.position.y = 0;
-  mouth.ball([0, 0, 0], [0.046, 0.014, 0.01], "#762c30");
-  lips.position.set(0, -0.076, 0.22);
-  head.add(eyesGroup, mouth.finish());
-  root.add(h.finish());
-  const segments = [shirt, skin, gold, "#fcffce"].map((color, i) => {
-    const mesh = new T.Mesh(
-      new T.CylinderGeometry([0.069, 0.05, 0.017, 0.007][i], [0.095, 0.071, 0.022, 0.007][i], 1, 10),
-      i === 3
-        ? new T.MeshBasicMaterial({ color, toneMapped: false })
-        : new T.MeshStandardMaterial({ color, flatShading: true }),
-    );
-    mesh.castShadow = i < 3;
-    root.add(mesh);
-    return mesh;
-  });
-  const hand = new T.Mesh(
-    new T.IcosahedronGeometry(0.07, 1),
-    new T.MeshStandardMaterial({ color: skin, flatShading: true }),
-  );
-  root.add(hand);
-  const pen = new T.Group();
-  halo(pen, [0, 0, 0], 0.174, 0.174, "#ffdd62", 0.86);
-  root.add(pen);
-  const a = new T.Vector3(0.257, 1.178, 0);
+  root.position.set(-3.06, 0.001, -1.04);
+  root.scale.setScalar(0.01065);
+  const legs = stance(),
+    torso = new T.Group();
+  legs.rotation.y = 0.64;
+  root.add(legs, torso);
+  halo(legs, [0, 0.5, 0], 85, 54, "#120e0b", 0.73, true);
+  for (const s of [-1, 1]) halo(legs, [s * 11, 0.65, 4 + s * 5], 24, 41, "#100906", 0.97, true);
+  const { head, eyes, lips } = portrait();
+  const upper = sleeve(5.81, 4.83),
+    lower = sleeve(5.05, 3.75),
+    grip = pointer();
+  const joint = new Kit(),
+    wrist = new Kit();
+  joint.ball([0, 0, 0], [4.92, 4.98, 4.92], fabric, 2);
+  wrist.cyl([0, -4, 0], 3.44, 2.2, ivory, 3.68);
+  wrist.cyl([0, -1.9, 0], 2.96, 3.1, skin, 3.1);
+  const elbow = joint.finish(),
+    cuff = wrist.finish();
+  // Mark the current sample without drawing a line through the formulas.
+  const cursor = new Kit();
+  cursor.ball([0, 0, 0], [3.3, 3.3, 1], "#ffdb85", 1, 2);
+  halo(cursor.group, [0, 0, 1.3], 18, 18, "#ffc25a", 0.78);
+  const marker = cursor.finish();
+  torso.add(jacket(), head, upper, lower, elbow, cuff, grip, marker);
+  const shoulder = new V(18.45, 139.5, 0.2),
+    hand = new V(),
+    tip = new V(),
+    target = new V(),
+    dir = new V(),
+    delta = new V(),
+    bend = new V();
+  let turn = 0,
+    gesture = 0,
+    last = -1;
   function update(time: number, world: T.Vector3, drawing: boolean, speaking: boolean) {
-    const t = time * 0.82;
-    root.rotation.y = drawing ? 0.96 : 0.44 + 0.115 * Math.sin(t);
-    const target = root.worldToLocal(world.clone());
-    head.rotation.y = drawing ? 0.89 : Math.sin(t * 0.91) * 0.27 + 0.11;
-    head.rotation.x = drawing ? -0.15 : 0.04 * Math.sin(t * 2.7);
-    head.rotation.z = 0.057 * Math.cos(t);
-    const blink = Math.abs(Math.sin(t * 1.17)) < 0.055;
-    eyesGroup.scale.y = blink ? 0.117 : 1;
-    eyesGroup.position.y = blink ? 0.051 : 0;
-    lips.scale.y = speaking ? 1 + 0.64 * Math.sin(time * 10) : 0.53;
-    const elbow = new T.Vector3(0.475, 1.025 + 0.027 * Math.sin(t * 2), 0.129);
-    const palm = elbow.clone().lerp(target, 0.079);
-    palm.sub(elbow);
-    palm.y += 0.125;
-    palm.setLength(0.289);
-    palm.add(elbow);
-    if (!drawing) palm.set(0.665, 0.91 + 0.069 * Math.sin(t * 1.32), 0.262);
-    const tip = drawing
-      ? target.clone().sub(palm).setLength(0.48).add(palm)
-      : palm.clone().add(new T.Vector3(0.213, -0.421, 0.032));
-    aim(segments[0], a, elbow);
-    aim(segments[1], elbow, palm);
-    aim(segments[2], palm, tip);
-    aim(segments[3], tip, target);
-    segments[3].visible = drawing;
-    hand.position.copy(palm);
-    pen.position.copy(tip);
+    const t = time * 0.84,
+      dt = last < 0 ? 1 : Math.max(0, time - last);
+    last = time;
+    turn = T.MathUtils.damp(turn, drawing ? 1 : 0, 8, dt);
+    gesture = T.MathUtils.damp(gesture, speaking ? Math.sin(t * 3) * 0.5 + 0.5 : 0, 10, dt);
+    torso.rotation.y = 0.35 + turn * 0.69 + 0.026 * Math.sin(t);
+    target.copy(world);
+    torso.worldToLocal(target);
+    head.rotation.y = -0.19 + 0.16 * Math.sin(0.82 * t) + 0.89 * turn;
+    head.rotation.x =
+      0.021 * Math.sin(t * 1.5) +
+      gesture * 0.049 -
+      turn * Math.atan2(target.y - 163, Math.hypot(target.x, target.z));
+    head.rotation.z = 0.034 + 0.024 * Math.cos(t);
+    eyes.scale.y = 1 - 0.96 * Math.pow(Math.max(0, Math.cos(1.87 * time)), 230);
+    lips.scale.y = speaking ? 0.87 + 0.73 * Math.sin(time * 14) : 0.67;
+
+    // Solve the elbow from the shoulder and wrist. Both sleeves keep their
+    // length as the pointer rises, including when a new curve starts.
+    hand.set(39, 96 + gesture * 13 + Math.sin(1.4 * t), 26 + gesture * 6);
+    dir.subVectors(target, shoulder).normalize();
+    tip.copy(shoulder).addScaledVector(dir, 55);
+    tip.y -= 5;
+    hand.lerp(tip, turn);
+    dir.subVectors(hand, shoulder);
+    const distance = dir.length(),
+      arm = 31,
+      forearm = 29;
+    dir.normalize();
+    const along = (arm * arm - forearm * forearm + distance * distance) / (2 * distance);
+    bend.set(0.44, -0.8, -0.81);
+    bend.addScaledVector(dir, -bend.dot(dir)).normalize();
+    elbow.position
+      .copy(shoulder)
+      .addScaledVector(dir, along)
+      .addScaledVector(bend, Math.sqrt(Math.max(0, arm * arm - along * along)));
+    aim(upper, shoulder, elbow.position, delta);
+    dir.subVectors(hand, elbow.position).normalize();
+    cuff.position.copy(hand).addScaledVector(dir, -2);
+    cuff.quaternion.setFromUnitVectors(up, dir);
+    tip.copy(hand).addScaledVector(dir, -6.5);
+    aim(lower, elbow.position, tip, delta);
+    grip.position.copy(hand);
+    dir.set(0.58 + gesture * 0.27, -0.8 + gesture * 0.43, -0.23).normalize();
+    dir.lerp(delta.subVectors(target, hand).normalize(), turn).normalize();
+    grip.quaternion.setFromUnitVectors(up, dir);
+    marker.visible = drawing;
+    marker.position.copy(target);
   }
   return { root, update };
 }
