@@ -273,3 +273,20 @@
 .cr-guide .cr-pair button {
   color: #11171c;
 }
+.cr-guide .cr-private {
+  margin: 20px 0;
+  padding: 14px 16px;
+  border: 1px solid #425360;
+  border-radius: 6px;
+}
+.cr-guide .cr-private summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #b7ddd5;
+}
+.cr-guide .cr-private code {
+  display: block;
+  user-select: all;
+  overflow-wrap: anywhere;
+  margin-bottom: 14px;
+}

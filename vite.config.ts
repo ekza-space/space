@@ -26,6 +26,12 @@ export default defineConfig(({ mode }) => ({
                     bundle: true, write: false, legalComments: 'eof',
                 });
                 this.emitFile({ type: 'asset', fileName: 'ekza-education.cjs', source: outputFiles[0].text });
+                const gpu = await bundleNode({
+                    entryPoints: ['scripts/gpu/kepos.mjs'],
+                    platform: 'node', target: 'node22', format: 'esm',
+                    bundle: true, write: false, legalComments: 'eof',
+                });
+                this.emitFile({ type: 'asset', fileName: 'ekza-gpu.mjs', source: gpu.outputFiles[0].text });
             },
         },
         {

@@ -1,3 +1,5 @@
+import { endpoint } from "../gpu/local.mjs";
+export { endpoint };
 export const subjects = {
   garden: [
     "curiosity-driven learning and reflection about nature, science, mathematics, art, culture, language, history and philosophy",
@@ -16,21 +18,6 @@ export const subjects = {
     "Offer a short hands-separate exercise on scales or isolated chords. Do not reproduce existing pieces, lyrics, melodies or arrangements.",
   ],
 };
-export function endpoint(input) {
-  const url = new URL(input);
-  if (
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash ||
-    !(
-      url.protocol === "https:" ||
-      (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
-    )
-  )
-    throw Error("Use HTTPS or a loopback URL, without credentials or query parameters.");
-  return url.href.replace(/\/$/, "");
-}
 export function provider(config, count) {
   const local = config.provider === "ollama";
   if (!local && config.provider !== "openai") throw Error("Choose ollama or openai.");

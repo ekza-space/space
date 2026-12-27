@@ -7,6 +7,8 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "gpu:kepos": "node scripts/gpu/kepos.mjs",
+    "gpu:code": "node scripts/gpu/kepos.mjs --code",
     "mobile:offline": "node scripts/academy-preview.mjs mobile/offline/worlds.html --offline",
     "dev:lan": "vite --host 0.0.0.0 --port 7103",
     "build": "vite build",

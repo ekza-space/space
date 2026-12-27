@@ -1,4 +1,10 @@
 {
+  "Личный GPU для Kepos": {"en":"Personal GPU for Kepos","zh":"Kepos 个人 GPU"},
+  "Откройте Kepos с телефона через Tailscale. Вопросы обрабатывает только ваш компьютер. Они не попадают в общий пул и не приносят очков.": {"en":"Open Kepos on your phone over Tailscale. Only your computer handles these requests. They stay out of the community pool and earn no points.","zh":"通过 Tailscale 在手机上打开 Kepos。问题只由你的电脑处理，不进入共享资源池，也不产生积分。"},
+  "На Linux с Node.js 22.13+ запустите Ollama с Gemma 4 26B и соберите Kepos. Войдите в Tailscale на обоих устройствах под одной учётной записью с MagicDNS.": {"en":"On Linux with Node.js 22.13+, run Ollama with Gemma 4 26B and build Kepos. Use the same Tailscale account with MagicDNS on both devices.","zh":"在 Linux 上安装 Node.js 22.13+，使用 Ollama 运行 Gemma 4 26B 并构建 Kepos。在两台设备上使用同一 Tailscale 账号并启用 MagicDNS。"},
+  "В папке загрузки укажите путь к собранному Kepos. Оставьте процесс запущенным.": {"en":"In your downloads folder, supply the path to the built Kepos checkout. Leave the process running.","zh":"在下载目录中指定构建好的 Kepos 项目路径。保持进程运行。"},
+  "Во втором терминале получите адрес и одноразовый код на пять минут. Откройте адрес на телефоне. Для отключения всех устройств остановите первый процесс.": {"en":"In a second terminal, get the address and a single-use code valid for five minutes. Open the address on your phone. Stop the first process to disconnect all devices.","zh":"在第二个终端中获取地址和五分钟内有效的一次性验证码。在手机上打开该地址。停止第一个进程即可断开所有设备。"},
+  "Сборка Kepos и подключение": {"en":"Build and connect Kepos","zh":"构建并连接 Kepos"},
   "Wireframe": {"ru":"Wireframe","zh":"线框"},
   "Лес": {"en":"Forest","zh":"森林"},
   "К ответу": {"en":"Back to answer","zh":"返回回答"},

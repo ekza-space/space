@@ -73,6 +73,21 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
             ×
           </button>
         </header>
+        <details className="cr-private">
+          <summary>{tr("Личный GPU для Kepos")}</summary>
+          <p>{tr("Откройте Kepos с телефона через Tailscale. Вопросы обрабатывает только ваш компьютер. Они не попадают в общий пул и не приносят очков.")}</p>
+          <p>{tr("На Linux с Node.js 22.13+ запустите Ollama с Gemma 4 26B и соберите Kepos. Войдите в Tailscale на обоих устройствах под одной учётной записью с MagicDNS.")}</p>
+          <a className="cr-download" download="ekza-gpu.mjs" href="/ekza-gpu.mjs">
+            ↓　{tr("Скачать")} ekza-gpu.mjs
+          </a>
+          <p>{tr("В папке загрузки укажите путь к собранному Kepos. Оставьте процесс запущенным.")}</p>
+          <code>node ekza-gpu.mjs /path/to/vibe-reactor-console</code>
+          <p>{tr("Во втором терминале получите адрес и одноразовый код на пять минут. Откройте адрес на телефоне. Для отключения всех устройств остановите первый процесс.")}</p>
+          <code>node ekza-gpu.mjs --code</code>
+          <a href="https://github.com/wotori/vibe-reactor-console#ekza-gpu" target="_blank" rel="noopener noreferrer">
+            {tr("Сборка Kepos и подключение")} ↗
+          </a>
+        </details>
         <section className="cr-reward">
           <h3>{tr("Вклад в обучение")}</h3>
           <p>
