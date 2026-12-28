@@ -12,6 +12,7 @@ const gates: Record<string, string> = {
   "#club": "club",
   "#radar": "radar",
   "#duel": "duel",
+  "#life": "games",
   "#games": "games",
   "#forest": "forest",
   "#nightshift": "nightshift",

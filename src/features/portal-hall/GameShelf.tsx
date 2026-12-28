@@ -33,6 +33,13 @@ export function GameShelf({ play, close, nightshift, open }: ShelfProps) {
           <button onClick={() => open("#museum")}><b>♛</b> {tr("Музей шахмат")} <small>{tr("Совместный просмотр")}</small></button>
           <button onClick={() => open("#chess")}><b>♞</b> {tr("Chess Pocket")} <small>{tr("Club & puzzles")}</small></button>
         </div>
+        <button className="shelf-night shelf-life" onClick={() => open("#life")} aria-label="Game of Life">
+          <svg width="35" height="35" viewBox="0 0 23 23" fill="currentColor" aria-hidden="true">
+            <path d="M8 0h7v7H8zm8 8h7v7h-7zM0 16h7v7H0zm8 0h7v7H8zm8 0h7v7h-7z"/>
+          </svg>
+          <span><strong>Game of Life</strong>{tr("Клеточный автомат Конвея")}</span>
+          <b>64 × 48　↗</b>
+        </button>
         <button className="shelf-night shelf-towers" onClick={() => open("#duel")} aria-label={tr("Play Tower Duel")}>
           <svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" aria-hidden="true">
             <path d="M3 21h18M6 21l2-10-3-3V3h3v3h3V3h2v3h3V3h3v5l-3 3 2 10M8 11h8m-4 3v3"/>

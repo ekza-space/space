@@ -1,3 +1,4 @@
+import { Life } from "../life/session";
 import { Garden } from "../garden/session";
 import {Education} from "../teachers/education";
 import {Facility} from "../compute-room/session";
@@ -17,6 +18,8 @@ import { courses, startCourse } from "../sky-trail/courses";
 import { Academy, academyRoom } from "../academy/session";
 
 import { Classroom } from "../teachers/session";
+const LifeWorld = lazy(() => import("../life/World"));
+const LifeHud = lazy(() => import("../life/Hud"));
 const GardenWorld = lazy(() => import("../garden/World"));
 const GardenHud = lazy(() => import("../garden/Hud"));
 const ComputeWorld=lazy(()=>import("../compute-room/World"));
@@ -63,6 +66,8 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
     return () => arcade.cancel();
   }, [arcade]);
 
+  const lifeOpen = room === "1" && hash === "#life";
+  const life = useMemo(() => lifeOpen ? new Life() : null, [lifeOpen]);
   const nightOpen = room === "1" && (hash === "#nightshift" || !!nightInvite(hash));
   const night = useMemo(() => nightOpen ? new Nightshift() : null, [nightOpen]);
   const forestOpen = room === "1" && hash === "#forest";
@@ -100,6 +105,11 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
     academy?.chess?.library?.close();
     if (academy?.chess) academy.chess.library = undefined;
   }, [academy]);
+  if (life) return {
+    key: "life", returnGate: "Math" as const,
+    hud: () => <LifeHud life={life} {...controls}/>,
+    world: <LifeWorld life={life} enabled={player.enabled}/>,
+  };
   if (garden) return {
     key:"garden", returnGate:"Isles" as const, contributor:garden.pool, presenceId:"1/academy/garden",
     hud: (presence:GamePresence) => <GardenHud nickname={nickname} key={(accountId || "")+(publication || "")} garden={garden} {...controls} players={presence.players}/>,

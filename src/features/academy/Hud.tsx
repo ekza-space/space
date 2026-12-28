@@ -34,6 +34,12 @@ function LessonHud({ session: s }: { session: Academy }) {
         <button className="ac-radar" onClick={() => s.go("#duel")}>
           {tr("Башни 3D")}
         </button>
+        {!embedded && <button title="Game of Life" aria-label="Game of Life" onClick={() => s.go("#life")}>
+          <svg viewBox="0 0 23 23" fill="currentColor" aria-hidden="true">
+            <path d="M8 0h7v7H8zm8 8h7v7h-7zM0 16h7v7H0zm8 0h7v7H8zm8 0h7v7h-7z"/>
+          </svg>
+          <span>Game of Life</span>
+        </button>}
         <button className="ac-practice" onClick={() => s.go("#radar")} aria-label={tr("Играть в Перехват")}>
           <svg
             width="20"
