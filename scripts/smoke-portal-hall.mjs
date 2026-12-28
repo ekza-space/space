@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { build } from "vite";
 import { io } from "socket.io-client";
-import { withRoomServer } from "./testing/room-server.mjs";
+import { until, withRoomServer } from "./testing/room-server.mjs";
 
 const { webkit } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 
@@ -14,6 +14,7 @@ await withRoomServer(async ({ dir, url }) => {
   await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
   const browser = await webkit.launch({ executablePath: process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE });
   const page = await browser.newPage({ locale: "en-US", viewport: { width: 992, height: 665 }, hasTouch: true, isMobile: true });
+  let playerZ;
   const errors = [], writes = [], hallAssets = [], guests = [];
   page.setDefaultTimeout(25_000);
   page.on("pageerror", error => errors.push(error.message));
@@ -34,6 +35,8 @@ await withRoomServer(async ({ dir, url }) => {
       if (/room program update/.test(String(payload))) writes.push("room edit");
       if (typeof payload === "string" && payload.startsWith('42["set user data"'))
         guests.push(JSON.parse(payload.slice(2))[1].nickname);
+      if (typeof payload === "string" && payload.startsWith('42["move"'))
+        playerZ = JSON.parse(payload.slice(2))[1].position[2];
       server.send(payload);
     });
   });
@@ -84,7 +87,7 @@ await withRoomServer(async ({ dir, url }) => {
       // Resize is delivered on the next frame, which can run late during
       // shader compilation in a software WebKit renderer.
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-      assert.equal(await page.locator(".hall-pin").count(), 11);
+      assert.equal(await page.locator(".hall-pin").count(), 10);
       const overlaps = await page.locator(".hall-map button").evaluateAll(buttons => {
         const overlaps = [];
         for (const button of buttons) {
@@ -106,9 +109,16 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Surprise me");
     await button("Portal map").waitFor();
     await tap("Portal map");
-    await page.getByText("1 / 11 explored", { exact: true }).waitFor();
+    await page.getByText("1 / 10 explored", { exact: true }).waitFor();
     await tap("Return to start");
-    await visit("Random World");
+    await button("Portal map").waitFor();
+    const hallUrl = page.url();
+    await page.keyboard.down("w");
+    try { await until("walk across the central plaza", () => playerZ < -1, 20000); }
+    finally { await page.keyboard.up("w"); }
+    assert.equal(await page.locator(".hall-enter").count(), 0);
+    await page.keyboard.press("e");
+    assert.equal(page.url(), hallUrl);
     for (const [name, hash] of [["Chess club", "#club"], ["Grand piano", "#piano"], ["Math studio", "#academy"], ["Agora", "#agora"]]) {
       await walk(name, "Return to Portal Hall", hash);
       await button("Enter " + name).waitFor();
@@ -217,8 +227,8 @@ await withRoomServer(async ({ dir, url }) => {
     await tap(run);
     await button("Portal map").waitFor();
     await tap("Portal map");
-    await page.getByText("11 / 11 explored", { exact: true }).waitFor();
-    assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 11);
+    await page.getByText("10 / 10 explored", { exact: true }).waitFor();
+    assert.equal(await page.locator('.hall-pin[data-explored="true"]').count(), 10);
     await tap("Games");
     await page.setViewportSize({width:390,height:765});
     await tap("Play Light Loop");

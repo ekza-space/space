@@ -11,11 +11,10 @@ export const sensors = {
   Nightshift: { center: [0, 1.2, 58], forward: [0, 0, 1], halfExtents: [2.45, 1.45, 0.85], kind: "destination" },
 };
 export type Gate = keyof typeof sensors;
-export type ArcadeGate = Exclude<keyof typeof layout.gates, "Origin"> | "Isles";
+export type ArcadeGate = keyof typeof layout.gates | "Isles";
 type Destination =
   | { kind: "scene"; hash: string }
   | { kind: "release"; game: string }
-  | { kind: "random" }
   | { kind: "servers" };
 type Entry = { title: string; detail: string; tint: string; target: Destination };
 
@@ -27,7 +26,6 @@ export const routes: Record<Gate, Entry> = {
   Chess: { title: tr("Chess club"), detail: tr("Play or watch live"), tint: "#dfbcff", target: { kind: "scene", hash: "#club" } },
   Piano: { title: tr("Grand piano"), detail: tr("Vibe Piano · Bach"), tint: "#ffce80", target: { kind: "scene", hash: "#piano" } },
   Nightshift: { title: tr("Nightshift"), detail: tr("Pier 09 · Solo / 2v2"), tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
-  Origin:   { title: "Random World", detail: tr("Enter a random world"), tint: "#bff5ff", target: { kind: "random" } },
   Isles:    { title: tr("Сад мыслей"), detail: tr("Вырастить дерево диалога"), tint: "#77ffdf", target: { kind: "scene", hash: "#garden" } },
   Forest:   { title: tr("Fablewood"), detail: tr("Gather magic mushrooms"), tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
   Stellar:  { title: tr("Computronium"), detail: tr("Logic puzzle"), tint: "#c6b9ff", target: { kind: "release", game: "computronium" } },
@@ -48,11 +46,11 @@ export function locateGate([x, y, z]: Vector3Tuple) {
     if (Math.abs(y - center[1]) > half[1] + 1.25) continue;
     if (across <= half[0] && Math.abs(along) <= half[2]) {
       // Stellar and Relay open a remote release or server picker only on explicit input.
-      const automatic = kind === "destination" || id === "Origin" || id === "Reef";
+      const automatic = kind === "destination" || id === "Reef";
       return { near: id, enter: automatic ? id : null };
     }
     const range = Math.hypot(dx, dz);
-    if (range < distance && (id === "Origin" ? range < 21 && across < 5.8 : range < 18)) {
+    if (range < distance && range < 18) {
       near = id;
       distance = range;
     }
@@ -84,20 +82,6 @@ export function arrivalPoint(peers: (Vector3Tuple | undefined)[]): Vector3Tuple 
   return lobby;
 }
 
-// Only internal destinations that open immediately. The server
-// list and remotely fetched releases are never opened by the Random World portal.
-const worlds = gates.flatMap(id => {
-  const target = routes[id].target;
-  if (target.kind === "scene") return [{ id, hash: target.hash }];
-  return [];
-});
-export function randomWorld(previous?: string, roll = Math.random()) {
-  const choices = worlds.filter(world => world.hash !== previous);
-  return choices[Math.floor(roll * choices.length)];
-}
-
-const lastWorldKey = "ekza.hall.last-magic";
-let lastMagic: string | undefined;
 const discoveryKey = "ekza.hall.explored.v1";
 function discovered(): Gate[] {
   try {
@@ -109,7 +93,7 @@ function discovered(): Gate[] {
 
 type View = { lightMode: LightMode; explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
 export class HallSession {
-  private state: View = { lightMode: readLightMode(), explored: discovered(), map: false, first: false, near: "Origin", preview: null, revision: 0 };
+  private state: View = { lightMode: readLightMode(), explored: discovered(), map: false, first: false, near: null, preview: null, revision: 0 };
   private listeners = new Set<() => void>();
   private arrival?: Vector3Tuple;
   // Run once per visit. A roster update or reconnect must never move a
@@ -149,15 +133,6 @@ export class HallSession {
     try { localStorage.setItem(discoveryKey, JSON.stringify(explored)); }
     catch { /* Browsing with disabled storage still works. */ }
   }
-  magic() {
-    try { lastMagic ??= sessionStorage.getItem(lastWorldKey) ?? undefined; } catch { /* optional */ }
-    const world = randomWorld(lastMagic);
-    lastMagic = world.hash;
-    this.discover("Origin");
-    this.discover(world.id);
-    try { sessionStorage.setItem(lastWorldKey, world.hash); } catch { /* optional */ }
-    return world.hash;
-  }
   surprise() {
     const fresh = gates.filter(g => !this.state.explored.includes(g));
     const alternatives = fresh.filter(g => g !== this.state.near);
@@ -170,7 +145,7 @@ export class HallSession {
     this.yaw = arrival.yaw;
     if (preview) this.discover(preview);
     this.inside = null;
-    this.patch({ map: false, preview, near: preview ?? "Origin", revision: this.state.revision + 1 });
+    this.patch({ map: false, preview, near: preview, revision: this.state.revision + 1 });
   }
   move(position: Vector3Tuple) {
     const previous = this.position;
@@ -240,7 +215,6 @@ export function overhead(width: number, height: number) {
   }
   const agora = project(sensors.Agora.center);
   pins.Agora = wide ? { left: Math.max(75, agora.left), top: cy } : { left: cx, top: Math.max(105, agora.top) };
-  pins.Origin = project(sensors.Origin.center);
   const pier = project(sensors.Nightshift.center);
   pins.Nightshift = wide
     ? { left: Math.min(width - (width < 980 ? 57 : 78), pier.left), top: cy }
