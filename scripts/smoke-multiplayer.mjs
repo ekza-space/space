@@ -113,12 +113,21 @@ await withTestAccount(registryPort => withRoomServer(async ({ dir, url }) => {
     await c.page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
     await act("My profile");
     await b.page.getByRole("dialog", { name: "Player1" }).getByRole("button", { name: "Edit profile" }).waitFor();
+    await act("Edit profile");
+    await b.page.locator('input[name=displayName]').fill("Ada");
+    await b.page.locator('input[name=handle]').fill("ada-1");
+    await b.page.locator('input[name=listed]').check();
+    await b.page.locator(".player-card footer .pc-primary").click();
+    await until("name updated in both tabs", () => names().filter(name => name === "Ada").length === 2, 13000);
+    await b.page.locator(".pc-search input").fill("Ada");
+    await b.page.locator(".pc-search input").press("Enter");
+    await b.page.locator(".pc-search li").filter({ hasText: "@ada-1 · #10000001" }).waitFor();
     const logout = c.events.length;
     await act("Sign out of Space");
     await until("both tabs return to guest", () => {
       const visitors = c.events.slice(logout).filter(([name, data]) =>
         name === "new user" && /^Guest [0-9]{4}$/.test(data.userData.nickname));
-      return new Set(visitors.map(([, data]) => data.id)).size === 2 && !names().includes("Player1");
+      return new Set(visitors.map(([, data]) => data.id)).size === 2 && !names().includes("Ada");
     }, 14000);
     await Promise.all([a.online(3), b.online(3), c.online(3)]);
     await b.page.getByRole("button", { name: "Sign in", exact: true }).waitFor();

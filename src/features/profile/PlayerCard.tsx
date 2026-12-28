@@ -13,10 +13,13 @@ import {
   ekza,
   getPlayerCard,
   savePlayerCard,
+  saveIdentity,
+  type PlayerIdentity,
   useEkza,
   type PublicPlayer,
   type PlayerSettings,
 } from "../ekza/store";
+import { PlayerSearch } from "./PlayerSearch";
 import "./player-card.css";
 
 type Props = {
@@ -88,32 +91,65 @@ function Editor({
   onSaved,
   cancel,
 }: {
-  initial: PlayerSettings;
+  initial: PlayerSettings & Partial<PlayerIdentity>;
   accountId: string;
   onSaved: () => void;
   cancel: () => void;
 }) {
+  const [displayName, setDisplayName] = useState(initial.displayName || "");
+  const [handle, setHandle] = useState(initial.handle || "");
+  const [listed, setListed] = useState(!!initial.listed);
+  const [error, setError] = useState("");
   const [bio, setBio] = useState(initial.bio);
   const [showDate, setDate] = useState(initial.showDate);
   const [showLibrary, setLibrary] = useState(initial.showLibrary);
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
         if (saving) return;
         setSaving(true);
-        setFailed(false);
+        setError("");
+        const renamed = initial.tag && (displayName !== initial.displayName ||
+          handle !== initial.handle || listed !== initial.listed);
+        if (renamed) {
+          try {
+            await saveIdentity(accountId, { displayName, handle, listed });
+          } catch (e) {
+            setSaving(false);
+            setError((e as Error).message);
+            return;
+          }
+        }
         try {
-          await savePlayerCard(accountId, { bio: bio.trim(), showDate, showLibrary });
+          if (bio.trim() !== initial.bio || showDate !== initial.showDate || showLibrary !== initial.showLibrary)
+            await savePlayerCard(accountId, { bio: bio.trim(), showDate, showLibrary });
           onSaved();
         } catch {
           setSaving(false);
-          setFailed(true);
+          setError(renamed ? tr("Имя сохранено. Не удалось обновить остальные настройки.") :
+            tr("Не удалось сохранить профиль. Попробуйте ещё раз."));
         }
       }}
     >
+      {initial.tag && <>
+        <label className="pc-field">{tr("Отображаемое имя")}
+          <input name="displayName" required dir="auto" maxLength={32} value={displayName}
+            onChange={e => setDisplayName(e.target.value)} />
+          <small>{tr("Можно повторять чужие имена. Используйте буквы или цифры, без @ и #.")}</small>
+        </label>
+        <label className="pc-field">@username
+          <input name="handle" required maxLength={32} value={handle} autoCapitalize="none" spellCheck={false}
+            pattern={"[a-zA-Z0-9][a-zA-Z0-9_.\\-]{2,31}"} onChange={e => setHandle(e.target.value.replace(/^@/, ""))} />
+          <small>{tr("3–32 символа. Латиница, цифры, точка, дефис и подчёркивание. Начните с буквы или цифры.")}</small>
+        </label>
+        <p>{tr("Ваш постоянный номер #{0} не меняется вместе с именем.", initial.tag)}</p>
+        <label>
+          <input name="listed" type="checkbox" checked={listed} onChange={e => setListed(e.target.checked)} />
+          {tr("Показывать имя, @username и номер в поиске Ekza")}
+        </label>
+      </>}
       <label className="pc-bio">
         {tr("О себе")}
         <small>{bio.length}/240</small>
@@ -128,7 +164,7 @@ function Editor({
         <input type="checkbox" checked={showLibrary} onChange={(e) => setLibrary(e.target.checked)} />
         {tr("Показывать мою коллекцию аватаров")}
       </label>
-      {failed && <p role="alert">{tr("Не удалось сохранить профиль. Попробуйте ещё раз.")}</p>}
+      {error && <p role="alert">{error}</p>}
       <footer>
         <button type="button" disabled={saving} onClick={cancel}>
           {tr("Отмена")}
@@ -149,6 +185,7 @@ export default function PlayerCard({ target, self, avatar, name, online, close }
   const [editing, edit] = useState(false);
   const { catalogue, account } = useEkza();
   const ownId = self ? account?.account.id : undefined;
+  const peerName = self ? "" : name;
   useLayoutEffect(() => {
     const el = dialog.current!;
     el.showModal();
@@ -170,7 +207,7 @@ export default function PlayerCard({ target, self, avatar, name, online, close }
     return () => {
       active = false;
     };
-  }, [online, target, revision, name]);
+  }, [online, target, revision, peerName]);
   const retry = () => {
     edit(false);
     reload((n) => n + 1);
@@ -197,8 +234,11 @@ export default function PlayerCard({ target, self, avatar, name, online, close }
           {online && <Portrait key={avatar} avatar={avatar} />}
           <div>
             <h2 id="pc-name">
-              <bdi>{data?.member ? data.username : name}</bdi>
+              <bdi>{data?.member ? data.displayName || data.username : name}</bdi>
             </h2>
+            {online && data?.member && data.tag && (
+              <div className="pc-id" dir="ltr">@{data.handle} · #{data.tag}</div>
+            )}
             {online && data && <strong>{data.member ? tr("Участник Ekza") : tr("Гость")}</strong>}
             {online && data?.member && (self || data.showDate) && (
               <p>
@@ -227,13 +267,19 @@ export default function PlayerCard({ target, self, avatar, name, online, close }
         ) : !data.member ? (
           <p>
             {self
-              ? tr("Войдите в Ekza Hub, чтобы заполнить профиль.")
+              ? tr("Войдите в Ekza, чтобы заполнить профиль.")
               : tr("У гостя нет публичного профиля.")}
           </p>
         ) : editing && ownId ? (
-          <Editor initial={data} accountId={ownId} cancel={() => edit(false)} onSaved={retry} />
+          <Editor initial={data} accountId={ownId} cancel={retry} onSaved={retry} />
         ) : (
           <>
+            {ownId && <>
+              <button className="pc-primary" type="button" onClick={() => edit(true)}>
+                {tr("Изменить профиль")}
+              </button>
+              {data.tag && <PlayerSearch accountId={ownId} self={target} />}
+            </>}
             {data.education && (
               <div className="pc-section">
                 <h3>Ekza Education</h3>
@@ -276,11 +322,6 @@ export default function PlayerCard({ target, self, avatar, name, online, close }
                   </ul>
                 )}
               </div>
-            )}
-            {ownId && (
-              <button className="pc-primary" type="button" onClick={() => edit(true)}>
-                {tr("Изменить профиль")}
-              </button>
             )}
           </>
         )}

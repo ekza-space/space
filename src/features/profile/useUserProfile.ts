@@ -218,11 +218,12 @@ export function useUserProfile() {
     };
   }
   if (!ekza.account) return { ...initialState, charPath, networkAvatarUrl: charPath, avatarHeightScale, avatarSource, studio, passport };
-  if (ekza.selected) return { ...state, charName: ekza.account?.account.username || "Guest",
+  const displayName = ekza.account?.account.displayName || ekza.account?.account.username;
+  if (ekza.selected) return { ...state, charName: displayName || "Guest",
     charPath: ekza.selected.objectUrl, networkAvatarUrl: ekza.selected.networkAvatar,
     avatarHeightScale: undefined, avatarSource, studio, passport };
-  if (passport.selected) return { ...state, charName: ekza.account.account.username, charPath: passport.selected.objectUrl,
+  if (passport.selected) return { ...state, charName: displayName || "Guest", charPath: passport.selected.objectUrl,
     networkAvatarUrl: passport.selected.support.rendition.url, avatarHeightScale: undefined,
     avatarSource, studio, passport };
-  return { ...state, charName: ekza.account?.account.username || state.charName, charPath, networkAvatarUrl: shareableAvatarUrl(charPath), avatarHeightScale, avatarSource, studio, passport };
+  return { ...state, charName: displayName || state.charName, charPath, networkAvatarUrl: shareableAvatarUrl(charPath), avatarHeightScale, avatarSource, studio, passport };
 }

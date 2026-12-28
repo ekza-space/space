@@ -116,7 +116,7 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
         <div className="cr-owner">
           {mine ? (
             <button type="button" onClick={() => pairing.current?.scrollIntoView({ block: "start" })}>
-              <span>@{account?.account.username}</span>
+              <span>@{account?.account.handle || account?.account.username}</span>
               <b>{tr("Привязать компьютер")} ↓</b>
             </button>
           ) : stats ? (

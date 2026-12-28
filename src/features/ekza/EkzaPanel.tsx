@@ -28,7 +28,7 @@ export function EkzaPanel() {
         onClick={() => setOpen(true)}
       >
         {state.account
-          ? `Ekza · ${state.account.account.username}`
+          ? `Ekza · ${state.account.account.displayName || state.account.account.username}`
           : tr("Ekza account")}
       </button>
       {open &&
@@ -79,13 +79,13 @@ export function EkzaPanel() {
                 </button>
               </div>
               <p className="my-3 text-sm text-white/70">
-                {tr("Sign in through Ekza Hub to wear approved models and access your saved library.")}
+                {tr("Sign in through Ekza to wear approved models and access your saved library.")}
               </p>
               <div className="flex flex-wrap gap-2">
                 {state.account ? (
                   <>
                     <span className="py-2">
-                      {state.account.account.username}
+                      {state.account.account.displayName || state.account.account.username}
                     </span>
                     <button
                       className={button}

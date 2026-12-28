@@ -213,8 +213,8 @@ function MyIslands({ cloud, close }: { cloud: TrailCloud; close: () => void }) {
       <p>{tr("Sign in to save an island in each space and keep building on another device. Your local island stays here until you choose to sync it.")}</p>
       {pairing ? <>
         <div className="trail-pair">{pairing.userCode}</div>
-        <p>{tr("Confirm this code in Ekza Hub and return here.")}</p>
-        <a className="trail-button primary" href={pairing.verificationUrl} target="_blank" rel="noopener noreferrer">{tr("Open Ekza Hub")}</a>
+        <p>{tr("Confirm this code in Ekza and return here.")}</p>
+        <a className="trail-button primary" href={pairing.verificationUrl} target="_blank" rel="noopener noreferrer">{tr("Open Ekza")}</a>
       </> : <button className="trail-button primary" disabled={!connected || busy} onClick={() => void ekza.connect()}>
         <Icon name="cloud" />{!connected ? tr("Connecting…") : busy ? tr("Please wait…") : tr("Connect Ekza")}
       </button>}
@@ -243,7 +243,7 @@ function MyIslands({ cloud, close }: { cloud: TrailCloud; close: () => void }) {
   );
   return (
     <Sheet label={tr("My islands")} close={close}>
-      <div className="trail-profile"><Icon name="cloud" />{account.account.username} {tr("· Space")} {session.room}</div>
+      <div className="trail-profile"><Icon name="cloud" />{account.account.displayName || account.account.username} {tr("· Space")} {session.room}</div>
       <div className="trail-compare">
         <div><MiniMap board={session.draft} />{tr("This device")}</div>
         {remote && <div><MiniMap board={remote.code.slice(5)} />{tr("Cloud · v")}{remote.revision}</div>}

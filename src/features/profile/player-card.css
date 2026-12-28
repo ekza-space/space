@@ -198,3 +198,46 @@
   height: 18px;
   accent-color: #83fce7;
 }
+.pc-id {
+  color: #aab8c7;
+  font: 500 13px/1.6 system-ui, sans-serif;
+  user-select: text;
+  margin-bottom: 4px;
+}
+.player-card .pc-field {
+  display: grid;
+  gap: 5px;
+  font-weight: 650;
+}
+.player-card input[type=checkbox] { flex: none; }
+.player-card input:not([type=checkbox]) {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  background: #070f1c99;
+  color: white;
+  border: 1px solid #ffffff40;
+  border-radius: 12px;
+  font-size: 16px;
+  user-select: text;
+}
+.player-card input:focus-visible { outline: 2px solid #83fce7; }
+.player-card .pc-search {
+  border-top: 1px solid #ffffff20;
+  padding-top: 16px;
+  gap: 8px;
+}
+.pc-search > div, .pc-search li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pc-search button { flex: none; font-size: 13px; }
+.pc-search button:disabled { opacity: .55; cursor: default; }
+.pc-search ul { max-height: 220px; overflow: auto; user-select: text; }
+.pc-search li { border-top: 1px solid #ffffff15; padding: 8px 0; }
+.pc-search bdi { font-weight: 700; }
+.pc-search > small, .pc-field small { margin-left: 0; font-size: 12px; }
+.player-card [role=alert] { color: #ffb6a4; }
