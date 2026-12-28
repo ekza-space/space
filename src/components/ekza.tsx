@@ -174,7 +174,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       ? () => socketClient.io.socket("/chess")
       : undefined;
     if (import.meta.env.MODE !== "guest")
-      academy.change({ chessName: ekzaState.account?.account.username, roster: { id: localClientId, peers: clients, online: presenceActive } });
+      academy.change({ chessName: ekzaState.account?.account.displayName || ekzaState.account?.account.username, roster: { id: localClientId, peers: clients, online: presenceActive } });
   }, [academy, socketClient, localClientId, clients, presenceActive, ekzaState.account]);
   const planet = game?.planet;
   useEffect(() => {

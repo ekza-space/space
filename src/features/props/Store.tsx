@@ -51,7 +51,7 @@ export default function PropStore({
       {hasPaid && (!account || failed) && (
         <small>
           {!account ? (
-            tr("Sign in to Hub to use purchases.")
+            tr("Sign in to Ekza to use purchases.")
           ) : (
             <button onClick={() => retry((v) => v + 1)}>{tr("Check purchases again")}</button>
           )}

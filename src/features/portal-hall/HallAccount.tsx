@@ -28,7 +28,7 @@ function SignInDialog({ close }: { close: () => void }) {
 export function HallAccount({ openProfile }: { openProfile?: () => void }) {
   const { account, pairing, connected, busy } = useEkza();
   const [open, setOpen] = useState(false);
-  const username = account?.account.username;
+  const username = account?.account.displayName || account?.account.username;
   const label = account ? tr("Мой профиль") : tr("Sign in");
   useLayoutEffect(() => {
     if (account) setOpen(false);

@@ -10,28 +10,8 @@ const random = () => randomBytes(24).toString("hex");
 export const digest = (value) => createHash("sha256").update(value).digest("hex");
 const limit = 7 * 1024 * 1024;
 
-// Keep credentials in the existing account backend. Never pass authorization
-// headers, cookies, or any of the account response to a machine.
-export async function account(req, res, action, body) {
-  const login = action === "login",
-    logout = action === "logout";
-  const headers = { origin: "https://hub.ekza.io", "content-type": "application/json" };
-  if (!login) headers.cookie = req.headers.cookie || "";
-  const response = await fetch("https://hub.ekza.io/api/studio/" + (login ? "sessions" : "session"), {
-    method: login ? "POST" : logout ? "DELETE" : "GET",
-    headers,
-    body: login ? JSON.stringify({ email: body.email, password: body.password }) : undefined,
-    signal: AbortSignal.timeout(13000),
-    redirect: "error",
-  });
-  const cookies = response.headers.getSetCookie();
-  if (cookies.length) res.setHeader("Set-Cookie", cookies);
-  if (!response.ok) throw Object.assign(Error(), { status: response.status === 429 ? 429 : 401 });
-  if (logout) return;
-  const { user } = await response.json();
-  if (!user?.id || !user.username) throw Error("Unavailable account");
-  return { id: user.id, username: user.username };
-}
+import { account, siteActions, passwordActions } from "./account.mjs";
+export { account };
 
 export function relay({ devices, file, identity = account, staticFiles }) {
   const hosts = new Map(),
@@ -74,9 +54,9 @@ export function relay({ devices, file, identity = account, staticFiles }) {
       if (!clients.has(origin) || !req.url.startsWith(prefix)) return send(403);
       const action = req.url.slice(prefix.length);
       if (
-        !["me", "devices", "ticket", "login", "logout", ...operations].includes(action) ||
+        !["me", "devices", "ticket", ...siteActions, ...operations].includes(action) ||
         (operations.includes(action) && origin !== "https://kepos.ekza.io") ||
-        (["login", "logout"].includes(action) && !accounts.has(origin))
+        (siteActions.includes(action) && !accounts.has(origin))
       )
         return send(403);
       res.setHeader("Access-Control-Allow-Origin", origin);
@@ -87,9 +67,9 @@ export function relay({ devices, file, identity = account, staticFiles }) {
       if (req.method === "OPTIONS") return send(204);
       if (req.method !== "POST" || req.headers["content-type"] !== "application/json") return send(403);
       const key =
-        (req.headers["x-real-ip"] || req.socket.remoteAddress) + (action === "login" ? ":login" : "");
+        (req.headers["x-real-ip"] || req.socket.remoteAddress) + (passwordActions.includes(action) ? ":login" : "");
       const rate = limits.get(key) || 0;
-      if (rate >= (action === "login" ? 8 : 160)) return send(429);
+      if (rate >= (passwordActions.includes(action) ? 8 : 160)) return send(429);
       limits.set(key, rate + 1);
       let raw = "";
       for await (const part of req) {
@@ -100,13 +80,15 @@ export function relay({ devices, file, identity = account, staticFiles }) {
       if (!body || typeof body !== "object" || Array.isArray(body)) return send(400);
       if (operations.includes(action) && !allowed(key + ":manage", 30)) return send(429);
       if (
-        action === "login" &&
+        ["login", "signup"].includes(action) &&
         (typeof body.email !== "string" ||
           typeof body.password !== "string" ||
           body.password.length > 256 ||
           body.email.length > 254)
       )
         return send(400);
+      if (action === "signup" && (typeof body.username !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{2,31}$/.test(body.username))) return send(422);
+      if (action === "recover" && (typeof body.email !== "string" || body.email.length > 254)) return send(400);
       const user = await identity(req, res, action, body);
       if (action === "logout") {
         const fingerprint = digest(req.headers.cookie || "");
@@ -114,6 +96,7 @@ export function relay({ devices, file, identity = account, staticFiles }) {
         for (const [key, t] of tickets) if (t.fingerprint === fingerprint) tickets.delete(key);
         return send(200);
       }
+      if (["review", "approve", "signup", "recover"].includes(action)) return send(200, user);
       if (!user?.id) return send(401);
       if (operations.includes(action)) {
         if (!allowed(user.id + ":manage", 18)) return send(429);
@@ -139,6 +122,8 @@ export function relay({ devices, file, identity = account, staticFiles }) {
       }
       send(200, {
         username: user.username,
+        tag: user.tag,
+        displayName: user.displayName,
         devices:
           action === "devices"
             ? entries

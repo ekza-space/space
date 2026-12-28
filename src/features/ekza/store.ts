@@ -34,7 +34,7 @@ type State = {
   wardrobe: "idle" | "saving" | "saved" | "local";
   catalogue: SpaceAvatar[];
   library: SpaceAvatar[];
-  account: AccountSession | null;
+  account: (AccountSession & { account: AccountSession["account"] & Partial<PlayerIdentity> }) | null;
   selected: Selection | null;
   pairing: AccountDevice | null;
   busy: boolean;
@@ -147,7 +147,7 @@ function fail(error: unknown) {
   });
 }
 async function equip(avatar: SpaceAvatar, expected = generation) {
-  if (!state.account) throw new Error(tr("Sign in to Ekza Hub to wear this avatar."));
+  if (!state.account) throw new Error(tr("Sign in to Ekza to wear this avatar."));
   download?.abort();
   const controller = new AbortController();
   download = controller;
@@ -346,6 +346,7 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
   window.addEventListener("storage", onStorage);
   value.on("connect", onConnect);
   value.on("disconnect", onDisconnect);
+  value.on("ekza identity", applyIdentity);
   value.on("ekza revoked", onRevoked);
   if (value.connected) onConnect();
   refreshTimer = setInterval(() => {
@@ -387,6 +388,7 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
     window.removeEventListener("storage", onStorage);
     value.off("connect", onConnect);
     value.off("disconnect", onDisconnect);
+    value.off("ekza identity", applyIdentity);
     value.off("ekza revoked", onRevoked);
     if (socket === value) socket = null;
     discardSelection();
@@ -552,8 +554,33 @@ export function getEkzaSnapshot(): Readonly<State> {
   return state;
 }
 
+export type PlayerIdentity = { displayName: string; handle: string; tag: string; listed: boolean };
+export type SearchPlayer = Omit<PlayerIdentity, "listed"> & { target?: string };
+
+function applyIdentity({ accountId, identity }: { accountId: string; identity: PlayerIdentity }) {
+  const session = state.account;
+  if (!session || session.account.id !== accountId) return;
+  const { displayName, handle, tag, listed } = identity;
+  publish({ account: { ...session, account: { ...session.account, displayName, handle, tag, listed } } });
+}
+
+export async function saveIdentity(accountId: string, fields: Omit<PlayerIdentity, "tag">) {
+  try {
+    const identity = await request<PlayerIdentity>({ op: "editIdentity", accountId, ...fields });
+    applyIdentity({ accountId, identity });
+  } catch (error) {
+    if (error instanceof RequestError && error.status === 409) throw new Error(tr("Этот @username уже занят."));
+    if (error instanceof RequestError && error.status === 422) throw new Error(tr("Проверьте имя и @username."));
+    throw new Error(tr("Не удалось сохранить профиль. Попробуйте ещё раз."));
+  }
+}
+
+export function findPlayers(accountId: string, query: string) {
+  return request<{ items: SearchPlayer[] }>({ op: "findPlayers", accountId, query });
+}
+
 export type PlayerSettings = { bio: string; showDate: boolean; showLibrary: boolean };
-export type PublicPlayer = { member: false } | (PlayerSettings & {
+export type PublicPlayer = { member: false } | (PlayerSettings & Partial<PlayerIdentity> & {
   education?: { points: number; tokens: number; models?:Usage[] };
   member: true;
   username: string;

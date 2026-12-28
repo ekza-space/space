@@ -203,9 +203,9 @@ function Collection({
           {pairing ? (
             <>
               <strong className="oi-pair">{pairing.userCode}</strong>
-              <p>{tr("Confirm this code in Ekza Hub and come back.")}</p>
+              <p>{tr("Confirm this code in Ekza and come back.")}</p>
               <a className="mint" target="_blank" rel="noopener noreferrer" href={pairing.verificationUrl}>
-                {tr("Open Ekza Hub")}
+                {tr("Open Ekza")}
               </a>
             </>
           ) : (
@@ -219,7 +219,7 @@ function Collection({
       ) : (
         <>
           <p>
-            {account.account.username} · {status.linked ? caption[status.phase] : tr("On this device")}
+            {account.account.displayName || account.account.username} · {status.linked ? caption[status.phase] : tr("On this device")}
           </p>
           {comparison ? (
             <>

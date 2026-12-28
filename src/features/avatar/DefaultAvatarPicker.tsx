@@ -107,7 +107,7 @@ export default function DefaultAvatarPicker({ tab, onTab, current, passport, onC
         {authOpen && <div className="av-auth">
           <section ref={panel} tabIndex={-1} aria-label={tr("Ekza Hub")} className="outline-none">
             <Icon name="orbit" size={48} />
-            <h3>{account ? account.account.username : tr("One Ekza account")}</h3>
+            <h3>{account ? account.account.displayName || account.account.username : tr("One Ekza account")}</h3>
             {account ? <>
               <p role="status">{wardrobe === "saving" ? tr("Saving avatar…") : wardrobe === "saved"
                 ? tr("Avatar saved to your Ekza account.") : wardrobe === "local"
