@@ -41,7 +41,7 @@ const mapColor = lightingPalette(0x101932, 0xd1deec, 0x63485f);
 function Lighting({ mobile, session, cycle, architecture }: LightingProps) {
   const sky = useRef<HemisphereLight>(null);
   const rim = useRef<DirectionalLight>(null);
-  const glow = useRef<PointLight>(null);
+  const plaza = useRef<PointLight>(null);
   const background = useMemo(() => new Color(), []);
   const reduced = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
   const started = useRef(false);
@@ -113,7 +113,7 @@ function Lighting({ mobile, session, cycle, architecture }: LightingProps) {
     sky.current!.intensity = .43 + .30 * day;
     sun.current!.intensity = 1.28 + 3.06 * day;
     rim.current!.intensity = .48 + .35 * day;
-    glow.current!.intensity = 19 + 27 * day;
+    plaza.current!.intensity = 22 * (1 - day);
     scene.environmentIntensity = .041 + .154 * day;
     gl.toneMappingExposure = .69 + .38 * day;
     architecture.emissiveIntensity = .26 + 1.38 * day;
@@ -126,7 +126,7 @@ function Lighting({ mobile, session, cycle, architecture }: LightingProps) {
     <directionalLight ref={sun} position={[-45,61,-85]}
       castShadow shadow-mapSize-width={size} shadow-mapSize-height={size} />
     <directionalLight ref={rim} position={[41,31,53]} />
-    <pointLight ref={glow} color={0x55ffea} distance={14} position={[0,4,1.4]} />
+    <pointLight ref={plaza} color={0xffdbac} distance={15} position={[0,7,0]} />
   </>;
 }
 

@@ -98,30 +98,6 @@ const effects: Record<Gate, string> = {
     col+=vec3(1.,.91,.54)*glow(.92-r,135.);
     paint(col,1.);
   `,
-  // An astrolabe around the spiral. The inner star stays visible even
-  // with the animation clock frozen by reduced-motion preferences.
-  Origin: /* glsl */ `
-    float angle = a + 3.28*log(r+.13) - .34*t;
-    float fold = sin(3.*angle + 1.4*sin(2.*r+.7*t) + .22*sin(8.*a+9.*r));
-    float path = glow(fold, 4.) + .42*glow(fold-.3, 11.);
-    float dust = stars(turn(-.09*t)*p*10.) + .74*stars(turn(.06*t)*p*18.);
-    vec3 cyan = vec3(.12,.95,1.), lilac = vec3(.72,.2,1.);
-    vec3 nebula = mix(lilac,cyan,.5+.5*cos(angle*2.-.42*t));
-    vec3 col = vec3(.028,.016,.143)+nebula*(.19+.23*fold+.42*path);
-    col += vec3(.32,.08,.56)*glow(fold+.8,2.);
-    col += dust*vec3(.86,.95,1.);
-    vec2 q=abs(turn(.18*t)*p);
-    float star=glow(q.x*q.y,184.)*glow(r,3.);
-    vec3 gold=vec3(1.,.79,.4);
-    col += vec3(.8,.98,1.)*(star*2.9+glow(r,5.)*1.6);
-    float dial = a+.09*t;
-    float ticks = smoothstep(.83,.94,cos(dial*48.))*smoothstep(.824,.84,r)*(1.-smoothstep(.873,.88,r));
-    col += gold*(ticks*.84+glow(r-.885,205.)+.6*glow(r-.811,268.));
-    float bead=length(vec2(r-.846,sin(6.*dial)*.13));
-    col += gold*(1.9*glow(bead,58.)+.56*glow(bead,24.));
-    col+=mix(cyan,lilac,.5+.5*sin(a*3.+t))*(glow(edge-.977,32.)+glow(edge-1.,9.));
-    paint(col,1.);
-  `,
   Isles: /* glsl */ `
     vec2 uv=floor((p+vec2(.09*t,0.))*14.)/14.;
     float hill = .27*sin(5.*uv.x)+.1*cos(9.*uv.x)-.27;
@@ -220,20 +196,9 @@ export function surfaceFragment(gate: Gate) {
     void main() {
       vec2 p = aperture;
       float r = length(p);
-      float edge = ${gate === "Origin" ? "length(vec2(p.x,p.y-.5*min(0.,p.y+.54)))" : "r"};
-      if (edge > 1.) discard;
+      if (r > 1.) discard;
       float a = atan(p.y,p.x+.000001);
       ${effects[gate]}
     }
   `;
 }
-
-export const spillFragment = palette + output + /* glsl */ `
-  varying vec2 aperture;
-  void main() {
-    vec2 p = aperture;
-    float mask = max(0.,1.-dot(p,p));
-    vec3 col = spectrum(p.x*3.4-.52*t+sin(10.*p.y-t)*.18);
-    paint(col + vec3(.21,.38,.4), .48*mask*mask);
-  }
-`;

@@ -37,7 +37,6 @@ function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home
     Piano: "M2 5h20v14H2zM7 5v8h2V5m6 0v8h2V5m-9 8v6m8-6v6",
     Math: "M2 12h20M12 2v20M3 4Q12 33 21 4",
     Nightshift: "M12 2v6m0 8v6M2 12h6m8 0h6M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 12h.01",
-    Origin: "M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4ZM4 3v4M2 5h4m12 13v4m-2-2h4",
     Isles: "M5 18C-2 5 15 7 20 3C21 18 14 22 5 18ZM3 22 15 10",
     Forest: "M12 2 5 12h3l-5 6h18l-5-6h3ZM12 18v4",
     Stellar: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 7c-4 5 12 14 17 10s-7-13-12-12",
@@ -174,7 +173,6 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
     if (!enabled || game || panel || (games && id !== "Nightshift")) return;
     releaseMovementInput(store);
     const { target } = routes[id];
-    if (target.kind === "random") { go(session.magic()); return; }
     if (target.kind === "release") { setGame(id); return; }
     session.discover(id);
     if (target.kind === "scene") go(target.hash);
@@ -248,13 +246,11 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
         <Symbol name="Stellar"/> {tr("Planets")} <small>{tr("Rent free")}</small>
       </button>
       {!mobile && <span className="hall-pill hall-sprint"><kbd>Shift</kbd> {tr("Sprint")}</span>}
-      {near ? <div className="hall-pill hall-enter" data-gate={near}>
+      {near && <div className="hall-pill hall-enter" data-gate={near}>
       <button className="hall-main" onClick={() => enter(near)}
         aria-label={(tr("Enter") + " ") + routes[near].title}>
         <span className="hall-emblem" style={{ color: routes[near].tint }}><Symbol name={near} /></span>
-        <span>{routes[near].title}<small>{near === "Origin"
-          ? (mobile ? tr("Tap for a random world") : tr("Walk in for a random world"))
-          : routes[near].detail}</small></span>
+        <span>{routes[near].title}<small>{routes[near].detail}</small></span>
         <span className="hall-action">{!mobile && "E"}<Symbol name="go"/></span>
       </button>
       {near === "Math" && <button className="hall-play" aria-label={tr("Play Tower Duel")} onClick={() => play(near)}>
@@ -265,10 +261,7 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
         <GameIcon game={mini} />
         <span><small>{tr("Play")}{mobile ? "" : " · G"}</small>{mini.name}</span>
       </button>}
-      </div> :
-      <button className="hall-pill hall-enter" onClick={() => session.map(true)}>
-        <Symbol name="map"/> {tr("Choose a portal")}
-      </button>}
+      </div>}
     </section>}
     {panel === "servers" && <Servers go={go} close={() => setPanel(undefined)}/>}
     {game && <div className="hall-pill hall-wait" role="status">

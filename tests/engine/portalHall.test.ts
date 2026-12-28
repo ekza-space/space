@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { islandGates, isIslandGate, gateDistance, islandCollider } from "../../src/features/portal-hall/islands";
-import { randomWorld, approach, gates, HallSession, lobby, locateGate, routes, sensors } from "../../src/features/portal-hall/navigation";
+import { approach, gates, HallSession, lobby, locateGate, routes, sensors } from "../../src/features/portal-hall/navigation";
 import type { Vector3Tuple } from "../../src/engine/types";
 
 test("each authored portal, marker and spawn in the optimized hall agrees with the destination registry", () => {
@@ -16,10 +16,9 @@ test("each authored portal, marker and spawn in the optimized hall agrees with t
   assert.ok(bytes.length < 1_100_000);
   const root = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
   const markers = root.nodes.filter((n: {name?: string}) => n.name?.startsWith("Trigger_"));
-  assert.equal(markers.length, 5);
-  assert.equal(arcadeGates.length, markers.length);
+  assert.equal(markers.length, 4);
   const authored = gates.filter(id => id !== "Nightshift" && !isIslandGate(id));
-  assert.deepEqual(authored.sort(), [...arcadeGates.filter(id => id !== "Isles"), "Origin"].sort());
+  assert.deepEqual(authored.sort(), arcadeGates.filter(id => id !== "Isles").sort());
   assert.equal(new Set(gates.map(id => JSON.stringify(routes[id].target))).size, gates.length);
   for (const id of authored) {
     const { role, id: name, ...spec } = markers.find((n: {name: string}) => n.name === "Trigger_" + id).extras;
@@ -45,7 +44,7 @@ test("retired editors are replaced with the garden and the intercept game", () =
 
 test("retired portals have no visible sectors, invitations, courses or map discoveries", () => {
   const origin = "https://space.ekza.io";
-  const removed = ["Dunes", "Amethyst", "Horizon", "Lagoon"];
+  const removed = ["Dunes", "Amethyst", "Horizon", "Lagoon", "Origin"];
   const bytes = readFileSync("src/features/portal-hall/hall.glb");
   const asset = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
   for (const id of removed) {
@@ -72,7 +71,7 @@ test("retired portals have no visible sectors, invitations, courses or map disco
 test("Nightshift is at the end of the start bridge with a safe return facing the gate", () => {
   const s = new HallSession();
   assert.deepEqual(routes.Nightshift.target, { kind: "scene", hash: "#nightshift" });
-  assert.equal(s.snapshot().near, "Origin");
+  assert.equal(s.snapshot().near, null);
   const [x, y, z] = sensors.Nightshift.center;
   assert.equal(x, lobby[0]);
   assert.ok(z > lobby[2]);
@@ -90,7 +89,6 @@ test("Nightshift is at the end of the start bridge with a safe return facing the
 test("entry is edge-triggered, cannot fire at spawn, outside a jamb or while passing a shared tunnel", () => {
   const s = new HallSession();
   assert.equal(s.move(lobby), null);
-  assert.equal(s.move([0, 2.04, 0]), "Origin");
   assert.equal(s.move([0, 2.04, 0]), null);
   assert.equal(s.move([1.9, 2.04, 0]), null);
   assert.equal(s.move([0, 8, 0]), null);
@@ -181,13 +179,14 @@ test("only explicit room numbers or bare HTTPS origins can be pinned", () => {
 
 test("a slow frame cannot skip a gate, but a respawn cannot enter one", () => {
   const s = new HallSession();
-  assert.equal(s.move([0,2,1.5]), null);
-  assert.equal(s.move([0,2,-1.5]), "Origin");
-  assert.equal(s.move([0,2,-2]), null);
+  const [x, y, z] = sensors.Nightshift.center;
+  assert.equal(s.move([x,y,z-2]), null);
+  assert.equal(s.move([x,y,z+2]), "Nightshift");
+  assert.equal(s.move([x,y,z+3]), null);
   s.go(null);
-  assert.equal(s.move([0,2,-2]), null);
-  s.move([3,2,-2]);
-  assert.equal(s.move([3,2,2]), null);
+  assert.equal(s.move([x,y,z+2]), null);
+  s.move([x+3,y,z+2]);
+  assert.equal(s.move([x+3,y,z-2]), null);
 });
 
 test("surprise visits all approaches without repeating or auto-launching", () => {
@@ -220,7 +219,7 @@ test("arrivals stand apart, keep their spot and never teleport on roster changes
     for (const b of [first, second, third]) {
       if (a !== b) assert.ok(Math.abs(a.spawn[0] - b.spawn[0]) > 1);
     }
-    assert.equal(locateGate(a.spawn).near, "Origin");
+    assert.equal(locateGate(a.spawn).near, null);
   }
   const positions: Vector3Tuple[] = [];
   for (let i = 0; i < 27; i++) {
@@ -244,29 +243,21 @@ test("arrivals stand apart, keep their spot and never teleport on roster changes
   assert.notDeepEqual(replacement.spawn, second.spawn);
 });
 
-test("magic sends players directly to an internal world without an immediate repeat", () => {
-  assert.equal(routes.Origin.title, "Random World");
-  assert.deepEqual(routes.Origin.target, { kind: "random" });
-  const expected = gates.filter(id => routes[id].target.kind === "scene");
-  const outcomes = expected.map((_, i) => randomWorld(undefined, (i + 0.5) / expected.length));
-  assert.deepEqual(
-    outcomes.map(result => result.id),
-    expected,
-  );
-  for (const { hash } of outcomes) {
-    assert.match(hash, /^#(academy|agora|piano|club|nightshift|forest|garden|radar|run=\w+|game=\w+)$/);
-    for (let i = 0; i < expected.length - 1; i++)
-      assert.notEqual(randomWorld(hash, (i + 0.5) / (expected.length - 1)).hash, hash);
+test("the meeting plaza and arrival path have no portal prompts or automatic transitions", () => {
+  const hall = new HallSession();
+  for (let z = lobby[2]; z >= -8; z -= .5) {
+    assert.equal(hall.move([0, 2, z]), null);
+    assert.equal(hall.snapshot().near, null);
   }
-  assert.equal(new Set(outcomes.map(result => result.hash)).size, expected.length);
-
-  const first = new HallSession();
-  const hash = first.magic();
-  const destination = outcomes.find(result => result.hash === hash);
-  assert.ok(destination);
-  assert.deepEqual(first.snapshot().explored, ["Origin", destination.id]);
-  // The host can rebuild the hall when leaving a game.
-  assert.notEqual(new HallSession().magic(), hash);
+  for (const x of [-5, -3, 0, 3, 5]) {
+    assert.equal(hall.move([x, 2, 2]), null);
+    assert.equal(hall.move([x, 2, -2]), null);
+    assert.equal(hall.snapshot().near, null);
+  }
+  assert.deepEqual(hall.snapshot().explored, []);
+  hall.go("Math");
+  hall.go(null);
+  assert.equal(hall.snapshot().near, null);
 });
 
 test("each satellite has a walkable approach, its own trigger and a clear route to the hub", () => {
@@ -314,13 +305,17 @@ test("the walkable floor and barriers stop at the new ends of the bridges", () =
   const bytes = readFileSync("src/features/portal-hall/collision.glb");
   const end = 20 + bytes.readUInt32LE(12);
   const asset = JSON.parse(bytes.subarray(20, end).toString());
-  for (const mesh of asset.meshes) {
+  for (const node of asset.nodes) {
+    const mesh = asset.meshes[node.mesh];
     const position = asset.accessors[mesh.primitives[0].attributes.POSITION];
     const start = end + 8 + asset.bufferViews[position.bufferView].byteOffset;
     const points = Array.from({ length: position.count }, (_, i) => {
       const offset = start + i * 12;
       return [bytes.readFloatLE(offset), bytes.readFloatLE(offset + 8)];
     });
+    if (node.extras.role === "barrier") {
+      assert.ok(points.every(([x, z]) => Math.hypot(x, z) > 10), "no invisible walls in the plaza");
+    }
     for (const [x, z] of points) {
       if (Math.hypot(x, z) < 15) continue;
       assert.ok(z > -47, "no invisible continuation past the two tunnels");

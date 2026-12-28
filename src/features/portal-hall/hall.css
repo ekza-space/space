@@ -104,7 +104,6 @@
   background: #191b21;
 }
 .hall-enter[data-gate="Nightshift"] .hall-action { background: #ffbf5c; color: #191b21; }
-.hall-pin[data-gate="Origin"] {box-shadow: 0 0 0 4px #84fff078,0 0 20px #66dfca90;}
 .hall-servers {
   display: block; padding: 26px; width: min(382px, 92vw); margin: auto; border-radius: 26px;
   background: #122338; text-align: left; max-height: 86dvh; overflow-y:auto; touch-action: auto;
@@ -224,7 +223,6 @@
   .hall-pin { padding:0 4px; font-size:10px; }
 }
 
-.hall-enter[data-gate="Origin"] .hall-main small { display:block; }
 
 .hall-compute {min-width:44px;justify-content:center;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 21px);height:48px;padding:0 16px;gap:10px;}
 .hall-compute svg{color:#ffb05c;width:20px;height:20px}

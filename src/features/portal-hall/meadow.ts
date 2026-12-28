@@ -262,8 +262,7 @@ export function growMeadow(mobile: boolean) {
       }
     }
   }
-  for (const [id, g] of Object.entries(layout.gates)) {
-    if (id === "Origin") continue;
+  for (const g of Object.values(layout.gates)) {
     const along = Math.hypot(g.center[0], g.center[2]);
     border(g.forward[0], g.forward[2], 14.42, along - 6.1, 1.83);
   }
@@ -282,7 +281,7 @@ export function growMeadow(mobile: boolean) {
   }
   const bearings = [
     ...Object.values(islands),
-    ...Object.values(layout.gates).filter((g) => g.kind !== "origin" && Math.abs(g.center[2]) < 50),
+    ...Object.values(layout.gates).filter((g) => Math.abs(g.center[2]) < 50),
     { forward: [0, 0, 1] },
   ]
     .map((g) => Math.atan2(g.forward[0], g.forward[2]))

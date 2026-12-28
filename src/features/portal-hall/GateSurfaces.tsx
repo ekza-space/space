@@ -1,12 +1,12 @@
 import { tr } from "../../i18n";
-import { useEffect, useMemo, useSyncExternalStore, useRef } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Group, DoubleSide, PlaneGeometry, ShaderMaterial, UnsignedByteType, type Vector3Tuple } from "three";
+import { DoubleSide, PlaneGeometry, ShaderMaterial, UnsignedByteType, type Vector3Tuple } from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { isIslandGate } from "./islands";
 import { gates, sensors, type Gate, type HallSession } from "./navigation";
-import { GateSign, IslandArch } from "./IslandArch";
-import { spillFragment, surfaceFragment, surfaceVertex } from "./gatewayShaders";
+import { IslandArch } from "./IslandArch";
+import { surfaceFragment, surfaceVertex } from "./gatewayShaders";
 
 // Local cross-sections of the kit's inner rims. The screens are elliptical,
 // and offset from the walk triggers along the approach vector.
@@ -17,7 +17,7 @@ const island = [2.67, 2.618, 2.856, 0] as const;
 const rims = {
   Agora: island, Math: island, Piano: island, Chess: island, Isles: island,
   Nightshift: [2.61, 2.86, 2.86, 0],
-  Origin: [5.506, 4.2, 4.2, 0], Forest: large,
+  Forest: large,
   Stellar: tunnel, Relay: tunnel,
   Reef: arch,
 } as const;
@@ -84,53 +84,6 @@ function Mirror({ mobile, time, daylight, gate }: { daylight: Clock; mobile: boo
   return <primitive object={mirror}/>;
 }
 
-function Stardust({ time }: { time: Clock }) {
-  const dust = useRef<Group>(null);
-  const positions = useMemo(() => {
-    const xyz = new Float32Array(126 * 3);
-    for (let i = 0; i < 126; i++) {
-      const a = i * 2.4,
-        r = 4.7 + (1.93 * (i % 13)) / 13;
-      xyz.set([r * Math.cos(a), r * Math.sin(a), 0.92 * Math.cos(i * 13.4)], 3 * i);
-    }
-    return xyz;
-  }, []);
-  useFrame(() => {
-    dust.current!.rotation.z = time.value * 0.12;
-  });
-  return (
-    <group position={[0, 5.51, 0]} ref={dust}>
-      <points>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-        </bufferGeometry>
-        <pointsMaterial
-          color="#b4a1ff"
-          size={0.076}
-          transparent
-          opacity={0.88}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </points>
-      {[0, 1, 2, 3, 4, 5].map(i => {
-        const a = (i * Math.PI) / 3;
-        return (
-          <mesh
-            key={i}
-            position={[5.68 * Math.cos(a), 5.68 * Math.sin(a), 0.1]}
-            rotation-z={a + Math.PI / 2}
-            scale={[0.17, 0.43, 0.17]}
-          >
-            <octahedronGeometry />
-            <meshStandardMaterial color="#ffca65" emissive="#a74b0b" metalness={0.63} roughness={0.28} />
-          </mesh>
-        );
-      })}
-    </group>
-  );
-}
-
 type Props = { daylight: Clock; mobile: boolean; session: HallSession; enabled: boolean };
 export default function GateSurfaces({ daylight, mobile, session, enabled }: Props) {
   const { map } = useSyncExternalStore(session.subscribe, session.snapshot);
@@ -142,20 +95,12 @@ export default function GateSurfaces({ daylight, mobile, session, enabled }: Pro
   const click = (e: ThreeEvent<MouseEvent>) => {
     if (!enabled || map || e.delta > 5 || !e.uv) return;
     const id = e.object.name as Gate;
-    const radius = Math.hypot(2*e.uv.x-1, (2*e.uv.y-1)*(id==="Origin" ? 1.15 : 1));
+    const radius = Math.hypot(2*e.uv.x-1, 2*e.uv.y-1);
     if (radius > 1 || (radius < .48 && (id === "Stellar" || id === "Relay"))) return;
     e.stopPropagation();
     session.enter(id);
   };
   return <group visible={!map}>
-    <Stardust time={uniforms.t} />
-    <group onClick={e => {
-      if (!enabled || map || e.delta > 5) return;
-      e.stopPropagation();
-      session.enter("Origin");
-    }}>
-      <GateSign id="Origin" />
-    </group>
     {portals.map(gate => {
       const { id, position, scale, yaw, fragment } = gate;
       return <group key={id}>
@@ -164,7 +109,7 @@ export default function GateSurfaces({ daylight, mobile, session, enabled }: Pro
         <group onClick={click}>
         {id === "Reef" ? <Mirror daylight={daylight} mobile={mobile} gate={gate} time={uniforms.t}/> :
           <mesh name={id} position={position} rotation-y={yaw} scale={scale}>
-            <planeGeometry args={[2, id === "Origin" ? 2.3 : 2]}/>
+            <planeGeometry args={[2, 2]}/>
             <shaderMaterial transparent toneMapped={false} depthWrite={false} side={DoubleSide} forceSinglePass
               uniforms={uniforms} vertexShader={surfaceVertex} fragmentShader={fragment}/>
           </mesh>}
@@ -174,11 +119,6 @@ export default function GateSurfaces({ daylight, mobile, session, enabled }: Pro
     <mesh position={pier.position}>
       <torusGeometry args={[pier.scale[0] + .1, .15, 10, 80]}/>
       <meshStandardMaterial color="#353844" metalness={.72} roughness={.34}/>
-    </mesh>
-    <mesh position={[0,.812,0]} rotation-x={-Math.PI/2} scale={[4.6,7.5,1]}>
-      <planeGeometry args={[2,2]}/>
-      <shaderMaterial transparent toneMapped={false} depthWrite={false}
-        uniforms={uniforms} vertexShader={surfaceVertex} fragmentShader={spillFragment}/>
     </mesh>
   </group>;
 }

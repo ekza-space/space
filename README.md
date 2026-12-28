@@ -109,11 +109,7 @@ room has its original empty grass environment. Published room objects, the
 room designer, Studio previews, reviewed guest builds and other spaces keep
 their own scenes. Direct links launch the requested game without loading the hall.
 
-Walk through the central **Random World** portal, click it or press **E** to enter
-a destination at random. The last roll is excluded on the next
-trip in the same tab. Only destinations that open directly are eligible.
-Server invitations and downloaded releases are excluded.
-
+The central plaza is open for meeting other players and chatting.
 Follow the bridges to visit individual worlds or choose one on **Map**.
 **Enter** opens the selected destination immediately. **Visit gate** places
 your avatar on its approach bridge. The eye switches between third and first
@@ -123,7 +119,7 @@ while moving to sprint at 1.65 times walking speed. Release it to walk again.
 Other players see the running animation. Avatars without a dedicated run
 use a quicker cycle derived from their walk. The EKZA menu contains
 the account and room controls. **Surprise me** takes players to an unexplored
-approach without launching anything. Checkmarks on the map track the 11
+approach without launching anything. Checkmarks on the map track the 10
 directions in local storage, separately from world and account saves.
 
 Each portal has its own animated material in `gatewayShaders.ts`. The hall
