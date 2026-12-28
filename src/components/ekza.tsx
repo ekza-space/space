@@ -409,6 +409,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   useLayoutEffect(hideProfile, [hideProfile, presenceEpoch, pathname, hash, localClientId, ekzaState.account?.account.id]);
   const self = profile === localClientId;
   const peer = profile && !self ? clients[profile] : undefined;
+  const avatarPicker = showRoom && !mapOpen && !roomDesignerOpen && !studio.active && (
+    <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.selected ? undefined : passport} />
+  );
   const chatPanel = (
     <ChatPanel
       open={chatOpen}
@@ -440,7 +443,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         </Suspense>}
         {!game && <RoomSyncNotice sync={roomSync} />}
         {inHall && <Suspense fallback={null}>
-          <HallHud games={gamesOpen} session={hall} enabled={navigationEnabled === true} mobile={mobileUi}
+          <HallHud avatarPicker={avatarPicker} studio={studio.active}
+            openProfile={presenceActive && localClientId ? () => showProfile(localClientId) : undefined}
+            games={gamesOpen} session={hall} enabled={navigationEnabled === true} mobile={mobileUi}
             go={(to, room = "1") => navigate({ pathname: "/space/" + room, search: room === spaceId ? search : "", hash: to },
               { replace: true, state: room !== "1" ? { fromHall: true } : null })} />
         </Suspense>}
@@ -452,7 +457,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         {showRoom && !mapOpen && !roomDesignerOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined}
           online={inHall && presenceActive ? Object.keys(clients).length + 1 : 0} activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
-        {showRoom && !mapOpen && !roomDesignerOpen && !studio.active && <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.selected ? undefined : passport} />}
+        {!inHall && avatarPicker}
 
         {activeScene === "space" && spaceId && <SceneProgress phase={scene.phase} />}
         <SceneErrorBoundary resetKey={spaceId} onFailed={() => scene.report("error")} studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>

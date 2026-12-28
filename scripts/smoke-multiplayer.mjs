@@ -102,13 +102,17 @@ await withTestAccount(registryPort => withRoomServer(async ({ dir, url }) => {
       return [...people.values()];
     };
     await b.page.bringToFront();
-    await act("Avatars");
+    // Account access is part of the hall itself, including on a phone.
     await act("Sign in");
     await b.page.getByRole("link", { name: /Open Ekza Hub/ }).waitFor();
     await until("two separate visitors with the same account", () =>
       names().filter(name => name === "Player1").length === 2, 13000);
     await Promise.all([a.online(3), b.online(3), c.online(3)]);
-    await act("Account");
+    await b.page.getByRole("dialog", { name: "Sign in to Ekza" }).waitFor({ state: "hidden" });
+    await a.page.getByRole("button", { name: "My profile", exact: true }).waitFor();
+    await c.page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
+    await act("My profile");
+    await b.page.getByRole("dialog", { name: "Player1" }).getByRole("button", { name: "Edit profile" }).waitFor();
     const logout = c.events.length;
     await act("Sign out of Space");
     await until("both tabs return to guest", () => {
@@ -117,6 +121,7 @@ await withTestAccount(registryPort => withRoomServer(async ({ dir, url }) => {
       return new Set(visitors.map(([, data]) => data.id)).size === 2 && !names().includes("Player1");
     }, 14000);
     await Promise.all([a.online(3), b.online(3), c.online(3)]);
+    await b.page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
     console.log("PASS shared Hub account, separate presences and sign-out in both tabs");
     await c.page.close();
     await a.online(2);

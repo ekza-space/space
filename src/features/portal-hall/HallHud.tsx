@@ -1,3 +1,4 @@
+import { HallAccount } from "./HallAccount";
 import { LightPicker } from "./LightPicker";
 import { LanguagePicker } from "../../i18n/LanguagePicker";
 import { tr } from "../../i18n";
@@ -17,7 +18,10 @@ import { GameShelf } from "./GameShelf";
 import "./hall.css";
 
 type Go = (hash: string, room?: string) => void;
-type Props = { session: HallSession; go: Go; enabled: boolean; mobile: boolean; games: boolean };
+type Props = {
+  session: HallSession; go: Go; enabled: boolean; mobile: boolean; games: boolean;
+  avatarPicker: React.ReactNode; studio: boolean; openProfile?: () => void;
+};
 
 function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home" | "shuffle" | Gate }) {
   const paths = {
@@ -146,7 +150,7 @@ function MapView({ session, enter, library, facility }: { facility: () => void; 
   </section>;
 }
 
-export default function HallHud({ session, go, enabled, mobile, games }: Props) {
+export default function HallHud({ session, go, enabled, mobile, games, avatarPicker, studio, openProfile }: Props) {
   const { map, first, near } = useSyncExternalStore(session.subscribe, session.snapshot);
   const store = useEngineInputStore();
   const { openStandalone } = useExperience();
@@ -225,12 +229,9 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
   const mini = near && hasArcade(near)
     ? catalog[gamesByGate[near]] : null;
   return <>
-    {map ? <MapView session={session} enter={enter} library={() => go("#games")} facility={()=>{session.map(false);go("#compute")}}/> : enabled && <section className="hall-walk" aria-label={tr("Portal Hall")}>
-      <button type="button" className="hall-pill hall-planets" aria-label={tr("Planet rooms")}
-        onClick={() => { releaseMovementInput(store); go("#planets"); }}>
-        <Symbol name="Stellar"/> {tr("Planets")} <small>{tr("Rent free")}</small>
-      </button>
-      <div className="hall-pill hall-tools">
+    {!map && <div className="hall-bar">
+      {avatarPicker}
+      {enabled && <div className="hall-pill hall-tools">
         <LanguagePicker />
         <LightPicker session={session} />
         <button onClick={() => session.camera()} aria-label={first ? tr("Show avatar") : tr("First person")}
@@ -238,7 +239,14 @@ export default function HallHud({ session, go, enabled, mobile, games }: Props) 
         <button className="hall-action" onClick={() => session.map(true)} aria-label={tr("Portal map")} title={tr("Portal map (M)")}>
           <Symbol name="map"/> <span>{tr("Map")}</span>
         </button>
-      </div>
+      </div>}
+      {!studio && <HallAccount openProfile={openProfile} />}
+    </div>}
+    {map ? <MapView session={session} enter={enter} library={() => go("#games")} facility={()=>{session.map(false);go("#compute")}}/> : enabled && <section className="hall-walk" aria-label={tr("Portal Hall")}>
+      <button type="button" className="hall-pill hall-planets" aria-label={tr("Planet rooms")}
+        onClick={() => { releaseMovementInput(store); go("#planets"); }}>
+        <Symbol name="Stellar"/> {tr("Planets")} <small>{tr("Rent free")}</small>
+      </button>
       {!mobile && <span className="hall-pill hall-sprint"><kbd>Shift</kbd> {tr("Sprint")}</span>}
       {near ? <div className="hall-pill hall-enter" data-gate={near}>
       <button className="hall-main" onClick={() => enter(near)}
