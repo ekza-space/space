@@ -1,3 +1,4 @@
+import { Terrace, lifeRoom } from "../life/shared";
 import { Life } from "../life/session";
 import { Garden } from "../garden/session";
 import {Education} from "../teachers/education";
@@ -18,6 +19,8 @@ import { courses, startCourse } from "../sky-trail/courses";
 import { Academy, academyRoom } from "../academy/session";
 
 import { Classroom } from "../teachers/session";
+const TerraceWorld = lazy(() => import("../life/TerraceWorld"));
+const TerraceHud = lazy(() => import("../life/TerraceHud"));
 const LifeWorld = lazy(() => import("../life/World"));
 const LifeHud = lazy(() => import("../life/Hud"));
 const GardenWorld = lazy(() => import("../garden/World"));
@@ -66,7 +69,9 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
     return () => arcade.cancel();
   }, [arcade]);
 
-  const lifeOpen = room === "1" && hash === "#life";
+  const multiplayerLife = room === "1" && hash === "#life" && import.meta.env.MODE !== "guest";
+  const terrace = useMemo(() => multiplayerLife ? new Terrace() : null, [multiplayerLife]);
+  const lifeOpen = room === "1" && (hash === "#life-solo" || (!multiplayerLife && hash === "#life"));
   const life = useMemo(() => lifeOpen ? new Life() : null, [lifeOpen]);
   const nightOpen = room === "1" && (hash === "#nightshift" || !!nightInvite(hash));
   const night = useMemo(() => nightOpen ? new Nightshift() : null, [nightOpen]);
@@ -105,9 +110,14 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
     academy?.chess?.library?.close();
     if (academy?.chess) academy.chess.library = undefined;
   }, [academy]);
+  if (terrace) return {
+    key: "terrace", terrace, arrive: terrace.arrive, presenceId: lifeRoom, returnGate: "Math" as const,
+    hud: (presence:GamePresence) => <TerraceHud life={terrace} {...controls} presence={presence} solo={() => go("#life-solo")}/>,
+    world: (onMovement:PlayerPoseCallback) => <TerraceWorld life={terrace} {...player} nickname={nickname} onMovement={onMovement}/>,
+  };
   if (life) return {
     key: "life", returnGate: "Math" as const,
-    hud: () => <LifeHud life={life} {...controls}/>,
+    hud: () => <LifeHud life={life} {...controls} leave={() => go(import.meta.env.MODE === "guest" ? "" : "#life")}/>,
     world: <LifeWorld life={life} enabled={player.enabled}/>,
   };
   if (garden) return {

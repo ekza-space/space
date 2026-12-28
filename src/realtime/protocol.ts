@@ -171,6 +171,7 @@ export type RoomProgramSyncPayload = {
 };
 
 export type ServerToClientEvents = {
+  "life frame": (payload: import("../features/life/shared").Frame) => void;
   [REALTIME_EVENTS.profileDeferred]: (retryAfterMs: number) => void;
   [REALTIME_EVENTS.planetChanged]: (id: number) => void;
   [REALTIME_EVENTS.sandboxBlock]: (block: SandboxPatch) => void;
@@ -190,6 +191,7 @@ export type ServerToClientEvents = {
 };
 
 export type ClientToServerEvents = {
+  "life place": (payload: import("../features/life/shared").Placement) => void;
   "room asset": (chunk: { roomId: string; offset: number; total: number; data: string },
     ack: (response: { ok?: boolean; hash?: string; error?: string }) => void) => void;
   [REALTIME_EVENTS.planetRequest]: (payload: { key: string; action: PlanetAction }, ack: (reply: PlanetResponse) => void) => void;

@@ -7,7 +7,7 @@ import { depth, index, width } from "./model";
 import type { Life } from "./session";
 import { backdrop, crystal, crystalVertex, deck } from "./shaders";
 
-function Sky({ life }: { life: Life }) {
+export function Sky({ life }: { life: Life }) {
   const uniforms = useMemo(() => ({ time: { value: 0 }, aspect: { value: 1 }, azimuth: { value: 0 } }), []);
   useFrame(({ size }, delta) => {
     uniforms.time.value += delta;
@@ -28,7 +28,7 @@ function Sky({ life }: { life: Life }) {
   );
 }
 
-function Frame() {
+export function Frame() {
   const layers = [
     [1.32, -1.16, 0.52, "#071016"],
     [1.37, -0.86, 0.09, "#4a918e"],
@@ -73,7 +73,7 @@ function Frame() {
 }
 
 const total = width * depth;
-function Colony({ life, enabled }: { life: Life; enabled: boolean }) {
+export function Colony({ life, enabled }: { life: Life; enabled: boolean }) {
   const mesh = useRef<InstancedMesh>(null!);
   const state = useMemo(() => {
     const pixels = new Uint8Array(4 * total);

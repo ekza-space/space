@@ -27,7 +27,7 @@ export class Life {
       this.listeners.delete(fn);
     };
   };
-  private notify() {
+  protected notify() {
     this.revision++;
     for (const fn of this.listeners) fn();
   }

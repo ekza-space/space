@@ -40,7 +40,7 @@ function Glyph({ id }: { id: Icon }) {
     </svg>
   );
 }
-function IconButton({
+export function IconButton({
   title,
   id,
   run,
@@ -58,7 +58,7 @@ function IconButton({
   );
 }
 
-const labels = {
+export const labels = {
   glider: tr("Глайдер"),
   ship: tr("Корабль"),
   pulsar: tr("Пульсар"),
@@ -77,7 +77,7 @@ const descriptions = {
   erase: tr("Проведите по полю, чтобы убрать клетки."),
 };
 const tools = Object.keys(labels) as Tool[];
-function Stamp({ tool, turns }: { tool: Tool; turns: number }) {
+export function Stamp({ tool, turns }: { tool: Tool; turns: number }) {
   if (tool === "pen" || tool === "erase") return <Glyph id={tool} />;
   if (tool === "gun")
     return (
@@ -203,7 +203,7 @@ export default function Hud({ life, enabled, leave }: { life: Life; enabled: boo
       }}
     >
       <header>
-        <IconButton title={tr("← Hall")} id="back" run={leave} />
+        <IconButton title={tr("Back")} id="back" run={leave} />
         <h1>
           Game of <i>Life</i>
         </h1>

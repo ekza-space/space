@@ -145,6 +145,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     // account socket for saves, never an idle visitor in the hall.
     spaceId: inSpace ? (showRoom ? spaceId : game?.presenceId) : undefined,
   });
+  const terrace = game?.terrace;
+  useEffect(() => {
+    if (terrace && socketClient && presenceActive) return terrace.connect(socketClient);
+  }, [terrace, socketClient, presenceActive, presenceEpoch]);
   const teacher = game?.teacher;
   const education = teacher?.education ?? game?.contributor;
   useEffect(() => {
@@ -212,10 +216,11 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     socketClient,
     charName: nickname,
     clients,
-    enabled: showRoom && presenceActive,
-    roomId: spaceId,
+    enabled: (showRoom || !!terrace) && presenceActive,
+    roomId: terrace ? game?.presenceId : spaceId,
   });
 
+  useLayoutEffect(() => { terrace?.setTyping(chatTyping); }, [terrace, chatTyping]);
   const sceneConfig = SCENE_CONFIG[activeScene] || SCENE_CONFIG.space;
 
   const openRoomDesigner = useCallback(() => {
@@ -426,8 +431,8 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       hasConnection={Boolean(socketClient?.connected && presenceActive)}
       onInputFocusChange={setChatTyping}
       inputRef={chatInputRef}
-      layout={mobileUi ? "mobile" : "default"}
-      embedded={!mobileUi}
+      layout={mobileUi && !terrace ? "mobile" : "default"}
+      embedded={!mobileUi || !!terrace}
     />
   );
 
@@ -556,6 +561,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
           />
         )}
 
+        {terrace && <div className="terrace-chat">{chatPanel}</div>}
         {showRoom && !mapOpen && !roomDesignerOpen && (mobileUi ? (
           chatPanel
         ) : (
