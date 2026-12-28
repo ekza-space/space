@@ -10,6 +10,7 @@ import { loadHubCatalogue } from "../avatar/hubLibrary";
 import { avatarLibrary } from "../ekza/avatarLibrary";
 import { useVerifiedAvatar } from "../ekza/useVerifiedAvatar";
 import {
+  ekza,
   getPlayerCard,
   savePlayerCard,
   useEkza,
@@ -282,6 +283,11 @@ export default function PlayerCard({ target, self, avatar, name, online, close }
               </button>
             )}
           </>
+        )}
+        {ownId && !editing && (
+          <button type="button" onClick={() => { close(); void ekza.logout(); }}>
+            {tr("Sign out of Space")}
+          </button>
         )}
       </section>
     </dialog>

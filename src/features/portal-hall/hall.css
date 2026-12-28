@@ -17,7 +17,7 @@
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-.hall-menu,.hall-tools,.hall-avatar,.hall-back,.hall-switch {
+.hall-menu,.hall-bar,.hall-back,.hall-switch {
   top: calc(env(safe-area-inset-top) + 14px);
   min-height: 48px;
 }
@@ -29,8 +29,35 @@
   box-shadow:0 0 0 2px #122338; text-align:center;
 }
 .hall-brand {border-left: 1px solid #ffffff47; padding-left: 12px; margin-left: 2px;}
-.hall-avatar {right: calc(env(safe-area-inset-right) + 284px); padding: 0 15px;}
-.hall-tools,.hall-switch {right: calc(env(safe-area-inset-right) + 14px); gap: 2px; padding: 2px;}
+.hall-bar {
+  position:fixed; z-index:8950; right:calc(env(safe-area-inset-right) + 14px);
+  display:flex; align-items:center; gap:9px;
+}
+.hall-bar > button,.hall-bar .hall-tools {position:relative; min-height:48px;}
+.hall-avatar {padding:0 15px;}
+.hall-account {
+  justify-content:center; padding:0 17px; font-weight:750;
+  background:#84fff0; color:#0a3042;
+}
+.hall-account:has(bdi) {padding:0 15px 0 7px; color:#f4fbff; background:#0e2035f5;}
+.hall-account span {
+  display:grid; place-items:center; width:32px; height:32px; flex:none;
+  border-radius:50%; text-transform:uppercase; background:#84fff0; color:#0a3042; font-size:15px;
+}
+.hall-account bdi {max-width:112px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.hall-login {
+  margin:auto; padding:0; width:min(370px,92vw); max-height:90dvh; overflow:auto;
+  border-radius:24px; border:1px solid #d5f4ff38; background:#101f33; color:#f4fbff;
+  font:500 14px/1.5 system-ui,sans-serif; box-shadow:0 16px 70px #0006;
+}
+.hall-login::backdrop {background:#06122585; backdrop-filter:blur(5px);}
+.hall-login section {padding:18px 22px 24px;}
+.hall-login header {display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+.hall-login h2 {font-size:20px; font-weight:650;}
+.hall-login header button {font-size:24px; background:#ffffff12; border-radius:50%; width:44px; height:44px;}
+.hall-tools {gap:2px; padding:2px;}
+.hall-tools .hall-action {background:#c9ffff14; color:#c8fff9;}
+.hall-switch {right: calc(env(safe-area-inset-right) + 14px); gap: 2px; padding: 2px;}
 .hall-tools .ek-language {width:60px;}
 .hall-tools button {width:48px;}
 .hall-tools .hall-action {width:92px;}
@@ -98,7 +125,7 @@
 .hall-saved button:first-child {flex:1; display:flex; align-items:center; gap:8px; font-size:14px; overflow-wrap:anywhere; text-align:left;}
 .hall-saved svg {flex-shrink:0;}
 @media (hover: hover) {
-  .hall-random:hover,.hall-enter:hover,.hall-pin:hover,.hall-menu:hover,.hall-avatar:hover,.hall-pill button:hover,.hall-home:hover {
+  .hall-random:hover,.hall-enter:hover,.hall-pin:hover,.hall-menu:hover,.hall-avatar:hover,.hall-account:hover,.hall-pill button:hover,.hall-home:hover {
     box-shadow: 0 0 0 3px #51e1d492, 0 7px 18px #0d274a35;
   }
 }
@@ -106,25 +133,23 @@
   .hall-enter, .hall-wait {bottom:calc(env(safe-area-inset-bottom) + 144px);}
 
 }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .hall-tools .hall-action span {display:none;}
   .hall-tools .hall-action {width:48px;}
   .hall-brand,.hall-avatar span,.hall-pin svg {display: none;}
-  .hall-tools,.hall-switch {right: calc(env(safe-area-inset-right) + 9px);}
-  .hall-avatar {right: calc(env(safe-area-inset-right) + 234px); width: 48px; justify-content: center; padding: 0;}
+  .hall-bar,.hall-switch {right: calc(env(safe-area-inset-right) + 9px);}
+  .hall-avatar {width: 48px; justify-content: center; padding: 0;}
   .hall-menu,.hall-back {left: calc(env(safe-area-inset-left) + 9px); padding: 0 12px;}
   .hall-pin {font-size: 11px; padding: 0 9px;}
 }
 @media (max-height: 540px) and (orientation:landscape) {
-  .hall-menu,.hall-avatar,.hall-tools,.hall-back,.hall-switch {top:calc(env(safe-area-inset-top) + 7px);}
+  .hall-menu,.hall-bar,.hall-back,.hall-switch {top:calc(env(safe-area-inset-top) + 7px);}
   .hall-pin {font-size: 11px; padding: 0 8px;}
   .hall-pin svg {display:none;}
   .hall-random,.hall-home,.hall-enter,.hall-wait {bottom: calc(env(safe-area-inset-bottom) + 8px);}
   .hall-enter {left: 53%; max-width: calc(100vw - 250px);}
 }
 @media (max-width: 360px) {
-  .hall-tools .ek-language svg {display:none;}
-  .hall-tools .ek-language {width:44px;min-width:44px;}
   .hall-menu {gap:6px; padding:0 10px;}
   .hall-menu .font-audiowide {font-size:15px;}
 }
@@ -176,7 +201,7 @@
 }
 .hall-planets svg { color:#c4a8ff; }
 .hall-planets small { color:#92ffdc; font-size:11px; }
-@media(max-width:915px) {
+@media(max-width:1080px) {
   .hall-planets {
     left:calc(env(safe-area-inset-left) + 10px);
     top:calc(env(safe-area-inset-top) + 72px);
@@ -231,13 +256,20 @@
 .hall-light-panel button {flex:1; flex-direction:column; padding:9px 0; border-radius:12px;}
 .hall-light-panel button[aria-pressed=true] {background:#84fff0; color:#0a3042;}
 .hall-light-panel small {font-size:12px; color:#b5c7dc; font-weight:500;}
-@media (max-width:411px) {
-  .hall-avatar {right:calc(env(safe-area-inset-right) + 184px);}
-  .hall-light {
-    position:absolute; right:0; top:calc(100% + 9px);
-    border-radius:30px; background:#0e2035e8; border:1px solid #efffff4f;
-  }
+@media (max-width:620px) {
+  .hall-bar {gap:7px;}
+  .hall-account {padding:0 13px;}
+  .hall-account bdi {max-width:86px;}
+  .hall-bar .hall-tools {position:absolute; right:0; top:calc(100% + 8px); gap:0;}
+  .hall-tools button,.hall-tools .hall-action {width:44px;}
+  .hall-tools .ek-language {width:44px; min-width:44px;}
+  .hall-tools .ek-language svg {display:none;}
 }
-@media (max-width:360px) {
-  .hall-avatar {right:calc(env(safe-area-inset-right) + 165px);}
+@media (max-width:399px) {
+  .hall-planets small {display:none;}
+  .hall-account bdi {max-width:67px;}
+}
+@media (max-width:346px) {
+  .hall-planets svg {display:none;}
+  .hall-account bdi {max-width:52px;}
 }
