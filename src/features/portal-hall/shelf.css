@@ -238,3 +238,9 @@
   color: #ffe4a0;
   background: linear-gradient(110deg, #19516b, #342161 60%, #802f32);
 }
+.shelf-life {
+  color: #a4f5dd;
+  border-color: #9ee8d65e;
+  background: radial-gradient(ellipse at 68% 115%, #d17e4645, transparent 56%), linear-gradient(115deg,#1b4949,#0d202f);
+}
+.shelf-life:hover {border-color:#a4f5dd}
