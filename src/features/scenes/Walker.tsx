@@ -27,6 +27,9 @@ export function Walker({
   open,
   panelWidth,
   aim = 2.45,
+  cameraLift = 1.38,
+  cameraDistance = 5.75,
+  maxDistance = 9,
   spawn = defaultSpawn,
   heading = 0,
   avatar,
@@ -41,6 +44,9 @@ export function Walker({
   open: boolean;
   panelWidth?: number;
   aim?: number;
+  cameraLift?: number;
+  cameraDistance?: number;
+  maxDistance?: number;
   spawn?: XYZ;
   heading?: number;
 }) {
@@ -75,14 +81,14 @@ export function Walker({
 
     const yaw = initialized.current ? Math.atan2(dir.x, dir.z) : heading;
     initialized.current = true;
-    const distance = thirdPerson ? 5.75 : 0.065;
+    const distance = thirdPerson ? cameraDistance : 0.065;
     camera.position
       .copy(c.target)
       .add(
-        new Vector3(distance * Math.sin(yaw), thirdPerson ? 1.38 : -0.065 * 0.081, distance * Math.cos(yaw)),
+        new Vector3(distance * Math.sin(yaw), thirdPerson ? cameraLift : -0.065 * 0.081, distance * Math.cos(yaw)),
       );
     c.update();
-  }, [thirdPerson, camera]);
+  }, [thirdPerson, camera, cameraLift, cameraDistance]);
   useFrame(({ size }, dt) => {
     const c = controls.current;
     if (!c) return;
@@ -133,7 +139,7 @@ export function Walker({
         enabled={walking}
         enablePan={false}
         minDistance={thirdPerson ? 3.5 : 0.065}
-        maxDistance={thirdPerson ? 9 : 0.065}
+        maxDistance={thirdPerson ? maxDistance : 0.065}
         enableZoom={thirdPerson}
         minPolarAngle={0.32}
         maxPolarAngle={thirdPerson ? 1.62 : 2.86}
