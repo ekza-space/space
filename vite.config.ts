@@ -103,9 +103,12 @@ export default defineConfig(({ mode }) => ({
         target: 'esnext',
         copyPublicDir: mode !== 'guest',
         rollupOptions: {
-            input: mode === "guest" ? ["index.html"] : ["index.html", "play.html", "pulse.html"],
+            input: mode === "guest" ? ["index.html"] : mode === "characters"
+                    ? ["index.html", "play.html", "pulse.html", "characters.html"] : ["index.html", "play.html", "pulse.html"],
             output: {
                 manualChunks(id) {
+                    // Let the pilot load a standalone 3D stage without the wallet bundle.
+                    if (mode === "characters") return;
                     if (id.includes('/node_modules/')) {
                         if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/react-router')) {
                             return 'react';

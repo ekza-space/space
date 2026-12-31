@@ -42,7 +42,10 @@ function Arrow() {
 }
 function Telemetry({ facility, contribute }: Pick<Props, "facility" | "contribute">) {
   const { current: m, history } = useSyncExternalStore(facility.subscribe, facility.snapshot);
-  const rows = [
+  const studio = import.meta.env.MODE === "characters";
+  const rows = studio ? [
+    [tr("Узлы"), m?.nodes], [tr("В работе"), m?.busy], [tr("Узлы без отчёта GPU"), m?.unreported]
+  ] : [
     [tr("Видеокарты Ekza"), m?.officialGpu],
     [tr("Видеокарты сообщества"), m && m.gpu - m.officialGpu],
     [tr("Узлы без отчёта GPU"), m?.unreported],
@@ -57,7 +60,7 @@ function Telemetry({ facility, contribute }: Pick<Props, "facility" | "contribut
           ×
         </button>
       </header>
-      <div className="cr-label">{tr("Видеокарты в сети")}</div>
+      <div className="cr-label">{studio ? tr("Узлы с активной GPU-памятью") : tr("Видеокарты в сети")}</div>
       <strong>
         {digits(m?.gpu)} <span>GPU</span>
       </strong>
@@ -68,7 +71,7 @@ function Telemetry({ facility, contribute }: Pick<Props, "facility" | "contribut
         </div>
       ))}
       <div className="cr-caption">
-        {tr(
+        {studio ? tr("Студия видит использование видеопамяти только у локальной модели. Остальные узлы учитываются отдельно.") : tr(
           "Одна карта учитывается один раз во всех классах. Данные NVIDIA сообщают узлы. Без отчёта карта не попадает в счётчик.",
         )}
       </div>
@@ -190,6 +193,11 @@ export default function Hud({ facility, leave, contribute, enabled, guide, close
           ))}
         </dl>
         <div className="cr-tools">
+          {import.meta.env.MODE === "characters" && (
+            <button className="cr-link" onClick={() => location.assign("/characters.html" + location.search)}>
+              {tr("Студия героев")} <Arrow />
+            </button>
+          )}
           <button
             className="cr-center"
             aria-label={tr("Вернуть камеру")}

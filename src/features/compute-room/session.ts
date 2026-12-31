@@ -32,6 +32,11 @@ export class Facility {
   touch = { x: 0, z: 0 };
   connect() {
     if (import.meta.env.MODE === "guest") return;
+    if (import.meta.env.MODE === "characters") {
+      return connectStudio((current) => {
+        this.set({ current, history: current ? [...this.state.history.slice(-29), current] : [] });
+      });
+    }
     // Public, read-only transport. No session token or user information.
     const host = getSocketUrl().replace(/\/$/, "");
     const s = io(host + "/education", {
@@ -65,4 +70,30 @@ export class Facility {
       s.disconnect();
     };
   }
+}
+
+function connectStudio(receive: (value?: Metrics) => void) {
+  const controller = new AbortController();
+  const update = async () => {
+    if (document.hidden) return;
+    try {
+      const response = await fetch("/api/characters/metrics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(2500)]),
+      });
+      if (!response.ok) throw new Error();
+      const current: Metrics = await response.json();
+      if (!controller.signal.aborted) receive(current);
+    } catch {
+      if (!controller.signal.aborted) receive();
+    }
+  };
+  void update();
+  const timer = setInterval(update, 3000);
+  return () => {
+    clearInterval(timer);
+    controller.abort();
+  };
 }

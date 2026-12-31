@@ -4,6 +4,8 @@ Ekza Core is the web client foundation for building social 3D worlds: React, Vit
 
 <img src="https://ipfs.io/ipfs/Qmb64btGXcLwaW6kLJgxQYLJRV6VDsdYTcP1pys3GxsGwT" width="800">
 
+**[Character Studio](docs/characters.md)** runs the local creator pilot. Design a character, pair a computer, sponsor a turn, and place a saved collection in a planet room. Run `npm run characters` with Node 22.13 or later to try the free templates.
+
 ## Architecture
 
 - `src/components/ekza.tsx` is the app shell. It composes scenes, navigation, mobile controls, and chat UI.

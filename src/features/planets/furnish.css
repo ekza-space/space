@@ -54,3 +54,25 @@
   .pf-bar button,.pf-actions button {min-height:40px;padding-inline:10px;font-size:13px;}
   .pf-editor .pr-note {top:calc(env(safe-area-inset-top) + 64px);}
 }
+.pf-actions:has(.pf-open-designs) {width:min(100%,520px);}
+.pf-actions .pf-open-designs {background:#433473;color:#ebe0ff;}
+.pf-designs {
+  width:min(400px,92vw); max-height:80dvh; margin:auto; padding:18px;
+  pointer-events:auto; border:var(--border); border-radius:22px;
+  background:#131b38;color:white; overflow-y:auto; overscroll-behavior:contain;
+}
+.pf-designs::backdrop {background:#040a21ab;backdrop-filter:blur(8px);}
+.pf-designs header {display:flex;align-items:center;justify-content:space-between;font-size:18px;}
+.pf-designs button {
+  background:#263258; color:white; border:var(--border); cursor:pointer;
+  border-radius:14px; min-height:44px; min-width:44px; font-size:20px;
+}
+.pf-designs>button {display:block;width:100%;margin-top:8px;padding:12px 14px;text-align:left;font-size:14px;overflow-wrap:anywhere;}
+.pf-designs>button:hover {background:#3d4073;}
+.pf-designs a {color:var(--mint);}
+.pf-designs p,.pf-designs small {display:block;margin:6px 0;color:#c5d4ee;font-size:13px;}
+.pf-designs [role=alert] {color:#ffb7bd;}
+@media (max-width:440px) {
+  .pf-actions:has(.pf-open-designs) button {padding-inline:8px;}
+  .pf-actions:has(.pf-open-designs) div {min-width:0;overflow-wrap:anywhere;}
+}

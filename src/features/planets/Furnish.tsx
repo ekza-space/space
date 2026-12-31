@@ -1,12 +1,70 @@
 import { tr } from "../../i18n";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LIMIT, lookupProp } from "../props/catalog";
 import PropStore from "../props/Store";
 import type { PlanetSession } from "./session";
 import "./furnish.css";
 
+type Design = { id: string; characterName: string; props: string[]; createdAt: number };
+
+function Designs({ session, close }: { session: PlanetSession; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [rooms, setRooms] = useState<Design[]>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    dialog.current?.showModal();
+    const controller = new AbortController();
+    fetch("/api/characters/state", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+      signal: controller.signal,
+    }).then(async response => {
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (!Array.isArray(data.rooms) || !data.rooms.every((room: Design) =>
+        typeof room?.id === "string" && typeof room.characterName === "string" &&
+        Number.isFinite(room.createdAt) && Array.isArray(room.props) &&
+        room.props.every((id: unknown) => typeof id === "string"),
+      )) throw new Error();
+      setRooms(data.rooms);
+    }).catch(() => {
+      if (!controller.signal.aborted) setError(tr("Could not load designs. Close and try again."));
+    });
+    return () => controller.abort();
+  }, []);
+  return (
+    <dialog ref={dialog} className="pf-designs" onCancel={close} aria-label={tr("Saved designs")}>
+      <header>
+        <b>{tr("Saved designs")}</b>
+        <button onClick={close} aria-label={tr("Close")}>×</button>
+      </header>
+      {error && <p role="alert">{error}</p>}
+      {!error && !rooms && <p role="status">{tr("Loading…")}</p>}
+      {rooms && (rooms.length ? <>
+        <p>{tr("Add the pieces together. Use Undo to remove them or Save room to keep them.")}</p>
+        {rooms.map(room => (
+          <button key={room.id} onClick={() => {
+            const problem = session.addDesign(room.props);
+            if (problem) setError(problem);
+            else close();
+          }}>
+            <b>{room.characterName} · {new Date(room.createdAt).toLocaleDateString()}</b>
+            <small>{room.props.map(id => tr(lookupProp(id)?.title ?? "?")).join(" · ")}</small>
+          </button>
+        ))}
+      </> : <>
+        <p>{tr("Save a design in Character Studio to add its furniture here.")}</p>
+        <a href="/characters.html" target="_blank" rel="noopener noreferrer">{tr("Open Character Studio")} ↗</a>
+      </>)}
+    </dialog>
+  );
+}
+
 export default function Furnish({ session, time }: { session: PlanetSession; time: string }) {
   const { room, busy, notice, draft, connected } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const [designs, setDesigns] = useState(false);
   const [discard, setDiscard] = useState(false);
   const dirty = !!draft?.history.length;
   const stale = !room?.mine || draft?.revision !== room.revision;
@@ -17,6 +75,7 @@ export default function Furnish({ session, time }: { session: PlanetSession; tim
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (designs) return;
       if (e.key === "Escape") close();
       if (discard || busy || e.repeat) return;
       if (e.key.toLowerCase() === "r") session.change("rotate");
@@ -72,6 +131,11 @@ export default function Furnish({ session, time }: { session: PlanetSession; tim
                 : tr("Place it on the grid")}
           </small>
         </div>
+        {import.meta.env.MODE === "characters" && (
+          <button className="pf-open-designs" disabled={busy || full || stale || !connected} onClick={() => setDesigns(true)}>
+            {tr("Designs")}
+          </button>
+        )}
         <button disabled={!object || busy} onClick={() => session.change("rotate")}>
           {tr("Rotate")}
         </button>
@@ -85,6 +149,7 @@ export default function Furnish({ session, time }: { session: PlanetSession; tim
           {message || tr("Room full. Remove a piece to add another.")}
         </div>
       )}
+      {import.meta.env.MODE === "characters" && designs && <Designs session={session} close={() => setDesigns(false)} />}
       {discard && (
         <div className="pr-dialog">
           <div>

@@ -1,5 +1,5 @@
 import { tr } from "../../i18n";
-import { newPlacement, slot, type Placement } from "../props/catalog";
+import { LIMIT, lookupProp, newPlacement, slot, type Placement } from "../props/catalog";
 import { REALTIME_EVENTS as events, type RealtimeSocket } from "../../realtime/protocol";
 import type { PlanetAction, PlanetInfo, PlanetResponse, Stroke } from "./model";
 
@@ -51,6 +51,39 @@ const errors: Record<string, string> = {
   rate_limited: tr("Please wait a moment and try again."),
   storage: tr("Storage unavailable. Your changes have not been saved."),
 };
+
+// Furniture lives on a quarter-metre grid. Reserve the rotated footprint of
+// each piece, allowing a rug under furniture but not under another rug.
+function footprint(piece: Placement) {
+  const item = lookupProp(piece.prop);
+  if (!item) return;
+  const [width, , depth] = item.size;
+  const yaw = piece.turn * Math.PI / 4;
+  const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
+  return { ...piece, rug: item.category === "Rugs", dx: 2 * (width * c + depth * s), dz: 2 * (depth * c + width * s) };
+}
+
+function fitDesignPiece(piece: Placement, layout: Placement[]) {
+  const box = footprint(piece)!;
+  const others = layout.map(footprint);
+  const free = (x: number, z: number) => others.every(b => b && (
+    b.rug !== box.rug || Math.abs(b.x - x) >= b.dx + box.dx || Math.abs(b.z - z) >= b.dz + box.dz
+  ));
+  if (free(piece.x, piece.z)) return piece;
+  // The usual single-item picker falls back to the centre even if occupied.
+  // Search for a nearby vacancy instead of stacking a whole design there.
+  let best: Placement | undefined;
+  let distance = Infinity;
+  for (let z = -14; z <= 7; z++) {
+    for (let x = -32; x <= 32; x++) {
+      const d = (x - piece.x) ** 2 + (z - piece.z) ** 2;
+      if (d >= distance || !free(x, z)) continue;
+      distance = d;
+      best = { ...piece, x, z };
+    }
+  }
+  return best;
+}
 
 export class PlanetSession {
   readonly initialSpawn: View["spawn"] = [0, 1.5, 4];
@@ -110,6 +143,24 @@ export class PlanetSession {
     const item = newPlacement(id, draft.objects);
     if (item) this.arrange([...draft.objects, item], draft.objects.length);
   };
+  addDesign(ids: string[]): string | undefined {
+    const { draft, room, connected, busy } = this.view;
+    if (!draft || !room?.mine || draft.revision !== room.revision || !connected || busy)
+      return tr("This room changed. Close and reopen Furnish to reload.");
+    if (!Array.isArray(ids) || !ids.length || ids.length + draft.objects.length > LIMIT)
+      return tr("This design needs more room. Remove a piece and try again.");
+    const objects = [...draft.objects];
+    for (const id of ids) {
+      const item = lookupProp(id);
+      if (item?.license !== "CC0-1.0" || item.priceMinor !== 0)
+        return tr("Designs can only include free CC0 furniture.");
+      const initial = newPlacement(id, objects);
+      const next = initial && fitDesignPiece(initial, objects);
+      if (!next) return tr("This design needs more room. Remove a piece and try again.");
+      objects.push(next);
+    }
+    this.arrange(objects, draft.objects.length);
+  }
   change = (op: "rotate" | "remove" | "undo") => {
     const { draft, busy } = this.view;
     if (!draft || busy) return;

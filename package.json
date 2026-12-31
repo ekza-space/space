@@ -7,6 +7,8 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "characters": "node scripts/characters/start.mjs",
+    "characters:worker": "node scripts/characters/worker.mjs",
     "gpu:kepos": "node scripts/gpu/kepos.mjs",
     "gpu:code": "node scripts/gpu/kepos.mjs --code",
     "mobile:offline": "node scripts/academy-preview.mjs mobile/offline/worlds.html --offline",

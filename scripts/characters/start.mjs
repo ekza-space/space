@@ -1,0 +1,136 @@
+import { mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { build, preview } from "vite";
+import { ComputePool } from "./compute.mjs";
+import { createWorker } from "./worker.mjs";
+import { createGateway } from "./gateway.mjs";
+import { Studio } from "./studio.mjs";
+
+const host = "127.0.0.1";
+const port = Number(process.env.EKZA_STUDIO_PORT || 7195);
+const origin = "http://" + host + ":" + port;
+const root = process.env.EKZA_STUDIO_DATA || join(homedir(), ".ekza", "character-studio");
+const options = {
+  mode: "characters",
+  envDir: false,
+  define: { "import.meta.env.VITE_SOLANA_RPC_URL_DEVNET": JSON.stringify(origin + "/local-rpc") },
+  plugins: [
+    {
+      name: "character-local-fonts",
+      enforce: "pre",
+      transform(css, id) {
+        // The wallet UI imports a hosted font. Keep the whole pilot usable offline.
+        if (id.endsWith(".css") && css.includes("fonts.googleapis.com")) {
+          return css.replace(/@import[^;]*?https:\/\/fonts\.googleapis\.com[^"']*["']\)?;/g, "");
+        }
+      },
+    },
+  ],
+  build: { outDir: "build/characters" },
+  logLevel: "error",
+};
+const withRooms = process.argv.includes("--rooms");
+const withOllama = process.argv.includes("--local");
+
+// The pilot has no blockchain state. Return a missing account for the game
+// client's read-only supply lookup. Never forward a wallet operation.
+async function localRpc(req, res) {
+  try {
+    let raw = "";
+    for await (const chunk of req) {
+      raw += chunk;
+      if (raw.length > 4096) return res.writeHead(413).end();
+    }
+    const { id, method } = JSON.parse(raw);
+    const data =
+      method === "getAccountInfo"
+        ? { result: { context: { slot: 0 }, value: null } }
+        : { error: { code: -32601, message: "Local studio has no chain" } };
+    res
+      .writeHead(200, { "Content-Type": "application/json" })
+      .end(JSON.stringify({ jsonrpc: "2.0", id, ...data }));
+  } catch {
+    res.writeHead(400).end();
+  }
+}
+
+async function serve({ url } = {}) {
+  const pool = new ComputePool();
+  let gateway;
+  const server = await preview({
+    ...options,
+    preview: {
+      host,
+      port,
+      strictPort: true,
+      cors: false,
+      open: false,
+      proxy: url
+        ? { "/socket.io": { target: url, ws: true, changeOrigin: true, rewriteWsOrigin: true } }
+        : {},
+    },
+    plugins: [
+      {
+        name: "ekza-character-gateway",
+        configurePreviewServer(app) {
+          app.middlewares.use((req, res, next) => {
+            if (!gateway) return res.writeHead(503).end();
+            if (req.url === "/") return res.writeHead(302, { Location: "/characters.html" }).end();
+            if (req.url === "/local-rpc") return localRpc(req, res);
+            gateway.middleware(req, res, next);
+          });
+        },
+      },
+    ],
+  });
+  const studio = new Studio({ filename: join(root, "studio.sqlite"), pool });
+  gateway = createGateway({ studio, pool, origin, roomsEnabled: Boolean(url) });
+  console.log("Ekza Space · " + origin + "/characters.html");
+  if (url) console.log("Local planets · " + origin + "/space/1#planets");
+  let stopping = false;
+  async function operate() {
+    const poll = createWorker({
+      EKZA_URL: origin,
+      EKZA_NODE_KEY: gateway.pair("local-operator"),
+      EKZA_NODE_NAME: process.platform === "darwin" ? "Studio Mac" : "Studio PC",
+      EKZA_MODEL: process.env.EKZA_MODEL || "gemma3:4b",
+    });
+    let last = "";
+    while (!stopping) {
+      let status;
+      try {
+        await poll();
+        status = "Local model online.";
+      } catch {
+        status = "Local model unavailable. Check Ollama. Free templates remain available.";
+      }
+      if (status !== last && !stopping) console.log(status);
+      last = status;
+      await sleep(700);
+    }
+  }
+  const worker =
+    withOllama &&
+    operate().catch(() => {
+      console.error("Could not start the local model. Check EKZA_MODEL and the installed Ollama models.");
+    });
+  await new Promise((resolve) => {
+    process.once("SIGINT", resolve);
+    process.once("SIGTERM", resolve);
+  });
+  stopping = true;
+  await worker;
+  await server.close();
+  studio.close();
+}
+
+mkdirSync(root, { mode: 0o700, recursive: true });
+if (!process.argv.includes("--skip-build")) await build(options);
+if (withRooms) {
+  const { withRoomServer } = await import("../testing/room-server.mjs");
+  await withRoomServer(serve, { allowEmpty: true });
+} else {
+  await serve();
+}
