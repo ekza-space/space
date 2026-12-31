@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { gpu } from "./guide-device.mjs";
+import { slotDirectory, withSlot } from "../gpu/slot.mjs";
 
 export { gpu };
 
@@ -23,15 +24,29 @@ export function relay(key, request = fetch) {
   };
 }
 
-export async function serve(device, send) {
+// Own the reservation before warming or polling. A normal stop drains the
+// in-flight call and its reply before a different transport can start.
+export function serve(device, send, { directory = slotDirectory(), signal } = {}) {
+  return withSlot(directory, (uncertain) => loop(device, send, signal, uncertain));
+}
+
+async function loop(device, send, signal, uncertain) {
   let ready = false;
+  let unresolved = false;
   let refresh = 0;
   let retry = 1000;
-  for (;;) {
+  while (!signal?.aborted) {
     try {
       if (!ready || Date.now() >= refresh) {
         ready = false;
-        await device.warm();
+        try {
+          await device.warm();
+        } catch (error) {
+          if (error.code !== "EBUSY") unresolved = true;
+          throw error;
+        }
+        unresolved = false;
+        if (signal?.aborted) return;
         refresh = Date.now() + 10 * 60_000;
         ready = true;
         console.log("Guide model loaded on GPU");
@@ -42,9 +57,10 @@ export async function serve(device, send) {
       const start = Date.now();
       let reply;
       try {
-        reply = await device.run(job);
+        if (!signal?.aborted) reply = await device.run(job);
         refresh = Date.now() + 10 * 60_000;
       } catch {
+        unresolved = true;
         ready = false;
       }
       const { accepted } = await send({ action: "result", id: job.id, result: reply?.result ?? null });
@@ -59,10 +75,15 @@ export async function serve(device, send) {
       );
     } catch {
       console.warn(ready ? "Guide relay unavailable" : "Guide model unavailable");
-      await delay(retry);
+      try {
+        await delay(retry, undefined, { signal });
+      } catch (error) {
+        if (!signal?.aborted) throw error;
+      }
       retry = Math.min(ready ? 15_000 : 120_000, retry * 2);
     }
   }
+  if (unresolved) uncertain();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -72,5 +93,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     digest: env.EKZA_MODEL_DIGEST,
     port: Number(env.EKZA_OLLAMA_PORT),
   });
-  await serve(device, relay(readFileSync(env.EKZA_HALL_WORKER_KEY_FILE, "utf8").trim()));
+  const stop = new AbortController();
+  for (const name of ["SIGINT", "SIGTERM"]) process.once(name, () => stop.abort());
+  const send = relay(readFileSync(env.EKZA_HALL_WORKER_KEY_FILE, "utf8").trim());
+  try {
+    await serve(device, send, { signal: stop.signal });
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    console.error("Guide or Compute already owns the local GPU reservation. Check the host before retrying.");
+    process.exitCode = 1;
+  }
 }

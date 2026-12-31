@@ -1,32 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, rmdirSync, existsSync } from "node:fs";
-import { homedir } from "node:os";
+import { readFileSync, existsSync } from "node:fs";
+import { slotDirectory, withSlot } from "../gpu/slot.mjs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { gpu, manifestDigest } from "./guide-device.mjs";
 import { computeClient, profile, id, validDigest, inRange } from "./compute-client.mjs";
 
+export { withSlot };
+
 const check = (valid) => {
   if (!valid) throw new Error("Invalid Compute response");
 };
 const transient = (e) => !e.status || e.status >= 500;
-
-// The directory survives a hard kill. A second process may enter only after
-// the operator checks the local backend and clears the abandoned reservation.
-export async function withSlot(directory, operation) {
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
-  const lock = join(directory, "slot-0.lock");
-  mkdirSync(lock, { mode: 0o700 });
-  let uncertain = false;
-  try {
-    return await operation(() => {
-      uncertain = true;
-    });
-  } finally {
-    if (!uncertain) rmdirSync(lock);
-  }
-}
 
 function generated({ result }) {
   const { prompt_eval_count: input_tokens, eval_count: output_tokens } = result;
@@ -93,7 +79,7 @@ export async function executeOffer({ offer, session, send, device, model, signal
   throw new Error("Compute result expired");
 }
 
-export async function runAgent({ send, device, directory, model, manifest, signal, paused = () => false }) {
+export async function runAgent({ send, device, directory = slotDirectory(), model, manifest, signal, paused = () => false }) {
   check(validDigest(manifest));
   return withSlot(directory, async (uncertain) => {
     const lifetime = new AbortController();
@@ -207,7 +193,7 @@ export async function runAgent({ send, device, directory, model, manifest, signa
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.umask(0o077);
   const env = process.env;
-  const directory = join(homedir(), ".ekza", "compute");
+  const directory = slotDirectory();
   const model = env.EKZA_MODEL;
   const device = gpu({ model, digest: env.EKZA_MODEL_DIGEST, port: Number(env.EKZA_OLLAMA_PORT) });
   device.probe = (signal) =>
