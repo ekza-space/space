@@ -6,6 +6,8 @@
 
 [Тестовый бюджет Orbit Kitten и экспорт расчёта](kitten-billing.md)
 
+[Проверка переключения Orbit Kitten на резерв Runpod и обратно](cloud.md#как-повторить-проверку) использует ту же временную комнату и отдельные тестовые назначения.
+
 ## Запуск
 
 Рядом с клиентом нужен [сервер комнат](https://github.com/ekza-space/ekza-rust-server/tree/007662682766d02cff8f2d0ad6ddc0d2e53a26b6) в каталоге `ekza-rust-server`. Для этого теста используется его ветка `feature/compute-pilot` с ревизией `0076626`. Понадобятся установленные зависимости Space, Node с `node:sqlite` (проверено на 25.6.1), Rust 1.89, Docker с локальным образом `postgres:17-alpine` и исполняемый файл Kepos NPC с протоколом `kepos.npc/1`. Если бинарник находится вне соседнего `Kepos` или `dev-os`, передайте абсолютный путь в `EKZA_NPC_BINARY`.

@@ -31,8 +31,23 @@ const binary =
 const mode = connectionMode(process.env.EKZA_KITTEN_GPU_MODE ?? "commercial");
 if (mode === "personal") throw Error("Use gpu:pilot personal without a public pool");
 const donation = mode === "donation";
+const drill = process.argv[2] === "--runpod-drill";
+const primaryPort = drill && process.argv.length > 3 ? Number(process.argv[4]) : undefined;
 const localModel = process.env.EKZA_KITTEN_LOCAL_MODEL;
-const model = localModel || "pilot:26b";
+if (drill) {
+  if (localModel || donation || process.env.EKZA_KITTEN_REPORT)
+    throw Error("Run the isolated cloud drill without GPU pilot overrides");
+  if (
+    primaryPort !== undefined &&
+    (process.argv.length !== 5 ||
+      process.argv[3] !== "--primary-port" ||
+      !Number.isInteger(primaryPort) ||
+      primaryPort < 1 ||
+      primaryPort > 65535)
+  )
+    throw Error("Expected --primary-port and an approved loopback Ollama port");
+}
+const model = drill ? (await import("../teachers/model.mjs")).MODEL : localModel || "pilot:26b";
 const loopback = "127.0.0.1";
 function exportBatch(batch) {
   if (process.env.EKZA_KITTEN_REPORT)
@@ -113,15 +128,21 @@ async function visitor(base, name, sockets) {
     replies,
     ack: (reply) => socket.emit("guide received", { reply_id: reply.messageId }),
     answer: (q) =>
-      until(() => replies.find((r) => r.replyTo === q), "kitten response", localModel ? 24000 : 6000),
+      until(
+        () => replies.find((r) => r.replyTo === q),
+        "kitten response",
+        localModel || drill ? 24000 : 6000
+      ),
   };
 }
 
 test(
-  localModel
-    ? "Orbit Kitten on one local GPU with a disposable budget"
-    : "two guests, real Room and Kepos, isolated memory, operator switch, ACK and forget",
-  { timeout: localModel ? 300000 : 45000 },
+  drill
+    ? "Orbit Kitten keeps one history across primary loss and Runpod simulation"
+    : localModel
+      ? "Orbit Kitten on one local GPU with a disposable budget"
+      : "two guests, real Room and Kepos, isolated memory, operator switch, ACK and forget",
+  { timeout: localModel || drill ? 300000 : 45000 },
   async (t) => {
     assert.ok(binary && existsSync(serverBinary), "Build Kepos NPC and Room before running the pilot");
     const p = await pilot(t);
@@ -191,6 +212,11 @@ test(
           ),
         "Room startup"
       );
+      if (drill) {
+        const { cloudDrill } = await import("./compute-pair/kitten-cloud.mjs");
+        await cloudDrill(t, { p, guest: await visitor(base, "Demo", sockets), primaryPort });
+        return;
+      }
       let ready = 0;
       let local;
       if (localModel) {

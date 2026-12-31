@@ -9,6 +9,7 @@
     "dev": "vite",
     "characters": "node scripts/characters/start.mjs",
     "characters:worker": "node scripts/characters/worker.mjs",
+    "gpu:failover": "node scripts/testing/compute-pilot.integration.mjs --runpod-drill",
     "gpu:pilot": "node scripts/gpu/kitten-pilot.mjs",
     "gpu:kepos": "node scripts/gpu/kepos.mjs",
     "gpu:code": "node scripts/gpu/kepos.mjs --code",
