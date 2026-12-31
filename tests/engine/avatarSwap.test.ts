@@ -142,7 +142,7 @@ describe("avatar swapping", () => {
       assert.equal(avatar.sourceUrl, record.source_url);
     }
 
-    assert.match(pickerSource, /Orbit and its animations by Ekza/);
+    assert.match(pickerSource, /Orbit, Orbit Kitten and their animations by Ekza/);
     assert.equal(DEFAULT_AVATARS[0].id, "orbit");
     assert.equal(DEFAULT_AVATARS[0].license, null);
     assert.equal(DEFAULT_AVATAR_ATTRIBUTION.license, "CC0");

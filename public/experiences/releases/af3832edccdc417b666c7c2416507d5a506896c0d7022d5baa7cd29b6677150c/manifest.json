@@ -1,0 +1,10 @@
+{
+  "protocol": 1,
+  "id": "computronium",
+  "title": "Компьютрониум · Первая привычка",
+  "scene": {
+    "path": "scene.mjs",
+    "sha256": "239e2e551b754723da773578b2906c47abeab1f817d9c82adb92ca8a21472b68",
+    "runtime": "react18-fiber8-three185"
+  }
+}

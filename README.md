@@ -73,6 +73,30 @@ local supply fixture. Run `node scripts/smoke-planets.mjs` for protocol checks
 and `node scripts/smoke-planet-browser.mjs` for Chromium and mobile WebKit
 with Playwright and the browser binaries available.
 
+## Usage dashboard
+
+[Pulse](https://space.ekza.io/admin) shows anonymous world visits, active time,
+peak concurrent sessions, transitions and device categories. See the [analytics
+guide](src/analytics/README.md) for access, metric definitions and retention.
+
+## Language
+
+Ekza Space supports English, Simplified Chinese and Russian. Use the globe in
+Portal Hall to select a language. The first visit follows the browser's
+preferred languages, with English as the fallback. The selection is saved
+locally. A link such as `/space/1?lang=zh#duel` opens that page in Chinese
+without overwriting the saved preference. Use `en`, `zh` or `ru`.
+
+Switching languages reloads the scene to rebuild the 3D signs, diagrams and
+lesson content. Choose a language before joining a match. Player names, chat
+messages and custom world data stay as entered. Lecture captions work without
+a speech engine. Narration uses a matching local voice when available.
+
+Keep new UI strings in `src/i18n/messages.json` using the source text as
+the key and the other two languages as values. Use numbered placeholders
+for dynamic values. Keep route IDs, input actions and network data independent
+of display text. Run `npm test` to validate the catalog and placeholders.
+
 ## Mobile apps
 
 See [iPhone and Android builds](mobile/README.md) for packaging, signing and device checks. Both apps load the deployed web client.
@@ -85,13 +109,17 @@ room has its original empty grass environment. Published room objects, the
 room designer, Studio previews, reviewed guest builds and other spaces keep
 their own scenes. Direct links launch the requested game without loading the hall.
 
-Walk through the starting arch to choose a world, tap its button, or use **Map**.
+The central plaza is open for meeting other players and chatting.
+Follow the bridges to visit individual worlds or choose one on **Map**.
 **Enter** opens the selected destination immediately. **Visit gate** places
 your avatar on its approach bridge. The eye switches between third and first
 person. Desktop shortcuts include M for the map, V for the camera, E for the
-nearby destination and WASD or arrow keys to move. The EKZA menu contains
+nearby destination and WASD or arrow keys to move. Hold either **Shift** key
+while moving to sprint at 1.65 times walking speed. Release it to walk again.
+Other players see the running animation. Avatars without a dedicated run
+use a quicker cycle derived from their walk. The EKZA menu contains
 the account and room controls. **Surprise me** takes players to an unexplored
-approach without launching anything. Checkmarks on the map track the ten
+approach without launching anything. Checkmarks on the map track the 10
 directions in local storage, separately from world and account saves.
 
 Each portal has its own animated material in `gatewayShaders.ts`. The hall
@@ -100,28 +128,49 @@ renders a second view, up close at 256px on mobile or 512px on desktop.
 System reduced motion stops the shader clock. Opening the map hides the
 surfaces and stops the reflection pass.
 
-Walk through Dunes or Amethyst to open Sun Vault or Petal Pop directly.
-At the other original gates, use **E** for the main destination or **Play** /
+At the original gates with game shortcuts, use **E** for the main destination or **Play** /
 **G** for a short game. **Map → Games** or `/space/1#games` opens the shelf.
 With a game open, the grid button returns to all games.
 
 | Gate | Destination | Game and direct link | Objective |
 | --- | --- | --- | --- |
-| Origin | Orbit Isles · personal worlds and public Sandbox | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
+| Isles | [Garden of Thoughts](https://space.ekza.io/space/1#garden) | [Light Loop](https://space.ekza.io/space/1#game=circuit) | Trace a path over all 17 tiles |
 | Forest | Fablewood and Pine Run | [Glow Echo](https://space.ekza.io/space/1#game=lanterns) | Repeat three firefly patterns |
-| Dunes | Sun Vault | [Sun Vault](https://space.ekza.io/space/1#game=vault) | Push two boxes onto seals |
-| Stellar | Computronium or walk on to Horizon | [Starfall](https://space.ekza.io/space/1#game=starfall) | Catch seven stars |
-| Relay | Servers and Bloom Garden or walk on to Lagoon | [Rush Post](https://space.ekza.io/space/1#game=courier) | Deliver three parcels in 45 seconds |
-| Amethyst | Petal Pop | [Petal Pop](https://space.ekza.io/space/1#game=bloom) | Open all nine flowers |
-| Reef | Sky Trail editor | [Tide Hop](https://space.ekza.io/space/1#game=tide) | Cross the crabs' path to the flag |
-| Horizon | Sunset Rise | [Solar Dash](https://space.ekza.io/space/1#game=dash) | Dodge cones and jump rails |
-| Lagoon | Ice Run | [Ice Drift](https://space.ekza.io/space/1#game=frost) | Slide through four crystals |
+| Stellar | Computronium | [Starfall](https://space.ekza.io/space/1#game=starfall) | Catch seven stars |
+| Relay | Servers and Bloom Garden | [Rush Post](https://space.ekza.io/space/1#game=courier) | Deliver three parcels in 45 seconds |
+| Reef | [Intercept](https://space.ekza.io/space/1#radar) | [Tide Hop](https://space.ekza.io/space/1#game=tide) | Cross the crabs' path to the flag |
+| Games shelf | Direct launch | [Solar Dash](https://space.ekza.io/space/1#game=dash) | Dodge cones and jump rails |
+| Games shelf | Direct launch | [Ice Drift](https://space.ekza.io/space/1#game=frost) | Slide through four crystals |
 
 Press **Play** to start. Use the arrow keys or WASD to move and Space for
 the action shown. On touch screens use the direction buttons or tap the
 board. Escape pauses a round. Leaving discards an unfinished round.
 Only the best winning result is saved per device and game.
 See [adding an arcade game](src/features/arcade/README.md) for module boundaries.
+
+**[Ekza Education](docs/education.md)** distributes personal practice questions across opt-in machines. A learner can thank the contributor, and their profile shows points and output tokens.
+
+**[Agora and virtual tutors](docs/teachers.md)** (`/space/1#agora`) adds a walkable philosophy island. Open the Oracle with E, or select AI in math and piano. A presenter can run a local or hosted model while visitors watch the same conversation.
+
+The [Academy](docs/academy.md) adds three islands with their own bridges in
+**Portal Hall**. Walk in, click an arch or choose it on **Map**. **Math studio**
+(`/space/1#academy`) has interactive calculus lessons. **Grand piano**
+(`/space/1#piano`) supports MIDI and fifteen Bach inventions. **Chess club**
+(`/space/1#club`) opens a walkable room. Move with WASD, arrows or the touch stick, hold Shift to run and drag to turn. Press E near a table or click it to sit or watch. Top view and the list offer direct access. Seats stay fixed across screen sizes and changes to other tables. **Chess Pocket**
+(`/space/1#chess`) opens the tactics table with five annotated games and an
+optional archive. Each room uses your selected avatar and supports WebXR.
+The [mobile apps](mobile/README.md) include all three local worlds on first launch.
+
+**Parabola · Башни 3D** (`/space/1#duel`) is a two-player algebra duel.
+Press G by the Math arch or select the game from the lecture hall,
+planet directory or Games. Alternate between attack and defense on a line,
+a parabola and a curve with cubic depth. Play against the bot, pass one
+screen between two people or create an arena on the full Rust server.
+
+**Parabola · Перехват** (`/space/1#radar`) is a solo trainer in the lecture
+hall, the duel menu and Games. Take two radar readings,
+solve for the flight curve and place a catcher at a future intersection.
+The five missions and the free-flight generator also run offline.
 
 [Nightshift](https://space.ekza.io/space/1#nightshift) is a solo first-person game.
 Select **Map → Nightshift** or walk down the straight bridge behind the starting
@@ -144,7 +193,7 @@ eliminate guards.
 The model is a reduced copy of `models/orbit-kitten/Orbit-Kitten.glb` from
 `ekza-visual-development` (87ee065). Run `node scripts/prepare-orbit-kitten.mjs`
 with that sibling checkout or pass the source GLB path. The script rebuilds
-the bundled model. The vest, insignia and scoped rifle attach in the game.
+the shared wardrobe model with idle, walk and run clips. The vest, insignia and scoped rifle attach in the game.
 
 Move with **WASD**, sprint with **Shift**, jump with **Space** and look with
 the mouse. Hold a mouse button to turn if the browser blocks pointer lock.
@@ -184,7 +233,7 @@ The route table dispatches to an independent game scene and physics world,
 a listed release through ExperienceHost, or a room invitation. The trail
 courses are read-only sessions. A game's exit restores the hall. Only one
 WebGL canvas is mounted. Run `node scripts/smoke-portal-hall.mjs` with the
-same disposable room server and WebKit setup used for Sky Trail.
+disposable room server and WebKit installed.
 
 The two bundled GLBs come from the EKZA Portal Hall game kit. The visual
 model uses the original resolution for Worlds (JPEG quality 88), lossless
@@ -193,99 +242,9 @@ nearest-filtered finish tables and Meshopt compression (gltfpack 1.3 with
 If re-exporting, copy the Lobby feet and trigger extents from PortalHall.json
 into layout.json and run the model alignment tests.
 
-## Build together in the public Sandbox
+## Retired prototypes
 
-In Space 1, **Orbit Isles → Public Sandbox** opens `/space/1#world=3`. Guests can add and
-remove each other's blocks without signing in. Use **Invite friends** to
-copy the live address. **Saved on server** confirms that all your submitted
-edits have been stored. An unavailable server leaves the map read-only.
-The landing strip stays clear, and restoring cells to the original terrain
-frees space within the 2,048-cell limit. Undo and reset are personal tools.
-
-The public map starts from the blank seed. To resume an existing local or
-account draft, choose **Public Sandbox → Open my Blank canvas** or visit
-`/space/1#world=3.mine`. Neither opening nor remixing a snapshot publishes
-anything to the public map.
-
-With the sibling Rust server built locally, run `node scripts/smoke-sandbox.mjs`
-and `node scripts/smoke-sandbox-browser.mjs`. The latter uses Chromium and
-WebKit to verify the terrain both visitors actually see.
-
-## Build your own Orbit Isles
-
-Choose a personal world under **Orbit Isles** in the hall, select **Build world** in another room or [open Mint lagoon](https://space.ekza.io/space/1#world=1).
-Use the title at the top to switch between **Mint lagoon**, **Petal peaks**
-and **Blank canvas**. Each is a separate personal sandbox. You keep the
-avatar selected in the room. These builds never edit the shared room.
-
-| Action | Phone | Desktop |
-| --- | --- | --- |
-| Move and jump | Stick and Jump | WASD and Space |
-| Look and zoom | Drag and pinch | Drag and scroll |
-| Place | Pick a material and tap a face | 1–7 and left click |
-| Remove | Pick the eraser and tap | Right click or X and left click |
-| Undo and redo | Top arrows | Top arrows or Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z |
-
-Build on the top, side or bottom of an existing block. The glowing landing
-pad is protected. Use the home icon if you get stuck. Each world holds
-2,048 changed cells in a 33 × 33 × 20 volume. Restoring the original block
-frees a cell. Resetting a world is undoable until the editor closes.
-
-Guests save on this device. **My worlds → Connect Ekza** and **Save to
-account** start private sync for the chosen world. Let **Cloud saved**
-appear before opening on a different device. On a conflict, copy a
-snapshot before choosing which version to keep. **Share or open world**
-offers a permanent snapshot containing the edits. **Publish world** in
-My worlds creates a separate link you can update or disable. **Remix**
-copies a guest world into your corresponding slot after confirmation.
-
-World data lives in `src/features/orbit-isles`. Keep template v1 and
-palette indices stable when adding new worlds. Test with `npm test`
-and `node scripts/smoke-trail-cloud.mjs --worlds` using the same local
-browser and room server setup as Sky Trail. Registry requires migration
-`202612220002_orbit_isles.sql` and the server requires `spaceWorld`.
-
-## Build and play Sky Trail
-
-In the regular web or mobile client, select **Map → Sky Trail** in the hall,
-open [the editor](https://space.ekza.io/space/1#build) directly or select
-**Build trail** in another room. No wallet is required.
-
-1. Pick **Path** and fill the glowing gap. Drag to build, tap to decorate,
-   or focus the grid and use the arrow keys and Enter. **Raise** cycles through
-   three heights. **Erase** removes the item first and then the tile.
-2. Press **Play**, collect all the stars and reach the ring. Move with WASD,
-   arrow keys or the joystick. Use Space or **Jump** on raised routes.
-3. Try **Layout** to start with a different challenge or a blank grid.
-   **Undo** restores the previous layout within this session.
-4. **Share → Copy** produces a fixed, playable copy. A browser opens the
-   link directly. In either phone app, paste it into **Share → Play a
-   friend’s trail**. Use **Remix** to replace your own draft after confirmation.
-
-**My islands → Connect Ekza** gives you a code to confirm in Ekza Hub.
-Choose **Save to account** once per island to copy a local draft to your
-account. Wait for **Cloud saved** before switching devices. Connect the
-same account in another browser or phone to resume. Saves are private,
-one per room, up to 100 per account. If both versions changed, compare the
-two previews and pick one. Copy a snapshot first to keep both versions.
-
-**Publish island** creates a playable link. Anyone with the link can
-play and remix the published version. Edits stay private until **Update
-link**. **Disable link** stops future opens. Friends retain any copies.
-**Share → Copy** still encodes a fixed grid in the URL and works offline.
-
-Guest drafts and pending edits live on this device. Clearing app or site
-storage removes local copies. Personal drafts and runs do not send room
-edits or gameplay poses to other players. Room Builder permissions and
-the separate reviewed guest build are unchanged.
-
-The feature lives in `src/features/sky-trail`. Run `npm test` for the model
-and `node scripts/smoke-sky-trail.mjs` for the Chromium and WebKit scenarios.
-Run `node scripts/smoke-trail-cloud.mjs` for account import, cross-device
-sync, publication and revocation against a disposable Registry fixture.
-The browser test uses the [local Rust server](docs/mobile-production-checklist.md#повтор-локальных-проверок),
-Playwright Core with both browsers, and temporary data. Set `PLAYWRIGHT_MODULE`
-or `PLAYWRIGHT_WEBKIT_EXECUTABLE` if using external installations.
+Orbit Isles, the public Sandbox and the Sky Trail editor have been removed from the live client. Old links open the underlying space. Drafts on devices and stored world data have been preserved. The fixed courses still use the Sky Trail engine.
 
 ## Try First Jump locally
 
@@ -344,11 +303,19 @@ Environment variables:
 
 ## Realtime Protocol
 
+World chat stays open while walking, sprinting or using the touch stick. Focus the message field to type. Send, press Escape or click the world to release it. Click a name in chat or above an avatar to inspect a player in the same room.
+
+**My profile** in the chat header opens your card. Guests have a nickname and current avatar. Hub members can publish a short bio (240 characters) and opt in separately to show their registration day and their Space-compatible library. Clear the bio and turn both switches off to remove the saved card. The room server resolves live socket IDs and rechecks access with Registry. It stores only the bio and visibility choices under `DATA_DIR/profiles`.
+
 Socket event names and payload shapes live in `src/realtime/protocol.ts`. The client currently emits user data, chat messages, movement updates, and `join-space` / `leave-space` events. The server should treat `spaceId` as the room boundary so multiple worlds can scale independently.
 
 ## Room Builder
 
-The space scene includes a `Room Builder` panel for the space holder (and editors), plus local-draft mode in development. It can switch environments, add primitive 3D assets (`sphere`, `cube`, `torus`, `cone`), link portals and remote `.glb/.gltf` models, select objects in-world, and move/rotate/scale them with transform controls. Authorized production edits sync to the realtime server; local drafts never masquerade as published state.
+Choose **Furnish** in the current space card. Outside the main hall, visitors can try objects in a private preview. Closing the panel discards the preview. Files selected during preview stay on the device. Owners and editors sign in with their wallet to edit the shared scene. Changes sync automatically. Check for **Saved on server** before leaving.
+
+Upload a self-contained GLB with embedded textures (up to 16 MiB), link a public HTTPS or IPFS model, or use the furniture catalog. New file imports are centered at their base and scaled to fit two world units. Select a placement to move, rotate, resize, duplicate or remove it.
+
+The room server stores uploads in `room-assets.sqlite3` under its data directory. Back it up alongside the room snapshots. Each room can hold up to 200 distinct files totaling 64 MiB. Identical uploads in the same room count once. Anyone with the file URL can download it. Removing a placement keeps the file available for undo and older snapshots and does not free quota. Use only assets you can distribute.
 
 ### Runtime R3F games
 

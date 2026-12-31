@@ -1,9 +1,47 @@
 # Ekza Space on phones
 
-The iPhone and Android apps open the last working room, starting with
-[Space 1](https://space.ekza.io/space/1), over HTTPS in WKWebView and Android System WebView. They follow the deployed
-web client. A change to Core on your laptop only reaches these apps after
-the website is deployed. The apps need internet access and WebGL 2.
+The native **My worlds** library opens first. Three worlds work on the
+first launch in airplane mode, before login or a connection to Ekza. WebGL 2
+is required for 3D. There is no service worker or first-run download.
+
+- **Chess** includes five combinations, replays and **Two players** for
+  two players sharing a board on one device.
+- **Piano** includes a playable keyboard, fifteen inventions, notation
+  and demo playback. Hardware MIDI support depends on the system WebView.
+- **Lecture hall** includes three interactive lessons and checkpoints. Captions
+  continue to work if the device has no local voice for the selected language. **Intercept**
+  opens five algebra flights and a laboratory on planet Parabola.
+  **Towers 3D** offers a bot or two players on one screen. Both internal
+  routes (`#radar` and `#duel`) belong to the same local world.
+  Network play requires the hosted client with its multiplayer server.
+
+The native menus follow the system's app language. English, Russian and
+Simplified Chinese resources ship in the app. In the 3D worlds, the globe in
+the lecture topic list or Tower Duel menu changes the language and reloads
+the scene. The offline and hosted WebViews keep separate preferences.
+
+The back arrow returns to the library. It remembers the last local world.
+The local document uses device storage where available for completed
+lessons, Parabola stars, selected practice material, score position, tempo and chess study
+progress. A live board is temporary. Device data does not sync to an account.
+
+Both applications package the same versioned `offline/` directory.
+The checked-in single HTML file includes the scene code, models, scores,
+fonts and license notices. Android intercepts one app-assets URL with
+network loads disabled. iOS grants read access to that file alone. The local
+document's content policy restricts connections to inline data and blobs.
+After changing Academy code, data or covers, run `npm run mobile:offline`
+from the Core root and commit the regenerated file. Existing app packages
+need rebuilding to include these changes. Neither Xcode nor Gradle needs a
+running Node process. For the standalone copy, open `offline/worlds.html`.
+
+## Online rooms
+
+**Online rooms** and valid invitations load the hosted client over HTTPS.
+The online menu reopens the most recent working room, starting with
+[Space 1](https://space.ekza.io/space/1). Choose **My worlds** from the room
+menu or the error screen to return to offline play. The multiplayer club
+needs the matching Core and Rust server deployed. See [Academy](../docs/academy.md).
 
 The game fills the screen in both orientations. Tap **⋮** on the right edge
 for room actions and sharing. Rotating keeps the same game open. In a browser
@@ -135,6 +173,24 @@ for each upload.
 
 ## Verification
 
+Install fresh with airplane mode enabled. Open all three cards before any
+online launch. Play both colours, hear a piano note, open the score and solve
+a lesson. Close and reopen the app. Check that the library and progress
+survive. In **Online rooms** check that a failed request offers a return
+to local play. Repeat on a physical iPhone and Android device.
+
+The isolated file can also be tested from the Core root with Node 22,
+Playwright Core and the corresponding browsers installed.
+
+```sh
+node scripts/smoke-offline-worlds.mjs
+node scripts/smoke-offline-worlds.mjs --webkit
+```
+
+These checks use fresh browser profiles and reject external connections.
+They cover local play and persisted study progress. Native app tests still
+need the WebViews on target devices.
+
 Run `./tests/run.sh` on macOS with Swift and a JDK to test host selection,
 URL policies, room recovery and scene status handling on both platforms.
 On each platform check the avatar and joystick, jump, rotation, room change,
@@ -143,7 +199,7 @@ room, confirm movement and chat propagate. A visible local world alone
 does not prove the realtime connection works.
 
 For a recovery test, enter room 2 and wait for the first frame. Return from
-the background, then restart the app. Verify room 2 is restored. On the test
+the background, then restart the app. Choose **Online rooms** and verify room 2 is restored. On the test
 site, block the entry script for room 3 or leave its scene marker at loading.
 Retry should reopen room 2. Repeat while terminating the WebView renderer.
 Confirm normal loading after rolling the site back to a version without markers.

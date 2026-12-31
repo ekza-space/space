@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { ekza, useEkza } from "../ekza/store";
 import { avatarKey, getCustomAvatarUrl, selectDefaultAvatar, setCustomAvatarUrl } from "./defaultAvatars";
@@ -60,7 +61,7 @@ export function AvatarWardrobe({ current, onClose, signIn }: {
   const isHub = shelf === "Ekza Hub";
   const matches: Look[] = isHub ? filterHubAvatars(hub || [], query, collection)
     : (shelf === "Saved" ? savedLooks(saved, hub || []) : builtins).filter(item =>
-        [item.name, item.author, item.collection].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+        [item.name, item.author, item.collection, item.keywords].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const worn = matches.findIndex(item => item.reference === current);
   if (isHub && worn > 0) matches.unshift(...matches.splice(worn, 1));
   const index = matches.findIndex(item => item.reference === look.reference);
@@ -106,7 +107,7 @@ export function AvatarWardrobe({ current, onClose, signIn }: {
       localStorage.setItem(avatarKey(favoritesKey), JSON.stringify(next));
       setNotice("");
     } catch {
-      setNotice("Favorites are available until you close this window.");
+      setNotice(tr("Favorites are available until you close this window."));
     }
   }
 
@@ -121,7 +122,7 @@ export function AvatarWardrobe({ current, onClose, signIn }: {
       if (!choice) return;
       setCustomAvatarUrl(look.reference);
       if (getCustomAvatarUrl() !== look.reference) {
-        setNotice("Could not save this avatar. Check device storage.");
+        setNotice(tr("Could not save this avatar. Check device storage."));
         return;
       }
       ekza.saveChoice(choice);
@@ -139,13 +140,13 @@ export function AvatarWardrobe({ current, onClose, signIn }: {
     }}>
       <AvatarStage look={look} ready={ready === look.reference} canStep={matches.length > (index < 0 ? 0 : 1)} step={step} onReady={setReady} />
 
-      <section className="av-library" aria-label="Avatar library">
-        <nav aria-label="Avatar source">
+      <section className="av-library" aria-label={tr("Avatar library")}>
+        <nav aria-label={tr("Avatar source")}>
           {shelves.map(label => (
             <button key={label} type="button" aria-pressed={shelf === label}
-              aria-label={label} onClick={() => browse(label)}>
+              aria-label={tr(label)} onClick={() => browse(label)}>
               {label === "Saved" && <Icon name="saved" size={15} filled={shelf === label} />}
-              {label}
+              {tr(label)}
               {label === "Ekza Hub" && hub && <small>{hub.length}</small>}
               {label === "Saved" && !!saved.length && <small>{saved.length}</small>}
             </button>
@@ -154,7 +155,7 @@ export function AvatarWardrobe({ current, onClose, signIn }: {
         <div className="av-find">
           <label className="av-search">
             <Icon name="search" />
-            <input type="search" value={query} placeholder="Search avatars" aria-label="Search avatars"
+            <input type="search" value={query} placeholder={tr("Search avatars")} aria-label={tr("Search avatars")}
               autoComplete="off" enterKeyHint="search"
               onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }}
               onChange={event => { reset(); setQuery(event.target.value); }} />
@@ -162,11 +163,11 @@ export function AvatarWardrobe({ current, onClose, signIn }: {
           </label>
           {isHub && <label className="av-filter" data-active={Boolean(collection)}>
             <Icon name="filter" size={17} />
-            <span>{collection || "Collection"}</span>
+            <span>{collection || tr("Collection")}</span>
             <Icon name="down" size={14} />
-            <select aria-label="Collection" value={collection}
+            <select aria-label={tr("Collection")} value={collection}
               onChange={event => { reset(); setCollection(event.target.value); }}>
-              <option value="">All collections</option>
+              <option value="">{tr("All collections")}</option>
               {collections.map(label => <option key={label}>{label}</option>)}
             </select>
           </label>}
@@ -174,19 +175,19 @@ export function AvatarWardrobe({ current, onClose, signIn }: {
         <div className="av-scroll" ref={grid}>
           {shelf !== "Built-in" && !hub && (failed
             ? <div className="av-message">
-                <p role="alert">Hub unavailable. Built-in avatars are still here.</p>
-                <button type="button" onClick={() => setAttempt(n => n + 1)}>Retry</button>
+                <p role="alert">{tr("Hub unavailable. Built-in avatars are still here.")}</p>
+                <button type="button" onClick={() => setAttempt(n => n + 1)}>{tr("Retry")}</button>
               </div>
-            : <p role="status" className="av-message">Loading Ekza Hub…</p>)}
+            : <p role="status" className="av-message">{tr("Loading Ekza Hub…")}</p>)}
           {!matches.length && (hub || shelf === "Built-in") && (
             <div className="av-message">
               {shelf === "Saved" && !saved.length ? <>
                 <Icon name="saved" size={28} />
-                <p>Tap the heart beside an avatar to save it here.</p>
-                <button type="button" onClick={() => browse("Ekza Hub")}>Explore Ekza Hub</button>
+                <p>{tr("Tap the heart beside an avatar to save it here.")}</p>
+                <button type="button" onClick={() => browse("Ekza Hub")}>{tr("Explore Ekza Hub")}</button>
               </> : <>
-                <p>No matching avatars</p>
-                <button type="button" onClick={() => browse(shelf)}>Clear filters</button>
+                <p>{tr("No matching avatars")}</p>
+                <button type="button" onClick={() => browse(shelf)}>{tr("Clear filters")}</button>
               </>}
             </div>
           )}
@@ -208,7 +209,7 @@ export function AvatarWardrobe({ current, onClose, signIn }: {
             ))}
           </div>
           {matches.length > limit && <button className="av-more" type="button" onClick={() => setLimit(n => n + pageSize)}>
-            Show more <Icon name="down" size={16} />
+            {tr("Show more")} <Icon name="down" size={16} />
           </button>}
         </div>
       </section>
@@ -218,13 +219,13 @@ export function AvatarWardrobe({ current, onClose, signIn }: {
           <h3 title={look.name}>{look.name}</h3>
           <p>{look.author}<span> · {look.collection}</span></p>
         </div>
-        <button className="av-save" type="button" onClick={toggleSaved} aria-label="Favorite"
-          title={favorite ? "Remove from saved" : "Save avatar"} aria-pressed={favorite}>
+        <button className="av-save" type="button" onClick={toggleSaved} aria-label={tr("Favorite")}
+          title={favorite ? tr("Remove from saved") : tr("Save avatar")} aria-pressed={favorite}>
           <Icon name="saved" size={22} filled={favorite} />
         </button>
         <button type="button" className="av-apply" disabled={wearing || (!locked && (ready !== look.reference || (!!account && busy)))}
           data-wearing={wearing} onClick={wear}>
-          {wearing ? <><Icon name="check" size={18} />Wearing</> : locked ? "Sign in to wear" : "Wear avatar"}
+          {wearing ? <><Icon name="check" size={18} />{tr("Wearing")}</> : locked ? tr("Sign in to wear") : tr("Wear avatar")}
         </button>
         {notice && <p className="av-notice" role="alert">{notice}</p>}
       </div>

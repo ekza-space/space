@@ -1,3 +1,5 @@
+import { roomFile } from "./roomFiles";
+import { tr } from "../../i18n";
 import * as THREE from "three";
 import { DRACOLoader, GLTFLoader, MeshoptDecoder, SkeletonUtils } from "three-stdlib";
 import { fetchModelData } from "./roomModelData";
@@ -90,18 +92,32 @@ export function inspectScene(scene: THREE.Object3D): ModelSource<THREE.Object3D>
   if (oversized || memory > MODEL_LIMITS.memory || triangles > MODEL_LIMITS.triangles ||
       draws > MODEL_LIMITS.draws) {
     dispose();
-    throw new Error("Room model exceeds rendering budget");
+    throw new Error(tr("Room model exceeds rendering budget"));
   }
   return { scene, triangles, draws, memory, dispose };
 }
 
-export async function loadRoomModel(url: string, signal: AbortSignal) {
+export async function loadRoomModel(url: string, signal: AbortSignal, uploaded = false) {
   const resources = await fetchModelData(url, signal);
   try {
     const manager = new THREE.LoadingManager().setURLModifier(resources.resolve);
     const loader = new GLTFLoader(manager).setDRACOLoader(draco).setMeshoptDecoder(meshopt);
     const gltf = await loader.parseAsync(resources.data, "");
-    return inspectScene(gltf.scene);
+    const source = inspectScene(gltf.scene);
+    if (uploaded || roomFile(url)) {
+      // Imported files can use arbitrary origins and units. Keep old linked scenes unchanged.
+      const bounds = new THREE.Box3().setFromObject(source.scene);
+      const size = bounds.getSize(new THREE.Vector3());
+      const extent = Math.max(size.x, size.y, size.z);
+      if (!Number.isFinite(extent) || !extent || !source.triangles) {
+        source.dispose();
+        throw new Error(tr("Invalid GLB"));
+      }
+      const center = bounds.getCenter(new THREE.Vector3());
+      source.scene.position.sub(center.setY(bounds.min.y)).multiplyScalar(2 / extent);
+      source.scene.scale.multiplyScalar(2 / extent);
+    }
+    return source;
   } finally {
     resources.dispose();
   }

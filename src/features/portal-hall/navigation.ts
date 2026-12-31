@@ -1,43 +1,36 @@
-import { catalog, type GameId } from "../arcade/catalog";
-import { gamesByGate } from "./games";
+import { readLightMode, saveLightMode, type LightMode } from "./lightCycle";
+import { tr } from "../../i18n";
 import layout from "./layout.json";
 import type { Vector3Tuple } from "../../engine/types";
+import { islands, isIslandGate } from "./islands";
 
-// The straight bridge behind the arrival point ends on an unused round pad.
-// Its new gate is rendered in the client, outside the nine baked GLB arches.
 export const sensors = {
+  ...islands,
   ...layout.gates,
+  // The straight bridge behind the arrival point ends on an unused round pad.
   Nightshift: { center: [0, 1.2, 58], forward: [0, 0, 1], halfExtents: [2.45, 1.45, 0.85], kind: "destination" },
 };
 export type Gate = keyof typeof sensors;
-export type ArcadeGate = keyof typeof layout.gates;
+export type ArcadeGate = keyof typeof layout.gates | "Isles";
 type Destination =
   | { kind: "scene"; hash: string }
   | { kind: "release"; game: string }
-  | { kind: "arcade"; game: GameId }
-  | { kind: "isles" }
   | { kind: "servers" };
 type Entry = { title: string; detail: string; tint: string; target: Destination };
-
-function arcade(gate: ArcadeGate, detail: string): Entry {
-  const game = gamesByGate[gate];
-  const { name, accent } = catalog[game];
-  return { title: name, detail, tint: accent, target: { kind: "arcade", game } };
-}
 
 // Only the host interprets these destinations. The model never supplies an
 // executable URL and a game does not need to know about the lobby.
 export const routes: Record<Gate, Entry> = {
-  Nightshift: { title: "Nightshift", detail: "Pier 09 · Solo FPS", tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
-  Origin:   { title: "Orbit Isles", detail: "Build solo or together", tint: "#77ffdf", target: { kind: "isles" } },
-  Forest:   { title: "Fablewood", detail: "Gather magic mushrooms", tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
-  Dunes:    arcade("Dunes", "Push relics onto golden seals"),
-  Stellar:  { title: "Computronium", detail: "Puzzle · walk on for Sunset Rise", tint: "#c6b9ff", target: { kind: "release", game: "computronium" } },
-  Relay:    { title: "Servers", detail: "Join friends · walk on for Ice Run", tint: "#81dfff", target: { kind: "servers" } },
-  Amethyst: arcade("Amethyst", "Bloom all nine flowers"),
-  Reef:     { title: "Sky Trail", detail: "Build a trail", tint: "#8dfff7", target: { kind: "scene", hash: "#build" } },
-  Horizon:  { title: "Sunset Rise", detail: "Jump between terraces", tint: "#ffb589", target: { kind: "scene", hash: "#run=sunset" } },
-  Lagoon:   { title: "Ice Run", detail: "Follow the crystal path", tint: "#adf5ff", target: { kind: "scene", hash: "#run=ice" } },
+  Agora: { title: "Agora", detail: tr("Философия · Оракул"), tint: "#ffd891", target: { kind: "scene", hash: "#agora" } },
+  Math: { title: tr("Math studio"), detail: tr("Simple Math · Calculus"), tint: "#74ffe0", target: { kind: "scene", hash: "#academy" } },
+  Chess: { title: tr("Chess club"), detail: tr("Play or watch live"), tint: "#dfbcff", target: { kind: "scene", hash: "#club" } },
+  Piano: { title: tr("Grand piano"), detail: tr("Vibe Piano · Bach"), tint: "#ffce80", target: { kind: "scene", hash: "#piano" } },
+  Nightshift: { title: tr("Nightshift"), detail: tr("Pier 09 · Solo / 2v2"), tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
+  Isles:    { title: tr("Сад мыслей"), detail: tr("Вырастить дерево диалога"), tint: "#77ffdf", target: { kind: "scene", hash: "#garden" } },
+  Forest:   { title: tr("Fablewood"), detail: tr("Gather magic mushrooms"), tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },
+  Stellar:  { title: tr("Computronium"), detail: tr("Logic puzzle"), tint: "#c6b9ff", target: { kind: "release", game: "computronium" } },
+  Relay:    { title: tr("Servers"), detail: tr("Join friends"), tint: "#81dfff", target: { kind: "servers" } },
+  Reef:     { title: tr("Перехват"), detail: tr("Parabola · Перехват"), tint: "#8dfff7", target: { kind: "scene", hash: "#radar" } },
 };
 
 export const gates = Object.keys(routes) as Gate[];
@@ -52,12 +45,12 @@ export function locateGate([x, y, z]: Vector3Tuple) {
     const along = dx * f[0] + dz * f[2], across = Math.abs(dx * f[2] - dz * f[0]);
     if (Math.abs(y - center[1]) > half[1] + 1.25) continue;
     if (across <= half[0] && Math.abs(along) <= half[2]) {
-      // Stellar and Relay share a bridge with portals further along it.
-      const automatic = kind === "destination" || id === "Origin" || id === "Amethyst" || id === "Reef";
+      // Stellar and Relay open a remote release or server picker only on explicit input.
+      const automatic = kind === "destination" || id === "Reef";
       return { near: id, enter: automatic ? id : null };
     }
     const range = Math.hypot(dx, dz);
-    if (range < distance && (id === "Origin" ? range < 21 && across < 5.8 : range < 18)) {
+    if (range < distance && range < 18) {
       near = id;
       distance = range;
     }
@@ -67,7 +60,7 @@ export function locateGate([x, y, z]: Vector3Tuple) {
 
 export function approach(id: Gate) {
   const { center, forward, kind } = sensors[id];
-  const offset = kind === "transit" ? 16 : 12;
+  const offset = isIslandGate(id) ? 8.95 : kind === "transit" ? 16 : 12;
   const spawn: Vector3Tuple = [center[0] - forward[0] * offset, 1.27, center[2] - forward[2] * offset];
   return { spawn, yaw: Math.atan2(-forward[0], -forward[2]) };
 }
@@ -98,9 +91,9 @@ function discovered(): Gate[] {
   return [];
 }
 
-type View = { explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
+type View = { lightMode: LightMode; explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
 export class HallSession {
-  private state: View = { explored: discovered(), map: false, first: false, near: "Origin", preview: null, revision: 0 };
+  private state: View = { lightMode: readLightMode(), explored: discovered(), map: false, first: false, near: null, preview: null, revision: 0 };
   private listeners = new Set<() => void>();
   private arrival?: Vector3Tuple;
   // Run once per visit. A roster update or reconnect must never move a
@@ -127,6 +120,10 @@ export class HallSession {
     this.state = { ...this.state, ...changes };
     for (const fn of this.listeners) fn();
   }
+  setLightMode(lightMode: LightMode) {
+    this.patch({ lightMode });
+    saveLightMode(lightMode);
+  }
   map(map: boolean) { this.patch({ map }); }
   camera() { this.patch({ first: !this.state.first }); }
   discover(id: Gate) {
@@ -148,7 +145,7 @@ export class HallSession {
     this.yaw = arrival.yaw;
     if (preview) this.discover(preview);
     this.inside = null;
-    this.patch({ map: false, preview, near: preview ?? "Origin", revision: this.state.revision + 1 });
+    this.patch({ map: false, preview, near: preview, revision: this.state.revision + 1 });
   }
   move(position: Vector3Tuple) {
     const previous = this.position;
@@ -178,16 +175,49 @@ export class HallSession {
 // The orthographic camera and HTML hit targets use the same metres-to-pixels scale.
 export function overhead(width: number, height: number) {
   const wide = width / height > 1.35;
-  const zoom = Math.max(1, wide
-    ? Math.min((width - 64) / 146, (height - 145) / 86)
-    : Math.min((width - 110) / 75, (height - 164) / 126));
-  return {
-    wide, zoom,
-    project([x, , z]: number[]) {
-      // On short phones spread labels along the bridge axis to give
-      // neighbouring buttons distinct hit areas without cropping the scene.
-      const labelZoom = wide ? Math.max(zoom, Math.min(3.9, width / 152)) : zoom;
-      return { left: width / 2 + labelZoom * (wide ? z + 7 : x), top: height / 2 + zoom * (wide ? -x : z + 7) };
-    },
-  };
+  // The longest bridges now end near z = -47 and +62. Use one centre
+  // for both the orthographic camera and the DOM overlays.
+  const centerZ = 7;
+  const zoom = Math.max(
+    1,
+    wide
+      ? Math.min((width - 64) / 126, (height - 145) / 86)
+      : Math.min((width - 110) / 75, (height - 164) / 126),
+  );
+  const cx = width / 2,
+    cy = height / 2;
+  const project = ([x, , z]: number[]) => ({
+    left: cx + zoom * (wide ? z - centerZ : x),
+    top: cy + zoom * (wide ? -x : z - centerZ),
+  });
+
+  // One row per side of the hall (a column in portrait). Keep each label
+  // near its own island while reserving enough room for every touch target.
+  const pins = {} as Record<Gate, ReturnType<typeof project>>;
+  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
+  const column = cx - (width <= 360 ? 55 : width < 560 ? 65 : 94);
+  for (const sign of [-1, 1]) {
+    const row = gates
+      .filter(id => sensors[id].center[0] * sign > 0)
+      .sort((a, b) => sensors[a].center[2] - sensors[b].center[2]);
+    const gap = wide ? Math.min(190, (width - 10) / row.length) : 49;
+    const min = wide ? gap / 2 + 5 : 99;
+    const max = wide ? width - min : height - 141;
+    let last = min - gap;
+    row.forEach((id, i) => {
+      const pt = project(sensors[id].center);
+      last = clamp(wide ? pt.left : pt.top, last + gap, max - gap * (row.length - 1 - i));
+      const distance = wide
+        ? clamp(Math.abs(pt.top - cy), 52, cy - 88)
+        : clamp(Math.abs(pt.left - cx), Math.min(158, column), column);
+      pins[id] = wide ? { left: last, top: cy - sign * distance } : { left: cx + sign * distance, top: last };
+    });
+  }
+  const agora = project(sensors.Agora.center);
+  pins.Agora = wide ? { left: Math.max(75, agora.left), top: cy } : { left: cx, top: Math.max(105, agora.top) };
+  const pier = project(sensors.Nightshift.center);
+  pins.Nightshift = wide
+    ? { left: Math.min(width - (width < 980 ? 57 : 78), pier.left), top: cy }
+    : { left: cx, top: Math.min(height - 95, pier.top) };
+  return { wide, zoom, centerZ, project, pins };
 }

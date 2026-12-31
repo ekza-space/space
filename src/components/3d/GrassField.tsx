@@ -9,6 +9,7 @@ import {
   InstancedBufferGeometry,
   PlaneGeometry,
   TextureLoader,
+  type RawShaderMaterial,
   Vector3,
   Quaternion,
 } from "three";
@@ -37,6 +38,7 @@ type GrassFieldProps = {
   windStrength?: number;
   windFrequency?: number;
   gustAmplitude?: number;
+  groundColor?: string;
   enableCollider?: boolean;
   onReady?: () => void;
 };
@@ -44,12 +46,21 @@ type GrassFieldProps = {
 const diffusePath = "/textures/grass/blade_diffuse.jpg";
 const alphaPath = "/textures/grass/blade_alpha.jpg";
 
-export default function GrassField({
+// A caller may plant blades on an existing surface, without creating
+// another ground mesh or physics collider. Scale is relative to blade height.
+type Planting = (index: number) => [number, number, number, number];
+type BladeProps = Omit<GrassFieldProps, "enableCollider" | "position" | "onReady"> & {
+  planting?: Planting;
+  windClock?: { value: number };
+  daylight?: { value: number };
+  sunlight?: number;
+};
+
+export function GrassBlades({
   bladeOptions = defaultBladeOptions,
   patchWidth = 80,
   instances = 50000,
   visibleInstances = instances,
-  position = [0, -1.7, 0],
   shape = "circle",
   terrainAmplitude = 1,
   terrainOffsetY = 0,
@@ -57,11 +68,12 @@ export default function GrassField({
   windStrength = 0.12,
   windFrequency = 0.15,
   gustAmplitude = 0.15,
-  enableCollider = true,
-  onReady,
-}: GrassFieldProps) {
-  const materialRef = useRef<any>(null);
-  const readyRef = useRef(false);
+  planting,
+  windClock,
+  daylight,
+  sunlight = 0,
+}: BladeProps) {
+  const materialRef = useRef<RawShaderMaterial>(null);
   const [bladeTexture, bladeAlpha] = useLoader(TextureLoader, [
     diffusePath,
     alphaPath,
@@ -75,9 +87,10 @@ export default function GrassField({
         shape,
         terrainAmplitude,
         terrainOffsetY,
-        terrainMinY
+        terrainMinY,
+        planting
       ),
-    [instances, patchWidth, shape, terrainAmplitude, terrainOffsetY, terrainMinY]
+    [instances, patchWidth, shape, terrainAmplitude, terrainOffsetY, terrainMinY, planting]
   );
 
   const baseGeometry = useMemo(
@@ -112,6 +125,53 @@ export default function GrassField({
     [instancedGeometry]
   );
 
+  useFrame(({ clock }) => {
+    if (materialRef.current) {
+      materialRef.current.uniforms.time.value = windClock?.value ?? clock.elapsedTime;
+    }
+  });
+
+  return (
+    <mesh geometry={instancedGeometry} visible={visibleInstances > 0}>
+      <rawShaderMaterial
+        ref={materialRef}
+        uniforms={{
+          map: { value: bladeTexture },
+          alphaMap: { value: bladeAlpha },
+          time: { value: 0 },
+          windStrength: { value: windStrength },
+          windFrequency: { value: windFrequency },
+          gustAmplitude: { value: gustAmplitude },
+          daylight: daylight ?? { value: 1 },
+          sunlight: { value: sunlight },
+        }}
+        vertexShader={getVertexSource(bladeOptions.height)}
+        fragmentShader={fragmentShader}
+        side={DoubleSide}
+        transparent={!planting}
+      />
+    </mesh>
+  );
+}
+
+export default function GrassField({
+  bladeOptions = defaultBladeOptions,
+  patchWidth = 80,
+  instances = 50000,
+  visibleInstances = instances,
+  position = [0, -1.7, 0],
+  shape = "circle",
+  terrainAmplitude = 1,
+  terrainOffsetY = 0,
+  terrainMinY = 0,
+  windStrength = 0.12,
+  windFrequency = 0.15,
+  gustAmplitude = 0.15,
+  groundColor = "#0a0f08",
+  enableCollider = true,
+  onReady,
+}: GrassFieldProps) {
+  const readyRef = useRef(false);
   const groundGeometry = useMemo(
     () =>
       createGroundGeometry(
@@ -137,35 +197,25 @@ export default function GrassField({
     onReady?.();
   }, [onReady]);
 
-  useFrame(({ clock }) => {
-    if (materialRef.current) {
-      materialRef.current.uniforms.time.value = clock.elapsedTime;
-    }
-  });
-
   return (
     <>
       {/* visuals can be safely parent-transformed */}
       <group position={position}>
-        <mesh geometry={instancedGeometry} visible={visibleInstances > 0}>
-          <rawShaderMaterial
-            ref={materialRef}
-            uniforms={{
-              map: { value: bladeTexture },
-              alphaMap: { value: bladeAlpha },
-              time: { value: 0 },
-              windStrength: { value: windStrength },
-              windFrequency: { value: windFrequency },
-              gustAmplitude: { value: gustAmplitude },
-            }}
-            vertexShader={getVertexSource(bladeOptions.height)}
-            fragmentShader={fragmentShader}
-            side={DoubleSide}
-            transparent
-          />
-        </mesh>
+        <GrassBlades
+          bladeOptions={bladeOptions}
+          instances={instances}
+          visibleInstances={visibleInstances}
+          patchWidth={patchWidth}
+          shape={shape}
+          terrainAmplitude={terrainAmplitude}
+          terrainOffsetY={terrainOffsetY}
+          terrainMinY={terrainMinY}
+          windStrength={windStrength}
+          windFrequency={windFrequency}
+          gustAmplitude={gustAmplitude}
+        />
         <mesh geometry={groundGeometry}>
-          <meshStandardMaterial color="#0a0f08" />
+          <meshStandardMaterial color={groundColor} />
         </mesh>
       </group>
 
@@ -233,7 +283,8 @@ function getAttributeData(
   shape: "circle" | "square",
   terrainAmplitude: number,
   terrainOffsetY: number,
-  terrainMinY: number | null
+  terrainMinY: number | null,
+  planting?: Planting
 ) {
   // Fill the final GPU attributes directly and reuse the rotation scratch space.
   const count = Number.isFinite(instances) ? Math.max(0, Math.floor(instances)) : 0;
@@ -255,7 +306,10 @@ function getAttributeData(
     let offsetX: number;
     let offsetZ: number;
 
-    if (shape === "circle") {
+    const rootPoint = planting?.(i);
+    if (rootPoint) {
+      [offsetX, , offsetZ] = rootPoint;
+    } else if (shape === "circle") {
       // uniform distribution over disk area
       const r = Math.sqrt(Math.random()) * radius;
       const theta = Math.random() * Math.PI * 2;
@@ -266,7 +320,7 @@ function getAttributeData(
       offsetZ = Math.random() * patchWidth - patchWidth / 2;
     }
 
-    const offsetY = getYPosition(
+    const offsetY = rootPoint?.[1] ?? getYPosition(
       offsetX,
       offsetZ,
       terrainAmplitude,
@@ -288,7 +342,8 @@ function getAttributeData(
     root.toArray(orientations, 4 * i);
 
     // Keep the same mix of tall and short blades at every draw count.
-    stretches[i] = Math.random() * (i % 3 === 0 ? 1.8 : 1);
+    const stretch = Math.random() * (i % 3 === 0 ? 1.8 : 1);
+    stretches[i] = rootPoint ? Math.min(2.8, (1 + stretch) * rootPoint[3]) - 1 : stretch;
   }
 
   return {
@@ -322,8 +377,10 @@ const fragmentShader = `
 precision mediump float;
 uniform sampler2D map;
 uniform sampler2D alphaMap;
-varying vec2 vUv;
-varying float frc;
+uniform float daylight;
+uniform float sunlight;
+varying mediump vec2 vUv;
+varying mediump float frc;
 
 void main() {
   float alpha = texture2D(alphaMap, vUv).r;
@@ -333,12 +390,17 @@ void main() {
   vec4 col = vec4(texture2D(map, vUv));
   col = mix(vec4(0.0, 0.6, 0.0, 1.0), col, frc);
   col = mix(vec4(0.0, 0.1, 0.0, 1.0), col, frc);
+  // Backlit tips take on the warm colour of the hall sky.
+  col.rgb += sunlight * vec3(0.17, 0.076, 0.045) * (0.27 + 0.73 * frc);
+  col.rgb *= mix(vec3(.24,.38,.72), vec3(1.), daylight);
   gl_FragColor = col;
 }`;
 
 function getVertexSource(height: number) {
   return `
-precision mediump float;
+// Simplex noise's permutation polynomial exceeds the mediump range.
+precision highp float;
+uniform mediump float sunlight;
 uniform mat4 modelViewMatrix;
 uniform mat4 projectionMatrix;
 attribute vec3 position;
@@ -352,8 +414,8 @@ uniform float time;
 uniform float windStrength;
 uniform float windFrequency;
 uniform float gustAmplitude;
-varying vec2 vUv;
-varying float frc;
+varying mediump vec2 vUv;
+varying mediump float frc;
 
 vec3 mod289(vec3 x) {return x - floor(x * (1.0 / 289.0)) * 289.0;} vec2 mod289(vec2 x) {return x - floor(x * (1.0 / 289.0)) * 289.0;} vec3 permute(vec3 x) {return mod289(((x*34.0)+1.0)*x);} float snoise(vec2 v){const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439); vec2 i  = floor(v + dot(v, C.yy) ); vec2 x0 = v -   i + dot(i, C.xx); vec2 i1; i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0); vec4 x12 = x0.xyxy + C.xxzz; x12.xy -= i1; i = mod289(i); vec3 p = permute( permute( i.y + vec3(0.0, i1.y, 1.0 )) + i.x + vec3(0.0, i1.x, 1.0 )); vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0); m = m*m ; m = m*m ; vec3 x = 2.0 * fract(p * C.www) - 1.0; vec3 h = abs(x) - 0.5; vec3 ox = floor(x + 0.5); vec3 a0 = x - ox; m *= 1.79284291400159 - 0.85373472095314 * ( a0*a0 + h*h ); vec3 g; g.x  = a0.x  * x0.x  + h.x  * x0.y; g.yz = a0.yz * x12.xz + h.yz * x12.yw; return 130.0 * dot(m, g);}
 
@@ -402,7 +464,7 @@ void main() {
   vec4 direction = vec4(0.0, halfRootAngleSin, 0.0, halfRootAngleCos);
 
   direction = slerp(direction, orientation, frc);
-  vec3 vPosition = vec3(position.x, position.y + position.y * stretch, position.z);
+  vec3 vPosition = vec3(position.x * (1.0 - sunlight * frc * 0.96), position.y + position.y * stretch, position.z);
   vPosition = rotateVectorByQuaternion(vPosition, direction);
 
   float halfAngle = noise * sway;

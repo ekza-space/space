@@ -11,9 +11,25 @@
     <string name="room_hint">Space number or invitation link</string>
     <string name="room_error">Enter a space number or a valid Ekza Space link</string>
     <string name="room_prompt">Go to space</string>
+    <string name="local_home">My worlds · offline</string>
+    <string name="local_title">My worlds</string>
+    <string name="local_subtitle">Play without an internet connection</string>
+    <string name="local_continue">CONTINUE</string>
+    <string name="local_online">Online rooms</string>
+    <string name="local_internet">Internet required</string>
+    <string name="chess_title">Chess</string>
+    <string name="chess_detail">5 puzzles · two players</string>
+    <string name="piano_title">Piano</string>
+    <string name="piano_detail">15 Bach inventions</string>
+    <string name="math_title">Lecture hall</string>
+    <string name="math_detail">Calculus and radar games</string>
+    <string name="go">Go to space…</string>
+    <string name="home">Home</string>
+    <string name="reload">Reload</string>
     <string-array name="room_menu">
-        <item>Go to space…</item>
-        <item>Home</item>
-        <item>Reload</item>
+        <item>@string/go</item>
+        <item>@string/home</item>
+        <item>@string/reload</item>
+        <item>@string/local_home</item>
     </string-array>
 </resources>

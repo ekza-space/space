@@ -24,7 +24,8 @@ export async function exerciseWorld({
     );
   const place = (p, x, y) => (p === phone ? p.touchscreen.tap(x, y) : p.mouse.click(x, y));
   await go(phone, home);
-  await click(phone, "Enter Orbit Isles");
+  await click(phone, "Portal map");
+  await click(phone, "Orbit Isles");
   await click(phone, "Mint lagoon");
   await button(phone, "My worlds").waitFor();
   await phone.waitForTimeout(1600);

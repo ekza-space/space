@@ -1,0 +1,318 @@
+.ch-story {
+  display: grid;
+  grid-template-columns: minmax(210px, auto) minmax(44%, 1fr);
+  align-items: center;
+  gap: 22px;
+  border-bottom: 1px solid #ffffff24;
+  padding-bottom: 11px;
+}
+.ch-story .ac-title {
+  min-width: 0;
+}
+.ch-story .ac-title strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  font-size: 21px;
+}
+.ch-story .ac-title small {
+  font-size: 10px;
+  letter-spacing: 1.25px;
+}
+.ch-story > div {
+  border-left: 1px solid #ffffff29;
+  padding-left: 22px;
+  font-size: 14px;
+}
+.ch-story b {
+  color: #ffcf90;
+  font-size: 13px;
+  font-weight: 800;
+}
+.ch-story p {
+  margin: 2px 0 0;
+  line-height: 1.35;
+}
+.ac-root .ch-panel {
+  width: min(calc(100% - var(--edge) * 2), 805px);
+  padding: 15px 20px 12px;
+}
+.ch-panel .ac-tools {
+  gap: 7px;
+  padding-top: 9px;
+}
+.ac-root .ch-panel .ac-tools button:not(.ac-primary) {
+  padding: 0 10px;
+}
+.ch-between {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mint);
+}
+.ch-between i {
+  width: 24px;
+  height: 5px;
+  border-radius: 4px;
+  background: #ffffff35;
+}
+.ch-between .played {
+  background: var(--mint);
+}
+.ch-collection .ac-row {
+  text-align: left;
+  white-space: normal;
+  min-height: 60px;
+}
+.ch-collection .ac-row span span {
+  display: block;
+  color: #bbc3cf;
+  font-size: 13px;
+  font-weight: 540;
+}
+.ch-collection .ac-primary {
+  width: 100%;
+}
+.ch-collection .ch-tabs {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0 12px;
+}
+.ch-tabs button {
+  flex: 1;
+  border: 1px solid #ffffff2a;
+}
+.ch-tabs button[aria-pressed="true"] {
+  background: #e6d5b61a;
+}
+.ch-results {
+  max-height: 47dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.ch-collection input[type="search"] {
+  border: 1px solid #ffffff2e;
+  background: #0002;
+  border-radius: 9px;
+  min-height: 40px;
+  color: white;
+  width: 100%;
+  padding: 0 8px;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+@media (max-width: 760px) {
+  .ch-learn {
+    font-size: 10px;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .ac-root .ch-panel {
+    padding: 12px;
+  }
+  .ch-story {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    padding-bottom: 9px;
+  }
+  .ch-story .ac-title {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 28px;
+    gap: 10px;
+  }
+  .ch-story .ac-title strong {
+    font-size: 16px;
+    gap: 3px;
+  }
+  .ch-story .ac-title small {
+    font-size: 9px;
+    letter-spacing: 0.7px;
+    white-space: normal;
+    text-align: right;
+    max-width: 50%;
+  }
+  .ch-story > div {
+    border: 0;
+    padding: 0;
+    min-height: 54px;
+    font-size: 13px;
+  }
+  .ch-panel .ac-tools {
+    gap: 4px;
+    justify-content: space-between;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .ch-panel input[type="range"] {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .ac-root .ch-panel .ac-tools button:not(.ac-primary) {
+    padding: 0 5px;
+  }
+  .ch-panel .ac-primary {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .ch-between i {
+    width: 11px;
+  }
+}
+@media (max-height: 650px) and (orientation: landscape) {
+  .ac-root .ch-panel {
+    left: 10px;
+    bottom: 15px;
+    transform: none;
+    width: 24vw;
+    max-height: 74dvh;
+    padding: 10px;
+    overflow: auto;
+  }
+  .ch-story {
+    display: block;
+  }
+  .ch-story .ac-title {
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-start;
+  }
+  .ch-story .ac-title small {
+    white-space: normal;
+    max-width: 100%;
+    text-align: left;
+  }
+  .ch-story .ac-title strong {
+    font-size: 14px;
+  }
+  .ch-story > div {
+    padding: 5px 0 0;
+    font-size: 12px;
+    border: 0;
+  }
+  .ch-between {
+    display: none;
+  }
+  .ch-panel .ac-tools {
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .ch-replay .ch-story > div {
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .ch-replay .ch-story p {
+    margin: 0;
+  }
+  .ch-replay .ch-story {
+    gap: 4px;
+    padding-bottom: 5px;
+  }
+  .ch-replay .ac-tools {
+    padding-top: 4px;
+    gap: 2px;
+  }
+  .ch-replay .ac-tools input[type="range"] {
+    height: 19px;
+  }
+  .ch-replay .ch-story strong {
+    font-size: 14px;
+    max-width: 68%;
+  }
+  .ac-root .ch-replay .ac-tools button {
+    min-height: 32px;
+  }
+}
+@media (min-width: 761px) and (max-width: 862px) {
+  .ac-root .ch-replay .ac-tools button {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+}
+
+/* Lakeside club. Keep the contrast of the board and its move markers
+   independent of the controls used for study and live play. */
+.ac-root.ac-chess {
+  --mint: #e1caa0;
+  --gold: #f2d5a5;
+  color: #f8f3e7;
+  background: linear-gradient(180deg, #0d181840, transparent 23%, transparent 68%, #18191694);
+}
+.ac-root.ac-chess .ac-glass {
+  border-radius: 5px;
+  background: linear-gradient(125deg, #20302cec, #15201ef5);
+  border: 1px solid #e8dfbe4a;
+  box-shadow: 0 6px 24px #15181127;
+}
+.ac-root.ac-chess button:not(.ch-stick),
+.ac-root.ac-chess input:not([type="range"]) {
+  border-radius: 3px;
+  font-weight: 550;
+}
+.ac-root.ac-chess .ac-home {
+  letter-spacing: 0.13em;
+  font-weight: 650;
+}
+.ac-root.ac-chess .ac-online,
+.ac-root.ac-chess .ch-desk-list b {
+  color: #c8d7c6;
+}
+.ac-root.ac-chess .ch-duel-title strong,
+.ac-root.ac-chess .ch-story strong {
+  font:
+    normal 24px/1.16 Georgia,
+    "Times New Roman",
+    serif;
+}
+.ac-root.ac-chess .ch-duel-bottom p,
+.ac-root.ac-chess .ch-privacy,
+.ac-root.ac-chess .ch-collection .ac-row span span {
+  color: #d5d9d2;
+}
+.ac-root.ac-chess .ch-walk-tip {
+  font-weight: 500;
+  color: #e7e5d9;
+}
+.ac-root.ac-chess .ch-walk-tip kbd,
+.ac-root.ac-chess .ch-walking kbd {
+  border-color: #ebd5a978;
+  border-radius: 3px;
+}
+.ac-root.ac-chess .ch-museum,
+.ac-root.ac-chess .ch-club,
+.ac-root.ac-chess .ac-primary,
+.ac-root.ac-chess nav button[aria-pressed="true"] {
+  background: #e6d5b6;
+  color: #1e2826;
+  box-shadow: none;
+  font-weight: 700;
+}
+.ac-root.ac-chess .ac-float .ch-museum:hover,
+.ac-root.ac-chess .ac-primary:hover,
+.ac-root.ac-chess .ch-club:hover {
+  background: #fff1cf;
+}
+.ac-root.ac-chess .ch-stick {
+  background: #1b2926ab;
+  border-color: #f5eddb88;
+}
+.ac-root.ac-chess .ch-stick span {
+  background: #ebd9b8;
+}
+@media (max-width: 760px), (max-height: 600px) {
+  .ac-root.ac-chess .ch-duel-title strong,
+  .ac-root.ac-chess .ch-story strong {
+    font-size: 18px;
+  }
+}

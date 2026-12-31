@@ -22,7 +22,8 @@ export function accountFixture() {
       const deviceCode = "local-approval-".repeat(4) + n;
       const userCode = "EKZATEST";
       const accessToken = "example-only-".repeat(4) + n;
-      const account = { id: "33333333-3333-4333-8333-" + String(n).padStart(12, "0"), username: "Player" + n };
+      const account = { id: "33333333-3333-4333-8333-" + String(n).padStart(12, "0"), username: "Player" + n,
+        displayName: "Player" + n, handle: "player" + n, tag: String(10000000 + n), listed: false };
       accounts.set(accessToken, account);
       codes.set(deviceCode, accessToken);
       return reply({ userCode, deviceCode, interval: 3, expiresAt,
@@ -37,7 +38,22 @@ export function accountFixture() {
     const account = accounts.get(req.headers.authorization?.replace(/^Bearer /, ""));
     if (!account) return reply({}, 401);
     if (req.url === "/v1/account/session") return reply({ projectId, account, expiresAt });
-    if (req.url === "/v1/account/library") return reply({ schema: "ekza.account.library.v1", projectId, items: [] });
+    if (req.url === "/v1/account/space/identity") {
+      assert.equal(account.id, body.accountId);
+      const handle = body.handle.toLowerCase();
+      if ([...accounts.values()].some(p => p !== account && p.handle === handle)) return reply({}, 409);
+      const identity = { handle, tag: account.tag, displayName: body.displayName, listed: body.listed };
+      Object.assign(account, identity);
+      return reply(identity);
+    }
+    if (req.url === "/v1/account/space/players") {
+      assert.equal(account.id, body.accountId);
+      return reply({ items: [...accounts.values()].filter(p => p.listed &&
+        (p.displayName.startsWith(body.query) || "@" + p.handle === body.query || "#" + p.tag === body.query))
+        .map(({ handle, tag, displayName }) => ({ handle, tag, displayName })) });
+    }
+    if (req.url === "/v1/account/space/member-date") return reply({ registeredOn: "2025-03-14" });
+    if (req.url === "/v1/account/library") return reply({ schema: "ekza.account.library.v1", projectId, account, items: [] });
     if (req.url === "/v1/account/space/wardrobe") {
       assert.equal(account.id, body.accountId);
       if (body.action === "save") choices.set(account.id, body.avatar);

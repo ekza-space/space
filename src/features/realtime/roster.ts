@@ -20,8 +20,10 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
     };
   }
 
-  function update(id: string, data: Partial<RemoteClient>, position?: Vector3Tuple) {
+  function update(id: string, data: Partial<RemoteClient>, position?: Vector3Tuple, sprint = false) {
     const old = Object.prototype.hasOwnProperty.call(clients, id) ? clients[id] : undefined;
+    const piano=data.piano===undefined?old?.piano:data.piano;
+    const study = data.study === undefined ? old?.study : data.study;
     const nickname = data.nickname ?? old?.nickname;
     const avatar = data.avatar ?? old?.avatar;
     // A full avatar record can clear a prior scale. A pose-only packet must
@@ -38,12 +40,14 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
       } else {
         motion = { position, rotation };
       }
+      if (sprint) motion.sprint = true;
+      else if (motion.sprint) delete motion.sprint;
     }
-    if (old && old.motion === motion && old.avatar === avatar &&
+    if (old && old.piano===piano && old.study === study && old.motion === motion && old.avatar === avatar &&
         old.nickname === nickname && old.avatarHeightScale === avatarHeightScale) return;
     clients = {
       ...clients,
-      [id]: { id, avatar, nickname, avatarHeightScale, motion,
+      [id]: { id, avatar, nickname, avatarHeightScale, motion, ...(study ? {study} : {}), ...(piano?{piano}:{}),
         position: motion?.position, rotation: motion?.rotation },
     };
     return clients;
@@ -73,7 +77,7 @@ export function createRoster(snapshot: RemoteClients, self?: string) {
         if (!Number.isSafeInteger(serverSeq) || serverSeq <= (sequence.get(id) ?? 0)) return;
         sequence.set(id, serverSeq);
       }
-      return update(id, packet, position);
+      return update(id, packet, position, packet.sprint === true);
     },
   };
 }

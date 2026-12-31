@@ -1,0 +1,701 @@
+.ac-root {
+  --mint: #8aefd6;
+  --gold: #ffcb83;
+  --edge: clamp(16px, 2.4vw, 36px);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8990;
+  color: #f5f5ec;
+  font:
+    550 15px/1.45 "Manrope Variable",
+    system-ui,
+    sans-serif;
+  background: linear-gradient(180deg, #0c10217a, transparent 17%, transparent 62%, #080d21b8);
+  -webkit-tap-highlight-color: transparent;
+}
+.ac-root[hidden] {
+  display: none;
+}
+.ac-root * {
+  box-sizing: border-box;
+}
+.ac-root button,
+.ac-root select,
+.ac-root input,
+.ac-root a,
+.ac-glass {
+  pointer-events: auto;
+}
+.ac-root button,
+.ac-root select {
+  color: inherit;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 720;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.ac-root button:hover,
+.ac-root select:hover {
+  background: #ffffff17;
+}
+.ac-root button:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+.ac-root button[aria-pressed="true"] {
+  color: var(--mint);
+}
+.ac-root :focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+.ac-root svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.ac-glass {
+  background: linear-gradient(120deg, #172231ef, #111626ed);
+  backdrop-filter: blur(20px);
+  border: 1px solid #fcffff30;
+  box-shadow:
+    0 9px 36px #060e2133,
+    inset 0 1px #ffffff08;
+}
+.ac-top {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  top: calc(env(safe-area-inset-top) + var(--edge));
+  left: var(--edge);
+  right: var(--edge);
+}
+.ac-root .ac-home,
+.ac-root .ac-logo {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1.55px;
+  gap: 12px;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: white;
+}
+.ac-logo svg {
+  width: 35px;
+  height: 35px;
+  color: var(--mint);
+}
+.ac-root .ac-home {
+  padding: 0 17px;
+  border-radius: 28px;
+  background: #101a2acd;
+  border: 1px solid #ffffff26;
+}
+.ac-top nav,
+.ac-view,
+.ac-float {
+  display: flex;
+  gap: 3px;
+  padding: 5px;
+  border-radius: 30px;
+}
+.ac-top nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px;
+}
+.ac-top nav button {
+  border-radius: 26px;
+  padding: 0 19px;
+  font-size: 15px;
+  min-height: 40px;
+}
+.ac-top nav button[aria-pressed="true"] {
+  background: var(--mint);
+  color: #11282d;
+}
+.ac-music nav button[aria-pressed="true"] {
+  background: var(--gold);
+  color: #281c22;
+}
+.ac-view button,
+.ac-float button {
+  padding: 0 12px;
+  border-radius: 30px;
+}
+.ac-root .ac-float .ac-radar {
+  background: var(--mint);
+  color: #0b2b35;
+}
+.ac-float {
+  position: absolute;
+  right: var(--edge);
+  top: calc(var(--edge) + env(safe-area-inset-top) + 64px);
+  font-size: 14px;
+}
+.ac-view svg,
+.ac-float svg {
+  width: 21px;
+  height: 21px;
+}
+.ac-panel,
+.ac-pop,
+.ac-notice {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 25px;
+}
+.ac-panel {
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+  width: min(calc(100% - var(--edge) * 2), 840px);
+  padding: 18px 24px 16px;
+}
+.ac-lesson,
+.ac-tools,
+.ac-song,
+.ac-modes,
+.ac-bars,
+.ac-range {
+  display: flex;
+  align-items: center;
+}
+.ac-lesson,
+.ac-song {
+  gap: 26px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #ffffff1f;
+}
+.ac-root .ac-title {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  text-align: left;
+  justify-content: start;
+  padding: 0;
+  gap: 1px;
+  cursor: pointer;
+  border-radius: 5px;
+}
+.ac-title strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(19px, 1.7vw, 24px);
+  font-weight: 770;
+  letter-spacing: -0.7px;
+  line-height: 1.3;
+}
+.ac-root .ac-title:hover {
+  color: var(--mint);
+  background: none;
+}
+.ac-title small,
+.ac-pop small {
+  color: var(--mint);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.ac-title svg {
+  width: 17px;
+}
+.ac-lesson p,
+.ac-pop p {
+  margin: 0;
+  color: #e3e5e9;
+  font-size: 15px;
+}
+.ac-lesson > p,
+.ac-lesson > div {
+  padding-left: 24px;
+  border-left: 1px solid #ffffff29;
+}
+.ac-tools {
+  gap: 12px;
+  padding-top: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ac-range {
+  flex: 1;
+  gap: 20px;
+}
+.ac-range b {
+  min-width: 72px;
+  color: var(--mint);
+  letter-spacing: 0.25px;
+}
+.ac-range output {
+  color: var(--gold);
+  min-width: 135px;
+  font-weight: 740;
+}
+.ac-root input[type="range"] {
+  accent-color: var(--mint);
+  min-width: 50px;
+  flex: 1;
+  cursor: pointer;
+  touch-action: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+}
+.ac-root .ac-primary {
+  padding: 0 19px;
+  background: var(--mint);
+  color: #102a31;
+  border-radius: 22px;
+  min-height: 43px;
+  font-weight: 800;
+}
+.ac-root .ac-primary:hover,
+.ac-music .ac-primary:hover {
+  background: white;
+}
+.ac-root .ac-primary svg {
+  width: 16px;
+}
+.ac-root .ac-answer {
+  flex: 1;
+  background: #ffffff11;
+  border: 1px solid #ffffff21;
+}
+.ac-root .ac-answer:hover {
+  background: #ffffff25;
+}
+.ac-ok {
+  color: var(--mint) !important;
+}
+.ac-warn {
+  color: var(--gold) !important;
+}
+.ac-pop {
+  z-index: 3;
+  top: 50%;
+  width: min(440px, 93%);
+  transform: translate(-50%, -50%);
+  padding: 20px 25px 26px;
+  background: #121d2afa;
+  overflow: auto;
+  max-height: 90dvh;
+}
+.ac-pop h2 {
+  margin: 10px 0 16px;
+  letter-spacing: -0.6px;
+  font-size: 25px;
+}
+.ac-pop p {
+  margin-bottom: 16px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.ac-pop a {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ac-pop header,
+.ac-root .ac-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ac-root .ac-row {
+  width: 100%;
+  min-height: 52px;
+  background: #ffffff0c;
+  margin: 8px 0;
+}
+.ac-root .ac-row:hover {
+  background: #ffffff21;
+}
+.ac-notice {
+  top: calc(68% - 34px);
+  font-size: 13px;
+  z-index: 5;
+  max-width: 90%;
+  width: max-content;
+  padding: 10px 20px;
+  pointer-events: none;
+}
+.ac-song {
+  gap: 18px;
+}
+.ac-song .ac-title select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+}
+.ac-song .ac-title:focus-within {
+  outline: 2px solid var(--mint);
+}
+.ac-music .ac-title small,
+.ac-music .ac-pop small {
+  color: var(--gold);
+}
+.ac-status {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ac-status b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mint);
+}
+.ac-status span {
+  color: #c3ccda;
+  font-size: 13px;
+}
+.ac-modes {
+  gap: 6px;
+}
+.ac-music select,
+.ac-modes button {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 13px;
+  background: #ffffff0d;
+  font-size: 14px;
+}
+.ac-music option {
+  background: #172231;
+  color: white;
+}
+.ac-music .ac-tools {
+  gap: 8px;
+}
+.ac-music .ac-primary {
+  color: #241b24;
+  background: var(--gold);
+}
+.ac-bars {
+  white-space: nowrap;
+  font-size: 14px;
+  gap: 5px;
+}
+.ac-bars button,
+.ac-music .ac-tools > button:first-child {
+  padding: 0 7px;
+}
+.ac-music input[type="range"] {
+  margin: 0 18px 0 4px;
+  accent-color: var(--gold);
+}
+.ac-root .ac-seat {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom) + 177px);
+  border: 1px solid #ffffff44;
+  background: #141d2cc9;
+  padding: 0 18px;
+  border-radius: 25px;
+}
+@media (max-width: 900px), (max-height: 720px) {
+  .ac-root {
+    --edge: 15px;
+    font-size: 13px;
+  }
+  .ac-panel {
+    padding: 13px 17px;
+    border-radius: 21px;
+    width: min(732px, calc(100% - 30px));
+  }
+  .ac-lesson,
+  .ac-song {
+    padding-bottom: 10px;
+    gap: 16px;
+  }
+  .ac-tools {
+    padding-top: 10px;
+  }
+  .ac-lesson > p,
+  .ac-lesson > div {
+    font-size: 14px;
+    padding-left: 17px;
+  }
+  .ac-top nav button {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .ac-root .ac-seat {
+    bottom: calc(159px + env(safe-area-inset-bottom));
+  }
+  .ac-range {
+    gap: 10px;
+  }
+  .ac-range output {
+    min-width: 115px;
+  }
+  .ac-top nav,
+  .ac-view,
+  .ac-float {
+    padding: 3px;
+  }
+  .ac-float {
+    top: calc(71px + env(safe-area-inset-top));
+  }
+  .ac-top .ac-home,
+  .ac-root .ac-logo {
+    font-size: 12px;
+  }
+}
+@media (max-width: 700px) {
+  .ac-top .ac-home span,
+  .ac-top .ac-logo span,
+  .ac-view span,
+  .ac-float span {
+    display: none;
+  }
+  .ac-root:not(.ac-music) .ac-float button:first-child span {
+    display: inline;
+  }
+  .ac-notice {
+    top: 56%;
+  }
+  .ac-root .ac-home {
+    min-height: 42px;
+    width: 42px;
+    padding: 0;
+  }
+  .ac-top nav button {
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 13px;
+    min-height: 36px;
+  }
+  .ac-root {
+    --edge: 11px;
+    font-size: 13px;
+  }
+  .ac-top nav {
+    left: 47%;
+  }
+  .ac-float {
+    top: calc(66px + env(safe-area-inset-top));
+  }
+  .ac-view button,
+  .ac-float button {
+    min-height: 35px;
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  .ac-root svg {
+    width: 18px;
+    height: 18px;
+  }
+  .ac-root .ac-logo svg {
+    width: 30px;
+    height: 30px;
+  }
+  .ac-panel {
+    width: calc(100% - 22px);
+    padding: 15px;
+  }
+  .ac-lesson {
+    display: grid;
+    gap: 9px;
+  }
+  .ac-lesson > p,
+  .ac-lesson > div {
+    border: 0;
+    padding: 0;
+    font-size: 14px;
+  }
+  .ac-root .ac-title {
+    display: flex;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+    align-items: center;
+    min-height: 30px;
+    flex: 1;
+  }
+  .ac-title strong {
+    font-size: 19px;
+  }
+  .ac-title small,
+  .ac-pop small {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .ac-tools {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .ac-range {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 3px;
+    min-width: 146px;
+  }
+  .ac-range output {
+    min-width: 0;
+    text-align: right;
+  }
+  .ac-range input {
+    grid-row: 2;
+    grid-column: span 2;
+  }
+  .ac-range b {
+    min-width: 0;
+  }
+  .ac-root .ac-primary {
+    padding: 0 12px;
+    font-size: 13px;
+    gap: 3px;
+    min-height: 40px;
+  }
+  .ac-root .ac-minimal {
+    padding: 0;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .ac-song {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+  .ac-song .ac-title {
+    grid-column: span 2;
+  }
+  .ac-status b,
+  .ac-status span {
+    font-size: 12px;
+  }
+  .ac-music select,
+  .ac-modes button,
+  .ac-bars button,
+  .ac-music .ac-tools > button:first-child {
+    font-size: 12px;
+    padding: 0 6px;
+    min-height: 34px;
+  }
+  .ac-music .ac-tools {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .ac-music input[type="range"] {
+    order: -1;
+    flex-basis: 100%;
+    margin: 0;
+    height: 15px;
+  }
+  .ac-bars {
+    gap: 0;
+    font-size: 12px;
+  }
+  .ac-root .ac-seat {
+    bottom: calc(215px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 380px) {
+  .ac-top nav button svg {
+    display: none;
+  }
+  .ac-root .ac-minimal {
+    flex-basis: 100%;
+  }
+  .ac-root .ac-primary {
+    padding: 0 8px;
+  }
+  .ac-song {
+    gap: 4px;
+  }
+  .ac-root .ac-answer {
+    padding: 0 8px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .ac-root {
+    --edge: 7px;
+  }
+  .ac-top,
+  .ac-float {
+    transform: scale(0.84);
+  }
+  .ac-float {
+    right: 7%;
+    top: 46px;
+  }
+  .ac-root .ac-panel {
+    padding: 7px 14px;
+    max-height: 36dvh;
+    overflow: auto;
+  }
+  .ac-root .ac-lesson,
+  .ac-song {
+    display: flex;
+    padding-bottom: 3px;
+    gap: 12px;
+  }
+  .ac-root .ac-title {
+    flex: none;
+  }
+  .ac-root .ac-title small,
+  .ac-seat.ac-glass,
+  .ac-music input[type="range"] {
+    display: none;
+  }
+  .ac-root .ac-lesson p {
+    font-size: 12px;
+  }
+  .ac-tools {
+    padding-top: 3px;
+    flex-wrap: nowrap;
+  }
+  .ac-range {
+    display: flex;
+    flex: 1;
+  }
+  .ac-root .ac-tools button,
+  .ac-root .ac-modes button,
+  .ac-root select {
+    min-height: 31px;
+  }
+}
+
+.ac-chess nav button[aria-pressed="true"] { background: #d3b9fa; color: #211731; }
+@media(max-width:940px) {
+  .ac-top nav button {padding: 0 11px;}
+  .ac-top .ac-logo span, .ac-top .ac-home span { display:none; }
+}
+@media(max-width:615px) {
+  .ac-top nav button {font-size:12px; padding: 0 7px;}
+  .ac-top nav button svg {display:none;}
+  .ac-top nav {left:calc(50% - 14px);}
+}
+@media(max-width:370px) {
+  .ac-top nav button {font-size:11px; padding:0 4px;}
+  .ac-top nav {gap:0;left:calc(50% - 11px);}
+  .ac-top .ac-view button {padding: 0 5px;}
+  .ac-root .ac-home {width:32px;}
+}
+
+.ac-home .ac-online {display:block; text-align:left; color:#88ebd9; font-size:11px; font-weight:650; letter-spacing:0;}
+@media (max-width: 430px) {
+  .ac-root .ac-float .ac-practice svg {display:none}
+  .ac-root .ac-float button {padding: 0 6px}
+}

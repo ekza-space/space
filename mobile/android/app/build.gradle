@@ -3,6 +3,7 @@ apply plugin: 'com.android.application'
 android {
     namespace 'com.wotori.ekzaspace'
     compileSdk 36
+    sourceSets.main.assets.srcDir "../../offline"
 
     buildFeatures { buildConfig = true }
     buildTypes {

@@ -1,0 +1,382 @@
+.ac-root.mu-root {
+  --ink: #101c26;
+  --gold: #ffe0a6;
+  --line: #b7d4da36;
+  --top: calc(var(--edge) + env(safe-area-inset-top));
+  --base: calc(var(--edge) + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #061528a8, transparent 23%, transparent 60%, #051020a8);
+  font-size: 14px;
+}
+.mu-root .ac-glass {
+  border: 1px solid var(--line);
+  background: linear-gradient(126deg, #132c36ef, #101e30f7);
+  border-radius: 20px;
+}
+.mu-root header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: absolute;
+  top: var(--top);
+  left: var(--edge);
+  right: var(--edge);
+  z-index: 2;
+}
+.mu-root header button:last-child.ac-glass {
+  margin-left: auto;
+}
+.mu-root nav {
+  display: flex;
+}
+.mu-root .ac-glass button:hover,
+.mu-root header button:hover {
+  background: #294958;
+}
+.mu-root small {
+  display: block;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1.55px;
+  text-transform: uppercase;
+}
+.mu-root h2,
+.mu-root h1 {
+  margin: 0;
+  font:
+    normal 30px/1.14 Georgia,
+    "Times New Roman",
+    serif;
+}
+.mu-gallery h1 {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: var(--top);
+  font-size: clamp(28px, 3.3vw, 48px);
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 2px 12px #071323;
+}
+.mu-steps,
+.mu-transport,
+.mu-years,
+.mu-chapters,
+.mu-link div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mu-card {
+  position: absolute;
+  text-align: center;
+  width: min(464px, calc(100% - var(--edge) * 2));
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--base);
+  padding: 15px 18px;
+}
+.mu-card small {
+  margin-bottom: 5px;
+}
+.mu-card .mu-steps button {
+  border-radius: 100%;
+  border: 1px solid var(--line);
+  padding: 0;
+  width: 40px;
+  flex-shrink: 0;
+}
+.mu-root button.mu-gold {
+  background: var(--gold);
+  color: var(--ink);
+  border-radius: 28px;
+  min-height: 42px;
+}
+.mu-root .ac-glass button.mu-gold:hover {
+  background: #fff0cd;
+}
+.mu-card .mu-gold {
+  width: 100%;
+}
+.mu-years {
+  margin: 9px 0;
+  gap: 2px;
+}
+.mu-root .mu-years button,
+.mu-root .mu-chapters button {
+  min-height: 32px;
+  flex: 1;
+  padding: 0 5px;
+  font-size: 13px;
+  color: #bed4d8;
+  font-variant-numeric: tabular-nums;
+}
+.mu-root .mu-years button[aria-pressed="true"],
+.mu-root .mu-chapters button[aria-pressed="true"] {
+  color: var(--mint);
+  background: #78dfca20;
+}
+.mu-viewer,
+.mu-records {
+  position: absolute;
+  padding: 22px;
+  max-height: calc(100% - var(--top) - var(--base) - 56px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.mu-root .mu-viewer {
+  width: min(38vw, 366px);
+  right: var(--edge);
+  top: calc(50% + 24px);
+  transform: translateY(-50%);
+}
+.mu-viewer h2,
+.mu-records h2 {
+  margin-top: 5px;
+}
+.mu-names {
+  font-size: 13px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  color: #b1ccce;
+}
+.mu-viewer p,
+.mu-records p {
+  color: #ebf3ee;
+  margin: 15px 0;
+  line-height: 1.6;
+}
+.mu-viewer p {
+  min-height: 6.4em;
+}
+.mu-chapters {
+  margin: 8px 0 15px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.mu-root .mu-viewer input[type="range"] {
+  width: 100%;
+  accent-color: var(--mint);
+  margin: 7px 0;
+}
+.mu-transport {
+  justify-content: center;
+  gap: 10px;
+}
+.mu-transport .mu-gold {
+  width: 67px;
+}
+.mu-root .mu-invite {
+  width: 100%;
+  color: var(--mint);
+  border: 1px solid #78dfca59;
+  margin-top: 14px;
+}
+.mu-link {
+  margin-top: 14px;
+}
+.mu-link div {
+  margin-top: 4px;
+}
+.mu-link input {
+  flex: 1;
+  min-width: 0;
+  background: #051820;
+  color: #c5e0dc;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.mu-link button {
+  padding: 0 6px;
+}
+.mu-root .mu-error {
+  position: absolute;
+  top: calc(var(--top) + 52px);
+  left: var(--edge);
+  max-width: 90%;
+  white-space: normal;
+  z-index: 3;
+}
+.mu-records {
+  width: min(650px, calc(100% - var(--edge) * 2));
+  left: 50%;
+  top: calc(var(--top) + 56px);
+  transform: translateX(-50%);
+}
+.mu-records h2 {
+  margin-right: auto;
+}
+.mu-records table {
+  border-collapse: collapse;
+  text-align: right;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.mu-records td,
+.mu-records th {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.mu-records th {
+  font-size: 11px;
+  color: #b4d2d7;
+}
+.mu-records td:nth-child(2),
+.mu-records th:nth-child(2) {
+  text-align: left;
+}
+.mu-records td:nth-child(3) {
+  color: var(--gold);
+}
+.mu-root .mu-game {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  text-align: left;
+  justify-content: space-between;
+  padding: 12px 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mu-game div + div {
+  text-align: right;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.mu-game small {
+  font-size: 10px;
+  letter-spacing: 1px;
+  margin-bottom: 3px;
+}
+@media (max-width: 990px) {
+  .mu-gallery h1 {
+    top: calc(var(--top) + 50px);
+  }
+  .mu-viewer,
+  .mu-records {
+    padding: 14px;
+  }
+  .mu-root h2 {
+    font-size: 22px;
+  }
+  .mu-root .mu-chapters {
+    gap: 0;
+  }
+  .mu-root .mu-chapters button {
+    font-size: 11px;
+  }
+  .ac-root.mu-root {
+    font-size: 13px;
+  }
+}
+@media (max-width: 759px) and (orientation: portrait) {
+  .mu-root .mu-viewer {
+    width: auto;
+    top: auto;
+    bottom: var(--base);
+    left: var(--edge);
+    transform: none;
+    max-height: 46%;
+  }
+  .mu-viewer .mu-names {
+    margin: 3px 0 0;
+    font-size: 12px;
+  }
+  .mu-viewer p {
+    margin: 6px 0;
+    min-height: 0;
+    line-height: 1.4;
+  }
+  .mu-chapters {
+    margin: 3px 0;
+    padding: 0;
+  }
+  .mu-root .mu-viewer input[type="range"] {
+    margin: 1px 0;
+  }
+  .mu-root .mu-invite,
+  .mu-link {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 700px) {
+  .mu-root header {
+    gap: 6px;
+  }
+  .mu-root header button {
+    padding: 0 9px;
+    gap: 4px;
+  }
+  .mu-root small {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .mu-card {
+    padding: 12px;
+  }
+  .mu-card .mu-steps button {
+    width: 32px;
+    min-height: 32px;
+  }
+  .mu-records td,
+  .mu-records th {
+    padding: 7px 2px;
+    font-size: 10px;
+  }
+  .mu-records th {
+    font-size: 9px;
+  }
+  .mu-records .mu-steps button {
+    padding: 0 5px;
+  }
+}
+@media (max-height: 600px) {
+  .mu-root .mu-card {
+    width: min(97%, 390px);
+    padding: 7px 12px;
+  }
+  .mu-card h2 {
+    font-size: 19px;
+  }
+  .mu-card small {
+    margin: 0;
+    font-size: 9px;
+  }
+  .mu-card .mu-years {
+    margin: 0;
+  }
+  .mu-card .mu-years button {
+    min-height: 26px;
+  }
+  .mu-card button.mu-gold {
+    min-height: 32px;
+  }
+  .mu-gallery h1 {
+    display: none;
+  }
+  .mu-root .mu-viewer {
+    width: 39vw;
+    padding: 10px;
+    right: 6px;
+    font-size: 12px;
+  }
+  .mu-viewer p {
+    min-height: 0;
+    margin: 6px 0;
+  }
+  .mu-root .mu-chapters {
+    margin: 0;
+    padding: 0;
+  }
+  .mu-root .mu-chapters button {
+    padding: 0 2px;
+    font-size: 10px;
+  }
+  .mu-root .mu-transport {
+    gap: 0;
+  }
+}

@@ -97,6 +97,7 @@ export function advanceMovementPublisher(
     payload: {
       position,
       rotation: pose.rotationY,
+      ...(pose.sprint ? { sprint: true } : {}),
       seq: sequence,
       sentAt,
     },

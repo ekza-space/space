@@ -56,6 +56,9 @@ export function useInput(s: Nightshift, mobile: boolean, enabled: boolean) {
     if (!enabled) return;
     sound();
     s.start();
+    lock();
+  };
+  const lock = () => {
     if (!mobile && area.current?.requestPointerLock) {
       try {
         const request = area.current.requestPointerLock();
@@ -152,8 +155,7 @@ export function useInput(s: Nightshift, mobile: boolean, enabled: boolean) {
     }
     function move(e: MouseEvent) {
       if (!enabled || mobile || s.mode !== "live") return;
-      if (document.pointerLockElement === root || e.buttons)
-        s.look(e.movementX * 0.00235, e.movementY * 0.00235);
+      if (document.pointerLockElement === root || e.buttons) s.look(e.movementX * 0.00235, e.movementY * 0.00235);
     }
     function press(e: MouseEvent) {
       if (
@@ -166,6 +168,7 @@ export function useInput(s: Nightshift, mobile: boolean, enabled: boolean) {
       )
         return;
       e.preventDefault();
+      if (s.online && !document.pointerLockElement) lock();
       if (e.button === 0) {
         s.trigger = true;
         s.fire();

@@ -1,0 +1,209 @@
+.local-scene {
+  height: 100%;
+  touch-action: none;
+}
+.local-scene .ac-top {
+  left: max(env(safe-area-inset-left), var(--edge));
+  right: max(env(safe-area-inset-right), var(--edge));
+}
+.local-scene .ac-top nav {
+  left: 50%;
+}
+.local-scene .ac-float {
+  right: max(var(--edge), env(safe-area-inset-right));
+}
+.local-scene .ac-home span {
+  display: none;
+}
+.local-scene .ac-home.ac-glass {
+  padding: 0 12px;
+}
+.local-scene .ac-view button {
+  padding: 0 10px;
+}
+.local-scene .ac-home svg,
+.local-scene .ac-view svg {
+  flex-shrink: 0;
+}
+.local-home {
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  display: flex;
+  color: #f9fbff;
+  background: radial-gradient(ellipse at 86% 0%, #232c50, transparent 56%), #0b1120;
+  font:
+    550 16px "Manrope Variable",
+    system-ui,
+    sans-serif;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+.local-home > div {
+  width: min(100%, 1080px);
+  margin: auto;
+}
+.local-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 840;
+  letter-spacing: 2.4px;
+  color: #90f4da;
+}
+.local-home h1 {
+  font-size: clamp(34px, 4vw, 48px);
+  font-weight: 820;
+  letter-spacing: -0.04em;
+  margin: 20px 0 4px;
+}
+.local-home p {
+  margin: 0 0 26px;
+  color: #c3cee0;
+}
+.local-home section {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.local-home button {
+  padding: 0;
+  text-align: left;
+  background: #192235;
+  color: white;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid #fff2;
+  display: grid;
+  align-items: center;
+  transition: transform 0.18s;
+}
+.local-home button:hover {
+  transform: translateY(-3px);
+  border-color: #90f4da;
+}
+.local-home img {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+.local-home span {
+  padding: 20px;
+  display: grid;
+  gap: 5px;
+}
+.local-home b {
+  font-size: 23px;
+}
+.local-home small {
+  color: #c7cfee;
+  font-size: 14px;
+}
+.local-home i {
+  position: absolute;
+  right: 17px;
+  bottom: 32px;
+  font: 26px/1 system-ui;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .local-home section {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .local-home button {
+    min-height: clamp(110px, 19vh, 166px);
+  }
+  .local-home img {
+    position: absolute;
+    width: 72%;
+    right: 0;
+    height: 100%;
+    mask-image: linear-gradient(to right, transparent 0%, black 78%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 78%);
+  }
+  .local-home span {
+    position: relative;
+    text-shadow: 0 2px 6px #10172a;
+  }
+  .local-home i {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .local-home {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .local-home h1 {
+    font-size: 26px;
+    margin: 6px 0;
+  }
+  .local-home span {
+    padding: 9px;
+  }
+  .local-home b {
+    font-size: 16px;
+  }
+  .local-home small,
+  .local-home p {
+    font-size: 12px;
+  }
+  .local-home p {
+    margin-bottom: 10px;
+  }
+  .local-home i {
+    display: none;
+  }
+}
+.local-scene {
+  color-scheme: dark;
+}
+.local-scene .ac-music select {
+  color: #f5f6fa;
+  background-color: #243247;
+}
+.local-scene .ac-music .ac-title select {
+  opacity: 0;
+}
+.local-opening {
+  position: absolute;
+  inset: 38% 0 auto;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  gap: 14px;
+  color: #dcf6ef;
+  font:
+    650 16px "Manrope Variable",
+    system-ui;
+  pointer-events: none;
+}
+.local-opening:before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border: 3px solid #74efd548;
+  border-top-color: #92f2d5;
+  border-radius: 50%;
+  animation: local-busy 0.85s linear infinite;
+}
+@keyframes local-busy {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.local-scene button,
+.local-home button {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.local-scene .ac-root {
+  -webkit-user-select: none;
+  user-select: none;
+}

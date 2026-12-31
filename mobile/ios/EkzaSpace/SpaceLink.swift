@@ -95,3 +95,32 @@ enum SceneCheck {
         }
     }
 }
+
+// These are bundled entry points, never parsed as invitations or shared rooms.
+enum LocalWorld: String, CaseIterable {
+    case chess, piano, academy
+
+    var title: String {
+        switch self {
+        case .chess: return NSLocalizedString("Chess", comment: "Offline library")
+        case .piano: return NSLocalizedString("Piano", comment: "Offline library")
+        case .academy: return NSLocalizedString("Lecture hall", comment: "Offline library")
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .chess: return NSLocalizedString("5 puzzles · two players", comment: "Offline library")
+        case .piano: return NSLocalizedString("15 Bach inventions", comment: "Offline library")
+        case .academy: return NSLocalizedString("Calculus and radar games", comment: "Offline library")
+        }
+    }
+
+    static func permits(_ url: URL, file: URL) -> Bool {
+        guard url.isFileURL, url.host == file.host, url.path == file.path,
+              url.query == nil, url.user == nil, url.password == nil, url.port == nil
+        else { return false }
+        guard let fragment = url.fragment else { return true }
+        return fragment == "home" || fragment == "museum" || fragment == "radar" || fragment == "duel" || LocalWorld(rawValue: fragment) != nil
+    }
+}

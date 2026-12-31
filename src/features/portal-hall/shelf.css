@@ -189,6 +189,12 @@
     repeating-linear-gradient(115deg, #6b502d 0 12px, #14191c 12px 24px);
 }
 .shelf-night:hover { border-color: #ffbb63; }
+.shelf-radar {
+  border-color: #65f8da60;
+  color: #83ffde;
+  background: radial-gradient(ellipse at 86% 136%, #5651c8, transparent 56%), linear-gradient(110deg, #123f4a, #141e45);
+}
+.shelf-radar:hover { border-color: #83ffde; }
 .shelf-night span { font-size: 12px; font-weight: 550; }
 .shelf-night strong { display: block; color: white; font-size: 21px; font-weight: 850; letter-spacing: -.6px; }
 .shelf-night b { margin-left: auto; font: bold 12px monospace; }
@@ -196,3 +202,45 @@
   .shelf-night { padding: 12px; gap: 10px; }
   .shelf-night b { font-size: 10px; }
 }
+
+.shelf-academy { display: flex; gap: 12px; margin-bottom: 14px; }
+.shelf-academy button {
+  flex: 1;
+  display: flex;
+  padding: 14px;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(110deg, #1d4855, #171e39);
+  border: 1px solid #65f8da60;
+  border-radius: 18px;
+  font-size: 17px;
+}
+.shelf-academy button + button { background: linear-gradient(110deg, #56403b, #201938); border-color: #efb26b80; }
+.shelf-academy button:hover { border-color: white; }
+.shelf-academy b { font: 28px Georgia, serif; color: #a3ffec; }
+.shelf-academy button + button b { color: #ffcd8d; }
+.shelf-academy small { margin-left: auto; opacity: .8; font-size: 12px; }
+@media (max-width: 650px) {
+  .shelf-academy button { font-size: 14px; padding: 10px 6px; justify-content: center; gap: 6px; }
+  .shelf-academy small { display: none; }
+}
+.shelf-academy button:nth-child(3) { background: linear-gradient(110deg, #423454, #182030); border-color: #c299ef80; }
+.shelf-academy button:nth-child(3) b { color: #dec2ff; }
+.shelf-academy button:nth-child(3):hover { border-color: white; }
+@media (max-width: 1030px) {
+  .shelf-academy small { display: none; }
+}
+@media (max-width: 530px) {
+  .shelf-academy { gap: 6px; }
+  .shelf-academy button { flex-direction: column; font-size: 12px; }
+}
+.shelf-towers {
+  color: #ffe4a0;
+  background: linear-gradient(110deg, #19516b, #342161 60%, #802f32);
+}
+.shelf-life {
+  color: #a4f5dd;
+  border-color: #9ee8d65e;
+  background: radial-gradient(ellipse at 68% 115%, #d17e4645, transparent 56%), linear-gradient(115deg,#1b4949,#0d202f);
+}
+.shelf-life:hover {border-color:#a4f5dd}

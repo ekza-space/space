@@ -1,0 +1,7 @@
+{
+  "name":"ekza-private-relay",
+  "private":true,
+  "type":"module",
+  "scripts":{"test":"node --test *.test.mjs"},
+  "dependencies":{"tweetnacl":"1.0.3","ws":"8.23.4"}
+}

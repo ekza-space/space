@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { getSocketUrl } from "../../config/appConfig";
@@ -182,7 +183,7 @@ export function useRoomSession({
       });
     } catch (error) {
       if (authAttemptRef.current !== attempt) return;
-      const reason = error instanceof Error ? error.message : "Signature rejected";
+      const reason = error instanceof Error ? error.message : tr("Signature rejected");
       setAuthState({ status: "rejected", reason });
     } finally {
       if (authAttemptRef.current === attempt) {
@@ -197,7 +198,7 @@ export function useRoomSession({
     const current = currentSessionRef.current;
     if (!socketClient?.connected || (!current.nickname && !current.avatar)) return;
     socketClient.emit(REALTIME_EVENTS.setUserData, {
-      nickname: current.nickname || "Unknown",
+      nickname: current.nickname || tr("Unknown"),
       avatar: current.avatar,
       avatarHeightScale: current.avatarHeightScale,
       presenceToken: current.presenceToken,

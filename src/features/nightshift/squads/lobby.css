@@ -1,0 +1,545 @@
+.ns .ns-deploy-row {
+  display: flex;
+  gap: 12px;
+  pointer-events: none;
+}
+.ns .ns-deploy-row > button {
+  pointer-events: auto;
+}
+.ns .ns-squads {
+  color: #f5fff9;
+  background: linear-gradient(105deg, #163d46f2, #0e242af2);
+  border: 1px solid #73dfd7a8;
+  border-left: 3px solid #68efe0;
+  padding: 0 20px;
+  letter-spacing: 1.3px;
+  font-size: 14px;
+  text-transform: uppercase;
+  gap: 13px;
+}
+.ns-squads svg {
+  width: 26px;
+  height: 24px;
+}
+.ns .ns-squads:hover {
+  background: #1b6267;
+}
+.ns .nl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: var(--t) var(--r) var(--b) var(--l);
+  background: linear-gradient(115deg, #070e15d6, #1026358f);
+  backdrop-filter: blur(8px);
+  --aqua: #63e4d7;
+  --line: #c8eeff24;
+}
+.ns .nl * {
+  touch-action: pan-y;
+}
+.nl-shell {
+  width: min(878px, 100%);
+  min-width: 0;
+}
+.nl-head,
+.nl-team,
+.nl-plan > div,
+.nl-invite,
+.nl-seat,
+.nl-tag,
+.nl-pair,
+.nl form > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.nl-head {
+  padding-bottom: 14px;
+}
+.nl small,
+.nl label,
+.nl-head button,
+.nl-team,
+.ns-count small {
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  font-size: 11px;
+}
+.nl-head small {
+  color: #d4dee2;
+  letter-spacing: 2.6px;
+}
+.nl-head b {
+  color: var(--gold);
+  margin: 0 7px;
+}
+.nl-deck {
+  border-top: 3px solid var(--gold);
+  background: linear-gradient(130deg, #17232dfc, #0c161cfb);
+  display: grid;
+  grid-template-columns: 1.68fr 1fr;
+  box-shadow: 0 22px 110px #0007;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 23px), calc(100% - 23px) 100%, 0 100%);
+}
+.nl-main,
+.nl-plan {
+  padding: clamp(20px, 3vw, 34px);
+  min-width: 0;
+}
+.nl .nl-tag {
+  justify-content: flex-start;
+  color: var(--gold);
+}
+.nl-tag:before {
+  content: "";
+  height: 8px;
+  width: 8px;
+  background: var(--gold);
+  transform: rotate(45deg);
+}
+.nl h2 {
+  margin: 8px 0 15px;
+  line-height: 1.01;
+  font-size: clamp(29px, 3.8vw, 48px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+.nl p,
+.nl-caption,
+.nl-confirm {
+  color: #becdd2;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.nl p[role="alert"],
+.nl-confirm p {
+  color: #ffb589;
+}
+.nl .nl-tip {
+  font-size: 12px;
+  margin: 12px 0 0;
+}
+.ns .nl button {
+  padding: 11px 15px;
+  min-height: 43px;
+  background: #a6eafa0b;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  line-height: 1.15;
+  transition: background 0.15s;
+}
+.ns .nl button:hover {
+  background: #b3edff24;
+}
+.ns .nl button:focus-visible,
+.nl input:focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: 3px;
+}
+.ns .nl .nl-action {
+  color: #11191e;
+  background: var(--gold);
+  border: 0;
+  font-weight: 840;
+  width: 100%;
+  font-size: 15px;
+}
+.ns .nl .nl-action:hover {
+  background: #ffcb6e;
+}
+.ns .nl .nl-action[aria-pressed="true"] {
+  color: var(--aqua);
+  background: #143934;
+}
+.nl input {
+  font-size: 16px;
+  box-sizing: border-box;
+  min-width: 0;
+  background: #08121aaa;
+  color: white;
+  border: 1px solid #d5faff33;
+  margin: 0;
+  height: 45px;
+  padding: 0 12px;
+  width: 100%;
+  border-radius: 4px;
+  user-select: text;
+  touch-action: auto;
+  letter-spacing: 0;
+  font-weight: 550;
+}
+.nl label {
+  display: block;
+  color: #a6c1cb;
+}
+.nl label input {
+  margin-top: 8px;
+}
+.nl-pair {
+  margin: 14px 0 0;
+  align-items: stretch;
+}
+.nl-pair button {
+  flex: 1;
+}
+.nl form {
+  margin-top: 25px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.nl form label {
+  margin-bottom: 8px;
+}
+.nl form button {
+  white-space: nowrap;
+}
+.nl-plan {
+  background: linear-gradient(157deg, #30516042, #08151d33);
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.nl-plan > div {
+  color: var(--aqua);
+}
+.nl-plan span {
+  font-size: 12px;
+}
+.nl-map {
+  display: block;
+  width: 100%;
+  height: clamp(175px, 30vh, 270px);
+  margin: 14px auto;
+}
+.nl-plan p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.nl-squads {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.ns [data-team="0"] {
+  --side: #6ce4d9;
+}
+.ns [data-team="1"] {
+  --side: #ff885d;
+}
+.nl-team {
+  padding: 10px;
+  color: var(--side);
+  border-top: 2px solid currentColor;
+  background: #07131780;
+}
+.nl-team strong {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-align: right;
+}
+.nl-seat {
+  padding: 11px;
+  justify-content: flex-start;
+  min-width: 0;
+  background: #aecbe907;
+  border-bottom: 1px solid var(--line);
+  min-height: 59px;
+}
+.nl-seat[data-me="true"] {
+  background: #d9ecf112;
+  box-shadow: inset 2px 0 var(--side);
+}
+.nl-seat i {
+  font: 11px monospace;
+  color: #96aabc;
+}
+.nl-seat div {
+  min-width: 0;
+}
+.nl-seat bdi {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.nl-seat span {
+  display: block;
+  font-size: 11px;
+  color: #a1b5c3;
+  font-weight: 500;
+  min-height: 14px;
+  margin-top: 3px;
+}
+.nl-seat[data-ready="true"] span {
+  color: var(--aqua);
+}
+.nl-invite {
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.nl-invite small {
+  display: block;
+  color: #a5bdc6;
+  font-size: 10px;
+}
+.nl-invite code {
+  font: 600 16px/1.6 monospace;
+  letter-spacing: 1px;
+  user-select: all;
+  white-space: nowrap;
+}
+.ns .nl-invite button {
+  color: var(--aqua);
+  font-size: 13px;
+}
+.ns-sides,
+.ns-sides > div,
+.ns-sides i {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ns-sides {
+  position: absolute;
+  top: var(--t);
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 120px;
+  pointer-events: none;
+}
+.ns-sides > div {
+  padding: 6px 12px;
+  color: var(--side);
+  border-top: 2px solid currentColor;
+  background: #0e151deb;
+  height: 38px;
+  letter-spacing: 0.7px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.ns-sides > div[data-team="1"] {
+  flex-direction: row-reverse;
+}
+.ns-sides > div[data-own="true"] strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ns-sides em {
+  font-size: 20px;
+  font-style: normal;
+}
+.ns-sides i {
+  gap: 3px;
+}
+.ns-sides b {
+  height: 13px;
+  width: 6px;
+  background: currentColor;
+  transform: skewX(-11deg);
+}
+.ns-sides b[data-up="false"] {
+  opacity: 0.25;
+}
+.ns-count,
+.ns-watch,
+.ns-disconnected {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  background: #07141ceb;
+  color: white;
+  line-height: 1.3;
+  padding: 10px 19px;
+}
+.ns-count {
+  top: 45%;
+  width: min(460px, 86%);
+  transform: translate(-50%, -50%);
+  padding: 22px 10px;
+  border-top: 2px solid var(--gold);
+}
+.ns-count strong,
+.ns-count b,
+.ns-count span {
+  display: block;
+}
+.ns-count strong {
+  font-size: 68px;
+  line-height: 1;
+  margin: 8px 0;
+  color: var(--gold);
+}
+.ns-count b {
+  font-size: 19px;
+}
+.ns-count span {
+  color: #8de9de;
+  margin-top: 6px;
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+.ns-watch {
+  bottom: 22%;
+}
+.ns-disconnected {
+  top: calc(var(--t) + 77px);
+  color: var(--gold);
+  font-size: 12px;
+}
+@media (max-width: 860px), (max-height: 570px) {
+  .nl-deck {
+    grid-template-columns: 1fr;
+  }
+  .nl-shell {
+    width: min(558px, 100%);
+  }
+  .nl-plan {
+    padding: 12px 20px 20px;
+    border: 0;
+  }
+  .nl-plan > div,
+  .nl-map {
+    display: none;
+  }
+  .nl-plan p {
+    font-size: 12px;
+  }
+  .nl-head {
+    padding-bottom: 8px;
+  }
+  .nl-main {
+    padding: 18px;
+  }
+  .nl h2 {
+    font-size: 30px;
+  }
+  .nl-seat {
+    padding: 7px;
+    gap: 6px;
+    min-height: 52px;
+  }
+  .ns-sides {
+    gap: 103px;
+  }
+  .ns-sides strong {
+    display: none;
+  }
+  .ns-sides > div {
+    padding: 4px 8px;
+    gap: 6px;
+    height: 34px;
+  }
+}
+@media (max-width: 540px) {
+  .ns .ns-deploy-row {
+    gap: 8px;
+    max-width: 93%;
+  }
+  .ns .ns-deploy-row .ns-deploy {
+    width: auto;
+    min-width: 0;
+    padding: 0 12px;
+    flex: auto;
+    font-size: 12px;
+    letter-spacing: 0.7px;
+  }
+  .ns .ns-squads {
+    padding: 0 12px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .nl-team {
+    flex-wrap: wrap;
+    gap: 4px;
+    letter-spacing: 0.5px;
+    padding: 7px;
+  }
+  .nl-team strong {
+    letter-spacing: 0.5px;
+    font-size: 9px;
+  }
+  .nl-squads {
+    gap: 6px;
+  }
+  .nl-seat i {
+    display: none;
+  }
+  .nl-seat bdi {
+    font-size: 14px;
+  }
+  .ns .nl button {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .nl-invite code {
+    font-size: 14px;
+  }
+  .nl-invite {
+    gap: 5px;
+  }
+  .nl-head small {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .nl .nl-pair button {
+    min-width: 0;
+  }
+  .nl form {
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+  .ns-sides {
+    gap: 86px;
+  }
+  .ns-sides > div {
+    padding: 3px 6px;
+  }
+  .ns-sides i {
+    display: none;
+  }
+  .ns-count strong {
+    font-size: 50px;
+  }
+}
+@media (max-height: 500px) {
+  .nl-main {
+    padding: 12px 18px;
+  }
+  .nl h2 {
+    font-size: 22px;
+    margin: 6px 0;
+  }
+  .nl-squads,
+  .nl-pair,
+  .nl-caption,
+  .nl-invite {
+    margin: 7px 0;
+  }
+  .nl-seat {
+    min-height: 38px;
+    padding: 3px 8px;
+  }
+  .nl-seat bdi {
+    font-size: 13px;
+  }
+  .nl-team {
+    padding: 5px 9px;
+  }
+  .nl-plan {
+    padding: 6px 18px 12px;
+  }
+}

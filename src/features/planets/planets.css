@@ -52,6 +52,11 @@
     radial-gradient(circle, #d7e7ff55 .65px, transparent 1.3px) 0 0/73px 121px,
     radial-gradient(circle, #b2c4ff55 .5px, transparent 1px) 33px 64px/59px 47px;
 }
+.pr-collection .pr-learn {
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  margin: 0 0 12px; padding: 10px 15px; border-radius: 16px;
+  color: #83ffde; background: linear-gradient(110deg, #123f4a, #302a78);
+}
 .pr-wrap {
   position:relative;
   margin:auto;

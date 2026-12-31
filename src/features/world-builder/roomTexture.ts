@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { MODEL_LIMITS } from "./roomModelPool";
 
 // Common glTF raster headers. This is a cheap admission check before
@@ -75,9 +76,9 @@ export function textureBudget() {
     if (!size) return;
     const [width, height] = size;
     if (!width || !height || Math.max(width, height) > MODEL_LIMITS.textureSide) {
-      throw new Error("Room texture exceeds dimension limit");
+      throw new Error(tr("Room texture exceeds dimension limit"));
     }
     memory += Math.ceil(width * height * 4 * 4 / 3);
-    if (memory > MODEL_LIMITS.memory) throw new Error("Room textures exceed memory limit");
+    if (memory > MODEL_LIMITS.memory) throw new Error(tr("Room textures exceed memory limit"));
   };
 }

@@ -3,11 +3,12 @@ import type { HubAvatar } from "./hubCatalogue";
 
 export type Look = Pick<HubAvatar, "reference" | "name" | "author" | "collection" | "preview"> & {
   builtinId?: string;
+  keywords?: string;
 };
 
 export const builtins: Look[] = DEFAULT_AVATARS.map(item => ({
   reference: item.url, name: item.name, author: item.author, collection: item.collection,
-  preview: item.thumbnail || "", builtinId: item.id,
+  preview: item.thumbnail || "", builtinId: item.id, keywords: item.keywords,
 }));
 
 export const favoritesKey = "ekza.avatar.favorites.v1";

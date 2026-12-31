@@ -1,6 +1,51 @@
 {
   "rewrites": [
-    { "source": "/s/:id", "destination": "/api/og/:id" },
-    { "source": "/((?!api/|s/).*)", "destination": "/index.html" }
+    {
+      "source": "/api/v1/room-assets/:room([0-9]+)/:hash([0-9a-f]{64})",
+      "destination": "https://wss.ekza.io/api/v1/room-assets/:room/:hash"
+    },
+    {
+      "source": "/admin",
+      "destination": "/pulse.html"
+    },
+    {
+      "source": "/admin/pulse",
+      "destination": "/pulse.html"
+    },
+    {
+      "source": "/api/pulse/visit",
+      "destination": "https://wss.ekza.io/api/v1/pulse/visit"
+    },
+    {
+      "source": "/api/pulse/report",
+      "destination": "https://wss.ekza.io/api/v1/pulse/report"
+    },
+    {
+      "source": "/s/:id",
+      "destination": "/api/og/:id"
+    },
+    {
+      "source": "/((?!api/|s/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(admin|admin/pulse|pulse.html)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
+    }
   ]
 }

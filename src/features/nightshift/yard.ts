@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import * as T from "three";
 import { Kit, canvas, half, haze, patina, random } from "./kit";
 import { blocks, relay, type Block } from "./layout";
@@ -189,7 +190,7 @@ function warehouse(k: Kit, glow: Kit, mark: Mark, b: Block) {
   k.box(x, 1, z, w + 0.18, 2, d + 0.18, 0x3f4a52);
   k.box(x, h, z, w + 0.77, 0.34, d + 0.77, dark);
   k.box(x, h - 0.61, z, w + 0.22, 0.28, d + 0.22, 0xd07235);
-  mark("PIER 09", x, h - 2, z + d / 2 + 0.12, w * 0.8);
+  mark(tr("PIER 09"), x, h - 2, z + d / 2 + 0.12, w * 0.8);
   for (const side of [-1, 1]) {
     const X = x + side * (w / 2 + 0.1);
     for (let j = z - d / 2 + 0.24; j < z + d / 2; j += 2) {

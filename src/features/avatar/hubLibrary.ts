@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { downloadVerifiedRendition } from "@ekza/ts-sdk/passport";
 import type { AvatarModel } from "@ekza/ts-sdk/web";
 import { HUB_GATEWAY, checkHubModel, parseHubCatalogue, type HubAvatar } from "./hubCatalogue";
@@ -41,7 +42,7 @@ let recent: { reference: string; blob: Blob } | undefined;
 export async function loadHubModel(reference: string, signal: AbortSignal) {
   if (recent?.reference === reference) return recent.blob;
   const item = (await loadHubCatalogue()).find(entry => entry.reference === reference);
-  if (!item || signal.aborted) throw new Error("Hub avatar unavailable");
+  if (!item || signal.aborted) throw new Error(tr("Hub avatar unavailable"));
   const bytes = await download(item, "vrm", signal);
   checkHubModel(bytes);
   const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "model/gltf-binary" });
@@ -56,7 +57,7 @@ export async function acquireHubAvatar(reference: string, signal: AbortSignal): 
   while (loading.size >= 2 && !signal.aborted) {
     await Promise.race(loading).catch(() => undefined);
   }
-  if (signal.aborted) throw new Error("Hub avatar request cancelled");
+  if (signal.aborted) throw new Error(tr("Hub avatar request cancelled"));
   const request = loadHubModel(reference, signal);
   loading.add(request);
   const blob = await request.finally(() => loading.delete(request));

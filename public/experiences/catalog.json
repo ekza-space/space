@@ -6,6 +6,14 @@
       "title": "Компьютрониум · Первая привычка",
       "releaseId": "5bbd48758af717e3ceeb6e6ecd34f02435a7618e2fecfeb337d6d07737c9fca3",
       "manifest": "releases/5bbd48758af717e3ceeb6e6ecd34f02435a7618e2fecfeb337d6d07737c9fca3/manifest.json",
+      "mode": "scene",
+      "listed": false
+    },
+    {
+      "id": "computronium",
+      "title": "Компьютрониум · Первая привычка",
+      "releaseId": "af3832edccdc417b666c7c2416507d5a506896c0d7022d5baa7cd29b6677150c",
+      "manifest": "releases/af3832edccdc417b666c7c2416507d5a506896c0d7022d5baa7cd29b6677150c/manifest.json",
       "mode": "scene"
     }
   ]

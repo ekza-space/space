@@ -14,10 +14,13 @@ export const SCENE_CONFIG: Record<SceneId, SceneConfig> = {
 };
 
 export const SPACE_KEYBOARD_MAP = [
-  { name: "forward", keys: ["ArrowUp", "w", "W"] },
-  { name: "backward", keys: ["ArrowDown", "s", "S"] },
-  { name: "left", keys: ["ArrowLeft", "a", "A"] },
-  { name: "right", keys: ["ArrowRight", "d", "D"] },
+  { name: "forward", keys: ["ArrowUp", "w", "W", "KeyW"] },
+  { name: "backward", keys: ["ArrowDown", "s", "S", "KeyS"] },
+  { name: "left", keys: ["ArrowLeft", "a", "A", "KeyA"] },
+  { name: "right", keys: ["ArrowRight", "d", "D", "KeyD"] },
+  // Track both modifiers separately so releasing one leaves the other held.
+  { name: "shiftLeft", keys: ["ShiftLeft"] },
+  { name: "shiftRight", keys: ["ShiftRight"] },
   { name: "jump", keys: ["Space"] },
 ];
 

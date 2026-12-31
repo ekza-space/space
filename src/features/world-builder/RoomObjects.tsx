@@ -1,3 +1,5 @@
+import { appConfig, getSocketUrl } from "../../config/appConfig";
+import { tr } from "../../i18n";
 import PropModel from "../props/Model";
 import { referencedProp } from "../props/catalog";
 import {
@@ -25,6 +27,7 @@ import type { Vector3Tuple } from "../../world/types";
 import { ExperienceStage, useExperience } from "../../experiences/ExperienceHost";
 
 type RoomObjectsProps = {
+  roomId?: string;
   editing: boolean;
   nearbyGameId: string | null;
   objects: RoomAssetInstance[];
@@ -364,7 +367,7 @@ function RoomObject({
                     event.stopPropagation();
                     openGame();
                   }} className="min-h-[44px] whitespace-nowrap rounded-lg border border-amber-200/50 bg-black/85 px-3 text-sm text-amber-100">
-                    Play · {object.label}
+                    {tr("Play ·")} {object.label}
                   </button>
                 </Html>
               )}
@@ -430,6 +433,7 @@ function RoomObject({
 }
 
 export default function RoomObjects({
+  roomId,
   editing,
   nearbyGameId,
   objects,
@@ -444,7 +448,16 @@ export default function RoomObjects({
   onTransformEnd,
   isTransforming = false,
 }: RoomObjectsProps) {
-  const pool = useMemo(() => new RoomModelPool(loadRoomModel, MODEL_LIMITS.timeoutMs, modelLoads), []);
+  const pool = useMemo(() => new RoomModelPool((url, signal) => {
+    if (!url.startsWith("ekza:asset:")) return loadRoomModel(url, signal);
+    const hash = url.slice("ekza:asset:".length);
+    if (!roomId || !/^[0-9a-f]{64}$/.test(hash)) throw new Error("Invalid room asset");
+    const host = new URL(getSocketUrl() || "/", window.location.origin);
+    // Use the same-origin rewrite for the hosted service and direct REST on custom room servers.
+    const origin = host.origin === appConfig.realtime.productionSocketUrl ? window.location.origin : host.origin;
+    const target = new URL("/api/v1/room-assets/" + encodeURIComponent(roomId) + "/" + hash, origin);
+    return loadRoomModel(target.href, signal, true);
+  }, MODEL_LIMITS.timeoutMs, modelLoads), [roomId]);
   return (
     <group
       onPointerMissed={editing ? () => {

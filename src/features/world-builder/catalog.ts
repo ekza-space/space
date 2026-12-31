@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type {
   RoomAssetDefinition,
   RoomAssetKind,
@@ -11,50 +12,50 @@ export const ROOM_ENVIRONMENTS: Array<{
 }> = [
   {
     id: "cosmic-grass",
-    label: "Cosmic Grass",
-    description: "Current demo world: cosmic dust, grass field, physics floor.",
+    label: tr("Cosmic Grass"),
+    description: tr("Current demo world: cosmic dust, grass field, physics floor."),
   },
   {
     id: "empty-space",
-    label: "Empty Space",
-    description: "Clean black room for object layout tests.",
+    label: tr("Empty Space"),
+    description: tr("Clean black room for object layout tests."),
   },
   {
     id: "studio-grid",
-    label: "Studio Grid",
-    description: "Simple editor-like floor for arranging assets.",
+    label: tr("Studio Grid"),
+    description: tr("Simple editor-like floor for arranging assets."),
   },
 ];
 
 export const ROOM_ASSET_CATALOG: RoomAssetDefinition[] = [
   {
     kind: "sphere",
-    label: "Sphere",
-    description: "Simple reference orb.",
+    label: tr("Sphere"),
+    description: tr("Simple reference orb."),
     color: "#38bdf8",
   },
   {
     kind: "cube",
-    label: "Cube",
-    description: "Blockout primitive for world prototyping.",
+    label: tr("Cube"),
+    description: tr("Blockout primitive for world prototyping."),
     color: "#f97316",
   },
   {
     kind: "torus",
-    label: "Torus",
-    description: "Ring-shaped prop for portals or markers.",
+    label: tr("Torus"),
+    description: tr("Ring-shaped prop for portals or markers."),
     color: "#a78bfa",
   },
   {
     kind: "cone",
-    label: "Cone",
-    description: "Directional marker or placeholder prop.",
+    label: tr("Cone"),
+    description: tr("Directional marker or placeholder prop."),
     color: "#22c55e",
   },
   {
     kind: "link",
-    label: "Link Portal",
-    description: "Invisible trigger zone that opens a URL when a player enters it.",
+    label: tr("Link Portal"),
+    description: tr("Invisible trigger zone that opens a URL when a player enters it."),
     color: "#06b6d4",
   },
 ];

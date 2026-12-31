@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import MobileControls from "../../components/MobileControls";
 import { useEngineInputStore } from "../../engine/input";
@@ -27,17 +28,17 @@ export default function CourseHud({ name, session, enabled, leave }: Props) {
   }, [enabled, leave]);
   return <section aria-label={name} className="trail-ui running">
     <div className="trail-top">
-      <button className="trail-button" onClick={leave} aria-label="Back to Portal Hall"><Icon name="back"/> Hall</button>
+      <button className="trail-button" onClick={leave} aria-label={tr("Back to Portal Hall")}><Icon name="back"/> {tr("Hall")}</button>
       <div className="trail-score" role="status"><Piece tool="star"/>{state.collected.length} / {stars}</div>
       <div className="trail-flex" />
-      <button className="trail-button" onClick={() => session.play()} aria-label="Restart course"><Icon name="restart"/></button>
+      <button className="trail-button" onClick={() => session.play()} aria-label={tr("Restart course")}><Icon name="restart"/></button>
     </div>
     <div className="trail-tip" role="status">{name} · {won ? (state.elapsed / 1000).toFixed(1) + " s" :
-      done ? "Reach the ring" : state.missing ? "Find the remaining stars" : "Collect every star"}</div>
+      done ? tr("Reach the ring") : state.missing ? tr("Find the remaining stars") : tr("Collect every star")}</div>
     {won ? <div className="trail-remix">
-      <button className="trail-button" onClick={leave}>Portal Hall</button>
-      <button className="trail-button primary" onClick={() => session.play()}>Run again</button>
+      <button className="trail-button" onClick={leave}>{tr("Portal Hall")}</button>
+      <button className="trail-button primary" onClick={() => session.play()}>{tr("Run again")}</button>
     </div> : mobile ? <MobileControls controlsEnabled={enabled}/> :
-      <div className="trail-help">WASD / arrows · Space to jump · Drag to turn</div>}
+      <div className="trail-help">{tr("WASD / arrows · Space to jump · Drag to turn")}</div>}
   </section>;
 }

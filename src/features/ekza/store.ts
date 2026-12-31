@@ -1,3 +1,5 @@
+import type {Usage} from "../teachers/usage";
+import { language, tr } from "../../i18n";
 import { useSyncExternalStore } from "react";
 import type { Socket } from "socket.io-client";
 import {
@@ -32,7 +34,7 @@ type State = {
   wardrobe: "idle" | "saving" | "saved" | "local";
   catalogue: SpaceAvatar[];
   library: SpaceAvatar[];
-  account: AccountSession | null;
+  account: (AccountSession & { account: AccountSession["account"] & Partial<PlayerIdentity> }) | null;
   selected: Selection | null;
   pairing: AccountDevice | null;
   busy: boolean;
@@ -96,7 +98,7 @@ function request<T>(body: object): Promise<T> {
   const active = socket;
   if (!active?.connected)
     return Promise.reject(
-      new RequestError(503, "Space is reconnecting. Please retry."),
+      new RequestError(503, tr("Space is reconnecting. Please retry.")),
     );
   return new Promise((resolve, reject) =>
     active
@@ -110,13 +112,13 @@ function request<T>(body: object): Promise<T> {
         ) => {
           if (error || socket !== active || !active.connected)
             reject(
-              new RequestError(503, "Space did not respond. Please retry."),
+              new RequestError(503, tr("Space did not respond. Please retry.")),
             );
           else if (!response?.ok)
             reject(
               new RequestError(
                 response?.status ?? 502,
-                response?.error || "The request failed.",
+                response?.error || tr("The request failed."),
               ),
             );
           else resolve(response.data);
@@ -140,12 +142,12 @@ function fail(error: unknown) {
     publish({ account: null, library: [], pairing: null });
   }
   publish({
-    error: error instanceof Error ? error.message : "Ekza is unavailable.",
+    error: error instanceof Error ? error.message : tr("Ekza is unavailable."),
     busy: false,
   });
 }
 async function equip(avatar: SpaceAvatar, expected = generation) {
-  if (!state.account) throw new Error("Sign in to Ekza Hub to wear this avatar.");
+  if (!state.account) throw new Error(tr("Sign in to Ekza to wear this avatar."));
   download?.abort();
   const controller = new AbortController();
   download = controller;
@@ -170,7 +172,7 @@ async function equip(avatar: SpaceAvatar, expected = generation) {
       !sameRelease(granted.avatar, avatar) ||
       !network || network !== avatarLibrary.resolveReference(avatarReference(avatar.rendition))
     ) {
-      throw new Error("Space approved a different version. Refresh and try again.");
+      throw new Error(tr("Space approved a different version. Refresh and try again."));
     }
     const previous = wearing;
     wearing = model;
@@ -201,7 +203,7 @@ async function refresh(expected = generation) {
     discardSelection();
     publish({
       error:
-        "This avatar version is no longer approved for Space. Choose another avatar.",
+        tr("This avatar version is no longer approved for Space. Choose another avatar."),
     });
   }
   if (state.account) {
@@ -326,8 +328,8 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
       busy: false,
       error:
         kind === "account"
-          ? "Your Ekza connection expired or was disconnected. Connect again."
-          : "This avatar version is no longer approved for Space.",
+          ? tr("Your Ekza connection expired or was disconnected. Connect again.")
+          : tr("This avatar version is no longer approved for Space."),
     });
   };
   const resetSession = () => {
@@ -344,6 +346,7 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
   window.addEventListener("storage", onStorage);
   value.on("connect", onConnect);
   value.on("disconnect", onDisconnect);
+  value.on("ekza identity", applyIdentity);
   value.on("ekza revoked", onRevoked);
   if (value.connected) onConnect();
   refreshTimer = setInterval(() => {
@@ -385,6 +388,7 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
     window.removeEventListener("storage", onStorage);
     value.off("connect", onConnect);
     value.off("disconnect", onDisconnect);
+    value.off("ekza identity", applyIdentity);
     value.off("ekza revoked", onRevoked);
     if (socket === value) socket = null;
     discardSelection();
@@ -438,14 +442,26 @@ export const ekza = {
             ["localhost", "127.0.0.1"].includes(url.hostname))
         )
       )
-        throw new Error("Invalid Ekza Hub connection link.");
-      publish({ pairing, busy: false });
+        throw new Error(tr("Invalid Ekza Hub connection link."));
+      // Only production Hub approvals use Ekza SSO. Forward the public code,
+      // never the poll secret or a URL supplied by the relay.
+      if (
+        url.origin === "https://hub.ekza.io" && url.pathname === "/account" &&
+        url.searchParams.get("view") === "connect" && url.searchParams.get("code") === pairing.userCode &&
+        /^[A-HJ-NP-Z2-9]{8}$/.test(pairing.userCode)
+      ) {
+        const login = new URL("https://www.ekza.io/login");
+        login.search = new URLSearchParams({ app: "space", lang: language, code: pairing.userCode }).toString();
+        publish({ pairing: { ...pairing, verificationUrl: login.href }, busy: false });
+      } else {
+        publish({ pairing, busy: false });
+      }
       const poll = async () => {
         if (expected !== generation) return;
         if (Date.parse(pairing.expiresAt) <= Date.now()) {
           publish({
             pairing: null,
-            error: "The connection code expired. Start again.",
+            error: tr("The connection code expired. Start again."),
           });
           return;
         }
@@ -466,7 +482,7 @@ export const ekza = {
             result.scope !== "space-session" ||
             result.projectId !== "ekza-space"
           )
-            throw new Error("This connection does not permit Space sign-in.");
+            throw new Error(tr("This connection does not permit Space sign-in."));
           const account = await request<AccountSession>({
             op: "session",
             token: result.accessToken,
@@ -518,7 +534,7 @@ export const ekza = {
       publish({
         renderStatus: "error",
         error:
-          "The verified model could not be displayed. Choose another avatar.",
+          tr("The verified model could not be displayed. Choose another avatar."),
       });
   },
 };
@@ -538,6 +554,48 @@ export function getEkzaSnapshot(): Readonly<State> {
   return state;
 }
 
+export type PlayerIdentity = { displayName: string; handle: string; tag: string; listed: boolean };
+export type SearchPlayer = Omit<PlayerIdentity, "listed"> & { target?: string };
+
+function applyIdentity({ accountId, identity }: { accountId: string; identity: PlayerIdentity }) {
+  const session = state.account;
+  if (!session || session.account.id !== accountId) return;
+  const { displayName, handle, tag, listed } = identity;
+  publish({ account: { ...session, account: { ...session.account, displayName, handle, tag, listed } } });
+}
+
+export async function saveIdentity(accountId: string, fields: Omit<PlayerIdentity, "tag">) {
+  try {
+    const identity = await request<PlayerIdentity>({ op: "editIdentity", accountId, ...fields });
+    applyIdentity({ accountId, identity });
+  } catch (error) {
+    if (error instanceof RequestError && error.status === 409) throw new Error(tr("Этот @username уже занят."));
+    if (error instanceof RequestError && error.status === 422) throw new Error(tr("Проверьте имя и @username."));
+    throw new Error(tr("Не удалось сохранить профиль. Попробуйте ещё раз."));
+  }
+}
+
+export function findPlayers(accountId: string, query: string) {
+  return request<{ items: SearchPlayer[] }>({ op: "findPlayers", accountId, query });
+}
+
+export type PlayerSettings = { bio: string; showDate: boolean; showLibrary: boolean };
+export type PublicPlayer = { member: false } | (PlayerSettings & Partial<PlayerIdentity> & {
+  education?: { points: number; tokens: number; models?:Usage[] };
+  member: true;
+  username: string;
+  registeredOn: string | null;
+  avatars: { id: string; name: string }[] | null;
+});
+
+export function getPlayerCard(target: string) {
+  return request<PublicPlayer>({ op: "playerCard", target });
+}
+
+export function savePlayerCard(accountId: string, settings: PlayerSettings) {
+  return request({ op: "saveCard", accountId, settings });
+}
+
 // Use the currently authenticated connection. The browser supplies an
 // expected account for stale-tab detection, never a credential in a trail.
 export function requestSpaceTrail(operation: object): Promise<unknown> {
@@ -550,6 +608,6 @@ export function requestSpaceWorld(operation: object): Promise<unknown> {
 
 export async function requestPropLibrary(): Promise<string[]> {
   const reply = await request<{ owned: string[] }>({ op: "spaceProps" });
-  if (!Array.isArray(reply.owned)) throw new Error("Invalid placement library");
+  if (!Array.isArray(reply.owned)) throw new Error(tr("Invalid placement library"));
   return reply.owned;
 }

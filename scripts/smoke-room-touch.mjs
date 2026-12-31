@@ -152,6 +152,12 @@ async function exercise(context, url, poses, peers, appearances) {
   await touch("touchEnd");
   await input.waitFor();
   await stationary();
+  assert.equal(await input.evaluate(node => node === document.activeElement), false);
+  await button("Jump").waitFor();
+  await start();
+  await touch("touchEnd");
+  await stationary();
+  await tap(input);
   assert.equal(await input.evaluate(node => node === document.activeElement), true);
   // Emulate a virtual keyboard shrinking and panning only the visual
   // viewport. The layout viewport and the canvas stay phone-sized.
@@ -177,6 +183,14 @@ async function exercise(context, url, poses, peers, appearances) {
   await page.getByText(/: Touch test$/).first().waitFor();
   assert.equal(await input.inputValue(), "");
   await keyboard(null, null);
+  assert.equal(await input.evaluate(node => node === document.activeElement), false);
+  const sender = page.locator(".world-chat article .player-link").first();
+  const card = page.getByRole("dialog", { name: await sender.innerText(), exact: true });
+  await tap(sender);
+  await card.getByText(/Sign in to Ekza Hub to set up your profile/).waitFor();
+  assert.equal(await card.getByRole("button", { name: "Edit profile" }).count(), 0);
+  await tap(card.getByRole("button", { name: "Close" }));
+  await card.waitFor({ state: "hidden" });
   await tap(button("Close"));
   await button("Jump").waitFor();
   await stationary();
@@ -283,7 +297,7 @@ async function exercise(context, url, poses, peers, appearances) {
   await game.waitFor();
   await tap(game);
   await page.waitForSelector('[data-experience-status="error"]');
-  await page.getByText("Этот выпуск игры отозван.", { exact: true }).waitFor();
+  await page.getByText("This release has been revoked.", { exact: true }).waitFor();
   await button("Jump").waitFor({ state: "hidden" });
   const beforeReturn = poses.length;
   await visit("2");

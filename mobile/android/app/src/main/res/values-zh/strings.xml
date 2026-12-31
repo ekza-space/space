@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Ekza Space</string>
+    <string name="retry">无法打开 Ekza Space · 重试</string>
+    <string name="back">返回</string>
+    <string name="share">分享</string>
+    <string name="share_space">分享房间</string>
+    <string name="room_actions">房间操作</string>
+    <string name="room_title">房间 %1$s</string>
+    <string name="no_browser">没有可用的浏览器</string>
+    <string name="join">加入</string>
+    <string name="room_hint">房间号或邀请链接</string>
+    <string name="room_error">请输入房间号或有效的 Ekza Space 链接</string>
+    <string name="room_prompt">前往房间</string>
+    <string name="local_home">我的世界 · 离线</string>
+    <string name="local_title">我的世界</string>
+    <string name="local_subtitle">无需联网即可畅玩</string>
+    <string name="local_continue">继续</string>
+    <string name="local_online">在线房间</string>
+    <string name="local_internet">需要联网</string>
+    <string name="chess_title">国际象棋</string>
+    <string name="chess_detail">5 道习题 · 双人对弈</string>
+    <string name="piano_title">钢琴</string>
+    <string name="piano_detail">巴赫创意曲 15 首</string>
+    <string name="math_title">讲堂</string>
+    <string name="math_detail">微积分与雷达游戏</string>
+    <string name="go">前往房间…</string>
+    <string name="home">主页</string>
+    <string name="reload">重新加载</string>
+    <string-array name="room_menu">
+        <item>@string/go</item>
+        <item>@string/home</item>
+        <item>@string/reload</item>
+        <item>@string/local_home</item>
+    </string-array>
+</resources>

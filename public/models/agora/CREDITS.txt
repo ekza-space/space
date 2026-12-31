@@ -1,0 +1,12 @@
+Socrates · MAHG 19575
+Musée d’art et d’histoire, Geneva
+
+3D scan by Rama, 2023
+https://commons.wikimedia.org/wiki/File:Socrates-MAHG_19575-High-poly-001.stl
+Creative Commons Attribution-ShareAlike 3.0 France
+https://creativecommons.org/licenses/by-sa/3.0/fr/
+
+Ekza Space adaptation (socrates.glb)
+Reduced the triangle count, centered and reoriented the mesh, baked ambient
+occlusion into vertex colors and converted STL to GLB.
+This adapted model is distributed under the same CC BY-SA 3.0 FR license.

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   REALTIME_EVENTS,
@@ -136,20 +137,20 @@ export function useRoomSync({ roomId, socket, program, canEdit, presenceActive }
 export function RoomSyncNotice({ sync }: { sync: ReturnType<typeof useRoomSync> }) {
   if (sync.status === "saved" || sync.status === "waiting" || sync.status === "saving") return null;
   const message = sync.draftProblem ?? (sync.status === "stale_revision"
-    ? "This space changed on the server. Your edits are still here."
+    ? tr("This space changed on the server. Your edits are still here.")
     : sync.status === "timeout"
-      ? "Save not confirmed. Check the server version before retrying."
+      ? tr("Save not confirmed. Check the server version before retrying.")
       : sync.status === "disconnected" || sync.status === "draft"
-        ? "Local draft. Reconnect with editing access to save."
-        : "Your changes could not be saved. Your local edits are still here.");
+        ? tr("Local draft. Reconnect with editing access to save.")
+        : tr("Your changes could not be saved. Your local edits are still here."));
   return (
     <div role="alert" className="fixed left-1/2 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[9700] w-[min(92vw,24rem)] -translate-x-1/2 rounded-xl border border-amber-400/40 bg-black/95 p-3 text-sm text-amber-100">
       {message}
-      {sync.volatile && <p>Storage unavailable. Leaving this page may lose your edits.</p>}
+      {sync.volatile && <p>{tr("Storage unavailable. Leaving this page may lose your edits.")}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
-        {sync.canRefresh && <button className="rounded bg-white/15 p-2" onClick={sync.refresh}>Check server</button>}
-        {sync.canResolve && <button className="rounded bg-white/15 p-2" onClick={sync.useServerVersion}>Discard my edits</button>}
-        {sync.canRetry && <button className="rounded bg-white/15 p-2" onClick={sync.retry}>Replace server version</button>}
+        {sync.canRefresh && <button className="rounded bg-white/15 p-2" onClick={sync.refresh}>{tr("Check server")}</button>}
+        {sync.canResolve && <button className="rounded bg-white/15 p-2" onClick={sync.useServerVersion}>{tr("Discard my edits")}</button>}
+        {sync.canRetry && <button className="rounded bg-white/15 p-2" onClick={sync.retry}>{tr("Replace server version")}</button>}
       </div>
     </div>
   );

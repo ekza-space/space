@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { newPlacement, slot, type Placement } from "../props/catalog";
 import { REALTIME_EVENTS as events, type RealtimeSocket } from "../../realtime/protocol";
 import type { PlanetAction, PlanetInfo, PlanetResponse, Stroke } from "./model";
@@ -40,15 +41,15 @@ type View = {
   spawn: [number, number, number];
 };
 const errors: Record<string, string> = {
-  taken: "Someone just rented this planet. Choose another one.",
-  one_room: "You can rent one planet at a time. Visit your studio to end the rental.",
-  not_renter: "Your rental is no longer active.",
-  conflict: "This room changed in another tab. Reopen it to see the latest version.",
-  invalid_layout: "This arrangement cannot be saved. Check the room and try again.",
-  license_required: "A prop needs a current Hub licence. Check your account or remove it.",
-  invalid_art: "The drawing is too large. Undo a few strokes.",
-  rate_limited: "Please wait a moment and try again.",
-  storage: "Storage unavailable. Your changes have not been saved.",
+  taken: tr("Someone just rented this planet. Choose another one."),
+  one_room: tr("You can rent one planet at a time. Visit your studio to end the rental."),
+  not_renter: tr("Your rental is no longer active."),
+  conflict: tr("This room changed in another tab. Reopen it to see the latest version."),
+  invalid_layout: tr("This arrangement cannot be saved. Check the room and try again."),
+  license_required: tr("A prop needs a current Hub licence. Check your account or remove it."),
+  invalid_art: tr("The drawing is too large. Undo a few strokes."),
+  rate_limited: tr("Please wait a moment and try again."),
+  storage: tr("Storage unavailable. Your changes have not been saved."),
 };
 
 export class PlanetSession {
@@ -241,7 +242,7 @@ export class PlanetSession {
         if (error || !reply || "error" in reply) {
           this.readFailed = !done;
           const code = reply && "error" in reply ? reply.error : "";
-          this.set({ notice: errors[code] ?? "Could not reach the studios. Please retry." });
+          this.set({ notice: errors[code] ?? tr("Could not reach the studios. Please retry.") });
           if (done && ["taken", "one_room", "conflict", "not_renter"].includes(code)) this.refresh();
           return;
         }

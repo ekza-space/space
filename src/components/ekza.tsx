@@ -1,12 +1,12 @@
+import { useExperienceTracking } from "../analytics/first-party";
+import { tr } from "../i18n";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSpaceGame } from "../features/scenes/useSpaceGame";
 import { HallSession } from "../features/portal-hall/navigation";
-import { Piece } from "../features/sky-trail/TrailIcons";
-import { bindSandbox } from "../features/orbit-isles/sandbox";
-import { worldPath } from "../features/orbit-isles/session";
 import { useSceneSelection } from "./SceneSelector";
+import { PlayerLinks } from "../features/profile/PlayerLinks";
 import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
 import SpaceStatusBar from "./SpaceStatusBar";
@@ -15,6 +15,7 @@ import { ExperienceProvider, ExperienceStage, useExperience } from "../experienc
 import { EngineInputProvider } from "../engine/input";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
 import { useWorldChat } from "../features/chat/useWorldChat";
+import { HubSignIn } from "../features/ekza/HubSignIn";
 import { ekza, useEkza } from "../features/ekza/store";
 import { useUserProfile } from "../features/profile/useUserProfile";
 import { StudioAvatarStatus } from "../features/profile/StudioAvatarStatus";
@@ -56,6 +57,8 @@ const sceneFromRoute = (routeContext?: RouteContext): SceneId | null => {
   return routeContext.type;
 };
 
+const PlayerCard = lazy(() => import("../features/profile/PlayerCard"));
+
 export default function Ekza({ routeContext }: EkzaProps) {
   const { spaceId } = useParams();
   const scope = routeContext?.type === "space" ? `space/${routeContext.id ?? spaceId ?? "1"}` : "preview";
@@ -68,6 +71,7 @@ export default function Ekza({ routeContext }: EkzaProps) {
 
 function EkzaWorld({ routeContext }: EkzaProps) {
   const experience = useExperience();
+  useExperienceTracking(experience.active, experience.instanceId);
   const [activeScene, setActiveScene] = useSceneSelection("space");
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
   const [cubeInputValue, setCubeInputValue] = useState("");
@@ -98,7 +102,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   // lasts for this session and never contains an account or device ID.
   const [guest] = useState(() => "Guest " + (1000 + Math.floor(Math.random() * 9000)));
   const nickname = charName.trim() || guest;
-  const game = useSpaceGame({ room: inSpace ? spaceId : undefined, hash, go: goGame, avatar: charPath, nickname,
+  const game = useSpaceGame({ accountId: ekzaState.account?.account.id, room: inSpace ? spaceId : undefined, hash, go: goGame, avatar: charPath, nickname,
     strictAvatar, avatarHeightScale, enabled: !gameplayBlocked });
   const showRoom = !experience.active && !game;
   const scene = useScenePhase(activeScene === "space" ? spaceId : undefined);
@@ -108,8 +112,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       ? spaceIdNumber
       : null
   );
-  const roomProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
-  const [roomDesignerRequested, setRoomDesignerRequested] = useState(false);
+  const sharedProgram = useRoomProgram(spaceId, { undoSteps: undoLimit });
+  const draft = useRoomProgram(spaceId, { undoSteps: undoLimit, temporary: true });
+  const [roomDesignerRequested, setRoomDesignerRequested] = useState<false | "preview" | "edit">(false);
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [roomTransformMode, setRoomTransformMode] =
     useState<RoomTransformMode>("translate");
@@ -140,26 +145,58 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     // account socket for saves, never an idle visitor in the hall.
     spaceId: inSpace ? (showRoom ? spaceId : game?.presenceId) : undefined,
   });
+  const terrace = game?.terrace;
+  useEffect(() => {
+    if (terrace && socketClient && presenceActive) return terrace.connect(socketClient);
+  }, [terrace, socketClient, presenceActive, presenceEpoch]);
+  const teacher = game?.teacher;
+  const education = teacher?.education ?? game?.contributor;
+  useEffect(() => {
+    if (teacher && socketClient && import.meta.env.MODE !== "guest")
+      return teacher.connect(socketClient.io.socket("/teacher/" + teacher.topic));
+  }, [teacher, socketClient]);
+  useEffect(() => {
+    if (education && socketClient && import.meta.env.MODE !== "guest")
+      return education.connect(socketClient.io.socket("/education"));
+  }, [education, socketClient]);
+  // Registry sign-in changes the identity of the same transport. Disconnecting
+  // and reopening the namespace here can race the server's disconnect hook.
+  useEffect(() => {
+    education?.identityChanged();
+  }, [education, ekzaState.account?.account.id]);
+  const academy = game?.academy;
+  useLayoutEffect(() => {
+    if (!academy) return;
+    // socketioxide gives namespaces on one connection the same player ID.
+    // The existing roster supplies the verified appearance for each seat.
+    academy.connectDuel = socketClient && import.meta.env.MODE !== "guest"
+      ? () => socketClient.io.socket("/towers")
+      : undefined;
+    academy.academySocket = import.meta.env.MODE !== "guest" && socketClient ? socketClient : undefined;
+    academy.ChessLogin = HubSignIn;
+    academy.connectClub = socketClient && import.meta.env.MODE !== "guest"
+      ? () => socketClient.io.socket("/chess")
+      : undefined;
+    if (import.meta.env.MODE !== "guest")
+      academy.change({ chessName: ekzaState.account?.account.displayName || ekzaState.account?.account.username, roster: { id: localClientId, peers: clients, online: presenceActive } });
+  }, [academy, socketClient, localClientId, clients, presenceActive, ekzaState.account]);
   const planet = game?.planet;
   useEffect(() => {
     if (planet && socketClient && (!planet.id || presenceActive)) return planet.bind(socketClient);
   }, [planet, socketClient, presenceActive, presenceEpoch]);
-  const sandbox = game?.sandbox;
-  useEffect(() => {
-    if (sandbox && socketClient && presenceActive) return bindSandbox(socketClient, sandbox);
-  }, [sandbox, socketClient, presenceActive, presenceEpoch]);
   const roomSync = useRoomSync({
     roomId: spaceId,
     socket: socketClient,
-    program: roomProgram,
+    program: sharedProgram,
     canEdit: canEdit && !studio.active,
     presenceActive: showRoom && presenceActive,
   });
-  // Keep the room builder usable as a local draft while developing without
-  // the realtime server. Server sync still requires canEdit,
-  // and import.meta.env.DEV is compiled to false in production builds.
-  const canUseRoomDesigner = !studio.active && (canEdit || import.meta.env.DEV);
-  const roomDesignerOpen = roomDesignerRequested && showRoom && canUseRoomDesigner && activeScene === "space";
+  // A role change closes the preview. It must never become a pending shared edit.
+  const preview = !canEdit && !(import.meta.env.DEV && spaceId === "1");
+  const canUseRoomDesigner = !studio.active && (!preview || (!!spaceId && spaceId !== "1"));
+  const roomDesignerOpen = roomDesignerRequested === (preview ? "preview" : "edit") &&
+    showRoom && canUseRoomDesigner && activeScene === "space";
+  const roomProgram = roomDesignerOpen && preview ? draft : sharedProgram;
   const { Panel: RoomDesignerPanel, failed: builderFailed } = useBuilderPanel(roomDesignerOpen);
   const editingRoom = roomDesignerOpen && !!RoomDesignerPanel;
   const {
@@ -179,25 +216,21 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     socketClient,
     charName: nickname,
     clients,
-    enabled: showRoom && presenceActive,
-    roomId: spaceId,
+    enabled: (showRoom || !!terrace) && presenceActive,
+    roomId: terrace ? game?.presenceId : spaceId,
   });
 
+  useLayoutEffect(() => { terrace?.setTyping(chatTyping); }, [terrace, chatTyping]);
   const sceneConfig = SCENE_CONFIG[activeScene] || SCENE_CONFIG.space;
 
   const openRoomDesigner = useCallback(() => {
     chatInputRef.current?.blur();
     setChatTyping(false);
     setChatOpen(false);
-    setRoomDesignerRequested(true);
-  }, [chatInputRef, setChatOpen, setChatTyping]);
-  const openTrail = () => {
-    chatInputRef.current?.blur();
-    setChatTyping(false);
-    setChatOpen(false);
-    navigate({ pathname, search, hash: "#build" }, { replace: true });
-  };
-  const canStartTrail = inSpace && spaceId && showRoom && !roomDesignerOpen && !gameplayBlocked && !chatOpen;
+    if (preview) draft.replaceState(sharedProgram.state);
+    setRoomDesignerRequested(preview ? "preview" : "edit");
+  }, [chatInputRef, setChatOpen, setChatTyping, preview, draft.replaceState, sharedProgram.state]);
+  const navigationEnabled = inSpace && spaceId && showRoom && !roomDesignerOpen && !gameplayBlocked && !chatTyping;
   const [locationPresets] = useState(
     () => {
       const loaded = loadRoomLocationPresets();
@@ -270,7 +303,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const gamesOpen = inHall && hash === "#games";
   const mapOpen = inHall && (hallView.map || gamesOpen);
   const controlsEnabled =
-    showRoom && !mapOpen && !gameplayBlocked && !(mobileUi || inHall ? chatOpen : chatTyping) && !roomDesignerOpen;
+    showRoom && !mapOpen && !gameplayBlocked && !chatTyping && !roomDesignerOpen;
 
 
   useEffect(() => {
@@ -376,9 +409,18 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     ) : null;
 
   const spaceStatusBar = inHall ? null : roomDetails;
+  const [profile, showProfile] = useState<string>();
+  const hideProfile = useCallback(() => showProfile(undefined), []);
+  useLayoutEffect(hideProfile, [hideProfile, presenceEpoch, pathname, hash, localClientId, ekzaState.account?.account.id]);
+  const self = profile === localClientId;
+  const peer = profile && !self ? clients[profile] : undefined;
+  const avatarPicker = showRoom && !mapOpen && !roomDesignerOpen && !studio.active && (
+    <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.selected ? undefined : passport} />
+  );
   const chatPanel = (
     <ChatPanel
       open={chatOpen}
+      selfId={presenceActive ? localClientId : undefined}
       onToggle={() => setChatOpen((prev) => !prev)}
       log={chatLog}
       input={chatInput}
@@ -389,46 +431,38 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       hasConnection={Boolean(socketClient?.connected && presenceActive)}
       onInputFocusChange={setChatTyping}
       inputRef={chatInputRef}
-      layout={mobileUi ? "mobile" : "default"}
-      embedded={!mobileUi}
+      layout={mobileUi && !terrace ? "mobile" : "default"}
+      embedded={!mobileUi || !!terrace}
     />
   );
 
   return (
     <EngineInputProvider>
-      <>
+      <PlayerLinks.Provider value={presenceActive ? showProfile : null}>
+        {profile && <Suspense fallback={null}>
+          <PlayerCard key={profile} target={profile} self={self}
+            online={presenceActive && (self || !!peer)}
+            name={self ? nickname : peer?.nickname || tr("Guest")}
+            avatar={self ? charPath : peer?.avatar || ""}
+            close={hideProfile} />
+        </Suspense>}
         {!game && <RoomSyncNotice sync={roomSync} />}
-        {canStartTrail && !inHall && (
-          <button type="button" aria-label="Build a world" className="space-world-entry"
-            onClick={() => navigate({pathname, search, hash: worldPath(1)}, {replace: true})}>
-            <svg width="23" height="23" viewBox="0 0 28 28" aria-hidden="true">
-              <path d="m2 12 12-6 12 6-12 6z" fill="#fff1bd"/>
-              <path d="m2 12 12 6v8L2 20z" fill="#8d61cf"/><path d="m26 12-12 6v8l12-6z" fill="#cb96ff"/>
-              <path d="m15 1 1.6 5 4.4 1.5L16.6 9 15 14l-1.6-5L9 7.5 13.4 6Z" fill="white"/>
-            </svg>Build world
-          </button>
-        )}
-        {canStartTrail && !inHall && (
-          <button type="button" aria-label="Build a trail" onClick={openTrail}
-            className="space-trail-entry fixed z-[8949] flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-100/60 bg-[#86ffdc] px-3 text-xs font-extrabold text-[#102939] shadow-lg active:scale-95">
-            <span className="[&_svg]:h-6 [&_svg]:w-6"><Piece tool="grass" /></span>
-            Build trail
-          </button>
-        )}
         {inHall && <Suspense fallback={null}>
-          <HallHud games={gamesOpen} session={hall} enabled={canStartTrail === true} mobile={mobileUi}
+          <HallHud avatarPicker={avatarPicker} studio={studio.active}
+            openProfile={presenceActive && localClientId ? () => showProfile(localClientId) : undefined}
+            games={gamesOpen} session={hall} enabled={navigationEnabled === true} mobile={mobileUi}
             go={(to, room = "1") => navigate({ pathname: "/space/" + room, search: room === spaceId ? search : "", hash: to },
               { replace: true, state: room !== "1" ? { fromHall: true } : null })} />
         </Suspense>}
-        {showRoom && spaceId && spaceId !== "1" && state?.fromHall && canStartTrail &&
-          <button className="hall-return" onClick={() => navigate("/space/1", { replace: true })}>← Portal Hall</button>}
+        {showRoom && spaceId && spaceId !== "1" && state?.fromHall && navigationEnabled &&
+          <button className="hall-return" onClick={() => navigate("/space/1", { replace: true })}>{tr("← Portal Hall")}</button>}
         {game && <Suspense fallback={null}>
           {game.hud({ status: roomStatus, players: Object.keys(clients).length + 1, retry: retryRoom })}
         </Suspense>}
-        {showRoom && !mapOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined}
+        {showRoom && !mapOpen && !roomDesignerOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined}
           online={inHall && presenceActive ? Object.keys(clients).length + 1 : 0} activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
-        {showRoom && !mapOpen && !studio.active && <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.selected ? undefined : passport} />}
+        {!inHall && avatarPicker}
 
         {activeScene === "space" && spaceId && <SceneProgress phase={scene.phase} />}
         <SceneErrorBoundary resetKey={spaceId} onFailed={() => scene.report("error")} studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>
@@ -449,9 +483,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
               charPath={charPath}
               avatarHeightScale={avatarHeightScale}
               socketClient={socketClient}
-              clients={clients}
+              clients={academy ? {} : clients}
               chatBubbles={chatBubbles}
               localClientId={localClientId}
+              onProfile={presenceActive ? showProfile : undefined}
               presenceActive={presenceActive}
               presenceEpoch={presenceEpoch}
               controlsEnabled={controlsEnabled}
@@ -513,21 +548,21 @@ function EkzaWorld({ routeContext }: EkzaProps) {
                 className="h-3 w-3 animate-spin rounded-full border-2 border-white/25 border-t-cyan-300"
                 aria-hidden="true"
               />
-              Loading avatar…
+              {tr("Loading avatar…")}
             </div>
           </div>
         )}
 
-        {showRoom && !mapOpen && mobileUi && !chatOpen && !roomDesignerOpen && !gameplayBlocked && (
+        {showRoom && !mapOpen && mobileUi && !roomDesignerOpen && !gameplayBlocked && (
           <MobileControls
             key={spaceId}
             controlsEnabled={controlsEnabled}
-            onOpenChat={() => setChatOpen(true)}
-            onFocusChatInput={() => chatInputRef.current?.focus()}
+            onOpenChat={chatOpen ? undefined : () => setChatOpen(true)}
           />
         )}
 
-        {showRoom && !mapOpen && (mobileUi ? (
+        {terrace && <div className="terrace-chat">{chatPanel}</div>}
+        {showRoom && !mapOpen && !roomDesignerOpen && (mobileUi ? (
           chatPanel
         ) : (
           <div
@@ -544,7 +579,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         )}
         {roomDesignerOpen && RoomDesignerPanel && (
           <RoomDesignerPanel
-            persistenceMode={canEdit ? "server" : "local"}
+            persistenceMode={canEdit ? "server" : preview ? "preview" : "local"}
+            socket={canEdit ? socketClient : null}
+            roomId={spaceId}
             objects={roomProgram.state.objects}
             sync={roomSync}
             version={roomProgram.state.version}
@@ -573,7 +610,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             onApplyPreset={roomProgram.applyPreset}
           />
         )}
-      </>
+      </PlayerLinks.Provider>
     </EngineInputProvider>
   );
 }

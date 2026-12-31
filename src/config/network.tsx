@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import {
   createContext,
   useCallback,
@@ -131,7 +132,7 @@ export function NetworkProvider({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setBlockedNetwork(null)}
             className="shrink-0 text-lg leading-none text-amber-100/70 hover:text-white"
-            aria-label="Dismiss network notice"
+            aria-label={tr("Dismiss network notice")}
           >
             ×
           </button>

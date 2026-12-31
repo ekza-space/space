@@ -3,8 +3,8 @@ import {
   type EngineInputFrame,
 } from "../types";
 
-export type EngineInputSource =
-  | Partial<EngineInputFrame>
+export type EngineInputSource<T = EngineInputFrame> =
+  | Partial<T>
   | null
   | undefined;
 
@@ -13,7 +13,7 @@ export type EngineInputSource =
  * An action is active when any source reports it active.
  */
 export function mergeInputFrames(
-  keyboard: EngineInputSource,
+  keyboard: EngineInputSource<EngineInputFrame & { shiftLeft: boolean; shiftRight: boolean }>,
   virtual: EngineInputSource,
   enabled = true
 ): EngineInputFrame {
@@ -24,6 +24,7 @@ export function mergeInputFrames(
     backward: Boolean(keyboard?.backward || virtual?.backward),
     left: Boolean(keyboard?.left || virtual?.left),
     right: Boolean(keyboard?.right || virtual?.right),
+    sprint: Boolean(keyboard?.shiftLeft || keyboard?.shiftRight || keyboard?.sprint || virtual?.sprint),
     jump: Boolean(keyboard?.jump || virtual?.jump),
   };
 }

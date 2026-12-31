@@ -1,0 +1,452 @@
+.lf {
+  --ink: #f7f4e9;
+  --warm: #ffcc84;
+  --cyan: #8de9db;
+  --edge: clamp(14px, 2.4vw, 36px);
+  position: fixed;
+  inset: 0;
+  z-index: 9001;
+  pointer-events: none;
+  color: var(--ink);
+  font:
+    550 14px/1.35 "Manrope Variable",
+    system-ui,
+    sans-serif;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  background: linear-gradient(#04111b77, transparent 15%, transparent 73%, #020b12cc);
+  padding: max(env(safe-area-inset-top), var(--edge)) max(env(safe-area-inset-right), var(--edge))
+    max(env(safe-area-inset-bottom), 24px) max(env(safe-area-inset-left), var(--edge));
+}
+.lf[hidden] {
+  display: none;
+}
+.lf button,
+.lf dialog,
+.lf-panel {
+  pointer-events: auto;
+}
+.lf header,
+.lf-stats,
+.lf-docks,
+.lf-panel,
+.lf-hint {
+  display: flex;
+  align-items: center;
+}
+.lf header {
+  gap: 20px;
+  text-shadow: 0 2px 14px #0006;
+}
+.lf h1,
+.lf h2 {
+  font:
+    normal clamp(27px, 3vw, 48px) / 1.08 Georgia,
+    serif;
+  letter-spacing: -0.05em;
+}
+.lf i {
+  color: #ffd697;
+}
+.lf-stats {
+  margin-left: auto;
+  gap: 26px;
+}
+.lf-stats > div {
+  min-width: 80px;
+  text-align: right;
+}
+.lf-stats small {
+  display: block;
+  color: #e0e5e6;
+  font-weight: 650;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+.lf-stats b {
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  font-weight: 550;
+}
+.lf-stats > div + div b {
+  color: var(--cyan);
+}
+.lf button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  min-height: 42px;
+  min-width: 42px;
+  color: inherit;
+  font-weight: 650;
+  transition:
+    background 0.16s,
+    color 0.16s;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.lf button:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+.lf button:focus-visible {
+  outline: 2px solid var(--warm);
+  outline-offset: 1px;
+}
+.lf button svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+.lf .lf-back,
+.lf .lf-help {
+  background: #10233266;
+  border-color: #e4ffff4a;
+  border-radius: 50%;
+}
+.lf .lf-window {
+  flex: auto;
+  min-height: 0;
+  margin: 3.5vh 0 0;
+}
+.lf-panel {
+  border-radius: 19px;
+  background: linear-gradient(115deg, #142933e8, #081923ee);
+  border: 1px solid #d5faff30;
+  box-shadow:
+    0 8px 26px #0003,
+    inset 0 1px #ffffff0a;
+  padding: 6px;
+  gap: 2px;
+  backdrop-filter: blur(16px);
+}
+.lf-camera {
+  position: absolute;
+  right: max(env(safe-area-inset-right), var(--edge));
+  top: 48%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  padding: 3px;
+}
+.lf-camera button {
+  min-width: 39px;
+  min-height: 39px;
+}
+.lf-camera button svg {
+  width: 18px;
+}
+.lf-hint {
+  justify-content: center;
+  gap: 14px;
+  font-size: 13px;
+  margin: 6px auto 16px;
+  text-shadow: 0 2px 6px #0009;
+}
+.lf-hint strong {
+  color: var(--warm);
+  font-weight: 680;
+}
+.lf-hint span {
+  color: #c6d5dc;
+}
+.lf-docks {
+  justify-content: center;
+  gap: 12px;
+}
+.lf-tools button:not(.lf-rotate) {
+  flex-direction: column;
+  gap: 5px;
+  height: 59px;
+  min-width: 65px;
+  padding: 2px 9px;
+  font-size: 11px;
+  color: #c5d5d7;
+}
+.lf .lf-tools [aria-pressed="true"] {
+  background: #86f7df1c;
+  color: var(--cyan);
+  border-color: #86f7df5e;
+}
+.lf-tools [data-tool="gun"] svg {
+  width: 42px;
+}
+.lf-time {
+  padding: 10px;
+}
+.lf-time button {
+  min-height: 50px;
+  min-width: 44px;
+}
+.lf .lf-play,
+.lf .lf-pause {
+  background: var(--warm);
+  color: #15242b;
+  min-width: 50px;
+  border-radius: 50%;
+}
+.lf .lf-sprinkle {
+  color: var(--warm);
+}
+.lf-divider {
+  height: 28px;
+  width: 1px;
+  background: #d7f0ff33;
+  margin: 0 6px;
+}
+.lf dialog {
+  margin: auto;
+  position: fixed;
+  inset: 0;
+  max-height: 88dvh;
+  max-width: min(465px, 92vw);
+  color: var(--ink);
+  background: #10202a;
+  border: 1px solid #c0f1ee44;
+  border-radius: 23px;
+  overscroll-behavior: contain;
+}
+.lf dialog::backdrop {
+  background: #010a1270;
+  backdrop-filter: blur(8px);
+}
+.lf article {
+  padding: 24px;
+  line-height: 1.55;
+}
+.lf article header {
+  justify-content: space-between;
+}
+.lf h2 {
+  font-size: 30px;
+}
+.lf article p {
+  margin: 14px 0;
+  color: #d4dddf;
+}
+.lf .lf-experiment {
+  margin-top: 5px;
+  background: #84ebd422;
+  color: var(--cyan);
+  padding: 14px;
+  gap: 15px;
+  text-align: left;
+  width: 100%;
+  justify-content: start;
+}
+.lf article small {
+  display: block;
+  font-weight: 500;
+  color: var(--ink);
+  margin-top: 3px;
+}
+@media (hover: hover) {
+  .lf button:enabled:hover {
+    background: #d7faf922;
+    color: white;
+  }
+  .lf button.lf-play:hover,
+  .lf button.lf-pause:hover {
+    background: #ffdfaa;
+    color: #182429;
+  }
+}
+@media (max-width: 980px) {
+  .lf-tools button:not(.lf-rotate) {
+    min-width: 53px;
+    padding: 1px 5px;
+  }
+  .lf-time button {
+    min-width: 38px;
+    min-height: 42px;
+  }
+  .lf .lf-play,
+  .lf .lf-pause {
+    min-width: 42px;
+  }
+  .lf-time {
+    padding: 6px;
+  }
+}
+@media (max-width: 830px) and (min-height: 541px) {
+  .lf-docks {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lf-time button {
+    min-width: 44px;
+  }
+  .lf-window {
+    margin-top: 6vh;
+  }
+}
+@media (max-width: 680px) {
+  .lf header {
+    gap: 10px;
+  }
+  .lf h1 {
+    font-size: 25px;
+  }
+  .lf > header {
+    flex-wrap: wrap;
+  }
+  .lf-stats {
+    order: 4;
+    flex-basis: 100%;
+    gap: 16px;
+    margin-left: 52px;
+  }
+  .lf-stats > div {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .lf-stats small {
+    font-size: 9px;
+    letter-spacing: 0.07em;
+  }
+  .lf-stats b {
+    font-size: 15px;
+  }
+  .lf .lf-help {
+    margin-left: auto;
+  }
+  .lf-camera {
+    top: calc(max(env(safe-area-inset-top), var(--edge)) + 89px);
+    flex-direction: row;
+    right: var(--edge);
+    transform: none;
+    padding: 2px;
+  }
+  .lf-camera button {
+    min-height: 35px;
+    min-width: 37px;
+  }
+  .lf {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .lf-tools,
+  .lf-time {
+    width: min(100%, 460px);
+    justify-content: space-evenly;
+    gap: 0;
+    padding: 4px;
+  }
+  .lf-tools button:not(.lf-rotate),
+  .lf-tools .lf-rotate {
+    min-width: 0;
+    flex: 1;
+    height: 44px;
+    padding: 0;
+  }
+  .lf-tools button span {
+    display: none;
+  }
+  .lf-tools [data-tool="gun"] svg {
+    width: 33px;
+  }
+  .lf-time button {
+    min-width: 0;
+    flex: 1;
+  }
+  .lf .lf-play,
+  .lf .lf-pause {
+    flex: none;
+    min-width: 42px;
+  }
+  .lf-divider {
+    margin: 0 2px;
+  }
+  .lf-hint {
+    flex-direction: column;
+    text-align: center;
+    gap: 3px;
+    font-size: 12px;
+    margin: 0 auto 10px;
+  }
+  .lf-hint span {
+    min-height: 2.7em;
+    max-width: 380px;
+  }
+}
+@media (max-height: 540px) {
+  .lf {
+    --edge: 10px;
+    padding-bottom: max(7px, env(safe-area-inset-bottom));
+  }
+  .lf h1 {
+    font-size: 23px;
+  }
+  .lf .lf-stats {
+    order: 0;
+    flex-basis: auto;
+    margin-left: auto;
+    gap: 12px;
+  }
+  .lf .lf-stats b {
+    font-size: 16px;
+  }
+  .lf .lf-stats small {
+    font-size: 9px;
+  }
+  .lf .lf-help {
+    margin-left: 0;
+  }
+  .lf-camera {
+    top: 48%;
+    transform: translateY(-50%);
+    flex-direction: column;
+  }
+  .lf-hint,
+  .lf-tools button span {
+    display: none;
+  }
+  .lf-docks {
+    gap: 5px;
+  }
+  .lf-panel {
+    padding: 3px;
+    gap: 0;
+  }
+  .lf-docks button,
+  .lf-tools button:not(.lf-rotate) {
+    min-width: 0;
+    width: 5.7vw;
+    max-width: 48px;
+    min-height: 35px;
+    height: 37px;
+    padding: 0;
+  }
+  .lf-tools [data-tool="gun"] svg {
+    width: 28px;
+  }
+  .lf-divider {
+    margin: 0;
+  }
+  .lf-docks .lf-play,
+  .lf-docks .lf-pause {
+    width: 37px;
+    min-width: 37px;
+    flex: none;
+  }
+  .lf-camera button {
+    min-height: 33px;
+  }
+}
+.lf .lf-sprinkle {
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  padding: 0 6px;
+}
+@media (max-width: 1120px), (max-height: 540px) {
+  .lf .lf-sprinkle span {
+    display: none;
+  }
+}

@@ -23,12 +23,19 @@ import android.webkit.*;
 import android.widget.*;
 import android.window.OnBackInvokedDispatcher;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+
 import static android.view.ViewGroup.LayoutParams.*;
 
 public final class MainActivity extends Activity {
     private WebView web;
     private FrameLayout stage;
     private Button retry;
+    private Button offline;
+    private TextView roomMenu;
+    private LocalLibrary library;
+    private LocalWorld local;
     private ProgressBar progress;
     private final SpaceLink links = new SpaceLink(BuildConfig.DEBUG, BuildConfig.EKZA_TEST_HOST);
     private final Handler checks = new Handler(Looper.getMainLooper());
@@ -53,10 +60,19 @@ public final class MainActivity extends Activity {
         stage.addView(progress, centered());
         retry = new Button(this);
         retry.setText(getString(R.string.retry));
-        retry.setOnClickListener(v -> load(recovery()));
+        retry.setOnClickListener(v -> {
+            if (local != null) enterLocal(local);
+            else load(recovery());
+        });
         stage.addView(retry, centered());
 
-        TextView roomMenu = new TextView(this);
+        offline = new Button(this);
+        offline.setText(R.string.local_home);
+        offline.setOnClickListener(v -> showLibrary());
+        offline.setTranslationY(dp(60));
+        stage.addView(offline, centered());
+
+        roomMenu = new TextView(this);
         roomMenu.setText("⋮");
         roomMenu.setTextColor(Color.WHITE);
         roomMenu.setTextSize(22);
@@ -88,9 +104,9 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         }
-        createWebView();
         String destination = state == null ? invitation(getIntent()) : null;
-        load(destination != null ? destination : recovery());
+        if (destination != null) load(destination);
+        else showLibrary();
     }
 
     private int dp(int value) {
@@ -99,6 +115,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
+        if (library != null) showLibrary();
         hideSystemBars();
     }
 
@@ -136,9 +153,62 @@ public final class MainActivity extends Activity {
         return new FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER);
     }
 
+    private void closeWeb() {
+        cancelCheck();
+        pagePending = false;
+        previousRoom = null;
+        if (web == null) return;
+        WebView old = web;
+        web = null;
+        stage.removeView(old);
+        old.stopLoading();
+        old.destroy();
+    }
+
+    private void showLibrary() {
+        closeWeb();
+        local = null;
+        if (library != null) stage.removeView(library);
+        roomMenu.setVisibility(View.GONE);
+        progress.setVisibility(View.GONE);
+        retry.setVisibility(View.GONE);
+        offline.setVisibility(View.GONE);
+        String last = getPreferences(MODE_PRIVATE).getString(LocalWorld.LAST, "");
+        library = new LocalLibrary(this);
+        library.populate(last, this::enterLocal, () -> load(recovery()));
+        stage.addView(library, new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));
+    }
+
+    private void enterLocal(LocalWorld world) {
+        closeWeb();
+        local = world;
+        createWebView();
+        beginNavigation();
+        web.loadUrl(world.url());
+    }
+
+    private void localRoute(WebView view, String url) {
+        if (LocalWorld.HOME.equals(url)) {
+            // Wait for WebView to finish its current navigation callback.
+            stage.post(() -> { if (view == web) showLibrary(); });
+        } else {
+            LocalWorld next = LocalWorld.from(url);
+            if (next != null) {
+                local = next;
+                getPreferences(MODE_PRIVATE).edit().putString(LocalWorld.LAST, next.id).apply();
+            }
+        }
+    }
+
     // WebGL needs JS. Main-frame navigation is restricted to Space, with no native JS bridge.
     @SuppressLint("SetJavaScriptEnabled")
     private void createWebView() {
+        if (library != null) {
+            stage.removeView(library);
+            library = null;
+        }
+        final boolean installed = local != null;
+        roomMenu.setVisibility(installed ? View.GONE : View.VISIBLE);
         web = new WebView(this);
         stage.addView(web, 0, new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));
         web.setBackgroundColor(Color.BLACK);
@@ -146,11 +216,29 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
+        settings.setBlockNetworkLoads(installed);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (!installed) return null;
+                if (request.isForMainFrame() && "GET".equals(request.getMethod())
+                        && LocalWorld.permits(request.getUrl().toString())) {
+                    try {
+                        return new WebResourceResponse("text/html", "UTF-8", getAssets().open("worlds.html"));
+                    } catch (IOException missing) {
+                        stage.post(() -> { if (view == web) failed(); });
+                    }
+                }
+                String scheme = request.getUrl().getScheme();
+                if ("data".equals(scheme) || "blob".equals(scheme)) return null;
+                return new WebResourceResponse("text/plain", "UTF-8", 403, "Offline", null,
+                        new ByteArrayInputStream(new byte[0]));
+            }
+
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (installed) return !request.isForMainFrame() || !LocalWorld.permits(request.getUrl().toString());
                 if (!request.isForMainFrame()) return false;
                 String next = request.getUrl().toString();
                 if (links.trusted(next)) return false;
@@ -172,6 +260,10 @@ public final class MainActivity extends Activity {
 
             @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) {
                 if (view != web) return;
+                if (installed) {
+                    localRoute(view, url);
+                    return;
+                }
                 // A client-side route change can happen without onPageFinished.
                 String number = links.roomNumber(url);
                 if (!java.util.Objects.equals(number, previousRoom)) {
@@ -181,7 +273,9 @@ public final class MainActivity extends Activity {
             }
 
             @Override public void onPageFinished(WebView view, String url) {
-                if (view != web || !pagePending || !url.equals(view.getUrl())) return;
+                if (view != web || !pagePending) return;
+                if (installed) localRoute(view, view.getUrl());
+                else if (!url.equals(view.getUrl())) return;
                 pagePending = false;
                 watch();
             }
@@ -198,6 +292,7 @@ public final class MainActivity extends Activity {
                 if (view != web) return true;
                 cancelCheck();
                 stage.removeView(view);
+                web = null;
                 view.destroy();
                 createWebView();
                 failed();
@@ -217,6 +312,7 @@ public final class MainActivity extends Activity {
 
     private void beginNavigation() {
         pagePending = true;
+        offline.setVisibility(View.GONE);
         retry.setVisibility(View.GONE);
         progress.setVisibility(View.VISIBLE);
         web.setVisibility(View.VISIBLE);
@@ -225,7 +321,7 @@ public final class MainActivity extends Activity {
 
     private void watch() {
         cancelCheck();
-        if (!active || retry.getVisibility() == View.VISIBLE) return;
+        if (web == null || !active || retry.getVisibility() == View.VISIBLE) return;
         // This deadline also works when JS stops servicing evaluation requests.
         checks.postDelayed(this::failed, 35_000);
         if (pagePending) return;
@@ -263,10 +359,14 @@ public final class MainActivity extends Activity {
         progress.setVisibility(View.GONE);
         web.setVisibility(View.INVISIBLE);
         retry.setVisibility(View.VISIBLE);
+        offline.setVisibility(View.VISIBLE);
     }
 
     private void load(String url) {
         if (!links.trusted(url)) return;
+        if (local != null) closeWeb();
+        local = null;
+        if (web == null) createWebView();
         beginNavigation();
         web.loadUrl(url);
     }
@@ -276,6 +376,7 @@ public final class MainActivity extends Activity {
                 .setItems(R.array.room_menu, (dialog, item) -> {
                     if (item == 0) chooseRoom();
                     else if (item == 1) load(links.home);
+                    else if (item == 3) showLibrary();
                     else {
                         String current = links.shareable(web.getUrl());
                         load(current != null && retry.getVisibility() != View.VISIBLE ? current : recovery());
@@ -313,11 +414,13 @@ public final class MainActivity extends Activity {
     }
 
     private void back() {
+        if (web == null) { finish(); return; }
+        if (local != null || retry.getVisibility() == View.VISIBLE) { showLibrary(); return; }
         if (web.canGoBack()) {
             retry.setVisibility(View.GONE);
             web.setVisibility(View.VISIBLE);
             web.goBack();
-        } else finish();
+        } else showLibrary();
     }
 
     // API 26–32 only. Android 13+ uses the platform dispatcher registered in onCreate.
@@ -326,19 +429,17 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() {
         active = false;
         cancelCheck();
-        web.onPause();
+        if (web != null) web.onPause();
         super.onPause();
     }
     @Override protected void onResume() {
         super.onResume();
-        web.onResume();
+        if (web != null) web.onResume();
         active = true;
         watch();
     }
     @Override protected void onDestroy() {
-        cancelCheck();
-        stage.removeView(web);
-        web.destroy();
+        closeWeb();
         super.onDestroy();
     }
 }

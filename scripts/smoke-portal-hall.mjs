@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { build } from "vite";
 import { io } from "socket.io-client";
-import { withRoomServer } from "./testing/room-server.mjs";
+import { until, withRoomServer } from "./testing/room-server.mjs";
 
 const { webkit } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 
@@ -13,7 +13,8 @@ await withRoomServer(async ({ dir, url }) => {
   process.env.VITE_SOCKET_URL = url;
   await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
   const browser = await webkit.launch({ executablePath: process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE });
-  const page = await browser.newPage({ viewport: { width: 992, height: 665 }, hasTouch: true, isMobile: true });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 992, height: 665 }, hasTouch: true, isMobile: true });
+  let playerZ;
   const errors = [], writes = [], hallAssets = [], guests = [];
   page.setDefaultTimeout(25_000);
   page.on("pageerror", error => errors.push(error.message));
@@ -34,6 +35,8 @@ await withRoomServer(async ({ dir, url }) => {
       if (/room program update/.test(String(payload))) writes.push("room edit");
       if (typeof payload === "string" && payload.startsWith('42["set user data"'))
         guests.push(JSON.parse(payload.slice(2))[1].nickname);
+      if (typeof payload === "string" && payload.startsWith('42["move"'))
+        playerZ = JSON.parse(payload.slice(2))[1].position[2];
       server.send(payload);
     });
   });
@@ -47,18 +50,11 @@ await withRoomServer(async ({ dir, url }) => {
     await button("Enter " + name).waitFor();
   };
   const run = "Back to Portal Hall";
-  const isles = "Leave Orbit Isles";
-  const picker = page.getByRole("dialog", { name: "Orbit Isles" });
   const walk = async (name, exit, hash) => {
-    const builds = name === "Orbit Isles";
-    if (!builds) await visit(name);
+    await visit(name);
     await page.keyboard.down("w");
-    try { await (builds ? picker : button(exit)).waitFor(); }
+    try { await button(exit).waitFor(); }
     finally { await page.keyboard.up("w"); }
-    if (builds) {
-      await tap("Mint lagoon");
-      await button(exit).waitFor();
-    }
     assert.equal(new URL(page.url()).hash, hash);
     await tap(exit);
     await button("Portal map").waitFor();
@@ -68,8 +64,7 @@ await withRoomServer(async ({ dir, url }) => {
   try {
     await page.goto(url + "/space/1#world=1", { waitUntil: "domcontentloaded" });
     await ready();
-    assert.deepEqual(hallAssets, []);
-    await tap(isles);
+    assert.equal(await button("Leave Orbit Isles").count(), 0);
     await button("Portal map").waitFor();
     const peer = io(url, { transports: ["websocket"], extraHeaders: { Origin: url } });
     peer.on("connect", () => {
@@ -89,7 +84,9 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Portal map");
     for (const [width, height] of [[320,568], [390,765], [568,320], [812,358], [932,430], [1200,790], [768,1024], [992,665]]) {
       await page.setViewportSize({ width, height });
-      await page.waitForTimeout(250);
+      // Resize is delivered on the next frame, which can run late during
+      // shader compilation in a software WebKit renderer.
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
       assert.equal(await page.locator(".hall-pin").count(), 10);
       const overlaps = await page.locator(".hall-map button").evaluateAll(buttons => {
         const overlaps = [];
@@ -97,7 +94,7 @@ await withRoomServer(async ({ dir, url }) => {
           const a = button.getBoundingClientRect();
           const hit = document.elementFromPoint(a.x + a.width / 2, a.y + a.height / 2);
           if (!button.contains(hit) || a.left < 0 || a.top < 0 || a.right > innerWidth ||
-              a.bottom > innerHeight || a.height < 44 || a.width < 44) overlaps.push(button.innerText);
+              a.bottom > innerHeight || a.height < 44 || a.width < 44) overlaps.push([button.innerText,button.getAttribute("aria-label"),a.width,a.height]);
           for (const other of buttons) {
             if (other === button) continue;
             const b = other.getBoundingClientRect();
@@ -114,51 +111,19 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Portal map");
     await page.getByText("1 / 10 explored", { exact: true }).waitFor();
     await tap("Return to start");
-    await walk("Orbit Isles", isles, "#world=1");
-    await tap("Portal map");
-    for (const old of ["Sandbox", "Petal Peaks"]) assert.equal(await button(old).count(), 0);
-    await tap("Orbit Isles");
-    await picker.waitFor();
-    for (const [width, height] of [[320,568], [568,320], [402,874], [992,665]]) {
-      await page.setViewportSize({width, height});
-      await picker.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      const bounds = await picker.boundingBox();
-      if (height > width) assert.deepEqual(bounds, { x: 0, y: 0, width, height });
-      else assert.ok(bounds.width < width && bounds.height < height);
-      const visible = await picker.locator("button").evaluateAll(buttons => buttons.every(b => {
-        const r = b.getBoundingClientRect();
-        return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth &&
-          r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
-      }));
-      assert.ok(visible, "island picker at " + width + "x" + height);
-    }
-    await tap("Close");
-    await button("Walk").waitFor();
-    await tap("Walk");
+    await button("Portal map").waitFor();
+    const hallUrl = page.url();
+    await page.keyboard.down("w");
+    try { await until("walk across the central plaza", () => playerZ < -1, 20000); }
+    finally { await page.keyboard.up("w"); }
+    assert.equal(await page.locator(".hall-enter").count(), 0);
     await page.keyboard.press("e");
-    await picker.waitFor();
-    await page.keyboard.press("Escape");
-    await button("Enter Orbit Isles").waitFor();
-    for (const [name, hash] of [
-      ["Petal peaks", "#world=2"], ["Blank canvas", "#world=3.mine"], ["Public Sandbox", "#world=3"],
-    ]) {
-      await tap("Portal map");
-      await tap("Orbit Isles");
-      await tap(name);
-      await button(hash === "#world=3" ? "Sandbox details" : "My worlds").waitFor();
-      assert.equal(new URL(page.url()).hash, hash);
-      await tap(isles);
-      await button("Portal map").waitFor();
+    assert.equal(page.url(), hallUrl);
+    for (const [name, hash] of [["Chess club", "#club"], ["Grand piano", "#piano"], ["Math studio", "#academy"], ["Agora", "#agora"]]) {
+      await walk(name, "Return to Portal Hall", hash);
+      await button("Enter " + name).waitFor();
     }
-    console.log("PASS one Orbit Isles picker, all three personal worlds and the public Sandbox");
-    for (const [name, hash] of [["Sun Vault", "#game=vault"], ["Petal Pop", "#game=bloom"]]) {
-      await tap("Portal map");
-      await tap(name);
-      await button("Play").waitFor();
-      assert.equal(new URL(page.url()).hash, hash);
-      await tap(run);
-      await button("Portal map").waitFor();
-    }
+    await walk("Garden of Thoughts", "Return to Portal Hall", "#garden");
     await walk("Nightshift", run, "#nightshift");
     await button("Enter Nightshift").waitFor();
     await visit("Fablewood");
@@ -204,12 +169,15 @@ await withRoomServer(async ({ dir, url }) => {
       const canvas = document.querySelector(".fw-map canvas");
       const ctx = canvas?.getContext("2d");
       if (!ctx) return false;
-      // The purple arch should be directly ahead of the central player marker.
+      // The camera eases into position. Wait for the purple marker to
+      // straddle the heading, not just brush it with its leading edge.
       const mid = canvas.width / 2;
-      const pixels = ctx.getImageData(mid - 4, mid * .55, 8, mid * .35).data;
-      for (let i = 0; i < pixels.length; i += 4)
-        if (pixels[i+2] > 230 && pixels[i] < 200 && pixels[i+1] < 150) return true;
-      return false;
+      return [-13, 13].every(offset => {
+        const pixels = ctx.getImageData(mid + offset, mid * .55, 1, mid * .35).data;
+        for (let i = 0; i < pixels.length; i += 4)
+          if (pixels[i+2] > 230 && pixels[i] < 200 && pixels[i+1] < 150) return true;
+        return false;
+      });
     });
     await page.keyboard.down("w");
     try { await button("Portal map").waitFor({ timeout: 5000 }); }
@@ -227,17 +195,11 @@ await withRoomServer(async ({ dir, url }) => {
     await tap(run);
     await button("Portal map").waitFor();
     console.log("PASS Fablewood, walking, watering, travel, returning to a saved basket and Pine Run");
-    await walk("Sun Vault", run, "#game=vault");
-    await walk("Petal Pop", run, "#game=bloom");
-    await walk("Sky Trail", "Leave Sky Trail", "#build");
-    await walk("Sunset Rise", run, "#run=sunset");
-    await walk("Ice Run", run, "#run=ice");
-    await walk("Computronium", run, "#run=sunset");
-    await walk("Servers", run, "#run=ice");
+    await walk("Intercept", "Return to Portal Hall", "#radar");
     await visit("Computronium");
     await page.keyboard.press("e");
     await page.locator('[data-experience-status="ready"]').waitFor();
-    await tap("Выйти из игры");
+    await tap("Exit game");
     await button("Portal map").waitFor();
     await visit("Servers");
     await tap("Enter Servers");
@@ -253,7 +215,8 @@ await withRoomServer(async ({ dir, url }) => {
     await tap("Space #2");
     await page.waitForURL(url + "/space/2");
     await ready();
-    await button("Build a world").waitFor();
+    await page.getByRole("button", { name: /Furnish/ }).waitFor();
+    for (const retired of ["Build a world", "Build a trail"]) assert.equal(await button(retired).count(), 0);
     await tap("← Portal Hall");
     await ready();
     await tap("Portal map");
@@ -274,28 +237,25 @@ await withRoomServer(async ({ dir, url }) => {
     await button("Play again").waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem("ekza.arcade.v1.circuit")), "16");
     await tap("All games");
-    await tap("Play Petal Pop");
+    for (const retired of ["Play Sun Vault", "Play Petal Pop"]) assert.equal(await button(retired).count(), 0);
+    await tap("Play Solar Dash");
+    await button("Play").waitFor();
+    await tap("All games");
+    await tap("Play Ice Drift");
     await tap("Play");
-    await page.waitForTimeout(500);
-    const box = await page.locator(".arc-viewport").boundingBox();
-    for (const [x,y] of [[.21,.33],[.5,.54],[.79,.54],[.5,.75]]) {
-      await page.touchscreen.tap(box.x+x*box.width,box.y+y*box.height);
-    }
+    for (const step of "urdurd") await tap("Move " + ({u:"up",r:"right",d:"down"})[step]);
     await button("Play again").waitFor();
-    assert.equal(await page.evaluate(() => localStorage.getItem("ekza.arcade.v1.bloom")), "4");
+    assert.equal(await page.evaluate(() => localStorage.getItem("ekza.arcade.v1.frost")), "6");
     await tap(run);
     await button("Portal map").waitFor();
     await page.setViewportSize({width:812,height:358});
     for (const [where,name] of [
-      ["Orbit Isles","Light Loop"],["Fablewood","Glow Echo"],["Sun Vault","Sun Vault"],
-      ["Computronium","Starfall"],["Servers","Rush Post"],["Petal Pop","Petal Pop"],
-      ["Sky Trail","Tide Hop"],["Sunset Rise","Solar Dash"],["Ice Run","Ice Drift"]
+      ["Garden of Thoughts","Light Loop"],["Fablewood","Glow Echo"],
+      ["Computronium","Starfall"],["Servers","Rush Post"],
+      ["Intercept","Tide Hop"]
     ]) {
       await visit(where);
-      if (where === name) {
-        assert.equal(await button("Play "+name).count(), 0);
-        await tap("Enter "+name);
-      } else await tap("Play "+name);
+      await tap("Play "+name);
       await tap("Play");
       await tap("Pause game");
       await tap("Resume");
@@ -305,7 +265,7 @@ await withRoomServer(async ({ dir, url }) => {
       await tap(run);
       await button("Portal map").waitFor();
     }
-    console.log("PASS nine independent portal games, two touch wins, pause, replay, records and returns");
+    console.log("PASS seven independent games, two touch wins, pause, replay, records and returns");
     assert.equal(await page.locator("canvas").count(), 1);
     assert.equal(await page.evaluate(() => localStorage.getItem("ekza.trail.v1.1")), null);
     assert.equal(hallAssets.length, 2);

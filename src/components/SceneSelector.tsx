@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useEffect, useState } from "react";
 import type { SceneId } from "../world/types";
 
@@ -9,9 +10,9 @@ type SceneSelectorProps = {
 };
 
 const SCENE_OPTIONS: Array<{ id: SceneId; label: string }> = [
-  { id: "space", label: "Space" },
-  { id: "cosmos", label: "Cosmos" },
-  { id: "cube", label: "Cube" },
+  { id: "space", label: tr("Space") },
+  { id: "cosmos", label: tr("Cosmos") },
+  { id: "cube", label: tr("Cube") },
 ];
 
 const isSceneId = (value: string | null): value is SceneId => {

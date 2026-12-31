@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import type { SandboxSync } from "./sandbox";
 import { type DraftFormat } from "../sky-trail/cloud";
 import {
@@ -105,10 +106,10 @@ export class WorldSession {
   set paused(value: boolean) { if (this.state.paused !== value) this.emit({paused:value}); }
 
   constructor(readonly slot: number, readonly publicSandbox = false) {
-    if (!validSlot(slot)) throw Error("Unknown world");
+    if (!validSlot(slot)) throw Error(tr("Unknown world"));
     this.room=String(slot);
     this.base = terrain(slot);
-    if (publicSandbox && slot !== 3) throw Error("Invalid Sandbox slot");
+    if (publicSandbox && slot !== 3) throw Error(tr("Invalid Sandbox slot"));
     // A public visit must never load or publish the local owner's draft.
     const loaded = publicSandbox ? { board: seedCode(slot), unavailable: false } : worldFormat.load(this.room);
     this.code=loaded.board;
@@ -186,13 +187,13 @@ export class WorldSession {
   message(text: string) { this.emit({message:text}); }
   home() { this.emit({spawn:this.state.spawn+1,message:""}); }
   reason(id: number, value: number) {
-    if (this.copy) return "Remix this world to build here";
-    if (!Number.isInteger(id) || id<0 || id>=VOLUME || !materials[value]) return "Edge of this world";
-    if (this.publicSandbox && !this.state.sandbox?.submit) return "Waiting for the shared world";
-    if (this.publicSandbox ? protectedLanding(id) : protectedCell(id)) return "Keep the landing pad clear";
-    if (value && overlaps(id,this.player)) return "Step out of the way first";
-    if (Boolean(this.state.board[id])===Boolean(value)) return "Choose an exposed face";
-    if (!this.changes.has(id) && this.changes.size>=LIMIT) return "World full · restore a block first";
+    if (this.copy) return tr("Remix this world to build here");
+    if (!Number.isInteger(id) || id<0 || id>=VOLUME || !materials[value]) return tr("Edge of this world");
+    if (this.publicSandbox && !this.state.sandbox?.submit) return tr("Waiting for the shared world");
+    if (this.publicSandbox ? protectedLanding(id) : protectedCell(id)) return tr("Keep the landing pad clear");
+    if (value && overlaps(id,this.player)) return tr("Step out of the way first");
+    if (Boolean(this.state.board[id])===Boolean(value)) return tr("Choose an exposed face");
+    if (!this.changes.has(id) && this.changes.size>=LIMIT) return tr("World full · restore a block first");
     return "";
   }
   edit(id: number, value: number) {

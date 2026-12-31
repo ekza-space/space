@@ -1,11 +1,12 @@
+import { tr } from "../../i18n";
 import type { Vector3Tuple } from "../../engine/types";
 import { ground, meadow, summit, type Place } from "./valley";
 
 export const caps = [
-  { name: "Rosecap", color: "#ff5147" },
-  { name: "Honeybell", color: "#ffb125" },
-  { name: "Moonveil", color: "#589eff" },
-  { name: "Sun crown", color: "#ffe15c" },
+  { name: tr("Rosecap"), color: "#ff5147" },
+  { name: tr("Honeybell"), color: "#ffb125" },
+  { name: tr("Moonveil"), color: "#589eff" },
+  { name: tr("Sun crown"), color: "#ffe15c" },
 ] as const;
 export const need = 3;
 export const regrow = 60_000;

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {
   useEffect,
   useLayoutEffect,
@@ -45,17 +46,17 @@ function Directory({ session, go }: Props) {
   const enter = (n: number) => go(planetHash(n));
   const canRent = selected && !selected.until && !mine;
   return (
-    <section ref={root} aria-label="Planet rooms" className="pr-ui pr-directory" style={tint(id)}>
+    <section ref={root} aria-label={tr("Planet rooms")} className="pr-ui pr-directory" style={tint(id)}>
       <div className="pr-wrap">
         <header className="pr-heading">
-          <button className="pr-back" aria-label="Back to Portal Hall" onClick={() => go("")}>
+          <button className="pr-back" aria-label={tr("Back to Portal Hall")} onClick={() => go("")}>
             ←
           </button>
-          <h1>Planet rooms</h1>
-          <span>Demo</span>
+          <h1>{tr("Planet rooms")}</h1>
+          <span>{tr("Demo")}</span>
           {mine && (
             <button className="pr-own" onClick={() => enter(mine.id)}>
-              My room
+              {tr("My room")}
             </button>
           )}
         </header>
@@ -66,18 +67,18 @@ function Directory({ session, go }: Props) {
             </div>
             <div className="pr-title">
               <small>
-                Planet {numberTag(id)} <b>·</b>{" "}
-                {selected?.mine ? "Your studio" : selected?.until ? "Open to visitors" : "Art studio"}
+                {tr("Planet")} {numberTag(id)} <b>·</b>{" "}
+                {selected?.mine ? tr("Your studio") : selected?.until ? tr("Open to visitors") : tr("Art studio")}
               </small>
               <h2>{planets[id - 1][0]}</h2>
               <p>
                 {selected?.mine
-                  ? "Your wall is live. Invite friends or keep painting."
+                  ? tr("Your wall is live. Invite friends or keep painting.")
                   : selected?.until
-                    ? "Explore this studio and its collection."
+                    ? tr("Explore this studio and its collection.")
                     : mine
-                      ? "You already have a rental. Visit any other planet."
-                      : "Furnish a studio, paint a public wall and invite friends. Free for an hour, no wallet needed."}
+                      ? tr("You already have a rental. Visit any other planet.")
+                      : tr("Furnish a studio, paint a public wall and invite friends. Free for an hour, no wallet needed.")}
               </p>
               <div className="pr-cta">
                 {canRent && (
@@ -86,7 +87,7 @@ function Directory({ session, go }: Props) {
                     disabled={busy || !connected}
                     onClick={() => session.rent(id, () => enter(id))}
                   >
-                    {busy ? "Renting…" : "Rent free · 1h"}
+                    {busy ? tr("Renting…") : tr("Rent free · 1h")}
                   </button>
                 )}
                 <button
@@ -94,27 +95,30 @@ function Directory({ session, go }: Props) {
                   disabled={busy || !connected || !selected}
                   onClick={() => enter(id)}
                 >
-                  {selected?.mine ? "Enter studio" : selected ? "Visit room" : "Checking rooms…"}
+                  {selected?.mine ? tr("Enter studio") : selected ? tr("Visit room") : tr("Checking rooms…")}
                 </button>
               </div>
               <small className="pr-fine">
                 {selected?.until
-                  ? "Furniture and drawings clear when the rental ends."
-                  : "One rental per browser. Everything clears at the end."}
+                  ? tr("Furniture and drawings clear when the rental ends.")
+                  : tr("One rental per browser. Everything clears at the end.")}
               </small>
             </div>
           </article>
           <aside className="pr-collection">
             <header>
-              <h2>Choose a planet</h2>
-              <small>{rooms.length ? free + " available" : "Connecting…"}</small>
+              <h2>{tr("Choose a planet")}</h2>
+              <small>{rooms.length ? free + " available" : tr("Connecting…")}</small>
             </header>
+            <button className="pr-learn" onClick={() => go("#duel")} aria-label={tr("Play Tower Duel")}>
+              <strong>{tr("∩ Parabola")}</strong><small>{tr("Tower Duel 3D ↗")}</small>
+            </button>
             <div className="pr-grid">
               {planets.map(([name], i) => (
                 <button
                   key={name}
                   style={tint(i + 1)}
-                  aria-label={"Select " + name}
+                  aria-label={(tr("Select") + " ") + name}
                   aria-pressed={id === i + 1}
                   onClick={() => {
                     select(i + 1);
@@ -126,11 +130,11 @@ function Directory({ session, go }: Props) {
                     {name}
                     <small>
                       {rooms[i]?.mine
-                        ? "Your room"
+                        ? tr("Your room")
                         : rooms[i]?.until
-                          ? "Visiting only"
+                          ? tr("Visiting only")
                           : rooms[i]
-                            ? "Available"
+                            ? tr("Available")
                             : "…"}
                     </small>
                   </span>
@@ -145,10 +149,9 @@ function Directory({ session, go }: Props) {
                 <path fill="#c8a5ff" d="M6 17h17l-4 4H2z" />
               </svg>
               <div>
-                <h3>Planet sale in SOL · Coming soon</h3>
+                <h3>{tr("Planet sale in SOL · Coming soon")}</h3>
                 <p>
-                  The first planet sale on Solana will support development of Ekza Space. Demo rentals don’t
-                  reserve a planet.
+                  {tr("The first planet sale on Solana will support development of Ekza Space. Demo rentals don’t reserve a planet.")}
                 </p>
               </div>
             </div>
@@ -157,8 +160,8 @@ function Directory({ session, go }: Props) {
       </div>
       {(notice || !connected) && (
         <div className="pr-note" role="status">
-          {notice || "Connecting to studios…"}
-          {connected && <button onClick={session.retry}>Refresh</button>}
+          {notice || tr("Connecting to studios…")}
+          {connected && <button onClick={session.retry}>{tr("Refresh")}</button>}
         </div>
       )}
     </section>
@@ -171,19 +174,19 @@ function Gallery({ session, strokes }: { session: PlanetSession; strokes: Stroke
     renderArt(canvas.current!, strokes);
   }, [strokes]);
   return (
-    <section className="pr-editor" role="dialog" aria-label="View wall" aria-modal="true">
+    <section className="pr-editor" role="dialog" aria-label={tr("View wall")} aria-modal="true">
       <header>
-        <button onClick={session.closeWall} aria-label="Close gallery">
+        <button onClick={session.closeWall} aria-label={tr("Close gallery")}>
           ×
         </button>
         <strong>
-          {planets[session.id - 1][0]} <small>Public gallery · View only</small>
+          {planets[session.id - 1][0]} <small>{tr("Public gallery · View only")}</small>
         </strong>
       </header>
       <div className="pr-paper">
         <canvas
           ref={canvas}
-          aria-label="Public painting"
+          aria-label={tr("Public painting")}
           width={960}
           height={540}
           style={{ cursor: "auto" }}
@@ -241,20 +244,20 @@ function Studio({ session, go, presence, enabled }: Props) {
       ) : (
         <>
           <header className="pr-top">
-            <button aria-label="Back to planets" className="pr-back" onClick={() => go("#planets")}>
+            <button aria-label={tr("Back to planets")} className="pr-back" onClick={() => go("#planets")}>
               ←
             </button>
             <div>
               <strong>{planets[session.id - 1][0]}</strong>
               <small>
                 {!connected
-                  ? "Connecting…"
+                  ? tr("Connecting…")
                   : room?.mine
-                    ? "Your studio · " + time
+                    ? (tr("Your studio ·") + " ") + time
                     : room?.until
-                      ? "Visiting · " + time
-                      : "Free demo"}
-                {presence.status === "online" && " · " + presence.players + " online"}
+                      ? (tr("Visiting ·") + " ") + time
+                      : tr("Free demo")}
+                {presence.status === "online" && " · " + presence.players + (" " + tr("online"))}
               </small>
             </div>
             <button
@@ -263,26 +266,26 @@ function Studio({ session, go, presence, enabled }: Props) {
                 show("link");
               }}
             >
-              Invite
+              {tr("Invite")}
             </button>
           </header>
           <div className="pr-tools">
             {room?.mine ? (
               <>
                 <button disabled={!canAct} className="pr-primary" onClick={session.furnish}>
-                  Furnish
+                  {tr("Furnish")}
                 </button>
                 <button disabled={!canAct} onClick={session.openWall}>
-                  Paint wall
+                  {tr("Paint wall")}
                 </button>
                 <button disabled={!canAct} onClick={() => show("release")}>
-                  End rental
+                  {tr("End rental")}
                 </button>
               </>
             ) : room?.until ? (
               <>
-                <span>View only</span>
-                {!!strokes.length && <button onClick={session.openWall}>View wall</button>}
+                <span>{tr("View only")}</span>
+                {!!strokes.length && <button onClick={session.openWall}>{tr("View wall")}</button>}
               </>
             ) : (
               <button
@@ -290,15 +293,15 @@ function Studio({ session, go, presence, enabled }: Props) {
                 className="pr-primary"
                 onClick={() => session.rent(session.id, () => {})}
               >
-                {room ? "Rent free · 1h" : "Opening studio…"}
+                {room ? tr("Rent free · 1h") : tr("Opening studio…")}
               </button>
             )}
           </div>
           {mobile && <MobileControls controlsEnabled={enabled && !modal} />}
           {(notice || presence.status === "failed" || presence.status === "offline") && !modal && (
             <div className="pr-note">
-              {notice || "Studio offline"}{" "}
-              <button onClick={connected ? session.retry : presence.retry}>Retry</button>
+              {notice || tr("Studio offline")}{" "}
+              <button onClick={connected ? session.retry : presence.retry}>{tr("Retry")}</button>
             </div>
           )}
           {modal && (
@@ -306,34 +309,33 @@ function Studio({ session, go, presence, enabled }: Props) {
               <div>
                 {modal === "release" ? (
                   <>
-                    <h2>End your rental?</h2>
+                    <h2>{tr("End your rental?")}</h2>
                     <p>
-                      This clears the drawing and furniture immediately and frees the room for someone else.
+                      {tr("This clears the drawing and furniture immediately and frees the room for someone else.")}
                     </p>
-                    <button onClick={() => show(undefined)}>Cancel</button>
+                    <button onClick={() => show(undefined)}>{tr("Cancel")}</button>
                     <button
                       disabled={!canAct || !room?.mine}
                       onClick={() => session.release(room!.revision, () => go("#planets"))}
                     >
-                      Clear and release
+                      {tr("Clear and release")}
                     </button>
                     {notice && <p role="alert">{notice}</p>}
                   </>
                 ) : (
                   <>
-                    <h2>Visit {planets[session.id - 1][0]}</h2>
+                    <h2>{tr("Visit")} {planets[session.id - 1][0]}</h2>
                     <p>
-                      Visitors can walk around the studio. Only the renter can decorate. This link always
-                      opens the current studio, even after a new rental.
+                      {tr("Visitors can walk around the studio. Only the renter can decorate. This link always opens the current studio, even after a new rental.")}
                     </p>
                     <input
                       ref={input}
-                      aria-label="Studio link"
+                      aria-label={tr("Studio link")}
                       value={link}
                       readOnly
                       onFocus={(e) => e.target.select()}
                     />
-                    <button onClick={() => show(undefined)}>Close</button>
+                    <button onClick={() => show(undefined)}>{tr("Close")}</button>
                     <button
                       className="pr-primary"
                       onClick={async () => {
@@ -346,7 +348,7 @@ function Studio({ session, go, presence, enabled }: Props) {
                         }
                       }}
                     >
-                      {copied ? "Copied" : "Copy link"}
+                      {copied ? tr("Copied") : tr("Copy link")}
                     </button>
                   </>
                 )}

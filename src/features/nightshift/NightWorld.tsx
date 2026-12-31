@@ -3,7 +3,7 @@ import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { orbitKitten } from "./kitten";
-import kittenUrl from "./orbit-kitten.glb?url";
+import { KITTEN_AVATAR } from "../avatar/defaultAvatars";
 import { actors } from "./actors";
 import { viewModel } from "./arsenal";
 import { disposeTree, haze } from "./kit";
@@ -14,7 +14,7 @@ import type { Nightshift } from "./session";
 
 export default function NightWorld({ session: s, enabled }: { session: Nightshift; enabled: boolean }) {
   const gl = useThree((state) => state.gl);
-  const source = useLoader(GLTFLoader, kittenUrl);
+  const source = useLoader(GLTFLoader, KITTEN_AVATAR.url);
   const kitten = useMemo(() => orbitKitten(source), [source]);
   const dock = useMemo(yard, []);
   const flare = useMemo(() => {
@@ -71,7 +71,8 @@ export default function NightWorld({ session: s, enabled }: { session: Nightshif
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    const show = kitten.update(s, dt, aspect);
+    const show = !s.online && kitten.update(s, dt, aspect);
+    kitten.field.visible = !s.online;
     if (show) {
       camera.position.set(start.x, 1.35, start.z);
       camera.rotation.set(aspect <= 1 ? -0.239 : -0.018, 0, 0, "YXZ");
@@ -84,7 +85,7 @@ export default function NightWorld({ session: s, enabled }: { session: Nightshif
     team.group.visible = !show || aspect > 1;
     team.update(s);
     gl.render(scene, camera);
-    if (show || !s.zoom) {
+    if (show || (!s.zoom && (!s.online || s.health > 0))) {
       if (!show) view.update(s, aspect);
       const auto = gl.autoClear;
       gl.autoClear = false;

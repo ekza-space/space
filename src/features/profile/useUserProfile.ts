@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnchorProvider, Program } from "@coral-xyz/anchor";
 import { loadOwnedAvatars } from "@ekza/ts-sdk/avatars";
@@ -206,7 +207,7 @@ export function useUserProfile() {
 
   if (studio.active) {
     return {
-      charName: studio.manifest?.name || "Studio guest",
+      charName: studio.manifest?.name || tr("Studio guest"),
       charPath: studio.objectUrl,
       networkAvatarUrl: studio.manifest?.sourceUrl || "",
       avatarHeightScale: undefined,
@@ -217,11 +218,12 @@ export function useUserProfile() {
     };
   }
   if (!ekza.account) return { ...initialState, charPath, networkAvatarUrl: charPath, avatarHeightScale, avatarSource, studio, passport };
-  if (ekza.selected) return { ...state, charName: ekza.account?.account.username || "Guest",
+  const displayName = ekza.account?.account.displayName || ekza.account?.account.username;
+  if (ekza.selected) return { ...state, charName: displayName || "Guest",
     charPath: ekza.selected.objectUrl, networkAvatarUrl: ekza.selected.networkAvatar,
     avatarHeightScale: undefined, avatarSource, studio, passport };
-  if (passport.selected) return { ...state, charName: ekza.account.account.username, charPath: passport.selected.objectUrl,
+  if (passport.selected) return { ...state, charName: displayName || "Guest", charPath: passport.selected.objectUrl,
     networkAvatarUrl: passport.selected.support.rendition.url, avatarHeightScale: undefined,
     avatarSource, studio, passport };
-  return { ...state, charName: ekza.account?.account.username || state.charName, charPath, networkAvatarUrl: shareableAvatarUrl(charPath), avatarHeightScale, avatarSource, studio, passport };
+  return { ...state, charName: displayName || state.charName, charPath, networkAvatarUrl: shareableAvatarUrl(charPath), avatarHeightScale, avatarSource, studio, passport };
 }

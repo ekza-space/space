@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { build as bundleNode } from 'esbuild';
 import { defineConfig, loadEnv } from 'vite';
 import { DEFAULT_AVATARS } from './src/features/avatar/defaultAvatars';
 import { guestRooms } from './src/features/guest/rooms';
@@ -16,6 +17,24 @@ export default defineConfig(({ mode }) => ({
     plugins: [
         react(),
         {
+            name: 'ekza-education-client',
+            apply: (_, env) => env.command === 'build' && env.mode !== 'guest',
+            async generateBundle() {
+                const { outputFiles } = await bundleNode({
+                    entryPoints: ['scripts/teachers/volunteer.mjs'],
+                    platform: 'node', target: 'node22', format: 'cjs',
+                    bundle: true, write: false, legalComments: 'eof',
+                });
+                this.emitFile({ type: 'asset', fileName: 'ekza-education.cjs', source: outputFiles[0].text });
+                const gpu = await bundleNode({
+                    entryPoints: ['scripts/gpu/kepos.mjs'],
+                    platform: 'node', target: 'node22', format: 'esm',
+                    bundle: true, write: false, legalComments: 'eof',
+                });
+                this.emitFile({ type: 'asset', fileName: 'ekza-gpu.mjs', source: gpu.outputFiles[0].text });
+            },
+        },
+        {
             name: 'ekza-guest-entry',
             apply: (_, { mode }) => mode === 'guest',
             config(_, { mode }) {
@@ -27,6 +46,7 @@ export default defineConfig(({ mode }) => ({
             // Avoid publishing the full site's mini-game catalogue and releases.
             async generateBundle() {
                 const files = [
+                    'models/agora/socrates.glb', 'models/agora/CREDITS.txt',
                     'avatars/defaults/ATTRIBUTION.md', 'avatars/defaults/manifest.json',
                     'textures/grass/blade_diffuse.jpg', 'textures/grass/blade_alpha.jpg',
                 ];
@@ -83,7 +103,7 @@ export default defineConfig(({ mode }) => ({
         target: 'esnext',
         copyPublicDir: mode !== 'guest',
         rollupOptions: {
-            input: mode === "guest" ? ["index.html"] : ["index.html", "play.html"],
+            input: mode === "guest" ? ["index.html"] : ["index.html", "play.html", "pulse.html"],
             output: {
                 manualChunks(id) {
                     if (id.includes('/node_modules/')) {

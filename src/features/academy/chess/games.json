@@ -1,0 +1,52 @@
+[
+  {
+    "id": 47538,
+    "day": "1858",
+    "w": "Morphy",
+    "b": "Duke Karl Count Isouard",
+    "result": "1-0",
+    "event": "Paris it",
+    "round": "?",
+    "moves": "e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#"
+  },
+  {
+    "id": 25263,
+    "day": "1956",
+    "w": "Byrne",
+    "b": "Fischer",
+    "result": "0-1",
+    "event": "New York Rosenwald",
+    "round": "?",
+    "moves": "Nf3 Nf6 c4 g6 Nc3 Bg7 d4 O-O Bf4 d5 Qb3 dxc4 Qxc4 c6 e4 Nbd7 Rd1 Nb6 Qc5 Bg4 Bg5 Na4 Qa3 Nxc3 bxc3 Nxe4 Bxe7 Qb6 Bc4 Nxc3 Bc5 Rfe8+ Kf1 Be6 Bxb6 Bxc4+ Kg1 Ne2+ Kf1 Nxd4+ Kg1 Ne2+ Kf1 Nc3+ Kg1 axb6 Qb4 Ra4 Qxb6 Nxd1 h3 Rxa2 Kh2 Nxf2 Re1 Rxe1 Qd8+ Bf8 Nxe1 Bd5 Nf3 Ne4 Qb8 b5 h4 h5 Ne5 Kg7 Kg1 Bc5+ Kf1 Ng3+ Ke1 Bb4+ Kd1 Bb3+ Kc1 Ne2+ Kb1 Nc3+ Kc1 Rc2#"
+  },
+  {
+    "id": 63921,
+    "day": "1999",
+    "w": "Polgar",
+    "b": "Kolb",
+    "result": "1-0",
+    "event": "Frankfurt sim",
+    "round": "?",
+    "moves": "d4 d5 c4 e6 Nc3 Nf6 Nf3 c5 Bf4 Nc6 e3 Bd7 cxd5 exd5 Nb5 a6 Nc7+ Ke7 dxc5 Ne8 Nxd5+ Ke6 Ng5+ Kf5 Bd3#"
+  },
+  {
+    "id": 37523,
+    "day": "1993",
+    "w": "Short",
+    "b": "Kasparov",
+    "result": "0-1",
+    "event": "London rapid m",
+    "round": "4",
+    "moves": "e4 c5 c3 Nf6 e5 Nd5 g3 d6 exd6 e6 Bg2 Bxd6 Nf3 O-O O-O Nc6 d3 b6 Nbd2 Bb7 Qe2 Bc7 Nc4 Re8 a4 h6 Bd2 Qd7 Rad1 Rad8 Bc1 e5 Rfe1 f5 Nh4 Qf7 Bf3 Rf8 Bh5 Qd7 Ng6 Rfe8 Qf1 Nf6 Bf3 Kh7 Nh4 g5 Ng2 f4 Qe2 Kg7 Qc2 Qh3 Nd2 e4 Rxe4 Nxe4 Bxe4 Rxe4 dxe4 Ne5 Ne1 Ba6 c4 Rxd2 Rxd2 Bxc4 Rd3 Bxd3 Nxd3 Nf3+ Kh1 Qf1#"
+  },
+  {
+    "id": 12716,
+    "day": "2021-02-22",
+    "w": "Carlsen",
+    "b": "Firouzja",
+    "result": "1-0",
+    "event": "Magnus-Alireza Bullet",
+    "round": "31",
+    "moves": "e4 c5 Nc3 d6 f4 g6 Nf3 Bg7 Bc4 Nc6 a3 e6 O-O Nge7 d3 O-O Ba2 Rb8 Qe1 b5 f5 exf5 Qh4 Ne5 Bg5 Rb7 Nd5 Re8 exf5 Bxf5 Rae1 h6 Nf6+ Kf8 Bxh6 Ng8 Nh7#"
+  }
+]

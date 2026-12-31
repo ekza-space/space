@@ -1,3 +1,4 @@
+import { tr } from "../../i18n";
 import {
   useEffect,
   useLayoutEffect,
@@ -11,17 +12,17 @@ import { canvasPoint, drawStroke, MAX_LINES, MAX_POINTS, PALETTE, renderArt, typ
 import type { PlanetSession } from "./session";
 
 const colors = [
-  "Ink",
-  "Slate",
-  "Violet",
-  "Blue",
-  "Sky",
+  tr("Ink"),
+  tr("Slate"),
+  tr("Violet"),
+  tr("Blue"),
+  tr("Sky"),
   "Mint",
-  "Lime",
-  "Sun",
-  "Orange",
-  "Rose",
-  "Pink",
+  tr("Lime"),
+  tr("Sun"),
+  tr("Orange"),
+  tr("Rose"),
+  tr("Pink"),
   "White",
 ];
 export default function Painter({ session, time }: { session: PlanetSession; time: string }) {
@@ -113,21 +114,21 @@ export default function Painter({ session, time }: { session: PlanetSession; tim
     file.click();
   }
   const message = stale
-    ? "Rental ended or the wall changed. Save a PNG to keep this sketch."
+    ? tr("Rental ended or the wall changed. Save a PNG to keep this sketch.")
     : !view.connected
-      ? "Reconnecting… Keep this sketch open."
-      : view.notice || (limit ? "Canvas full. Undo a stroke or save your work." : "");
+      ? tr("Reconnecting… Keep this sketch open.")
+      : view.notice || (limit ? tr("Canvas full. Undo a stroke or save your work.") : "");
   return (
-    <section role="dialog" aria-label="Paint the wall" aria-modal="true" className="pr-editor">
+    <section role="dialog" aria-label={tr("Paint the wall")} aria-modal="true" className="pr-editor">
       <header>
-        <button aria-label="Close painter" disabled={view.busy} onClick={close}>
+        <button aria-label={tr("Close painter")} disabled={view.busy} onClick={close}>
           ×
         </button>
         <strong>
-          Paint <small>{time}</small>
+          {tr("Paint")} <small>{time}</small>
         </strong>
-        <button onClick={download} title="Download PNG" aria-label="Download PNG">
-          PNG ↓
+        <button onClick={download} title={tr("Download PNG")} aria-label={tr("Download PNG")}>
+          {tr("PNG ↓")}
         </button>
         <button
           className="pr-primary"
@@ -136,13 +137,13 @@ export default function Painter({ session, time }: { session: PlanetSession; tim
             if (!pen.current) session.save(initial.revision, lines);
           }}
         >
-          {view.busy ? "Saving…" : "Save to wall"}
+          {view.busy ? tr("Saving…") : tr("Save to wall")}
         </button>
       </header>
       <div className="pr-paper">
         <canvas
           ref={canvas}
-          aria-label="Drawing canvas"
+          aria-label={tr("Drawing canvas")}
           width="960"
           height="540"
           onPointerDown={start}
@@ -154,9 +155,9 @@ export default function Painter({ session, time }: { session: PlanetSession; tim
       </div>
       <div className="pr-brushes">
         <small className="pr-hint">
-          Your wall is public until the timer runs out. Download a PNG to keep a copy.
+          {tr("Your wall is public until the timer runs out. Download a PNG to keep a copy.")}
         </small>
-        <div className="pr-colors" role="group" aria-label="Ink colors">
+        <div className="pr-colors" role="group" aria-label={tr("Ink colors")}>
           {PALETTE.map((hex, i) => (
             <button
               key={hex}
@@ -173,17 +174,17 @@ export default function Painter({ session, time }: { session: PlanetSession; tim
             min={2}
             max={48}
             value={width}
-            aria-label="Brush width"
+            aria-label={tr("Brush width")}
             onChange={(e) => setWidth(Number(e.target.value))}
           />
           <button aria-pressed={color === 11} onClick={() => setColor(11)}>
-            Eraser
+            {tr("Eraser")}
           </button>
           <button disabled={!lines.length} onClick={undo}>
-            Undo
+            {tr("Undo")}
           </button>
           <button disabled={!redo.length} onClick={restore}>
-            Redo
+            {tr("Redo")}
           </button>
           <button
             disabled={!lines.length}
@@ -195,7 +196,7 @@ export default function Painter({ session, time }: { session: PlanetSession; tim
               }
             }}
           >
-            Clear
+            {tr("Clear")}
           </button>
         </div>
       </div>
@@ -207,10 +208,10 @@ export default function Painter({ session, time }: { session: PlanetSession; tim
       {discard && (
         <div className="pr-dialog">
           <div>
-            <h2>Discard this sketch?</h2>
-            <p>The public wall will stay as it is.</p>
-            <button onClick={() => setDiscard(false)}>Keep drawing</button>
-            <button onClick={() => session.closeWall()}>Discard</button>
+            <h2>{tr("Discard this sketch?")}</h2>
+            <p>{tr("The public wall will stay as it is.")}</p>
+            <button onClick={() => setDiscard(false)}>{tr("Keep drawing")}</button>
+            <button onClick={() => session.closeWall()}>{tr("Discard")}</button>
           </div>
         </div>
       )}
