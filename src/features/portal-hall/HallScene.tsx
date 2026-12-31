@@ -19,7 +19,7 @@ import modelUrl from "./hall.glb?url";
 import collisionUrl from "./collision.glb?url";
 
 const HallResidents = import.meta.env.MODE === "characters" ? lazy(() => import("./HallResidents")) : null;
-const HallKitten = import.meta.env.MODE === "characters" ? lazy(() => import("./HallKitten")) : null;
+const HallKitten = import.meta.env.MODE === "guest" ? null : lazy(() => import("./HallKitten"));
 
 type Props = { session: HallSession; enabled: boolean; followTarget: Vector3 };
 

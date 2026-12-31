@@ -1,3 +1,4 @@
+import type { GuideClient } from "../features/chat/guideClient";
 import { KITTEN_AVATAR } from "../features/avatar/defaultAvatars";
 import { addressedToGuide, stripAddress } from "../features/chat/guideAddress.mjs";
 import { PlayerNameLink } from "../features/profile/PlayerLinks";
@@ -7,7 +8,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 const History =
-  import.meta.env.MODE === "characters" ? lazy(() => import("../features/chat/GuideHistory")) : null;
+  import.meta.env.MODE === "guest" ? null : lazy(() => import("../features/chat/GuideHistory"));
 
 const destinations = new Map([
   ["map", tr("Map")],
@@ -19,9 +20,10 @@ const destinations = new Map([
   ["chess", tr("Chess club")],
   ["piano", tr("Grand piano")],
   ["compute", tr("Серверная")],
-  ["characters", tr("Студия героев")],
   ["servers", tr("Servers")],
 ]);
+
+if (import.meta.env.MODE === "characters") destinations.set("characters", tr("Студия героев"));
 
 function GuideBadge() {
   return (
@@ -43,7 +45,7 @@ export type ChatEntry = {
 
 type ChatPanelProps = {
   selfId?: string;
-  guide?: { talk: (suggestion?: string) => void; waiting: boolean; follow: (action: string) => void };
+  guide?: { api: GuideClient; talk: (suggestion?: string) => void; waiting: boolean; follow: (action: string) => void };
   open: boolean;
   onToggle: () => void;
   log: ChatEntry[];
@@ -179,9 +181,9 @@ export default function ChatPanel({
           ×
         </button>
       </header>
-      {archive && History ? (
+      {archive && History && guide ? (
         <Suspense fallback={null}>
-          <History back={() => showArchive(false)} />
+          <History api={guide.api} back={() => showArchive(false)} />
         </Suspense>
       ) : (
         <>
@@ -280,7 +282,9 @@ export default function ChatPanel({
           )}
           {asking && (
             <p className="guide-note">
-              {tr("Видно всему залу. Беседы с котиком храним 30 дней для анализа.")}
+              {import.meta.env.MODE === "characters"
+                ? tr("Видно всему залу. Беседы с котиком храним 30 дней для анализа.")
+                : tr("Вопрос и ответ видны всему залу. Space хранит их 30 дней для анализа. Для ответа Kepos может использовать видеокарту владельца Ekza.")}
             </p>
           )}
           {notice}

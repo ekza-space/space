@@ -112,6 +112,9 @@ export class HallGuide {
       const result = await this.#brain({ message, lang, history });
       if (row.cancelled) throw reject(409);
       const { action, topic, model, inputTokens, outputTokens } = result;
+      // Keep native completion counts in the existing operator report. A
+      // private room callback may inspect the marker, never the checkpoint.
+      const native = result.engine === "kepos";
       this.#db
         .prepare(
           `
@@ -127,14 +130,14 @@ export class HallGuide {
           lang,
           message,
           result.message,
-          topic,
+          native ? "kepos" : topic,
           action ?? null,
           model ?? null,
           inputTokens ?? null,
           outputTokens ?? null,
           Math.max(0, this.#clock() - at)
         );
-      return { message: result.message, action };
+      return { message: result.message, action, ...(native && { engine: "kepos" }) };
     } finally {
       this.#active.delete(owner);
     }
@@ -148,31 +151,50 @@ export class HallGuide {
 
 // The room process calls this private listener only after accepting the
 // message. A browser cannot use an issued ticket to fabricate a room event.
-export async function listenForRoom(guide) {
-  const key = token();
+export async function listenForRoom(guide, { port = 0, key = token(), browser } = {}) {
+  if (!Number.isInteger(port) || port < 0 || port > 65535 || typeof key !== "string" || !/^[!-~]+$/.test(key))
+    throw new Error("Invalid private guide listener configuration.");
   const server = createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json");
+    const fromGateway =
+      typeof browser === "function" &&
+      ["/guide/ticket", "/guide/history", "/guide/forget", "/guide/worker"].includes(req.url);
     if (
       req.method !== "POST" ||
-      req.url !== "/reply" ||
-      req.headers.origin ||
+      (!fromGateway && req.url !== "/reply") ||
+      req.headers.origin !== undefined ||
       req.headers.authorization !== "Bearer " + key
     )
       return res.writeHead(403).end();
     try {
+      const limit = req.url === "/guide/worker" ? 20 * 1024 : 4096;
       let raw = "";
       req.setEncoding("utf8");
       for await (const chunk of req) {
         raw += chunk;
-        if (raw.length > 4096) return res.writeHead(413).end();
+        if (Buffer.byteLength(raw) > limit) return res.writeHead(413).end();
       }
-      const result = await guide.reply(JSON.parse(raw));
+      let payload;
+      try {
+        payload = JSON.parse(raw);
+      } catch {
+        return res.writeHead(400).end();
+      }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) return res.writeHead(400).end();
+      const { owner, body } = payload;
+      if (
+        fromGateway &&
+        (typeof owner !== "string" || !owner || !body || typeof body !== "object" || Array.isArray(body))
+      )
+        return res.writeHead(400).end();
+      const result = fromGateway ? await browser(req.url, owner, body) : await guide.reply(payload);
       res.end(JSON.stringify(result));
     } catch (error) {
-      res.writeHead(error.status ?? 500).end();
+      const status = error?.status;
+      res.writeHead(Number.isInteger(status) && status >= 400 && status < 600 ? status : 500).end();
     }
   });
-  server.listen(0, "127.0.0.1");
+  server.listen(port, "127.0.0.1");
   await once(server, "listening");
   return {
     port: server.address().port,

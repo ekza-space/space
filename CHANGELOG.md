@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Web · Orbit Kitten
+
+- Meet Orbit Kitten at the entrance to Portal Hall. Tap the cat or start a chat message with @Kitten, @Котик or @小猫. Your welcome is personal. Questions and replies are public in this hall.
+- Ask about the worlds or have a conversation through Kepos. The guide still gives directions when its GPU is busy. Review or clear your own 30-day history from Chat.
+
 ## 1.2.0 · Web · space.ekza.io · 2026-12-31 · 2aeaec3
 
 ### OMOBA · [Browser preview 1](https://github.com/o-moba/omoba-bevy/releases/tag/space-browser-0.50.0-preview.1)

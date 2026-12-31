@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { locale, tr } from "../../i18n";
-import { post } from "../characters/api";
+import type { GuideArchive, GuideClient } from "./guideClient";
 
-type Turn = { id: number; at: number; question: string; answer: string };
-type Archive = { turns: Turn[]; more: boolean };
-
-export default function GuideHistory({ back }: { back: () => void }) {
-  const [page, setPage] = useState<Archive>();
+export default function GuideHistory({ api, back }: { api: GuideClient; back: () => void }) {
+  const [page, setPage] = useState<GuideArchive>();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -16,7 +13,7 @@ export default function GuideHistory({ back }: { back: () => void }) {
     setFailed(false);
     setBusy(true);
     try {
-      const result = await post<Archive>("guide/history", { before });
+      const result = await api.history(before);
       setPage(result);
       requestAnimationFrame(() => list.current?.scrollTo(0, list.current.scrollHeight));
     } catch {
@@ -35,7 +32,7 @@ export default function GuideHistory({ back }: { back: () => void }) {
     setConfirm(false);
     setFailed(false);
     try {
-      await post("guide/forget");
+      await api.forget();
       setPage({ turns: [], more: false });
     } catch {
       setFailed(true);
@@ -72,11 +69,11 @@ export default function GuideHistory({ back }: { back: () => void }) {
           </button>
         )}
       </div>
-      {confirm && (
-        <p className="guide-note">
-          {tr("Очистить всю вашу историю с котиком? Сообщения в открытом чате останутся.")}
-        </p>
-      )}
+      <p className="guide-note">
+        {confirm
+          ? tr("Очистить всю вашу историю с котиком? Сообщения в открытом чате останутся.")
+          : tr("Здесь видны ваши беседы с котиком за 30 дней в этом браузере.")}
+      </p>
       <div className="guide-actions">
         <button onClick={confirm ? () => setConfirm(false) : back}>
           {confirm ? tr("Отмена") : "← " + tr("Chat")}

@@ -44,7 +44,19 @@ The optional [Kepos NPC engine](https://github.com/wotori/Kepos/tree/920b261/too
 - With `--rooms`, the service stores profiles, placements and meetings in `residents.sqlite` under the studio data directory. Each reply and its checkpoint commit together. The latest checkpoint remembers up to 12 events. It expires 30 days after its first turn, or sooner on a change of character settings or explicit clearing. The transcript remains available for 30 days per exchange and is cleaned on startup and once a minute while running. Only the visitor's browser session can fetch or clear their transcript in the UI. The studio operator has access to the local database. Messages and character descriptions can contain identifying text.
 - Each saved exchange links its resident and visitor to the action, response, relationship, engine, time, language and available model token counts. A rejected model answer may consume tokens even when a preset reply is shown. There are no payouts, guest compute or charges. Preview requests start fresh and do not write a conversation.
 
-## Orbit Kitten in Portal Hall
+## Public Orbit Kitten
+
+The [main hall](https://space.ekza.io/space/1) can run the guide separately from Character Studio. The welcome is local to the arriving visitor. Tapping the kitten opens the public chat. Only messages explicitly addressed to the guide with a one-use ticket can trigger a reply. This does not enable public access to the studio, resident control, credits or operator accounts.
+
+1. Build the trusted `kepos-npc` CLI from Kepos revision `920b261` for the room host. Run `node scripts/characters/guide-service.mjs` there with Node 24, a private `EKZA_STUDIO_DATA` directory, absolute `EKZA_NPC_BINARY`, `EKZA_MODEL`, `EKZA_HALL_GUIDE_PORT` and `EKZA_HALL_GUIDE_KEY_FILE`. The process binds only to loopback. Keep the executable read-only.
+2. On the full Rust server, set the same port and key file and enable `EKZA_HALL_GUIDE_PUBLIC=1`. Share the network namespace. Set a separate `EKZA_HALL_WORKER_KEY_FILE` for the trusted operator. Each key is 32 random bytes encoded in lowercase hex. Mount each key read-only and restrict it to the relevant processes. Leave them out of source, logs and browser builds.
+3. On the operator computer, keep Ollama local with cloud access disabled. Set only the operator key file, `EKZA_OLLAMA_PORT`, `EKZA_MODEL` and its full installed `EKZA_MODEL_DIGEST`. Run `node scripts/characters/guide-worker.mjs`. Its only public connection is outbound HTTPS to the room service. It warms the model before polling and accepts one text generation at a time. No personal Kepos editor, invitation or browser credentials are required.
+
+Navigation tips are authored. Free-form replies go through Kepos NPC with the last four addressed exchanges in the same visit within 15 minutes. A model reply must pass the engine and public text checks. A failed or busy worker leaves directions available. The chat limit is eight guide tickets per browser per minute and 90 in total. Stopping the operator disables new generation.
+
+The room service keeps the question, answer, model, token counts, timing and pseudonymous browser reference in `hall.sqlite` for 30 days. Space sends no account details or unrelated chat to the operator. Questions can contain identifying text. Only the same browser cookie can read or erase that browser’s history in the interface. Clearing history does not retract public chat already seen by others. Run `node scripts/characters/guide-report.mjs` against the data directory for aggregate counts. Successful native model turns have topic `kepos`.
+
+## Local Orbit Kitten pilot
 
 Build the sibling room server with `(cd ../ekza-rust-server && cargo build --locked --bin server)` after updating both checkouts. Run `npm run characters -- --rooms --local` and open [Portal Hall](http://127.0.0.1:7195/space/1). Everything stays on this machine. Use separate browser profiles on that address to simulate two people.
 

@@ -168,6 +168,8 @@
   "Как общаться в чате?": {"en":"How do I chat?","zh":"怎么聊天？"},
   "@Котик": {"en":"@Kitten","zh":"@小猫"},
   "Котик думает…": {"en":"Kitten is thinking…","zh":"小猫在思考…"},
+  "Вопрос и ответ видны всему залу. Space хранит их 30 дней для анализа. Для ответа Kepos может использовать видеокарту владельца Ekza.": {"en":"Everyone in the hall can see the question and reply. Space keeps both for 30 days for analysis. Kepos may use the Ekza owner’s GPU to generate the reply.","zh":"大厅内所有人都能看到问题和回复。Space 会将两者保留 30 天用于分析。Kepos 可能会使用 Ekza 所有者的显卡生成回复。"},
+  "Здесь видны ваши беседы с котиком за 30 дней в этом браузере.": {"en":"Your conversations with Kitten in this browser from the last 30 days appear here.","zh":"此处显示你在此浏览器中最近 30 天与小猫的对话。"},
   "Видно всему залу. Беседы с котиком храним 30 дней для анализа.": {"en":"Public in this hall. Chats with Kitten are saved for analysis for 30 days.","zh":"大厅内所有人可见。与小猫的对话将保存 30 天用于分析。"},
   "Предыдущие вопросы": {"en":"Earlier questions","zh":"更早的问题"},
   "Здесь появятся ваши вопросы котику и его ответы.": {"en":"Your questions and Kitten’s replies will appear here.","zh":"你和小猫的问答会显示在这里。"},

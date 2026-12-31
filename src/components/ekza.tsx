@@ -4,6 +4,8 @@ import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSpaceGame } from "../features/scenes/useSpaceGame";
+import { appConfig, getSocketUrl } from "../config/appConfig";
+import { createGuideClient } from "../features/chat/guideClient";
 import { addressedToGuide } from "../features/chat/guideAddress.mjs";
 import { HallSession } from "../features/portal-hall/navigation";
 import { useSceneSelection } from "./SceneSelector";
@@ -48,6 +50,12 @@ type EkzaProps = {
   routeContext?: RouteContext;
 };
 
+const guideClient = import.meta.env.MODE === "guest" ? undefined : createGuideClient({
+  mode: import.meta.env.MODE,
+  origin: location.origin,
+  socketUrl: getSocketUrl(),
+  productionSocketUrl: appConfig.realtime.productionSocketUrl,
+});
 const ResidentChat = import.meta.env.MODE === "characters" ? lazy(() => import("../features/characters/ResidentChat")) : null;
 const HallHud = lazy(() => import("../features/portal-hall/HallHud"));
 const CosmosScene = lazy(() => import("./scenes/CosmosScene"));
@@ -204,7 +212,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const inHall = inSpace && showRoom && !roomDesignerOpen && spaceId === "1" &&
     roomProgram.roomId === spaceId && roomProgram.state.environmentId === "cosmic-grass" &&
     !roomProgram.state.objects.length;
-  const guideEnabled = import.meta.env.MODE === "characters" && inHall;
+  const guide = inHall ? guideClient : undefined;
   const {
     awaitingGuide,
     chatBubbles,
@@ -223,7 +231,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     socketClient,
     charName: nickname,
     clients,
-    guideEnabled,
+    guide,
     enabled: (showRoom || !!terrace) && presenceActive,
     roomId: terrace ? game?.presenceId : spaceId,
   });
@@ -441,7 +449,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       case "games": goGame("#games"); break;
       case "planets": goGame("#planets"); break;
       case "compute": goGame("#compute"); break;
-      case "characters": location.assign("/characters.html?lang=" + language); break;
+      case "characters":
+        if (import.meta.env.MODE === "characters") location.assign("/characters.html?lang=" + language);
+        break;
       // Use the existing portal handlers. Model text never supplies a URL.
       case "servers": enter("Relay"); break;
       case "forest": enter("Forest"); break;
@@ -454,7 +464,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const chatPanel = (
     <ChatPanel
       open={chatOpen}
-      guide={guideEnabled ? { talk, follow: followGuide, waiting: awaitingGuide } : undefined}
+      guide={guide ? { api: guide, talk, follow: followGuide, waiting: awaitingGuide } : undefined}
       selfId={presenceActive ? localClientId : undefined}
       onToggle={() => setChatOpen((prev) => !prev)}
       log={chatLog}
@@ -482,7 +492,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             close={hideProfile} />
         </Suspense>}
         {!game && <RoomSyncNotice sync={roomSync} />}
-        {ResidentChat && guideEnabled && <Suspense fallback={null}><ResidentChat follow={followGuide} enabled={navigationEnabled === true && !mapOpen} /></Suspense>}
+        {ResidentChat && guide && <Suspense fallback={null}><ResidentChat follow={followGuide} enabled={navigationEnabled === true && !mapOpen} /></Suspense>}
         {inHall && <Suspense fallback={null}>
           <HallHud avatarPicker={avatarPicker} studio={studio.active}
             openProfile={presenceActive && localClientId ? () => showProfile(localClientId) : undefined}
@@ -507,7 +517,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             <SpaceScene
               roomId={spaceId}
               hall={inHall ? hall : undefined}
-              hallGuide={guideEnabled ? { hidden: mapOpen, onTalk: talk, speech: chatBubbles[kittenId]?.message } : undefined}
+              hallGuide={guide ? { hidden: mapOpen, onTalk: talk, speech: chatBubbles[kittenId]?.message } : undefined}
               worldKey={game?.key ?? "standalone"}
               workshop={experience.standalone && experience.instanceId && experience.releaseId
                 ? <ExperienceStage instanceId={experience.instanceId} releaseId={experience.releaseId}/>

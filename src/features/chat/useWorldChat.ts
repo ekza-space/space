@@ -1,5 +1,5 @@
 import { addressedToGuide } from "./guideAddress.mjs";
-import { post } from "../characters/api";
+import type { GuideClient } from "./guideClient";
 import { language, tr } from "../../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
@@ -26,7 +26,7 @@ type UseWorldChatOptions = {
   clients: RemoteClients;
   enabled?: boolean;
   roomId?: string;
-  guideEnabled?: boolean;
+  guide?: GuideClient;
 };
 
 export function useWorldChat({
@@ -35,8 +35,9 @@ export function useWorldChat({
   clients,
   enabled = true,
   roomId,
-  guideEnabled = false,
+  guide: guideClient,
 }: UseWorldChatOptions) {
+  const guideEnabled = !!guideClient;
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, updateInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -93,10 +94,10 @@ export function useWorldChat({
     setChatFailure("");
     setChatOpen(true);
     let guide;
-    if (import.meta.env.MODE === "characters" && ask) {
+    if (ask) {
       try {
         visit.current ||= crypto.randomUUID();
-        const { ticket } = await post<{ ticket: string }>("guide/ticket", { visit: visit.current });
+        const ticket = await guideClient.ticket(visit.current);
         guide = { ticket, lang: language };
       } catch {
         if (pending.current === attempt) {

@@ -48,13 +48,14 @@ function installedBinary() {
 
 // One short-lived local process per turn. Keep the ticket alive across inference,
 // then let the host commit the returned checkpoint and public answer together.
-async function withKepos(binary, turn) {
+export async function withKepos(binary, turn, timeoutMs = 35_000) {
   const child = spawn(binary, [], {
     shell: false,
     env: {},
     stdio: ["pipe", "pipe", "ignore"],
   });
-  const deadline = setTimeout(() => child.kill("SIGKILL"), 35_000).unref();
+  const limit = new AbortController();
+  const deadline = setTimeout(() => limit.abort(), timeoutMs).unref();
   const closed = new AbortController();
   const close = () => closed.abort();
   child.on("error", close);
@@ -72,7 +73,7 @@ async function withKepos(binary, turn) {
   lines.on("close", close);
   lines.on("error", close);
   try {
-    return await turn(async (command) => {
+    async function call(command) {
       const line = JSON.stringify(command) + "\n";
       if (closed.signal.aborted || Buffer.byteLength(line) >= 1 << 20) throw new Error("NPC unavailable");
       const signal = AbortSignal.any([closed.signal, AbortSignal.timeout(1_000)]);
@@ -82,7 +83,11 @@ async function withKepos(binary, turn) {
       const result = JSON.parse(raw);
       if (result.error) throw new Error("NPC rejected command");
       return result;
+    }
+    const expired = once(limit.signal, "abort").then(() => {
+      throw new Error("NPC timeout");
     });
+    return await Promise.race([turn(call, limit.signal), expired]);
   } finally {
     clearTimeout(deadline);
     lines.close();
