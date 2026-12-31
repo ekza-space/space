@@ -14,6 +14,7 @@ import { startService } from "../characters/guide-service.mjs";
 import { computeClient } from "../characters/compute-client.mjs";
 import { inspectLocalModel } from "../gpu/ollama.mjs";
 import { gpu, manifestDigest } from "../characters/guide-device.mjs";
+import { connectionMode } from "../gpu/kitten-pilot.mjs";
 import { runAgent } from "../characters/compute-agent.mjs";
 import { pilot } from "../../../ekza-rust-server/e2e/compute/fixture.mjs";
 
@@ -27,6 +28,9 @@ const binary =
       )
     )
     .find(existsSync);
+const mode = connectionMode(process.env.EKZA_KITTEN_GPU_MODE ?? "commercial");
+if (mode === "personal") throw Error("Use gpu:pilot personal without a public pool");
+const donation = mode === "donation";
 const localModel = process.env.EKZA_KITTEN_LOCAL_MODEL;
 const model = localModel || "pilot:26b";
 const loopback = "127.0.0.1";
@@ -121,9 +125,14 @@ test(
   async (t) => {
     assert.ok(binary && existsSync(serverBinary), "Build Kepos NPC and Room before running the pilot");
     const p = await pilot(t);
-    const schema = readFileSync(new URL("../characters/billing/kitten.sql", import.meta.url), "utf8");
+    const file = donation ? "donation.sql" : "kitten.sql";
+    const schema = readFileSync(new URL("../characters/billing/" + file, import.meta.url), "utf8");
     p.sql("SET ekza.disposable_billing='yes'; " + schema);
-    p.sql("SELECT kitten_shadow.fund(5000000)");
+    if (donation) {
+      assert.equal(p.sql("SELECT to_regclass('kitten_shadow.transfers') IS NULL"), "t");
+      assert.equal(p.sql("SELECT to_regclass('kitten_shadow.budget') IS NULL"), "t");
+    } else p.sql("SELECT kitten_shadow.fund(5000000)");
+    const credited = () => Number(p.sql("SELECT count(*) FROM kitten_shadow.contributions"));
     const amount = (account) =>
       Number(p.sql("SELECT amount FROM kitten_shadow.balances WHERE account='" + account + "'"));
     const workers = [],
@@ -255,12 +264,19 @@ test(
         );
         const tip = await guest.answer(await guest.ask("Where are the mushrooms?"));
         assert.equal(tip.action, "forest");
-        assert.equal(amount("held"), 0);
         const batch = JSON.parse(p.sql("SELECT kitten_shadow.seal()"));
-        assert.deepEqual(batch.operators, [{ operator: "owner-a", count: 1, net: 900 }]);
-        assert.equal(batch.remaining, 4999000);
-        assert.equal(batch.fee, 100);
-        assert.equal(p.sql("SELECT count(*) FROM kitten_shadow.orders"), "1");
+        if (donation) {
+          assert.equal(batch.format, "ekza.kitten.donation/v1");
+          assert.deepEqual(batch.operators, [{ operator: "owner-a", count: 1 }]);
+          assert.equal(credited(), 1);
+          assert.deepEqual(batch, JSON.parse(p.sql("SELECT kitten_shadow.seal()")));
+        } else {
+          assert.equal(amount("held"), 0);
+          assert.deepEqual(batch.operators, [{ operator: "owner-a", count: 1, net: 900 }]);
+          assert.equal(batch.remaining, 4999000);
+          assert.equal(batch.fee, 100);
+          assert.equal(p.sql("SELECT count(*) FROM kitten_shadow.orders"), "1");
+        }
         assert.deepEqual(errors, []);
         exportBatch(batch);
         t.diagnostic("Orbit Kitten · one local model publication, duplicate ACK, free forest tip");
@@ -294,13 +310,22 @@ test(
       assert.equal((await callback({ ...replay, message: "changed" })).status, 409);
       const total = () => p.sql("SELECT coalesce(sum(acknowledged),0) FROM operator_totals");
       // Publication earns a single capture even before the originating browser ACK.
-      await until(() => amount("ekza") === 200, "two Kitten publication fees");
-      assert.equal(amount("held"), 0);
-      assert.equal(amount("available"), 4998000);
+      if (donation) {
+        await until(
+          () => p.sql("SELECT count(*) FROM receipts WHERE outcome='published'") === "2",
+          "two publications"
+        );
+        assert.equal(credited(), 0, "publication alone cannot mint");
+      } else {
+        await until(() => amount("ekza") === 200, "two Kitten publication fees");
+        assert.equal(amount("held"), 0);
+        assert.equal(amount("available"), 4998000);
+      }
       bob.ack(one);
       alice.ack(two);
       await sleep(200);
       assert.equal(total(), "0", "observers must not confirm delivery");
+      if (donation) assert.equal(credited(), 0, "a bystander cannot trigger rewards");
       alice.ack(one);
       alice.ack(one);
       bob.ack(two);
@@ -333,7 +358,7 @@ test(
       assert.doesNotMatch(report, /lavender|blue comet|tiny moon/);
       const erased = await alice.ask("Explain the vanishing moon.");
       await until(() => seen.length === 4, "active turn");
-      assert.equal(amount("held"), 1000, "no additional reserve for another attempt");
+      if (!donation) assert.equal(amount("held"), 1000, "no additional reserve for another attempt");
       await alice.api("forget");
       release();
       await until(
@@ -349,25 +374,34 @@ test(
       assert.equal(total(), "3");
       assert.equal(alice.replies.filter((r) => r.replyTo === q1).length, 1);
       assert.deepEqual(errors, []);
-      await until(() => amount("held") === 0, "release cancelled turn");
+      if (!donation) await until(() => amount("held") === 0, "release cancelled turn");
       const batch = JSON.parse(p.sql("SELECT kitten_shadow.seal()"));
       assert.deepEqual(batch, JSON.parse(p.sql("SELECT kitten_shadow.seal()")));
-      assert.equal(batch.fee, 300);
-      assert.equal(batch.remaining, 4997000);
+
       assert.equal(batch.operators.length, 2);
       assert.deepEqual(
         batch.operators.map((o) => o.operator),
         ["owner-a", "owner-b"]
       );
-      assert.deepEqual(
-        batch.operators.map((o) => o.net).sort((a, b) => a - b),
-        [900, 1800]
-      );
-      assert.equal(
-        batch.operators.reduce((n, o) => n + o.net, batch.fee + batch.remaining),
-        batch.funded
-      );
-      assert.equal(p.sql("SELECT count(*) FROM kitten_shadow.orders WHERE state='released'"), "1");
+      if (donation) {
+        assert.equal(batch.format, "ekza.kitten.donation/v1");
+        assert.equal(batch.creator, "studio-1");
+        assert.equal(credited(), 3);
+        assert.deepEqual(batch.operators.map((o) => o.count).sort(), [1, 2]);
+        assert.doesNotMatch(JSON.stringify(batch), /funded|remaining|fee|net/);
+      } else {
+        assert.equal(batch.fee, 300);
+        assert.equal(batch.remaining, 4997000);
+        assert.deepEqual(
+          batch.operators.map((o) => o.net).sort((a, b) => a - b),
+          [900, 1800]
+        );
+        assert.equal(
+          batch.operators.reduce((n, o) => n + o.net, batch.fee + batch.remaining),
+          batch.funded
+        );
+        assert.equal(p.sql("SELECT count(*) FROM kitten_shadow.orders WHERE state='released'"), "1");
+      }
       assert.doesNotMatch(JSON.stringify(batch), /lavender|blue comet|tiny moon|Alice|Bob/);
       await p.stop();
       const tip = await bob.answer(await bob.ask("Where are the mushrooms?"));
@@ -378,7 +412,11 @@ test(
       assert.equal(total(), "3");
       assert.deepEqual(JSON.parse(p.sql("SELECT kitten_shadow.seal()")), batch);
       exportBatch(batch);
-      t.diagnostic("Orbit Kitten · 3 paid test replies, 1 release, 0 duplicate charges");
+      t.diagnostic(
+        donation
+          ? "Orbit Kitten · 3 donor acknowledgments, no billing"
+          : "Orbit Kitten · 3 paid test replies, 1 release, 0 duplicate charges"
+      );
     } finally {
       release();
       for (const s of sockets) s.disconnect();
