@@ -147,7 +147,62 @@ function checkedChoice(raw) {
   if (sentences.length) return { ...choice, reply: sentences.join(" ") };
 }
 
-async function decide(local, model, { system, user, schema }, { lang, action, profile, message }) {
+// Ground the suggested check-in in completed public activity. It still
+// follows the normal visitor turn path and consumes no generation tokens.
+function report(news, lang) {
+  const index = { ru: 0, en: 1, zh: 2 }[lang];
+  const lines = {
+    forest: [
+      "Нашёлся путь к грибной поляне в лесу!",
+      "I found a trail to a mushroom patch!",
+      "我找到了通往蘑菇林的小路！",
+    ],
+    stage: [
+      "Из музыкального портала слышен рояль.",
+      "I can hear a grand piano through the music portal.",
+      "音乐传送门那边传来钢琴声。",
+    ],
+    stars: [
+      "У меня есть маршрут к жилым планетам.",
+      "I have a route to the planet rooms.",
+      "我找到了通往星球房间的路线。",
+    ],
+    plaza: [
+      "Знаю дорогу в шахматный клуб.",
+      "I know the way to the chess club.",
+      "我知道怎么去国际象棋俱乐部。",
+    ],
+    meet: ["У меня встреча у порталов.", "I’m meeting someone by the portals.", "我正在传送门边和朋友见面。"],
+    rest: [
+      "Перевожу дух перед следующей прогулкой.",
+      "I’m resting before my next walk.",
+      "我在下一次散步之前休息一下。",
+    ],
+    explore: [
+      "Ищу необычные сигналы у порталов.",
+      "I’m looking for strange portal signals.",
+      "我正在寻找传送门的奇特信号。",
+    ],
+    welcome: [
+      "Готовлю подсказки для новых гостей.",
+      "I’m preparing tips for newcomers.",
+      "我正在为新访客准备提示。",
+    ],
+    lead: ["Выбираю маршрут для экспедиции.", "I’m planning our expedition.", "我正在规划探险路线。"],
+  };
+  const message = lines[news.place ?? news.activity][index];
+  if (!news.peer) return message;
+  const meeting = [
+    `Тут ещё ${news.peer}. Мы уже успели поболтать.`,
+    `I met a resident called ${news.peer}.`,
+    `我还遇到了${news.peer}。`,
+  ];
+  return message + " " + meeting[index];
+}
+
+async function decide(local, model, { system, user, schema }, { lang, action, profile, message, news }) {
+  if (news && /^(?:что нового в зале|what[’']s new in the hall|大厅里有什么新鲜事)[?？]?$/iu.test(message))
+    return { choice: { target: 1, action: "help", reply: report(news, lang) }, engine: "rules" };
   const fallback = { choice: template(lang, action, profile.drive), engine: "rules" };
   if (!local) return fallback;
   let usage;
@@ -167,6 +222,7 @@ async function decide(local, model, { system, user, schema }, { lang, action, pr
       dialogue,
       visitorAction: action,
       visitorMessage: message,
+      ...(news && { publicHallActivity: news }),
     };
     const data = await local.generate(
       {

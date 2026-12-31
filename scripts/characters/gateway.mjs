@@ -92,7 +92,7 @@ export function createGateway({ studio, pool, origin, roomsEnabled, guide, resid
     if (resident && (!residents || !roomsEnabled)) throw error(404, "Workshop offline.");
     // Public avatar polling has no identity or model access. Avoid overwriting
     // a first-time visitor's session when their first chat opens concurrently.
-    if (path === "/resident/list") return residents.handle(null, path, body);
+    if (path === "/resident/list" || path === "/resident/world") return residents.handle(null, path, body);
     const askingGuide = path.startsWith("/guide/");
     if (askingGuide && (!guide || !roomsEnabled)) throw error(404, "Hall guide is offline.");
     const token = (req.headers.cookie ?? "")

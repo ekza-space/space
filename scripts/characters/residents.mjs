@@ -1,3 +1,4 @@
+import { HallLife } from "./life.mjs";
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { line, profile } from "../../src/features/characters/profile.mjs";
@@ -14,7 +15,17 @@ const schema = `
     slot INTEGER UNIQUE CHECK(slot BETWEEN 0 AND 2), until INTEGER
   ) STRICT;
   CREATE INDEX IF NOT EXISTS residents_author ON residents(author, updated DESC);
-  CREATE UNIQUE INDEX IF NOT EXISTS one_in_hall ON residents(author) WHERE slot IS NOT NULL;
+  -- The local workshop now supports a pair from one browser. Migrate
+  -- the old uniqueness rule without touching profiles or saved placements.
+  DROP INDEX IF EXISTS one_in_hall;
+  CREATE TRIGGER IF NOT EXISTS max_two_in_hall BEFORE UPDATE OF slot ON residents
+    WHEN NEW.slot IS NOT NULL AND OLD.slot IS NULL AND
+      (SELECT count(*) FROM residents WHERE author=NEW.author AND slot IS NOT NULL)>=2
+    BEGIN SELECT RAISE(ABORT,'owner limit'); END;
+  CREATE TRIGGER IF NOT EXISTS max_two_new BEFORE INSERT ON residents
+    WHEN NEW.slot IS NOT NULL AND
+      (SELECT count(*) FROM residents WHERE author=NEW.author AND slot IS NOT NULL)>=2
+    BEGIN SELECT RAISE(ABORT,'owner limit'); END;
   CREATE TABLE IF NOT EXISTS meetings(
     id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL,
     resident TEXT NOT NULL, visitor TEXT NOT NULL, persona INTEGER NOT NULL,
@@ -54,13 +65,24 @@ export class Residents {
   #encounter;
   #active = new Map();
   #timer;
+  #life;
+  #pulse;
 
   constructor({ filename, encounter, clock = Date.now }) {
     this.#db = new DatabaseSync(filename);
     this.#db.exec(schema);
     this.#clock = clock;
     this.#encounter = encounter;
+    this.#life = new HallLife(this.#db);
     this.#prune();
+    this.#life.advance(clock(), true);
+    this.#pulse = setInterval(() => {
+      try {
+        this.#life.advance(clock());
+      } catch {
+        console.warn("Could not advance the hall. Retrying locally.");
+      }
+    }, 1000).unref();
     this.#timer = setInterval(() => this.#prune(), 60000).unref();
   }
 
@@ -71,6 +93,7 @@ export class Residents {
   }
   #prune() {
     this.#expire();
+    this.#life.prune(this.#clock());
     const cutoff = this.#clock() - retention;
     this.#db.prepare("DELETE FROM meetings WHERE at<=?").run(cutoff);
     // A snapshot can include text from older turns, even after its last update.
@@ -111,6 +134,7 @@ export class Residents {
       this.#db
         .prepare("UPDATE residents SET slot=NULL, until=NULL, revision=revision+1, updated=? WHERE id=?")
         .run(this.#clock(), id);
+      this.#life.advance(this.#clock(), true);
       return this.#state(author, id);
     }
     if (old?.slot != null) throw reject(409, "outdated");
@@ -119,7 +143,7 @@ export class Residents {
     let slot = null;
     if (path === "/resident/send") {
       const occupied = this.#db.prepare("SELECT slot,author FROM residents WHERE slot IS NOT NULL").all();
-      if (occupied.some((row) => row.author === author)) throw reject(409, "recall-first");
+      if (occupied.filter((row) => row.author === author).length >= 2) throw reject(409, "recall-first");
       slot = [0, 1, 2].find((n) => !occupied.some((row) => row.slot === n));
       if (slot === undefined) throw reject(409, "hall-full");
     }
@@ -136,6 +160,7 @@ export class Residents {
         .prepare("INSERT INTO residents VALUES(?,?,?,1,1,?,?,?)")
         .run(id, author, config, now, slot, until);
     }
+    this.#life.advance(this.#clock(), true);
     return this.#state(author, id);
   }
 
@@ -179,12 +204,14 @@ export class Residents {
     const pending = { id, cancelled: false };
     this.#active.set(visitor, pending);
     try {
+      const news = preview ? undefined : this.#life.news(id, this.#clock());
       const result = await this.#encounter({
         profile: person,
         message,
         lang,
         action,
         snapshot: last?.snapshot ?? null,
+        news,
       });
       const turn = response(result);
       if (preview) return turn;
@@ -228,7 +255,9 @@ export class Residents {
         this.#db.exec("ROLLBACK");
         throw error;
       }
-      return this.#history(visitor, id);
+      // A new task may finish while the visitor is reading or awaiting a reply.
+      // Return the same destination that was available to the speaker.
+      return { ...this.#history(visitor, id), ...(news?.place && { discovery: news.place }) };
     } finally {
       this.#active.delete(visitor);
     }
@@ -237,6 +266,14 @@ export class Residents {
   handle(user, path, body) {
     this.#expire();
     switch (path) {
+      case "/resident/world":
+        return this.#life.world(this.#clock());
+      case "/resident/diary": {
+        const id = line(body.id, 36);
+        const row = this.#db.prepare("SELECT persona FROM residents WHERE id=? AND author=?").get(id, user);
+        if (!row) throw reject(404, "outdated");
+        return this.#life.diary(id, row.persona, this.#clock());
+      }
       case "/resident/list":
         return this.#hall();
       case "/resident/state":
@@ -264,6 +301,7 @@ export class Residents {
 
   close() {
     clearInterval(this.#timer);
+    clearInterval(this.#pulse);
     this.#db.close();
   }
 }

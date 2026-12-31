@@ -158,18 +158,18 @@ check("drafts are private, publication is revision-checked, and only the owner c
   assert.throws(() => post("author", "save", live), stale);
 });
 
-check("three hall slots, one per owner, expire after seven days while preserving drafts", async (t) => {
+check("three hall slots, up to two per owner, expire after seven days while preserving drafts", async (t) => {
   const { send, talk, post, tick } = fixture(t);
   const first = send();
-  assert.throws(() => send(), { message: "recall-first" });
   tick(1);
-  assert.equal(send("two").slot, 1);
+  assert.equal(send().slot, 1);
+  assert.throws(() => send(), { message: "recall-first" });
   assert.equal(send("three").slot, 2);
   assert.throws(() => send("four"), { message: "hall-full" });
   assert.deepEqual(post("four", "state").mine, []);
   tick(7 * day - 1);
   await assert.rejects(talk("guest", first), stale);
-  const saved = post("author", "state").mine[0];
+  const saved = post("author", "state").mine.find((row) => row.id === first.id);
   assert.equal(saved.id, first.id);
   assert.equal(saved.slot, null);
   assert.equal(saved.until, null);
@@ -191,9 +191,15 @@ check(
     const a = await talk("guest", first, {
       profile: { name: "forged" },
       visitor: "other",
+      news: { peer: "fake" },
       snapshot: "forged",
     });
-    assert.deepEqual(calls[0], { ...prompt, profile: hero, snapshot: null });
+    assert.deepEqual(calls[0], {
+      ...prompt,
+      profile: hero,
+      snapshot: null,
+      news: { activity: "explore", place: undefined, peer: undefined },
+    });
     assert.equal(a.turns[0].inputTokens, 50);
     assert.equal(a.turns[0].outputTokens, 10);
     assert.ok(!JSON.stringify(a).includes("private:"));

@@ -236,11 +236,16 @@ test("guide routes use an isolated browser identity and require a configured hal
 test("hall discovery remains anonymous while workshop writes and chats use the studio identity", async t => {
   const offline = await fixture(t);
   await offline.send("/resident/list", 404);
+  await offline.send("/resident/world", 404);
   const residents = { handle: (user, path) => ({ user, path }) };
   const { send } = await fixture(t, { residents });
   const list = await send("/resident/list", 200);
   assert.equal(list.cookie, undefined);
   assert.equal(list.data.user, null);
+  const world = await send("/resident/world", 200, { body: { user:"guest", now:123 } });
+  assert.equal(world.cookie, undefined);
+  assert.equal(world.data.user, null);
+  await send("/resident/diary", 401);
   await send("/resident/send", 401);
   await send("/resident/talk", 401);
   await send("/resident/state", 403, { headers:{Origin:"null"} });
