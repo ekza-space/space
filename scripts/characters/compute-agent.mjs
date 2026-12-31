@@ -25,6 +25,20 @@ function generated({ result }) {
   return { outcome: "generated", model_result: { reply, action, target }, input_tokens, output_tokens };
 }
 
+// MLX can keep sampling whitespace after the first field when the
+// greeting does not describe the required action and target.
+export function probeGuide(device, model, signal) {
+  return device.run(
+    {
+      model,
+      system:
+        'Return one line of JSON only. Give a brief greeting using {"reply":"Hi!","action":"help","target":1}.',
+      prompt: "Hello",
+    },
+    signal
+  );
+}
+
 async function generateTurn({ device, signal, uncertain, model, task, transfer, remaining }) {
   const budget = remaining();
   check(budget > 200);
@@ -237,15 +251,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const directory = slotDirectory();
   const model = env.EKZA_MODEL;
   const device = gpu({ model, digest: env.EKZA_MODEL_DIGEST, port: Number(env.EKZA_OLLAMA_PORT) });
-  device.probe = (signal) =>
-    device.run(
-      {
-        model,
-        system: "Reply with one short greeting using the supplied schema.",
-        prompt: "Hello",
-      },
-      signal
-    );
+  device.probe = (signal) => probeGuide(device, model, signal);
   const send = computeClient({
     key: readFileSync(env.EKZA_COMPUTE_AGENT_KEY_FILE, "utf8").trim(),
     port: Number(env.EKZA_COMPUTE_PORT),

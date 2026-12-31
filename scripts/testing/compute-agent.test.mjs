@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { executeOffer, runAgent, withSlot } from "../characters/compute-agent.mjs";
+import { executeOffer, runAgent, withSlot, probeGuide } from "../characters/compute-agent.mjs";
 import { computeClient, profile } from "../characters/compute-client.mjs";
 
 const session = { epoch: 1, session_id: randomUUID(), heartbeat_ms: 5000, stale_ms: 15000 };
@@ -154,4 +154,20 @@ test("local manifest binds the approved model tag and weight digest", async () =
   assert.match(original, /^[a-f0-9]{64}$/);
   assert.notEqual(original, manifestDigest(model, "b".repeat(64)));
   assert.notEqual(original, manifestDigest("another:26b", manifest));
+});
+
+test("the live warm-up probe specifies all three Guide fields for structured generation", async () => {
+  const device = {
+    async run(job, received) {
+      assert.equal(received, signal);
+      assert.equal(job.model, model);
+      assert.equal(job.prompt, "Hello");
+      const sample = JSON.parse(job.system.match(/{.*}/)[0]);
+      assert.equal(sample.target, 1);
+      assert.equal(sample.action, "help");
+      assert.ok(sample.reply.trim());
+      return { result };
+    },
+  };
+  assert.deepEqual(await probeGuide(device, model, signal), { result });
 });
