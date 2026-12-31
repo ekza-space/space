@@ -8,6 +8,8 @@ import { createWorker } from "./worker.mjs";
 import { createGateway } from "./gateway.mjs";
 import { HallGuide, listenForRoom } from "./guide.mjs";
 import { createGuideBrain } from "./guide-brain.mjs";
+import { Residents } from "./residents.mjs";
+import { createEncounter } from "./encounter.mjs";
 import { Studio } from "./studio.mjs";
 
 const host = "127.0.0.1";
@@ -30,7 +32,7 @@ const options = {
       },
     },
   ],
-  build: { outDir: "build/characters" },
+  build: { outDir: port === 7195 ? "build/characters" : "build/characters-" + port },
   logLevel: "error",
 };
 const withRooms = process.argv.includes("--rooms");
@@ -90,9 +92,16 @@ async function serve({ url } = {}, guide) {
     ],
   });
   const studio = new Studio({ filename: join(root, "studio.sqlite"), pool });
-  gateway = createGateway({ studio, pool, origin, guide, roomsEnabled: Boolean(url) });
+  const residents = url
+    ? new Residents({
+        filename: join(root, "residents.sqlite"),
+        encounter: createEncounter({ model: withOllama ? model : undefined }),
+      })
+    : undefined;
+  gateway = createGateway({ studio, pool, origin, guide, residents, roomsEnabled: Boolean(url) });
   console.log("Ekza Space · " + origin + "/characters.html");
   if (url) {
+    console.log("Character workshop · " + origin + "/characters.html?room=workshop");
     console.log("Meet Orbit Kitten · " + origin + "/space/1");
     console.log("Local planets · " + origin + "/space/1#planets");
   }
@@ -130,6 +139,7 @@ async function serve({ url } = {}, guide) {
   stopping = true;
   await worker;
   await server.close();
+  residents?.close();
   studio.close();
 }
 
@@ -143,7 +153,7 @@ if (withRooms) {
   });
   const listener = await listenForRoom(guide);
   try {
-    await withRoomServer(room => serve(room, guide), { allowEmpty: true, guide: listener });
+    await withRoomServer((room) => serve(room, guide), { allowEmpty: true, guide: listener });
   } finally {
     await listener.close();
     guide.close();

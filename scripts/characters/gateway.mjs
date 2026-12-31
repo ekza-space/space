@@ -61,7 +61,7 @@ async function metrics(nodes, ollamaFetch) {
 // Local pilot only. Never accept a player or operator identity in the body.
 // The random session stays in an HttpOnly cookie. A public participant ID
 // (also recorded on receipts) is not sufficient to authenticate that session.
-export function createGateway({ studio, pool, origin, roomsEnabled, guide, ollamaFetch = fetch }) {
+export function createGateway({ studio, pool, origin, roomsEnabled, guide, residents, ollamaFetch = fetch }) {
   const keys = new Map();
   const cookie = "ekza_characters_" + new URL(origin).port;
   const recent = new Map();
@@ -88,6 +88,11 @@ export function createGateway({ studio, pool, origin, roomsEnabled, guide, ollam
     }
     const path = req.url.slice(prefix.length);
     if (path === "/metrics") return metrics(pool.nodes(), ollamaFetch);
+    const resident = path.startsWith("/resident/");
+    if (resident && (!residents || !roomsEnabled)) throw error(404, "Workshop offline.");
+    // Public avatar polling has no identity or model access. Avoid overwriting
+    // a first-time visitor's session when their first chat opens concurrently.
+    if (path === "/resident/list") return residents.handle(null, path, body);
     const askingGuide = path.startsWith("/guide/");
     if (askingGuide && (!guide || !roomsEnabled)) throw error(404, "Hall guide is offline.");
     const token = (req.headers.cookie ?? "")
@@ -96,7 +101,9 @@ export function createGateway({ studio, pool, origin, roomsEnabled, guide, ollam
       ?.slice(cookie.length + 1);
     let session = token;
     if (!session || !/^[a-f0-9]{64}$/.test(session)) {
-      if (path !== "/state" && !askingGuide) throw error(401, "Open the studio first.");
+      if (!askingGuide && !["/state", "/resident/state", "/resident/history"].includes(path)) {
+        throw error(401, "Open the studio first.");
+      }
       session = random();
       res.setHeader(
         "Set-Cookie",
@@ -120,6 +127,7 @@ export function createGateway({ studio, pool, origin, roomsEnabled, guide, ollam
       keys.delete(user);
       return { paired: false };
     }
+    if (resident) return residents.handle(user, path, body);
     return studio.handle(user, path, body);
   }
 

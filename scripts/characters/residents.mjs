@@ -1,0 +1,269 @@
+import { randomUUID } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { line, profile } from "../../src/features/characters/profile.mjs";
+
+const day = 86400000;
+const retention = 30 * day;
+const reject = (status, code) => Object.assign(new Error(code), { status });
+const schema = `
+  PRAGMA secure_delete = ON;
+  PRAGMA locking_mode = EXCLUSIVE;
+  CREATE TABLE IF NOT EXISTS residents(
+    id TEXT PRIMARY KEY, author TEXT NOT NULL, profile TEXT NOT NULL,
+    revision INTEGER NOT NULL, persona INTEGER NOT NULL, updated INTEGER NOT NULL,
+    slot INTEGER UNIQUE CHECK(slot BETWEEN 0 AND 2), until INTEGER
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS residents_author ON residents(author, updated DESC);
+  CREATE UNIQUE INDEX IF NOT EXISTS one_in_hall ON residents(author) WHERE slot IS NOT NULL;
+  CREATE TABLE IF NOT EXISTS meetings(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL,
+    resident TEXT NOT NULL, visitor TEXT NOT NULL, persona INTEGER NOT NULL,
+    name TEXT NOT NULL, lang TEXT NOT NULL, message TEXT NOT NULL, intent TEXT NOT NULL,
+    answer TEXT NOT NULL, action TEXT NOT NULL, trust INTEGER NOT NULL, tension INTEGER NOT NULL,
+    engine TEXT NOT NULL, model TEXT, inputTokens INTEGER, outputTokens INTEGER,
+    snapshot TEXT, since INTEGER
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS conversations ON meetings(visitor,resident,id DESC);
+  CREATE INDEX IF NOT EXISTS expiry ON meetings(at);
+`;
+
+function publicResident({ id, profile, revision, slot }) {
+  const { name, avatar, drive } = JSON.parse(profile);
+  return { id, revision, slot, name, avatar, drive };
+}
+
+function response(result) {
+  const { answer, action, trust, tension, engine, model, inputTokens, outputTokens } = result;
+  return {
+    answer,
+    action,
+    trust,
+    tension,
+    engine,
+    model: model ?? null,
+    inputTokens: inputTokens ?? null,
+    outputTokens: outputTokens ?? null,
+  };
+}
+
+// One local studio process owns the database. A resident may change or leave
+// while a turn is running. Recheck the revision before storing its reply.
+export class Residents {
+  #db;
+  #clock;
+  #encounter;
+  #active = new Map();
+  #timer;
+
+  constructor({ filename, encounter, clock = Date.now }) {
+    this.#db = new DatabaseSync(filename);
+    this.#db.exec(schema);
+    this.#clock = clock;
+    this.#encounter = encounter;
+    this.#prune();
+    this.#timer = setInterval(() => this.#prune(), 60000).unref();
+  }
+
+  #expire() {
+    this.#db
+      .prepare("UPDATE residents SET slot=NULL, until=NULL, revision=revision+1 WHERE until<=?")
+      .run(this.#clock());
+  }
+  #prune() {
+    this.#expire();
+    const cutoff = this.#clock() - retention;
+    this.#db.prepare("DELETE FROM meetings WHERE at<=?").run(cutoff);
+    // A snapshot can include text from older turns, even after its last update.
+    this.#db.prepare("UPDATE meetings SET snapshot=NULL WHERE since<=? AND snapshot IS NOT NULL").run(cutoff);
+  }
+
+  #hall() {
+    return this.#db
+      .prepare("SELECT id, profile, revision, slot FROM residents WHERE slot IS NOT NULL ORDER BY slot")
+      .all()
+      .map(publicResident);
+  }
+
+  #state(author, selected) {
+    const mine = this.#db
+      .prepare(
+        "SELECT id,revision,slot,until,profile FROM residents WHERE author=? ORDER BY updated DESC,rowid DESC"
+      )
+      .all(author)
+      .map((row) => ({ ...row, profile: JSON.parse(row.profile) }));
+    const met = this.#db
+      .prepare(
+        "SELECT resident AS id,name, MAX(id) AS last FROM meetings WHERE visitor=? AND at>? GROUP BY resident ORDER BY last DESC"
+      )
+      .all(author, this.#clock() - retention);
+    return { selected, mine, met, hall: this.#hall() };
+  }
+
+  #save(author, path, { id, revision, profile: data }) {
+    if (id !== undefined) id = line(id, 36);
+    const old =
+      id === undefined
+        ? null
+        : this.#db.prepare("SELECT * FROM residents WHERE id=? AND author=?").get(id, author);
+    if (old === undefined || old?.revision !== revision) throw reject(409, "outdated");
+    if (path === "/resident/recall") {
+      if (old?.slot == null) throw reject(409, "outdated");
+      this.#db
+        .prepare("UPDATE residents SET slot=NULL, until=NULL, revision=revision+1, updated=? WHERE id=?")
+        .run(this.#clock(), id);
+      return this.#state(author, id);
+    }
+    if (old?.slot != null) throw reject(409, "outdated");
+    const config = JSON.stringify(profile(data));
+    const now = this.#clock();
+    let slot = null;
+    if (path === "/resident/send") {
+      const occupied = this.#db.prepare("SELECT slot,author FROM residents WHERE slot IS NOT NULL").all();
+      if (occupied.some((row) => row.author === author)) throw reject(409, "recall-first");
+      slot = [0, 1, 2].find((n) => !occupied.some((row) => row.slot === n));
+      if (slot === undefined) throw reject(409, "hall-full");
+    }
+    const until = slot == null ? null : now + 7 * day;
+    if (old) {
+      this.#db
+        .prepare(
+          "UPDATE residents SET profile=?, revision=revision+1, persona=persona+?, slot=?, until=?, updated=? WHERE id=?"
+        )
+        .run(config, Number(config !== old.profile), slot, until, now, id);
+    } else {
+      id = randomUUID();
+      this.#db
+        .prepare("INSERT INTO residents VALUES(?,?,?,1,1,?,?,?)")
+        .run(id, author, config, now, slot, until);
+    }
+    return this.#state(author, id);
+  }
+
+  #history(visitor, id, before = Number.MAX_SAFE_INTEGER) {
+    if (!Number.isSafeInteger(before) || before < 1) throw reject(400, "invalid-page");
+    const rows = this.#db
+      .prepare(
+        `
+      SELECT id,at,name,message,intent,answer,action,trust,tension,engine,model,inputTokens,outputTokens
+      FROM meetings WHERE visitor=? AND resident=? AND id<? AND at>? ORDER BY id DESC LIMIT 21
+    `
+      )
+      .all(visitor, id, before, this.#clock() - retention);
+    return { turns: rows.slice(0, 20).reverse(), more: rows.length > 20 };
+  }
+
+  async #turn(visitor, body, preview) {
+    if (this.#active.has(visitor) || this.#active.size >= 4) throw reject(429, "busy");
+    const { lang, action } = body;
+    const message = line(body.message, 560);
+    if (
+      !["ru", "en", "zh"].includes(lang) ||
+      !["ask", "help", "resist", "press", "reconcile"].includes(action)
+    )
+      throw reject(400, "invalid-turn");
+    const id = preview ? null : line(body.id, 36);
+    const resident = () =>
+      this.#db
+        .prepare("SELECT profile,persona FROM residents WHERE id=? AND revision=? AND until>?")
+        .get(id, body.revision, this.#clock());
+    const row = preview ? null : Number.isSafeInteger(body.revision) && resident();
+    if (!preview && !row) throw reject(409, "outdated");
+    const person = preview ? profile(body.profile) : JSON.parse(row.profile);
+    const last = preview
+      ? null
+      : this.#db
+          .prepare(
+            "SELECT snapshot,since FROM meetings WHERE visitor=? AND resident=? AND persona=? AND since>? ORDER BY id DESC LIMIT 1"
+          )
+          .get(visitor, id, row.persona, this.#clock() - retention);
+    const pending = { id, cancelled: false };
+    this.#active.set(visitor, pending);
+    try {
+      const result = await this.#encounter({
+        profile: person,
+        message,
+        lang,
+        action,
+        snapshot: last?.snapshot ?? null,
+      });
+      const turn = response(result);
+      if (preview) return turn;
+      const at = this.#clock();
+      if (pending.cancelled || !resident() || (last && last.since <= at - retention))
+        throw reject(409, "outdated");
+      this.#db.exec("BEGIN IMMEDIATE");
+      try {
+        this.#db
+          .prepare(
+            "UPDATE meetings SET snapshot=NULL WHERE visitor=? AND resident=? AND snapshot IS NOT NULL"
+          )
+          .run(visitor, id);
+        this.#db
+          .prepare(
+            `INSERT INTO meetings(at,resident,visitor,persona,name,lang,message,intent,answer,action,trust,tension,engine,model,inputTokens,outputTokens,snapshot,since)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+          )
+          .run(
+            at,
+            id,
+            visitor,
+            row.persona,
+            person.name,
+            lang,
+            message,
+            action,
+            turn.answer,
+            turn.action,
+            turn.trust,
+            turn.tension,
+            turn.engine,
+            turn.model,
+            turn.inputTokens,
+            turn.outputTokens,
+            result.snapshot ?? null,
+            last?.since ?? at
+          );
+        this.#db.exec("COMMIT");
+      } catch (error) {
+        this.#db.exec("ROLLBACK");
+        throw error;
+      }
+      return this.#history(visitor, id);
+    } finally {
+      this.#active.delete(visitor);
+    }
+  }
+
+  handle(user, path, body) {
+    this.#expire();
+    switch (path) {
+      case "/resident/list":
+        return this.#hall();
+      case "/resident/state":
+        return this.#state(user);
+      case "/resident/save":
+      case "/resident/send":
+      case "/resident/recall":
+        return this.#save(user, path, body);
+      case "/resident/preview":
+      case "/resident/talk":
+        return this.#turn(user, body, path === "/resident/preview");
+      case "/resident/history":
+        return this.#history(user, line(body.id, 36), body.before);
+      case "/resident/forget": {
+        const id = line(body.id, 36);
+        const pending = this.#active.get(user);
+        if (pending?.id === id) pending.cancelled = true;
+        this.#db.prepare("DELETE FROM meetings WHERE visitor=? AND resident=?").run(user, id);
+        return { cleared: true };
+      }
+      default:
+        throw reject(404, "unknown");
+    }
+  }
+
+  close() {
+    clearInterval(this.#timer);
+    this.#db.close();
+  }
+}

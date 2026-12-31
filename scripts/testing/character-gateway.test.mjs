@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { createGateway } from "../characters/gateway.mjs";
 
 // Exercise the actual HTTP boundary without SQLite, a persistent profile or a model.
-async function fixture(t, { nodes = [], ollamaFetch, guide } = {}) {
+async function fixture(t, { nodes = [], ollamaFetch, guide, residents } = {}) {
   const studio = {
     async handle(user, path) {
       if (path === "/state") return { me: { id: user } };
@@ -28,7 +28,7 @@ async function fixture(t, { nodes = [], ollamaFetch, guide } = {}) {
     server.closeAllConnections();
   }));
   const origin = "http://127.0.0.1:" + server.address().port;
-  const gateway = createGateway({ studio, pool, origin, roomsEnabled: true, ollamaFetch, guide });
+  const gateway = createGateway({ studio, pool, origin, roomsEnabled: true, ollamaFetch, guide, residents });
   server.on("request", (req, res) => gateway.middleware(req, res, () => res.writeHead(404).end()));
 
   async function send(path, expected, { cookie, key, body = {}, headers, method = "POST" } = {}) {
@@ -231,4 +231,26 @@ test("guide routes use an isolated browser identity and require a configured hal
   assert.equal(clear.data.id, a.data.id);
   assert.equal(clear.data.path, "/guide/forget");
   await send("/guide/history", 403, { cookie: a.cookie, headers: { Origin: "null" } });
+});
+
+test("hall discovery remains anonymous while workshop writes and chats use the studio identity", async t => {
+  const offline = await fixture(t);
+  await offline.send("/resident/list", 404);
+  const residents = { handle: (user, path) => ({ user, path }) };
+  const { send } = await fixture(t, { residents });
+  const list = await send("/resident/list", 200);
+  assert.equal(list.cookie, undefined);
+  assert.equal(list.data.user, null);
+  await send("/resident/send", 401);
+  await send("/resident/talk", 401);
+  await send("/resident/state", 403, { headers:{Origin:"null"} });
+  const author = await send("/resident/state", 200);
+  const { data:state } = await send("/state", 200, { cookie:author.cookie });
+  assert.equal(author.data.user, state.me.id);
+  const { cookie, data:guest } = await send("/resident/history", 200);
+  assert.notEqual(guest.user, author.data.user);
+  const { data:reply } = await send("/resident/talk", 200, { cookie, body:{user:author.data.user} });
+  assert.equal(reply.user,guest.user);
+  assert.equal(reply.path,"/resident/talk");
+  await send("/resident/talk", 403, { cookie, headers:{Origin:"https://other.invalid"} });
 });
