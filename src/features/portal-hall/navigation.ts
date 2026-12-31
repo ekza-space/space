@@ -24,6 +24,7 @@ export const routes: Record<Gate, Entry> = {
   Agora: { title: "Agora", detail: tr("Философия · Оракул"), tint: "#ffd891", target: { kind: "scene", hash: "#agora" } },
   Math: { title: tr("Math studio"), detail: tr("Simple Math · Calculus"), tint: "#74ffe0", target: { kind: "scene", hash: "#academy" } },
   Chess: { title: tr("Chess club"), detail: tr("Play or watch live"), tint: "#dfbcff", target: { kind: "scene", hash: "#club" } },
+  Omoba: { title: "OMOBA", detail: tr("3D · Bot practice"), tint: "#ff899c", target: { kind: "scene", hash: "#omoba" } },
   Piano: { title: tr("Grand piano"), detail: tr("Vibe Piano · Bach"), tint: "#ffce80", target: { kind: "scene", hash: "#piano" } },
   Nightshift: { title: tr("Nightshift"), detail: tr("Pier 09 · Solo / 2v2"), tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
   Isles:    { title: tr("Сад мыслей"), detail: tr("Вырастить дерево диалога"), tint: "#77ffdf", target: { kind: "scene", hash: "#garden" } },

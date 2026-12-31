@@ -7,7 +7,7 @@ import { center, FINISH, START, starsOn, tileAt, WIDTH } from "../../src/feature
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { islandGates, isIslandGate, gateDistance, islandCollider } from "../../src/features/portal-hall/islands";
+import { islandGates, isIslandGate, gateDistance, islandCollider, openBridges } from "../../src/features/portal-hall/islands";
 import { approach, gates, HallSession, lobby, locateGate, routes, sensors } from "../../src/features/portal-hall/navigation";
 import type { Vector3Tuple } from "../../src/engine/types";
 
@@ -110,6 +110,9 @@ test("invitations distinguish internal rooms and explicit external HTTPS navigat
   const read = (input: string) => invitation(input, "http://localhost:7103");
   assert.deepEqual(read(" #87 "), { kind: "room", room: "87" });
   assert.deepEqual(read("https://space.ekza.io/s/13?tracking=no"), { kind: "room", room: "13", hash: "" });
+  assert.deepEqual(read("https://space.ekza.io/space/1#omoba"), { kind: "room", room: "1", hash: "#omoba" });
+  assert.equal(read("https://space.ekza.io/space/2#omoba"), null);
+  assert.equal(read("https://space.ekza.io/space/1#omoba=https://game.example"), null);
   for (const hash of ["#build","#world=1","#world=3","#trail=demo"]) assert.equal(read("https://space.ekza.io/space/6" + hash), null);
   const link = read("https://space.ekza.io.other.example/space/1");
   assert.equal(link?.kind, "external");
@@ -261,7 +264,7 @@ test("the meeting plaza and arrival path have no portal prompts or automatic tra
 });
 
 test("each satellite has a walkable approach, its own trigger and a clear route to the hub", () => {
-  const targets = { Agora: "#agora", Chess: "#club", Math: "#academy", Piano: "#piano" };
+  const targets = { Agora: "#agora", Chess: "#club", Math: "#academy", Piano: "#piano", Omoba: "#omoba" };
   const [positions, indices] = islandCollider();
   assert.ok(indices.length && indices.every(i => 3 * i + 2 < positions.length));
   for (const id of islandGates) {
@@ -299,6 +302,33 @@ test("each satellite has a walkable approach, its own trigger and a clear route 
     assert.equal(hall.move([center[0] + forward[0], 1.27, center[2] + forward[2]]), id);
   }
   for (let z = 18; z >= 2; z--) assert.equal(locateGate([0, 1.7, z]).enter, null);
+});
+
+test("the OMOBA bridge opens the wide south-west wall and preserves both adjoining railings", () => {
+  const bytes = readFileSync("src/features/portal-hall/collision.glb");
+  const end = 20 + bytes.readUInt32LE(12);
+  const asset = JSON.parse(bytes.subarray(20, end).toString());
+  const wall = asset.nodes.find((node: { extras: { role: string } }) => node.extras.role === "barrier");
+  const primitive = asset.meshes[wall.mesh].primitives[0];
+  const position = asset.accessors[primitive.attributes.POSITION], faces = asset.accessors[primitive.indices];
+  assert.equal(faces.componentType, 5123);
+  const offset = (index: number) => bytes.byteOffset + end + 8 + asset.bufferViews[index].byteOffset;
+  const vertices = new Float32Array(bytes.buffer, offset(position.bufferView), 3 * position.count);
+  const indices = new Uint32Array(new Uint16Array(bytes.buffer, offset(faces.bufferView), faces.count));
+  const opened = openBridges(vertices, indices);
+  const [dx, , dz] = sensors.Omoba.forward;
+  function blocked(triangles: Uint32Array, lane: number) {
+    for (let i = 0; i < triangles.length; i += 3) {
+      const points = [0, 1, 2].map(j => triangles[i + j] * 3);
+      if (!points.every(j => Math.abs(vertices[j] * dx + vertices[j + 2] * dz - 14.36) < 1)) continue;
+      const across = points.map(j => vertices[j] * dz - vertices[j + 2] * dx);
+      if (Math.min(...across) <= lane && Math.max(...across) >= lane) return true;
+    }
+    return false;
+  }
+  assert.ok(blocked(indices, 0));
+  for (const lane of [-1.4, 0, 1.4]) assert.ok(!blocked(opened, lane));
+  for (const lane of [-2.4, 2.4]) assert.ok(blocked(opened, lane));
 });
 
 test("the walkable floor and barriers stop at the new ends of the bridges", () => {

@@ -1,3 +1,4 @@
+import { omoba } from "../game-portals/portal";
 import { Terrace, lifeRoom } from "../life/shared";
 import { Life } from "../life/session";
 import { Garden } from "../garden/session";
@@ -19,6 +20,7 @@ import { courses, startCourse } from "../sky-trail/courses";
 import { Academy, academyRoom } from "../academy/session";
 
 import { Classroom } from "../teachers/session";
+const GamePortal = lazy(() => import("../game-portals/GamePortal"));
 const TerraceWorld = lazy(() => import("../life/TerraceWorld"));
 const TerraceHud = lazy(() => import("../life/TerraceHud"));
 const LifeWorld = lazy(() => import("../life/World"));
@@ -110,6 +112,12 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
     academy?.chess?.library?.close();
     if (academy?.chess) academy.chess.library = undefined;
   }, [academy]);
+  if (room === "1" && hash === "#omoba" && import.meta.env.MODE !== "guest") return {
+    key: omoba.id, returnGate: omoba.returnGate, external: true,
+    hud: (_presence: GamePresence, report: (phase: "ready" | "loading") => void) =>
+      <GamePortal report={report} game={omoba} avatar={player.avatar} nickname={nickname} leave={controls.leave}/>,
+    world: null,
+  };
   if (terrace) return {
     key: "terrace", terrace, arrive: terrace.arrive, presenceId: lifeRoom, returnGate: "Math" as const,
     hud: (presence:GamePresence) => <TerraceHud life={terrace} {...controls} presence={presence} solo={() => go("#life-solo")}/>,

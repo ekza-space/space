@@ -15,7 +15,7 @@ const tunnel = [2.23, 4.92, 4.62, 0] as const;
 const arch = [2.02, 4.69, 4.25, 0] as const;
 const island = [2.67, 2.618, 2.856, 0] as const;
 const rims = {
-  Agora: island, Math: island, Piano: island, Chess: island, Isles: island,
+  Agora: island, Math: island, Piano: island, Chess: island, Isles: island, Omoba: island,
   Nightshift: [2.61, 2.86, 2.86, 0],
   Forest: large,
   Stellar: tunnel, Relay: tunnel,

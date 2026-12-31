@@ -21,6 +21,7 @@ const trim = "#495573",
 const colors = {
   Agora: ["#34436b","#da8a40","#ffdb9a"],
   Chess: ["#612fa6", "#9d60d6", "#e0abff"],
+  Omoba: ["#293064", "#ea496c", "#54deff"],
   Piano: ["#a54423", "#ee7935", "#ffcb5c"],
   Math: ["#00777c", "#22baa3", "#84f4c9"],
   Isles: ["#28744e", "#69b447", "#bafa7b"],
@@ -63,6 +64,14 @@ function landmark(k: Kit, id: IslandGate, x: number) {
     for(const y of [.68,.86,3.45,3.6]) k.cyl([x,y,z],.63,.13,brass,.63,16,1);
     k.box([x,3.81,z],[1.41,.27,1.41],"#ffeece");
     k.ball([x,4.35,z],[.32,.56,.32],tone[2],1,2);
+  } else if (id === "Omoba") {
+    // Two team beacons, matching the cores on opposite ends of the arena.
+    const team = x < 0 ? tone[2] : tone[1];
+    k.cyl([x, 1.26, z], 0.53, 1.45, tone[0], 0.89, 8);
+    k.cyl([x, 2.01, z], 0.81, 0.31, brass, 0.53, 8, 1);
+    k.cyl([x, 2.2, z], 0.81, 0.1, team, 0.81, 8, 2);
+    k.add(new T.OctahedronGeometry(0.82).scale(1, 1.62, 1), team, [x, 3.78, z], [0, 0.39, 0], 1);
+    k.ring([x, 3.78, z], 1.08, 0.05, team, [-1.25, 0, 0], 2);
   } else if (id === "Chess") {
     const c = x < 0 ? "#f7f1e2" : "#332452";
     k.cyl([x, 0.7, z], 0.87, 0.36, c, 0.98, 20);

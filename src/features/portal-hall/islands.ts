@@ -1,6 +1,6 @@
 // Each spoke bisects a free gap between two of the original walkways.
-// Bearings line up with vertices of the 14.36 m rim in collision.glb.
-export const islandGates = ["Math", "Chess", "Piano", "Isles", "Agora"] as const;
+// Bearings line up with openings in the 14.36 m rim in collision.glb.
+export const islandGates = ["Math", "Chess", "Piano", "Isles", "Agora", "Omoba"] as const;
 export type IslandGate = (typeof islandGates)[number];
 export function isIslandGate(id: string): id is IslandGate {
   return islandGates.some((g) => g === id);
@@ -33,12 +33,16 @@ export const islands = {
   Piano: island(51.39),
   Chess: island(-113.28),
   Isles: island(113.28),
+  Omoba: island(-146),
 };
 
 // Keep the original ramps, walls and arches. Cut just the openings
 // through the outer wall, testing triangles on that rim only.
 export function openBridges(vertices: Float32Array, indices: Uint32Array) {
   const kept: number[] = [];
+  // The wide south-west panel is a chord. Its centre sits inside the
+  // radius of the rim, so identify wall triangles by their vertices.
+  const onRim = (i: number) => Math.abs(Math.hypot(vertices[i], vertices[i + 2]) - 14.36) < 0.1;
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i] * 3,
       b = indices[i + 1] * 3,
@@ -46,7 +50,7 @@ export function openBridges(vertices: Float32Array, indices: Uint32Array) {
     const x = (vertices[a] + vertices[b] + vertices[c]) / 3;
     const z = (vertices[a + 2] + vertices[b + 2] + vertices[c + 2]) / 3;
     const opening =
-      Math.abs(Math.hypot(x, z) - 14.36) < 0.1 &&
+      onRim(a) && onRim(b) && onRim(c) &&
       islandGates.some((id) => {
         const [dx, , dz] = islands[id].forward;
         return x * dx + z * dz > 0 && Math.abs(x * dz - z * dx) < bridgeHalfWidth;

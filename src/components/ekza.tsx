@@ -493,17 +493,17 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         {showRoom && spaceId && spaceId !== "1" && state?.fromHall && navigationEnabled &&
           <button className="hall-return" onClick={() => navigate("/space/1", { replace: true })}>{tr("← Portal Hall")}</button>}
         {game && <Suspense fallback={null}>
-          {game.hud({ status: roomStatus, players: Object.keys(clients).length + 1, retry: retryRoom })}
+          {game.hud({ status: roomStatus, players: Object.keys(clients).length + 1, retry: retryRoom }, scene.report)}
         </Suspense>}
         {showRoom && !mapOpen && !roomDesignerOpen && <Header hall={inHall} hallDetails={inHall ? roomDetails : undefined}
           online={inHall && presenceActive ? Object.keys(clients).length + 1 : 0} activeScene={activeScene} onSceneChange={handleSceneChange} studioPreview={studio.active} />}
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
         {!inHall && avatarPicker}
 
-        {activeScene === "space" && spaceId && <SceneProgress phase={scene.phase} />}
+        {activeScene === "space" && !game?.external && spaceId && <SceneProgress phase={scene.phase} />}
         <SceneErrorBoundary resetKey={spaceId} onFailed={() => scene.report("error")} studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>
         <Suspense fallback={null}>
-          {activeScene === "space" && (
+          {activeScene === "space" && !game?.external && (
             <SpaceScene
               roomId={spaceId}
               hall={inHall ? hall : undefined}

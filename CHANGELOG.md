@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-## 1.1.0 · Web
+## 1.2.0 · Web
+
+### OMOBA
+
+- Find the OMOBA island on the Portal Hall map or open it from Games. Preview your avatar, play 5v5 against bots in Verdant Confluence and return to the same gate.
+- Use your bundled avatar or a compatible public CC0 Hub model up to 8 MiB after preparation. Private skins stay in Space. The match runs locally with no account or rating changes.
+
+## 1.1.0 · Web · space.ekza.io · 2026-12-31 · 19e1950
 
 The character tools in this source release run on the local studio only.
 

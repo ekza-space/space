@@ -41,6 +41,7 @@ const worlds: Record<string, [string, string, string]> = {
   planets: [t("Каталог планет", "Planet library", "星球目录"), "◌", "#b9a2ff"],
   planet: [t("Комнаты планет", "Planet rooms", "星球房间"), "◉", "#c7a6fd"],
   forest: [t("Сказочный лес", "Fablewood", "童话森林"), "♧", "#7ce1bd"],
+  omoba: [t("OMOBA", "OMOBA", "OMOBA"), "⚔", "#ffcb79"],
   nightshift: [t("Ночная смена", "Nightshift", "夜班"), "☾", "#dca3ff"],
   games: [t("Библиотека игр", "Game library", "游戏库"), "▦", "#fe9aa4"],
   trail: [t("Трассы", "Trail courses", "空中赛道"), "↗", "#8ad2df"],

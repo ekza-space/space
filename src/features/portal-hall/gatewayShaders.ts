@@ -91,6 +91,19 @@ const effects: Record<Gate, string> = {
     col+=vec3(.81,.52,1.)*(glow(1.-r,11.)+glow(.92-r,121.)+.38*stars(11.*p));
     paint(col,1.);
   `,
+  // Two waves meet on the centre lane and both side lanes.
+  Omoba: /* glsl */ `
+    vec2 arena = turn(-TAU/8.)*p;
+    vec2 q = abs(arena);
+    vec3 team = mix(vec3(.13,.82,1.),vec3(1.,.24,.39),smoothstep(-.16,.16,arena.x));
+    float lanes = min(abs(q.x+q.y-.64),q.y+max(q.x-.64,0.));
+    float wave = glow(fract(3.*(.64-q.x)-.65*t)-.5,10.);
+    float base = length(q-vec2(.64,0.));
+    vec3 col = vec3(.035,.045,.15)+team*(.16+.2*stars(12.*p)+.75*glow(r-.93,28.));
+    col += team*(.5*glow(lanes,15.)+.62*glow(lanes,98.)+glow(base-.116,54.));
+    col += vec3(1.,.91,.73)*(glow(base,17.)+wave*glow(lanes,46.)+.66*glow(r-.985,117.));
+    paint(col,1.);
+  `,
   Piano: /* glsl */ `
     float h=.21+.43*abs(sin(t*1.6+floor(p.x*11.)*4.6));
     float amp=step(abs(p.y),h)*(1.-smoothstep(.26,.46,abs(fract(p.x*11.)-.5)));

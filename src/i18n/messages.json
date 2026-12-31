@@ -1,4 +1,12 @@
 {
+  "3D · Bot practice": {"zh":"3D · 人机练习","ru":"3D · Матч с ботами"},
+  "5v5 · Bot practice": {"zh":"5 对 5 · 人机练习","ru":"5 на 5 · Матч с ботами"},
+  "Loading arena…": {"zh":"正在载入竞技场…","ru":"Загружаем арену…"},
+  "This avatar stays in Space. Play as Orbit.": {"zh":"此角色仅限 Space 使用，本局将以 Orbit 参战。","ru":"Этот аватар останется в Space. В бой выйдет Orbit."},
+  "Check your connection and WebGL 2 support.": {"zh":"请检查网络连接及浏览器是否支持 WebGL 2。","ru":"Проверьте интернет и поддержку WebGL 2 в браузере."},
+  "Open {0} without my avatar": {"zh":"不携带角色打开 {0}","ru":"Открыть {0} без моего аватара"},
+  "Game credits and source": {"zh":"游戏制作团队与源代码","ru":"Авторы и исходный код игры"},
+  "Avatar unavailable. Playing as the class hero.": {"zh":"角色不可用，已使用所选职业的默认英雄。","ru":"Аватар недоступен. Вы играете героем выбранного класса."},
   "Модель · {0}": {"en":"Model · {0}","zh":"模型 · {0}"},
   "Разговоры с моделью": {"en":"Model conversations","zh":"模型对话"},
   "Показывать загрузку NVIDIA GPU 0": {"en":"Show utilization for NVIDIA GPU 0","zh":"显示 NVIDIA GPU 0 使用率"},

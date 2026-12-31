@@ -16,6 +16,7 @@ const gates: Record<string, string> = {
   "#life-solo": "life",
   "#games": "games",
   "#forest": "forest",
+  "#omoba": "omoba",
   "#nightshift": "nightshift",
   "#planets": "planets",
   "#world=3": "sandbox",

@@ -54,6 +54,15 @@ export function GameShelf({ play, close, nightshift, open }: ShelfProps) {
           <span><strong>{tr("Parabola · Перехват")}</strong> {tr("Radar flights · Quadratic equations")}</span>
           <b>{tr("MATH ↗")}</b>
         </button>
+        <button className="shelf-night shelf-omoba" onClick={() => play("Omoba")} aria-label={routes.Omoba.title}>
+          <svg width="35" height="35" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path stroke="currentColor" d="M4 15V4h11m5 5v11H9M7 17 17 7"/>
+            <path fill="#79eaff" d="M1 19l4-4 4 4-4 4z"/>
+            <path fill="#ff899c" d="M15 5l4-4 4 4-4 4z"/>
+          </svg>
+          <span><strong>{routes.Omoba.title}</strong>{routes.Omoba.detail}</span>
+          <b>5 × 5　↗</b>
+        </button>
         <button className="shelf-night" onClick={nightshift} aria-label={tr("Play Nightshift")}>
           <svg width="35" height="35" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <circle cx="16" cy="16" r="11" />
