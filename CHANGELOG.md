@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.1.0 · Web
+
+The character tools in this source release run on the local studio only.
+
 ### Web · Local Character Studio
 
 - Choose a computer for a character, see model availability on their tag and check their 30-day totals in the diary. **My GPU** shows current slots, response times, guest profiles reached, measured tokens and optional NVIDIA readings.
@@ -16,4 +20,4 @@
 - Create an Orbit or Orbit Kitten room designer with a personality and a preferred computer. Share the character with another browser profile on the same studio.
 - Preview a furnished scene, save the design, and add its furniture to a planet room as one undoable edit.
 - Contribute a local model or sponsor a turn. History shows token counts, the payer and test credits for each participant. Credits have no cash value.
-- This pilot requires the [local studio launcher](docs/characters.md). The public site and native applications remain unchanged.
+- This pilot requires the [local studio launcher](docs/characters.md). The public site and mobile apps do not connect to the local studio.
