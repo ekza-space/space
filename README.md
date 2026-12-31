@@ -1,8 +1,35 @@
-# ekza core
+# Ekza Space
 
-Ekza Core is the web client foundation for building social 3D worlds: React, Vite, React Three Fiber, Rapier physics, Socket.IO realtime presence, Solana wallet/profile integration, and NFT-driven avatar models. The current app is a client runtime for spaces, cosmos navigation, cube world selection, chat, and multiplayer movement.
+Ekza Space is a shared 3D world for browsers, iOS and Android. Build a room, publish a game, or give Orbit Kitten a new way to answer visitors.
 
-<img src="https://ipfs.io/ipfs/Qmb64btGXcLwaW6kLJgxQYLJRV6VDsdYTcP1pys3GxsGwT" width="800">
+[Play Space](https://space.ekza.io/space/1) · [Project history](docs/history.md) · [Service map](https://github.com/ekza-space) · [Room server](https://github.com/ekza-space/ekza-rust-server) · [Contributing](CONTRIBUTING.md) · [Asset notices](ASSETS.md)
+
+## Run the client
+
+Use Node.js 24 or later, Git and npm. Start a local development server with
+
+```sh
+git clone https://github.com/ekza-space/space.git
+cd space
+npm ci
+npm run dev
+```
+
+Open [the local client](http://localhost:7103/space/1) or [a standalone game](http://localhost:7103/play.html?game=computronium). The game example is a convenient first edit. Start with [the module contract](docs/experiences.md) and [Pulse Cube](examples/pulse-cube.mjs).
+
+This checkout includes the web client, native wrappers and the opt-in Compute pilot. The live site can run a different revision. Joining a multiplayer room requires a compatible server. See [configuration](#configure) for connection settings. Do not send test messages or data to a live public room.
+
+| Area | Entry point |
+| --- | --- |
+| World rendering, movement and physics | [Engine](src/engine/README.md) |
+| Account, guests and avatars | [Identity model](docs/space-account-migration.md) · [TS SDK](https://github.com/ekza-space/ekza-stellar-sdk) |
+| Room chat and presence | [Socket.IO types](src/realtime/protocol.ts) · [Rust implementation](https://github.com/ekza-space/ekza-rust-server/tree/main/src/realtime) |
+| Character decisions and GPU routing | [Local pilot](docs/compute/pilot.md) · [Compute API](docs/compute/openapi.yaml) |
+| iOS and Android | [Mobile sources](mobile/README.md) · generate the offline bundle with `npm run mobile:offline` before packaging |
+
+The project started with [six files on 24 September 2023](https://github.com/ekza-space/space/commit/9bb53945e97033cf4ee87b36aa3c758778441c5c). [Browse the timeline](docs/history.md) for milestones and notes on the public archive.
+
+The [MIT licence](LICENSE) applies to original source code. [Asset notices](ASSETS.md) describe separate rights for artwork, data, fonts, game packages and third-party material.
 
 **[Character Studio](docs/characters.md)** runs the local creator pilot. Design a character, pair a computer, sponsor a turn, and place a saved collection in a planet room. Run `npm run characters` with Node 22.13 or later to try the free templates.
 
@@ -351,4 +378,4 @@ To build a game in your own repository, follow the [public Game SDK guide](https
 - Add quality tiers for mobile/low-end GPUs beyond grass count: particles, shadows, model complexity, and physics collider detail.
 - Keep `npm run ts:check` and `npm run build` passing before merging architectural changes.
 
-Read more about [ekza project](https://ekza.io) and join the community on [Discord](https://discord.gg/uqZkxw8M).
+[Ekza](https://ekza.io) · [Community](https://github.com/ekza-space)

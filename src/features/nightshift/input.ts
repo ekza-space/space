@@ -1,37 +1,42 @@
 import { useEffect, useRef } from "react";
 import type { Nightshift, Cue } from "./session";
-import foley from "./fx.mp3";
-
+// Short, locally synthesized effects. No recording or network access required.
+// Duration, low-pass cutoff, playback rate and peak gain.
 const clips: Record<Cue, [number, number, number, number]> = {
-  automatic: [1.48, 0.75, 1, 0.3],
-  sniper: [5.74, 2, 0.92, 0.54],
-  support: [5.74, 1.5, 1.13, 0.21],
-  hostile: [1.48, 0.71, 0.84, 0.11],
-  reload: [3.45, 1.31, 0.9, 0.32],
-  blast: [5.74, 2, 0.74, 0.62],
+  automatic: [0.24, 4700, 1, 0.26],
+  sniper: [0.65, 2900, 0.92, 0.34],
+  support: [0.36, 3800, 1.13, 0.16],
+  hostile: [0.21, 2400, 0.84, 0.10],
+  reload: [0.09, 7300, 1.42, 0.12],
+  blast: [1.25, 1150, 0.74, 0.46],
 };
 
-// Decode once, only after a user gesture. Silent play also works offline.
 function armSound(s: Nightshift) {
   const ctx = new AudioContext();
-  let audio: AudioBuffer | undefined;
-  void fetch(foley)
-    .then((response) => response.arrayBuffer())
-    .then((bytes) => ctx.decodeAudioData(bytes))
-    .then((data) => {
-      audio = data;
-    })
-    .catch(() => {});
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const channel = noise.getChannelData(0);
+  for (let i = 0; i < channel.length; i++) channel[i] = Math.random() * 2 - 1;
   s.cue = (cue) => {
-    if (!audio || ctx.state !== "running") return;
-    const src = ctx.createBufferSource(),
-      level = ctx.createGain();
-    const [start, seconds, speed, gain] = clips[cue];
-    src.buffer = audio;
-    src.playbackRate.value = speed;
-    level.gain.value = gain;
-    src.connect(level).connect(ctx.destination);
-    src.start(0, start, seconds);
+    if (ctx.state !== "running") return;
+    const [duration, cutoff, speed, gain] = clips[cue];
+    const hit = (at: number, peak: number) => {
+      const src = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const level = ctx.createGain();
+      src.buffer = noise;
+      src.playbackRate.value = speed;
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(cutoff, at);
+      filter.frequency.exponentialRampToValueAtTime(190, at + duration);
+      level.gain.setValueAtTime(0, at);
+      level.gain.linearRampToValueAtTime(peak, at + 0.003);
+      level.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+      src.connect(filter).connect(level).connect(ctx.destination);
+      src.start(at, Math.random() * 0.15);
+      src.stop(at + duration);
+    };
+    hit(ctx.currentTime, gain);
+    if (cue === "reload") hit(ctx.currentTime + 0.19, gain * 0.75);
   };
   return ctx;
 }

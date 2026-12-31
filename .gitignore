@@ -1,4 +1,19 @@
 node_modules
+/mobile/offline/worlds.html
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+*.keystore
+*.jks
+*.mobileprovision
+/flow.json
+*.sqlite*
+*.db
+*.env.*
+*.env
+!.env.example
 .parcel-cache
 dist
 .engine-test-dist
@@ -7,9 +22,6 @@ build
 
 tmp*.tsx
 
-.env
-.env.local
-.env.*.local
 
 # Pinned OMOBA practice package
 /public/games/omoba/

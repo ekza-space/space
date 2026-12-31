@@ -1,10 +1,10 @@
+.PHONY: ts-check build test
+
 ts-check:
-	npx tsc --noEmit -p .
+	npm run ts:check
 
 build:
-	yarn build
+	npm run build
 
-# space.ekza.io is hosted on Vercel and redeploys on every push to main.
-# The old scp target pointed at a VDS host that no longer resolves.
-deploy: ts-check build
-	git push origin main
+test:
+	npm test

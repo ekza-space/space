@@ -292,7 +292,7 @@ export default function CubeScene({
     // Keep the current direction from camera to target, but get closer
     const currentPos = camera.position.clone();
     const dir = currentPos.clone().sub(target).normalize();
-    
+
     // Just move slightly closer than current distance, but respect minimum
     const currentDist = currentPos.distanceTo(target);
     const desiredDist = Math.max(3, currentDist * 0.6); // move 40% closer, but not too close
@@ -317,7 +317,7 @@ export default function CubeScene({
 
     // Slower, smoother lerp
     camera.position.lerp(desiredPos, 0.04);
-    
+
     if (controls?.target) {
       controls.target.lerp(target, 0.04);
       controls.update?.();
@@ -522,4 +522,3 @@ export default function CubeScene({
     </group>
   );
 }
-

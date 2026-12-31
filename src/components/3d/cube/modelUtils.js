@@ -18,4 +18,3 @@ export function fitModelToBox(model, targetSize = 1) {
 
   return model;
 }
-

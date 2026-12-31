@@ -63,7 +63,6 @@ export default defineConfig(({ mode, command }) => ({
                 const files = [
                     'models/agora/socrates.glb', 'models/agora/CREDITS.txt',
                     'avatars/defaults/ATTRIBUTION.md', 'avatars/defaults/manifest.json',
-                    'textures/grass/blade_diffuse.jpg', 'textures/grass/blade_alpha.jpg',
                 ];
                 for (const { url, thumbnail } of DEFAULT_AVATARS) {
                     if (!/^\/avatars\/defaults\/[a-z0-9-]+\.glb$/.test(url)) throw new Error('Unknown guest avatar');

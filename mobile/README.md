@@ -1,5 +1,7 @@
 # Ekza Space on phones
 
+Before packaging a fresh checkout, run `npm ci` and `npm run mobile:offline` in the project root. The generated offline HTML is excluded from Git.
+
 The native **My worlds** library opens first. Three worlds work on the
 first launch in airplane mode, before login or a connection to Ekza. WebGL 2
 is required for 3D. There is no service worker or first-run download.

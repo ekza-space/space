@@ -65,4 +65,3 @@ export function useBodyScrollLock(locked: boolean) {
     };
   }, [locked]);
 }
-

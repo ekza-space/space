@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { useFrame, useLoader } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { MeshCollider, RigidBody } from "@react-three/rapier";
 import { createNoise2D } from "simplex-noise";
 import {
@@ -8,7 +8,6 @@ import {
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   PlaneGeometry,
-  TextureLoader,
   type RawShaderMaterial,
   Vector3,
   Quaternion,
@@ -43,8 +42,6 @@ type GrassFieldProps = {
   onReady?: () => void;
 };
 
-const diffusePath = "/textures/grass/blade_diffuse.jpg";
-const alphaPath = "/textures/grass/blade_alpha.jpg";
 
 // A caller may plant blades on an existing surface, without creating
 // another ground mesh or physics collider. Scale is relative to blade height.
@@ -74,10 +71,6 @@ export function GrassBlades({
   sunlight = 0,
 }: BladeProps) {
   const materialRef = useRef<RawShaderMaterial>(null);
-  const [bladeTexture, bladeAlpha] = useLoader(TextureLoader, [
-    diffusePath,
-    alphaPath,
-  ]);
 
   const attributeData = useMemo(
     () =>
@@ -136,8 +129,6 @@ export function GrassBlades({
       <rawShaderMaterial
         ref={materialRef}
         uniforms={{
-          map: { value: bladeTexture },
-          alphaMap: { value: bladeAlpha },
           time: { value: 0 },
           windStrength: { value: windStrength },
           windFrequency: { value: windFrequency },
@@ -375,19 +366,18 @@ function getYPosition(
 
 const fragmentShader = `
 precision mediump float;
-uniform sampler2D map;
-uniform sampler2D alphaMap;
 uniform float daylight;
 uniform float sunlight;
 varying mediump vec2 vUv;
 varying mediump float frc;
 
 void main() {
-  float alpha = texture2D(alphaMap, vUv).r;
-  if(alpha < 0.15){
-    discard;
-  }
-  vec4 col = vec4(texture2D(map, vUv));
+  float across = abs(vUv.x * 2.0 - 1.0);
+  float taper = 1.0 - pow(clamp(vUv.y, 0.0, 1.0), 2.35);
+  if (across > taper) discard;
+  float rib = 1.0 - smoothstep(0.0, 0.11, across);
+  vec3 leaf = mix(vec3(0.035, 0.25, 0.07), vec3(0.49, 0.73, 0.21), vUv.y);
+  vec4 col = vec4(leaf * (1.0 - 0.19 * across + 0.22 * rib), 1.0);
   col = mix(vec4(0.0, 0.6, 0.0, 1.0), col, frc);
   col = mix(vec4(0.0, 0.1, 0.0, 1.0), col, frc);
   // Backlit tips take on the warm colour of the hall sky.
@@ -417,7 +407,12 @@ uniform float gustAmplitude;
 varying mediump vec2 vUv;
 varying mediump float frc;
 
-vec3 mod289(vec3 x) {return x - floor(x * (1.0 / 289.0)) * 289.0;} vec2 mod289(vec2 x) {return x - floor(x * (1.0 / 289.0)) * 289.0;} vec3 permute(vec3 x) {return mod289(((x*34.0)+1.0)*x);} float snoise(vec2 v){const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439); vec2 i  = floor(v + dot(v, C.yy) ); vec2 x0 = v -   i + dot(i, C.xx); vec2 i1; i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0); vec4 x12 = x0.xyxy + C.xxzz; x12.xy -= i1; i = mod289(i); vec3 p = permute( permute( i.y + vec3(0.0, i1.y, 1.0 )) + i.x + vec3(0.0, i1.x, 1.0 )); vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0); m = m*m ; m = m*m ; vec3 x = 2.0 * fract(p * C.www) - 1.0; vec3 h = abs(x) - 0.5; vec3 ox = floor(x + 0.5); vec3 a0 = x - ox; m *= 1.79284291400159 - 0.85373472095314 * ( a0*a0 + h*h ); vec3 g; g.x  = a0.x  * x0.x  + h.x  * x0.y; g.yz = a0.yz * x12.xz + h.yz * x12.yw; return 130.0 * dot(m, g);}
+// Overlapping wind waves keep neighbouring blades in phase.
+float snoise(vec2 p) {
+  return 0.54 * sin(p.x * 1.61 + p.y * 0.83)
+       + 0.29 * sin(p.y * 2.71 - p.x * 1.29)
+       + 0.17 * cos(p.x * 3.17 + p.y * 2.19);
+}
 
 vec3 rotateVectorByQuaternion( vec3 v, vec4 q){
   return 2.0 * cross(q.xyz, v * q.w + cross(q.xyz, v)) + v;
@@ -432,7 +427,7 @@ vec4 slerp(vec4 v0, vec4 v1, float t) {
   if (dot_ < 0.0) {
     v1 = -v1;
     dot_ = -dot_;
-  }  
+  }
 
   const float DOT_THRESHOLD = 0.9995;
   if (dot_ > DOT_THRESHOLD) {
@@ -441,12 +436,12 @@ vec4 slerp(vec4 v0, vec4 v1, float t) {
     return result;
   }
 
-  float theta_0 = acos(dot_);       
-  float theta = theta_0*t;          
-  float sin_theta = sin(theta);     
-  float sin_theta_0 = sin(theta_0); 
+  float theta_0 = acos(dot_);
+  float theta = theta_0*t;
+  float sin_theta = sin(theta);
+  float sin_theta_0 = sin(theta_0);
 
-  float s0 = cos(theta) - dot_ * sin_theta / sin_theta_0;  
+  float s0 = cos(theta) - dot_ * sin_theta / sin_theta_0;
   float s1 = sin_theta / sin_theta_0;
 
   return (s0 * v0) + (s1 * v1);
@@ -457,7 +452,7 @@ void main() {
 
   float gust = snoise(vec2(time * windFrequency, time * 0.37 * windFrequency));
   float wave = sin(time * windFrequency * 0.5) * 0.5 + 0.5;
-  float noise = 1.0-(snoise(vec2((time-offset.x/50.0), (time-offset.z/50.0)))); 
+  float noise = 1.0-(snoise(vec2((time-offset.x/50.0), (time-offset.z/50.0))));
   float sway = windStrength * (1.0 + gust * gustAmplitude);
   sway = mix(sway * 0.85, sway * 1.15, wave);
 

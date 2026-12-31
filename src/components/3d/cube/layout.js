@@ -35,4 +35,3 @@ export function pointInSphere(id, radius) {
 
   return [x, y, z];
 }
-
