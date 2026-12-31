@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-## 1.2.0 · Web
+## 1.2.0 · Web · space.ekza.io · 2026-12-31 · 2aeaec3
 
-### OMOBA
+### OMOBA · [Browser preview 1](https://github.com/o-moba/omoba-bevy/releases/tag/space-browser-0.50.0-preview.1)
 
 - Find the OMOBA island on the Portal Hall map or open it from Games. Preview your avatar, play 5v5 against bots in Verdant Confluence and return to the same gate.
 - Use your bundled avatar or a compatible public CC0 Hub model up to 8 MiB after preparation. Private skins stay in Space. The match runs locally with no account or rating changes.
