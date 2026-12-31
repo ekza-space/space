@@ -1,6 +1,6 @@
 # Ekza engine boundary
 
-`src/engine` is the reusable web-world runtime being extracted from Core.
+`src/engine` is the reusable web-world runtime being extracted from the Space client.
 It owns device-neutral input, the R3F/Rapier viewport, player simulation,
 world-space avatar sizing policy and portable runtime contracts.
 

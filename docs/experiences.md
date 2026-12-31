@@ -20,11 +20,11 @@ The Pulse Cube example exports `createExperience({ React, THREE, fiber })`. The 
 | `Scene({ session })` | Return an R3F tree in the placed object's local coordinates. The initial camera frames an object roughly three world units across. |
 | `Hud({ session, onExit })` | Return DOM controls above the Canvas. Let the background pass pointer input through to the 3D scene and let controls receive it. Call `onExit()` to return to the host. The host also provides its own exit button. |
 
-Compile JSX with your preferred build tool. For native execution, emit a single ES module that exports the factory and uses the React, Three and Fiber instances the host passes in. Bundle the game's other dependencies and assets into the release. The native runtime profile for experience protocol v1 is `react18-fiber8-three185`. Core also ships a standalone R3F player.
+Compile JSX with your preferred build tool. For native execution, emit a single ES module that exports the factory and uses the React, Three and Fiber instances the host passes in. Bundle the game's other dependencies and assets into the release. The native runtime profile for experience protocol v1 is `react18-fiber8-three185`. Space also ships a standalone R3F player.
 
 ## Install a community release
 
-To build a community release using the tools in a Core checkout, install the dependencies and run these commands from the repository root. They write the files you will host to `build/community`.
+To build a community release using the tools in a Space checkout, install the dependencies and run these commands from the repository root. They write the files you will host to `build/community`.
 
 ```sh
 npm run experience:frame -- examples/pulse-cube.mjs build/pulse.html
@@ -35,11 +35,11 @@ npm run experience:publish -- --source examples/pulse-cube.mjs --frame build/pul
 2. In **Room Builder → Games**, paste the HTTPS URL of `releases/<releaseId>/manifest.json` into **Community game manifest URL** and select **Verify and place**. The room pins the SHA-256 digest of that manifest.
 3. Close the editor and select **Play** on the stand. The author can publish from their own account and hosting service. The room editor only needs the manifest URL and permission to edit the room.
 
-Games installed from an author's URL run in an isolated iframe. Its single HTML file contains R3F, CSS, game code and assets. The loader verifies the file's hash, applies a Content Security Policy and creates a document with an opaque origin. The host and player exchange `ready`, `start`, `save` and `exit` messages over a dedicated message port. Core provides the author-side adapter. [Isolated player implementation](../src/experiences/isolatedPlayer.tsx)
+Games installed from an author's URL run in an isolated iframe. Its single HTML file contains R3F, CSS, game code and assets. The loader verifies the file's hash, applies a Content Security Policy and creates a document with an opaque origin. The host and player exchange `ready`, `start`, `save` and `exit` messages over a dedicated message port. Space provides the author-side adapter. [Isolated player implementation](../src/experiences/isolatedPlayer.tsx)
 
 ## Publish an approved game to the shared 3D scene
 
-A host operator can review a module and approve a specific release to run inside the host Canvas. To add Pulse Cube to an already built site, run the following commands from the Core repository root.
+A host operator can review a module and approve a specific release to run inside the host Canvas. To add Pulse Cube to an already built site, run the following commands from the Space repository root.
 
 ```sh
 npm run build
@@ -49,7 +49,7 @@ npm run preview
 
 Open `/play.html?game=pulse-cube`. An open Room Builder refreshes its catalog when the window regains focus. The host verifies the release again each time a player launches it.
 
-During development, Core serves its catalog from `public/experiences`. Running `npm run experience:publish` with its defaults reproduces the bundled native Computronium release from source. On a deployed host, preserve both the catalog and the immutable release directories across host builds.
+During development, Space serves its catalog from `public/experiences`. Running `npm run experience:publish` with its defaults reproduces the bundled native Computronium release from source. On a deployed host, preserve both the catalog and the immutable release directories across host builds.
 
 The catalog selects the execution mode for each release hash. Native modules run with the page's JavaScript privileges. A host operator approves native code, while a room editor controls which games to place. Existing placements keep their pinned version when an author publishes an update. To block future launches of a release, add its hash to `revokedReleaseIds` in `catalog.json`. Revocation also applies to direct community manifest URLs.
 
@@ -57,7 +57,7 @@ The catalog selects the execution mode for each release hash. Native modules run
 
 To embed the standalone player as a page, use `/play.html?release=<releaseId>` for a host-approved release. For a community release, append `&manifest=<URL-encoded manifest URL>`.
 
-To integrate directly with another compatible R3F host, use Core's host adapter. Mount `ExperienceProvider` above the Canvas. When the player activates a game, call `useExperience().open(releaseId, instanceId)` for a catalog release or pass the community manifest URL as the third argument. Mount `ExperienceStage` inside the placed object's transformed group. Serve `experiences/catalog.json` from the app's base URL. Both hosts can use the same manifest and module files. Suspend the surrounding world's camera controller, player controls and keyboard shortcuts while the game is active. [Host adapter](../src/experiences/ExperienceHost.tsx)
+To integrate directly with another compatible R3F host, use Space's host adapter. Mount `ExperienceProvider` above the Canvas. When the player activates a game, call `useExperience().open(releaseId, instanceId)` for a catalog release or pass the community manifest URL as the third argument. Mount `ExperienceStage` inside the placed object's transformed group. Serve `experiences/catalog.json` from the app's base URL. Both hosts can use the same manifest and module files. Suspend the surrounding world's camera controller, player controls and keyboard shortcuts while the game is active. [Host adapter](../src/experiences/ExperienceHost.tsx)
 
 ## Room placements and saved games
 

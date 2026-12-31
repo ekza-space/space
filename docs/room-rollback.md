@@ -17,7 +17,7 @@ lists and web bundles need their own retention policies.
    before using the tool. For a first deployment with no rooms, the tool
    refuses to treat an empty directory as a successful backup.
 3. Set `DATA` to the source data directory. Choose unused sibling paths for
-   `BACKUP` and `TRIAL`. Their parents must exist. Run from Core.
+   `BACKUP` and `TRIAL`. Their parents must exist. Run from the Space repository root.
 
 ```sh
 node scripts/room-snapshot.mjs backup "$DATA" "$BACKUP"
@@ -59,7 +59,7 @@ an active data directory or switch servers.
 
 ## Local browser rehearsal
 
-From a checkout with full Git history, installed Core dependencies, a built
+From a checkout with full Git history, installed Space client dependencies, a built
 sibling Rust server, Chromium and WebKit, run the following command.
 
 ```sh

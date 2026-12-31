@@ -68,7 +68,7 @@ The Rust scheduler in `ekza-rust-server/src/realtime/education.rs` owns a bounde
 
 Run one scheduling owner per pool. Replicating this relay without shared coordination would split the queue and totals. To scale horizontally, shard by subject or use shared atomic leases, a shared durable ledger with unique delivery and acknowledgement IDs, and cross-replica delivery. Multiple inference hosts work with the existing single relay.
 
-With the Rust debug binary built in a sibling checkout, run `node scripts/smoke-education.mjs` and `node scripts/smoke-teachers.mjs` from core. They use isolated databases, synthetic accounts and a local inference fixture.
+With the Rust debug binary built in a sibling checkout, run `node scripts/smoke-education.mjs` and `node scripts/smoke-teachers.mjs` from the Space repository root. They use isolated databases, synthetic accounts and a local inference fixture.
 
 ## Server room
 

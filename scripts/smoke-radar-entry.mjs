@@ -1,4 +1,4 @@
-// Run from Core with Playwright Firefox and a WebGL-capable display.
+// Run from the Space repository root with Playwright Firefox and a WebGL-capable display.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { join } from "node:path";

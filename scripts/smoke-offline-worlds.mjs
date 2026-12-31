@@ -1,4 +1,4 @@
-// Run from Core after npm run mobile:offline. No web server or cached profile.
+// Run from the Space repository root after npm run mobile:offline. No web server or cached profile.
 import assert from "node:assert/strict";
 import { playRadar } from "./testing/radar.mjs";
 import { playTowers } from "./testing/towers.mjs";

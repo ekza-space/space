@@ -1,4 +1,4 @@
-// Run from Core with Playwright available. No account, external assets or real device required.
+// Run from the Space repository root with Playwright available. No account, external assets or real device required.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";

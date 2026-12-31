@@ -8,7 +8,7 @@ The [Socrates scan by Rama](https://commons.wikimedia.org/wiki/File:Socrates-MAH
 
 ## Run a teacher
 
-Use Node 22 on the inference machine. Install the core dependencies first. The worker initiates a WebSocket connection to the Ekza server. Keep Ollama on loopback. It needs no public port.
+Use Node 22 on the inference machine. Install the Space client dependencies first. The worker initiates a WebSocket connection to the Ekza server. Keep Ollama on loopback. It needs no public port.
 
 1. Copy [example.json](../scripts/teachers/example.json) to `~/.config/ekza-teachers/settings.json`. Install the pinned build with `ollama pull gemma4:26b-a4b-it-q4_K_M`. Keep the model ID from the example. Each of `agora`, `math` and `piano` overrides the defaults independently. Use `focus` to narrow a subject, for example to quadratic equations. Restart the worker after edits.
 2. On a new deployment, provision an independent random 32-byte secret encoded as hex per subject. Supply matching private files at `DATA_DIR/teachers/<topic>.key` on the Rust server and beside the settings file on the worker. Use mode 600 with the correct service owner, outside static roots. Restart the server after provisioning or rotating secrets. Without a configured secret the subject has no host.

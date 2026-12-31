@@ -270,15 +270,15 @@ start at 1200 with K=24. There is no clock or reconnect reservation.
 - `/space/1#museum=game-42` opens game 42 if available.
 - `/space/1#museum=top` lists the top 50 players and their win, draw and loss counts.
 
-In Core the `/chess` namespace shares the main Socket.IO manager. The Rust
+In Space the `/chess` namespace shares the main Socket.IO manager. The Rust
 server assigns both namespaces the same transport ID. A seat references a
 Space roster entry by this ID, never by an editable nickname. Entering the
 club connects the chess namespace and leaving it keeps the main socket. Deploy the
-matching `ekza-rust-server` with Core. A single server hosts up to 24 games
+matching `ekza-rust-server` with Space. A single server hosts up to 24 games
 at once, persists moves in SQLite and sends versioned positions. Guest packages
 and the built-in offline library omit the connection. For development, set
 `VITE_SOCKET_URL` to the server origin and allow the frontend origin on the
-server. From Core, run the integration test with the two checkouts as siblings.
+server. From the Space repository root, run the integration test with the two checkouts as siblings.
 
 ```sh
 (cd ../ekza-rust-server && cargo build --locked --bin server)
@@ -346,7 +346,7 @@ See [mobile](../mobile/README.md) for the installation and offline checks.
 
 ## Verification
 
-Run the following from the Core root with Node 22 and Git access to the
+Run the following from the Space repository root with Node 22 and Git access to the
 pinned Ekza dependencies.
 
 ```sh

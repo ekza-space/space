@@ -22,7 +22,7 @@
 
 ## Проверки
 
-Соберите соседний сервер командой `cargo build --locked --bin server --bin arena_node`. Из каталога core запустите следующие команды.
+Соберите соседний сервер командой `cargo build --locked --bin server --bin arena_node`. Из каталога `space` запустите следующие команды.
 
 ```sh
 npm run ts:check

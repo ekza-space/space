@@ -8,7 +8,7 @@ For an enrolled machine, open [Kepos](https://kepos.ekza.io/) and select your co
 
 ## Run Kepos on Linux with Tailscale
 
-Use Node.js 22.13+ and a trusted [Kepos checkout](https://github.com/wotori/vibe-reactor-console#ekza-gpu) built with `make kepos-build`. Run Ollama on loopback with cloud access disabled and install `gemma4:26b-a4b-it-q4_K_M`. Use a personal, untagged Tailscale account with MagicDNS on the host and phone. In the Ekza Space core checkout run the following in separate terminals.
+Use Node.js 22.13+ and a trusted [Kepos checkout](https://github.com/wotori/vibe-reactor-console#ekza-gpu) built with `make kepos-build`. Run Ollama on loopback with cloud access disabled and install `gemma4:26b-a4b-it-q4_K_M`. Use a personal, untagged Tailscale account with MagicDNS on the host and phone. In the Ekza Space checkout run the following in separate terminals.
 
 ```sh
 npm run gpu:kepos -- /path/to/vibe-reactor-console 11434

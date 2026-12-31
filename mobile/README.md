@@ -27,13 +27,13 @@ The local document uses device storage where available for completed
 lessons, Parabola stars, selected practice material, score position, tempo and chess study
 progress. A live board is temporary. Device data does not sync to an account.
 
-Both applications package the same versioned `offline/` directory.
-The checked-in single HTML file includes the scene code, models, scores,
+Both applications package the same `offline/` directory.
+The generated HTML file includes the scene code, models, scores,
 fonts and license notices. Android intercepts one app-assets URL with
 network loads disabled. iOS grants read access to that file alone. The local
 document's content policy restricts connections to inline data and blobs.
 After changing Academy code, data or covers, run `npm run mobile:offline`
-from the Core root and commit the regenerated file. Existing app packages
+from the Space repository root. Keep the generated file out of Git. Existing app packages
 need rebuilding to include these changes. Neither Xcode nor Gradle needs a
 running Node process. For the standalone copy, open `offline/worlds.html`.
 
@@ -43,7 +43,7 @@ running Node process. For the standalone copy, open `offline/worlds.html`.
 The online menu reopens the most recent working room, starting with
 [Space 1](https://space.ekza.io/space/1). Choose **My worlds** from the room
 menu or the error screen to return to offline play. The multiplayer club
-needs the matching Core and Rust server deployed. See [Academy](../docs/academy.md).
+needs compatible Space client and Rust server deployments. See [Academy](../docs/academy.md).
 
 The game fills the screen in both orientations. Tap **⋮** on the right edge
 for room actions and sharing. Rotating keeps the same game open. In a browser
@@ -181,7 +181,7 @@ a lesson. Close and reopen the app. Check that the library and progress
 survive. In **Online rooms** check that a failed request offers a return
 to local play. Repeat on a physical iPhone and Android device.
 
-The isolated file can also be tested from the Core root with Node 22,
+The isolated file can also be tested from the Space repository root with Node 22,
 Playwright Core and the corresponding browsers installed.
 
 ```sh

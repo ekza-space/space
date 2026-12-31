@@ -87,7 +87,7 @@ the room's normal persistent save. The eight starter models are free under
 Hub account licence on the server. No checkout is offered. To import a
 reviewed collection run
 `node scripts/sync-space-props.mjs <hub-checkout> <rust-checkout>`
-from Core, then ship the room server before the client. Keep existing IDs
+from the Space repository root, then ship the room server before the client. Keep existing IDs
 and their model hashes stable so saved rooms remain readable.
 
 Demo slots are separate from the test mint on Solana Devnet. The SOL sale
@@ -364,7 +364,7 @@ To build a game in your own repository, follow the [public Game SDK guide](https
 - Selecting a purchase verifies current ownership and the exact Space support profile, consumes a scoped ticket, bounds and hashes the model download, then waits for the renderer before showing **Equipped**. The accepted profiles are `universal/vrm-humanoid-v0` and `universal/vrm-humanoid-v1` with matching VRM formats. A renderer failure is visible and never reports success through a bundled fallback.
 - Sessions stay in memory. Disconnect, expiry, transferred ownership, revoked support and a new selection clear the previous paid model. The existing guest/custom-avatar tools remain separate from verified purchase claims. Realtime presentation URLs are public model references, not DRM or proof of entitlement for remote clients.
 
-- Every GLB/VRM goes through `@ekza/avatar-renderer`: pristine model bounds are normalized to Core's `2.5` world-unit player height and feet are anchored to the physics capsule.
+- Every GLB/VRM goes through `@ekza/avatar-renderer`: pristine model bounds are normalized to Space's `2.5` world-unit player height and feet are anchored to the physics capsule.
 - An optional explicit `Avatar Height Scale`/`Height Scale` NFT trait, bundled manifest value, or `extras.ekza.avatar.heightScale` inside the glTF supplies a model-owned real-height multiplier. Temporary instance scale is kept separate.
 - **Avatars → Built-in** works when Hub is unavailable. **Import → Use profile NFT** restores the connected profile's on-chain `avatarMint`. Profile cache entries are scoped to wallet and Solana network.
 

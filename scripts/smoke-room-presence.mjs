@@ -1,4 +1,4 @@
-// Run from core with 'node scripts/smoke-room-presence.mjs' after building the
+// Run from the Space repository root with 'node scripts/smoke-room-presence.mjs' after building the
 // sibling ekza-rust-server debug binary. Optionally pass a local binary path.
 // No deployment, wallet, .env file, live RPC or precompiled client tests needed.
 import assert from "node:assert/strict";

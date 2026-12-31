@@ -1,6 +1,6 @@
 # Computers for resident conversations
 
-The [Character Workshop](http://127.0.0.1:7195/characters.html?room=workshop) and [My GPU](http://127.0.0.1:7195/characters.html?tab=connect) run in the local studio. Start with `npm run characters -- --rooms --local` from Core. This uses the existing local room server and an installed Ollama model. See [the launch instructions](characters.md). No change to public servers, accounts or balances is required.
+The [Character Workshop](http://127.0.0.1:7195/characters.html?room=workshop) and [My GPU](http://127.0.0.1:7195/characters.html?tab=connect) run in the local studio. Start with `npm run characters -- --rooms --local` from the Space repository root. This uses the existing local room server and an installed Ollama model. See [the launch instructions](characters.md). No change to public servers, accounts or balances is required.
 
 ## Try it with two residents
 
@@ -11,7 +11,7 @@ The [Character Workshop](http://127.0.0.1:7195/characters.html?room=workshop) an
 
 ## Contribute a computer
 
-For a separate participant on the same machine, open **My GPU → Characters**, choose a limit and generate a temporary key. In the trusted Core checkout, run the displayed command and paste the key at the hidden prompt. For example, on a machine with a locally installed Gemma model run
+For a separate participant on the same machine, open **My GPU → Characters**, choose a limit and generate a temporary key. In the trusted Space checkout, run the displayed command and paste the key at the hidden prompt. For example, on a machine with a locally installed Gemma model run
 
 ```sh
 EKZA_NODE_NAME="Studio 2" EKZA_MODEL="gemma3:4b" EKZA_NPC_SLOTS=2 EKZA_NPC_ONLY=1 npm run characters:worker -- --pair

@@ -1,4 +1,4 @@
-// Run from core. Uses an existing Playwright/Chromium installation outside the
+// Run from the Space repository root. Uses an existing Playwright/Chromium installation outside the
 // production dependency graph. The browser may only reach our preview origin.
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
