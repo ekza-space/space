@@ -35,9 +35,9 @@ export function manifestDigest(model, digest) {
 
 export function gpu({ model, digest, port, request = fetch }) {
   if (!/^[a-f0-9]{64}$/.test(digest)) throw invalid();
-  const ollama = createLocalModel(model, request, port, digest);
-  const generate = (input, signal) =>
-    ollama.generate({ ...input, options, think: false, keep_alive: "15m" }, signal);
+  const ollama = createLocalModel(model, request, port, { digest, workload: "guide" });
+  const generate = (input, signal, reserved) =>
+    ollama.generate({ ...input, options, think: false, keep_alive: "15m" }, signal, reserved);
   async function available() {
     const current = await request(new URL("http://127.0.0.1:" + port + "/api/ps"), {
       signal: AbortSignal.timeout(3000),
@@ -60,7 +60,7 @@ export function gpu({ model, digest, port, request = fetch }) {
       await generate({ prompt: "" }, AbortSignal.timeout(240_000));
       if (!(await ollama.vramBytes(AbortSignal.timeout(3000)))) throw invalid();
     },
-    async run(job, signal) {
+    async run(job, signal, reserved) {
       if (
         !job ||
         job.model !== model ||
@@ -72,7 +72,8 @@ export function gpu({ model, digest, port, request = fetch }) {
         throw invalid();
       const { response, prompt_eval_count, eval_count } = await generate(
         { system: job.system, prompt: job.prompt, format },
-        signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000)
+        signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
+        reserved
       );
       const vram = await ollama.vramBytes(AbortSignal.timeout(800));
       if (!vram || typeof response !== "string" || Buffer.byteLength(response) > 8192) throw invalid();

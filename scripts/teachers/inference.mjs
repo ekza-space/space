@@ -1,4 +1,5 @@
-import { endpoint } from "../gpu/local.mjs";
+import { endpoint, verifyLocal } from "../gpu/local.mjs";
+import { sharedGpu, withGpu } from "../gpu/capacity.mjs";
 export { endpoint };
 export const subjects = {
   garden: [
@@ -29,34 +30,46 @@ export function provider(config, count) {
   return async (messages, guard, signal) => {
     const budget = guard ? (local ? 24 : 16) : Math.max(120, Math.min(850, config.maxTokens || 500));
     const temperature = guard ? 0 : Math.min(1, Math.max(0, config.temperature ?? 0.35));
-    const response = await fetch(url, {
-      method: "POST",
-      redirect: "error",
-      signal,
-      headers: { "content-type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
-      body: JSON.stringify({
-        model: config.model,
-        stream: false,
-        messages,
-        ...(local
-          ? {
-              think: false,
-              ...(guard
-                ? {
-                    format: {
-                      type: "object",
-                      properties: { [guard === "strike" ? "unrelated" : "allowed"]: { type: "boolean" } },
-                      required: [guard === "strike" ? "unrelated" : "allowed"],
-                    },
-                  }
-                : {}),
-              options: { num_predict: budget, temperature, num_ctx: config.contextSize ?? 8192 },
-            }
-          : { temperature, max_tokens: budget }),
-      }),
-    });
-    if (!response.ok) throw Error("Provider HTTP " + response.status);
-    const data = await response.json();
+    const request = async () => {
+      const response = await fetch(url, {
+        method: "POST",
+        redirect: "error",
+        signal,
+        headers: {
+          "content-type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+        },
+        body: JSON.stringify({
+          model: config.model,
+          stream: false,
+          messages,
+          ...(local
+            ? {
+                think: false,
+                ...(guard
+                  ? {
+                      format: {
+                        type: "object",
+                        properties: { [guard === "strike" ? "unrelated" : "allowed"]: { type: "boolean" } },
+                        required: [guard === "strike" ? "unrelated" : "allowed"],
+                      },
+                    }
+                  : {}),
+                options: { num_predict: budget, temperature, num_ctx: config.contextSize ?? 8192 },
+              }
+            : { temperature, max_tokens: budget }),
+        }),
+      });
+      if (!response.ok) throw Error("Provider HTTP " + response.status);
+      return response.json();
+    };
+    const data = local
+      ? await withGpu("education", signal, async (transfer) => {
+          // A queued request may outlive the model check performed at enrollment.
+          if (config.pinned && sharedGpu()) await verifyLocal(config, signal);
+          return transfer(request);
+        })
+      : await request();
     if (config.pinned && (data.model !== config.model || data.done !== true || data.done_reason === "length"))
       throw Error("Incomplete or unexpected model output.");
     const text = local ? data.message?.content : data.choices?.[0]?.message?.content;

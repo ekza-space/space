@@ -69,7 +69,9 @@ export async function control(command, directory) {
     throw Error("Unknown GPU command.");
   const socket = connect(directory);
   try {
-    return JSON.parse(await exchange(socket, command, AbortSignal.timeout(2000)));
+    const reply = await exchange(socket, command, AbortSignal.timeout(2000));
+    if (reply === "busy") throw busy();
+    return JSON.parse(reply);
   } finally {
     socket.destroy();
   }
@@ -87,11 +89,17 @@ export async function reserve(workload, signal, { immediate = false, directory }
     wait.throwIfAborted();
     if ((await exchange(socket, "begin", AbortSignal.timeout(2000))) !== "go") throw busy();
     let released = false;
-    return async (uncertain = false) => {
+    return async (uncertain = false, used = true) => {
       if (released) return;
       released = true;
       try {
-        if ((await exchange(socket, uncertain ? "unknown" : "done", AbortSignal.timeout(2000))) !== "ok")
+        if (
+          (await exchange(
+            socket,
+            uncertain ? "unknown" : used ? "done" : "unused",
+            AbortSignal.timeout(2000)
+          )) !== "ok"
+        )
           throw busy();
       } finally {
         socket.destroy();
@@ -103,19 +111,27 @@ export async function reserve(workload, signal, { immediate = false, directory }
   }
 }
 
-// Call only around a local generation. A failed transfer can leave Ollama
-// running. Do not retry on a new reservation until the operator verifies it.
-export async function withGpu(workload, signal, operation) {
-  if (!sharedGpu()) return operation();
-  const release = await reserve(workload, signal);
-  let uncertain = false;
-  try {
+// Reserve before checking the local model. Only a lost generation or stream
+// leaves the backend in an unknown state. A failed preflight is safe to retry.
+const direct = (operation) => operation();
+export async function withGpu(workload, signal, operation, options) {
+  if (!sharedGpu()) return operation(direct);
+  const release = await reserve(workload, signal, options);
+  let uncertain = false,
+    used = false;
+  const transfer = async (send) => {
     signal?.throwIfAborted();
+    if (used) throw busy();
+    used = true;
     uncertain = true;
-    const result = await operation();
+    const result = await send();
     uncertain = false;
     return result;
+  };
+  try {
+    signal?.throwIfAborted();
+    return await operation(transfer);
   } finally {
-    await release(uncertain);
+    await release(uncertain, used);
   }
 }

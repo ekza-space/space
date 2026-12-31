@@ -1,3 +1,4 @@
+import { control, sharedGpu, withGpu } from "../gpu/capacity.mjs";
 import { randomUUID } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { slotDirectory, withSlot } from "../gpu/slot.mjs";
@@ -24,6 +25,32 @@ function generated({ result }) {
   return { outcome: "generated", model_result: { reply, action, target }, input_tokens, output_tokens };
 }
 
+async function generateTurn({ device, signal, uncertain, model, task, transfer, remaining }) {
+  const budget = remaining();
+  check(budget > 200);
+  const timer = AbortSignal.timeout(budget - 150);
+  const runSignal = AbortSignal.any([signal, timer]);
+  runSignal.throwIfAborted();
+  let reply;
+  try {
+    reply = await device.run(
+      { model, system: task.input.system, prompt: task.input.prompt },
+      runSignal,
+      transfer
+    );
+    runSignal.throwIfAborted();
+  } catch {
+    // An interrupted HTTP stream does not prove that Ollama has stopped.
+    uncertain();
+    return { outcome: "failed", reason: timer.aborted ? "timeout" : "device_error" };
+  }
+  try {
+    return generated(reply);
+  } catch {
+    return { outcome: "failed", reason: "invalid_output" };
+  }
+}
+
 // Exactly one generation. Retransmit the same finish packet after lost ACKs.
 export async function executeOffer({ offer, session, send, device, model, signal, uncertain }) {
   const { attempt_id, fence, accept_within_ms, remaining_ms } = offer;
@@ -31,40 +58,38 @@ export async function executeOffer({ offer, session, send, device, model, signal
   check(inRange(accept_within_ms, 1, 800) && inRange(remaining_ms, 1, 14500));
   const path = "attempts/" + attempt_id;
   const claim = { session_id: session.session_id, epoch: session.epoch, fence };
-  // A local workload can start while this process is in long poll. Decline before fetching text.
-  if (device.available && !(await device.available())) {
+  const offered = performance.now();
+  let end, payload;
+  const remaining = () => Math.floor(end - performance.now());
+  let accepted = false;
+  try {
+    await withGpu(
+      "guide",
+      signal,
+      async (transfer) => {
+        // Check availability and reserve before receiving any visitor text.
+        if (device.available && !(await device.available())) return;
+        const started = performance.now();
+        const timeout = Math.floor(accept_within_ms - (started - offered));
+        if (timeout <= 0) return;
+        accepted = true;
+        const task = await send(path + "/accept", claim, { signal, timeout });
+        check(task.profile === profile && inRange(task.remaining_ms, 1, remaining_ms));
+        end = started + task.remaining_ms;
+        payload = await generateTurn({ device, signal, uncertain, model, task, transfer, remaining });
+      },
+      { immediate: true }
+    );
+  } catch (error) {
+    if (accepted || signal.aborted || !sharedGpu()) throw error;
+  }
+  if (!accepted) {
     await send(
       path + "/finish",
       { ...claim, outcome: "failed", reason: "busy" },
       { signal, timeout: accept_within_ms }
     );
     return "failed";
-  }
-  const started = performance.now();
-  const task = await send(path + "/accept", claim, { signal, timeout: accept_within_ms });
-  check(task.profile === profile && inRange(task.remaining_ms, 1, remaining_ms));
-  const end = started + task.remaining_ms;
-  const remaining = () => Math.floor(end - performance.now());
-  check(remaining() > 200);
-  const timer = AbortSignal.timeout(remaining() - 150);
-  const runSignal = AbortSignal.any([signal, timer]);
-  runSignal.throwIfAborted();
-  let payload;
-  try {
-    const reply = await device.run(
-      { model, system: task.input.system, prompt: task.input.prompt },
-      runSignal
-    );
-    runSignal.throwIfAborted();
-    try {
-      payload = generated(reply);
-    } catch {
-      payload = { outcome: "failed", reason: "invalid_output" };
-    }
-  } catch {
-    // An interrupted HTTP stream does not prove that Ollama has stopped.
-    uncertain();
-    payload = { outcome: "failed", reason: timer.aborted ? "timeout" : "device_error" };
   }
   const packet = { ...claim, ...payload };
   while (remaining() > 0) {
@@ -79,9 +104,25 @@ export async function executeOffer({ offer, session, send, device, model, signal
   throw new Error("Compute result expired");
 }
 
-export async function runAgent({ send, device, directory = slotDirectory(), model, manifest, signal, paused = () => false }) {
+export async function runAgent({
+  send,
+  device,
+  directory = slotDirectory(),
+  model,
+  manifest,
+  signal,
+  paused = () => false,
+}) {
   check(validDigest(manifest));
-  return withSlot(directory, async (uncertain) => {
+  const managed = sharedGpu();
+  if (managed) {
+    const capacity = await control("status", directory);
+    if (capacity.blocked || capacity.paused || !capacity.enabled.includes("guide"))
+      throw Object.assign(Error("Guide is paused or unavailable"), { code: "EBUSY" });
+  }
+  // The manager owns the physical slot. Keep a separate registration guard
+  // so two agent processes cannot both advertise it to the same scheduler.
+  return withSlot(managed ? join(directory, "guide") : directory, async (uncertain) => {
     const lifetime = new AbortController();
     const connected = AbortSignal.any([signal, lifetime.signal]);
     let status = "warming";

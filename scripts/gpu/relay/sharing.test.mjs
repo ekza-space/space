@@ -124,7 +124,9 @@ test(
       url,
       secret: saved.secret,
       keys: { secretKey: Buffer.from(saved.key, "hex") },
-      endpoint,
+      // Guest traffic must reach the isolated adapter, never the owner's.
+      endpoint: endpoint + "/owner",
+      guestEndpoint: async () => endpoint,
       token: "private",
       origin,
       ready: started.resolve,

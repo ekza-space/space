@@ -7,6 +7,7 @@ import { control, localSocket, workloads } from "./capacity.mjs";
 // A single POSIX user and one capacity group. The local scheduler never
 // authenticates a remote user or deserializes a job.
 export async function manage({ directory = slotDirectory(), signal, ready, allow = [] } = {}) {
+  if (process.platform === "win32") throw Error("Shared GPU mode requires macOS or Linux.");
   if (allow.some((item) => !workloads.includes(item))) throw Error("Unknown GPU workload.");
   const enabled = new Set(["owner", ...allow]);
   return withSlot(directory, async (uncertain) => {
@@ -40,7 +41,7 @@ export async function manage({ directory = slotDirectory(), signal, ready, allow
       active.socket.setTimeout(3000);
       active.socket.write("ready\n");
     }
-    function finish(peer, unknown) {
+    function finish(peer, unknown, used = false) {
       if (active !== peer) return;
       if (unknown) {
         uncertain();
@@ -48,7 +49,7 @@ export async function manage({ directory = slotDirectory(), signal, ready, allow
       }
       if (peer.state === "running") {
         counts[peer.kind].busyMs += Math.max(0, Math.round(performance.now() - peer.start));
-        if (!unknown) counts[peer.kind].runs++;
+        if (used && !unknown) counts[peer.kind].runs++;
       }
       active = undefined;
       peer.state = "closed";
@@ -92,8 +93,8 @@ export async function manage({ directory = slotDirectory(), signal, ready, allow
         socket.setTimeout(0);
         return socket.write("go\n");
       }
-      if (active === peer && peer.state === "running" && ["done", "unknown"].includes(line)) {
-        finish(peer, line === "unknown");
+      if (active === peer && peer.state === "running" && ["done", "unknown", "unused"].includes(line)) {
+        finish(peer, line === "unknown", line === "done");
         return socket.end("ok\n");
       }
       socket.destroy();

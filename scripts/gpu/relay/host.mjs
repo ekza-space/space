@@ -16,6 +16,7 @@ import { resolve, join } from "node:path";
 import { homedir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { privateGpu } from "../local.mjs";
+import { sharedGpu } from "../capacity.mjs";
 import { channel } from "./channel.mjs";
 
 const paths = new Set([
@@ -48,6 +49,7 @@ export function connect({
   token,
   origin,
   endpoint,
+  guestEndpoint,
   closed,
   ready,
   whisper,
@@ -123,7 +125,8 @@ export function connect({
           send({ done: true });
           return;
         }
-        const response = await fetch(endpoint + path, {
+        const target = peer.guest && guestEndpoint ? await guestEndpoint() : endpoint;
+        const response = await fetch(target + path, {
           method: "POST",
           redirect: "error",
           signal: AbortSignal.any([job.signal, AbortSignal.timeout(315000)]),
@@ -212,16 +215,34 @@ export async function online(root, port, configFile, { bundled, historyOption } 
   const token = randomBytes(32).toString("hex");
   const origin = "http://127.0.0.1";
   const authenticated = (req) => req.headers["x-session"] === token;
-  const app = ekzaServer(history, gpu, {
-    restricted: true,
-    origin,
-    authenticated,
-    accepts: authenticated,
-    pair: () => ({ status: 403 }),
-  });
-  app.server.listen(0, "127.0.0.1");
-  await once(app.server, "listening");
-  const endpoint = origin + ":" + app.server.address().port;
+  const apps = new Set();
+  async function listen(directory, adapter, guest = false) {
+    const app = ekzaServer(directory, adapter, {
+      restricted: true,
+      origin,
+      authenticated,
+      accepts: (req) => authenticated(req) && (!guest || req.url === "/temporary"),
+      pair: () => ({ status: 403 }),
+    });
+    apps.add(app);
+    app.server.listen(0, "127.0.0.1");
+    await once(app.server, "listening");
+    return origin + ":" + app.server.address().port;
+  }
+  const endpoint = await listen(history, gpu);
+  // Kepos delegates inference through a native child. Bind each role to
+  // its own adapter before crossing that boundary. No browser option or
+  // concurrent request can promote a guest to the owner's priority.
+  let guest;
+  const guestEndpoint =
+    sharedGpu() && !historyOption
+      ? () =>
+          (guest ??= listen(
+            join(dir, "guest-" + (id ?? "manual")),
+            privateGpu({ port: Number(port), model, guest: true }),
+            true,
+          ))
+      : undefined;
   const whisper = localWhisper(dir);
   let socket,
     timer,
@@ -237,6 +258,7 @@ export async function online(root, port, configFile, { bundled, historyOption } 
       ownerOnly: historyOption === "--desktop-history",
       origin,
       endpoint,
+      guestEndpoint,
       token,
       ready: () => {
         delay = 1500;
@@ -258,9 +280,11 @@ export async function online(root, port, configFile, { bundled, historyOption } 
     stopped = true;
     clearTimeout(timer);
     socket.close();
-    app.stop();
-    app.server.close();
-    app.server.closeAllConnections();
+    for (const app of apps) {
+      app.stop();
+      app.server.close();
+      app.server.closeAllConnections();
+    }
   }
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);

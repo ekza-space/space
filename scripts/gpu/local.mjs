@@ -1,6 +1,7 @@
 // No relay, socket or enrollment side effects. These checks are shared by
 // personal integrations and the education worker.
 import { availableParallelism } from "node:os";
+import { withGpu } from "./capacity.mjs";
 import { inspectLocalModel } from "./ollama.mjs";
 import { MODEL, BUILD } from "../teachers/model.mjs";
 
@@ -47,7 +48,7 @@ export async function verifyLocal(config, signal) {
 
 // Fixed on the host. Applications can pass chat messages and a cancellation
 // signal, never a provider URL, credentials, another model or an Ollama route.
-export function privateGpu({ port = 11434, contextSize = 4096, model = MODEL } = {}) {
+export function privateGpu({ port = 11434, contextSize = 4096, model = MODEL, guest = false } = {}) {
   const build = personalBuild(model);
   if (
     !Number.isInteger(port) ||
@@ -90,7 +91,12 @@ export function privateGpu({ port = 11434, contextSize = 4096, model = MODEL } =
     if (Buffer.byteLength(JSON.stringify(turns)) > 2 * 1024 * 1024) throw Error("context");
     const deadline = AbortSignal.timeout(300000);
     const abort = signal ? AbortSignal.any([deadline, signal]) : deadline;
-    await check(abort);
+    return withGpu(guest ? "guest" : "owner", abort, async (transfer) => {
+      await check(abort);
+      return transfer(() => stream(turns, abort, onText, maxTokens, threads));
+    });
+  }
+  async function stream(turns, abort, onText, maxTokens, threads) {
     const res = await fetch(baseURL + "/api/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },

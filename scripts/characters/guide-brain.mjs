@@ -259,7 +259,11 @@ export function createGuideBrain({ model, request = fetch, binary, generate } = 
     throw new Error("Expected an absolute native guide path.");
   if (generate !== undefined && (typeof generate !== "function" || !model))
     throw new Error("Expected a configured guide model and generator.");
-  const local = generate ? { generate } : model ? createLocalModel(model, request) : null;
+  const local = generate
+    ? { generate }
+    : model
+      ? createLocalModel(model, request, 11434, { workload: "guide" })
+      : null;
   return async ({ message, lang, history = [], turn }) => {
     const question = stripAddress(message);
     const topic = identify(question.toLowerCase().replace(/^[!?.。！？\s]+/u, ""), history.at(-1)?.topic);

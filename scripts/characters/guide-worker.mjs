@@ -1,3 +1,4 @@
+import { sharedGpu } from "../gpu/capacity.mjs";
 import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
@@ -87,6 +88,7 @@ async function loop(device, send, signal, uncertain) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (sharedGpu()) throw Error("Use compute-agent.mjs for managed Guide work.");
   const env = process.env;
   const device = gpu({
     model: env.EKZA_MODEL,

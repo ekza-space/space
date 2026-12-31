@@ -1,8 +1,14 @@
+import { withGpu } from "../gpu/capacity.mjs";
 import { inspectLocalModel } from "../gpu/ollama.mjs";
 
 // Studio designs and hall conversations must stay on the configured machine.
 // Never send player text to a substitute model, cloud tag or redirect.
-export function createLocalModel(model, request = fetch, port = 11434, expectedDigest) {
+export function createLocalModel(
+  model,
+  request = fetch,
+  port = 11434,
+  { digest: expectedDigest, workload = "studio" } = {}
+) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid local Ollama port.");
   const origin = "http://127.0.0.1:" + port;
   if (
@@ -34,12 +40,15 @@ export function createLocalModel(model, request = fetch, port = 11434, expectedD
     digest = tag.digest;
   }
 
-  async function generate(options, signal) {
-    await checkLocal(AbortSignal.any([signal, AbortSignal.timeout(5_000)]));
-    const data = await post("/api/generate", { ...options, model, stream: false }, signal);
-    if (data.model !== model || data.done !== true || data.done_reason === "length")
-      throw new Error("Incomplete generation.");
-    return data;
+  function generate(options, signal, reserved) {
+    const run = async (transfer) => {
+      await checkLocal(AbortSignal.any([signal, AbortSignal.timeout(5_000)]));
+      const data = await transfer(() => post("/api/generate", { ...options, model, stream: false }, signal));
+      if (data.model !== model || data.done !== true || data.done_reason === "length")
+        throw new Error("Incomplete generation.");
+      return data;
+    };
+    return typeof reserved === "function" ? run(reserved) : withGpu(workload, signal, run);
   }
 
   // This is the selected model's resident memory, not GPU core utilization.
