@@ -1,4 +1,4 @@
-import { MODEL } from "../../../scripts/teachers/model.mjs";
+import { ComputerLink, UnlinkComputers, volunteerCommand } from "./ComputerLink";
 import { Contribution, Admission, modelName } from "./Contribution";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr, locale } from "../../i18n";
@@ -116,9 +116,7 @@ export function Practice({
                 <a href="/ekza-education.cjs" download="ekza-education.cjs">
                   {tr("Скачать программу для компьютера")} ↓
                 </a>
-                <code>
-                  node ekza-education.cjs {pool.topic} {MODEL} 60
-                </code>
+                <code>{volunteerCommand(pool.topic)}</code>
                 <small>
                   {tr(
                     "Добавьте --gpu, чтобы учесть видеокарты NVIDIA в серверной. Идентификаторы карт остаются на вашем ПК.",
@@ -131,41 +129,14 @@ export function Practice({
                     "Вводите код только со своего ПК. Привязка действует 90 дней. После допуска ПК расходует электроэнергию на ответы. Ник и вклад видны в рейтинге.",
                   )}
                 </p>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const f = e.currentTarget;
-                    const field = f.elements.namedItem("code") as HTMLInputElement;
-                    pool.link(field.value, true);
-                    field.value = "";
-                  }}
-                >
-                  <input
-                    name="code"
-                    type="password"
-                    autoComplete="off"
-                    placeholder={tr("Код из терминала")}
-                    required
-                    minLength={16}
-                    maxLength={16}
-                  />
-                  <button className="primary">{tr("Подключить")}</button>
-                </form>
+                <ComputerLink pool={pool} label={tr("Подключить")} buttonClass="primary" />
               </div>
             )}
             {notice !== undefined && (
               <p role="status">{notice ? tr("Компьютер привязан к профилю.") : tr("Компьютеры отвязаны.")}</p>
             )}
             {(stats.owned > 0 || stats.registered > 0) && (
-              <button
-                className="edu-withdraw"
-                onClick={() => {
-                  if (confirm(tr("Отключить все добровольные подключения и отвязать свой профиль?")))
-                    pool.withdraw();
-                }}
-              >
-                {tr("Отвязать все компьютеры")}
-              </button>
+              <UnlinkComputers pool={pool} className="edu-withdraw" />
             )}
             {failure}
           </>

@@ -1,3 +1,4 @@
+import { ComputerLink, UnlinkComputers, volunteerCommand } from "../teachers/ComputerLink";
 import { MODEL } from "../../../scripts/teachers/model.mjs";
 import { Contribution, Admission } from "../teachers/Contribution";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -10,7 +11,7 @@ import "./guide.css";
 function Command() {
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
-  const command = "node ekza-education.cjs all " + MODEL + " 60 --gpu";
+  const command = volunteerCommand("all", true);
   return (
     <>
       <div className="cr-command">
@@ -177,27 +178,7 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
             </p>
             {mine ? (
               <div className="cr-pair">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const field = e.currentTarget.elements.namedItem("code") as HTMLInputElement;
-                    pool.link(field.value, true);
-                    field.value = "";
-                  }}
-                >
-                  <input
-                    type="password"
-                    autoComplete="off"
-                    name="code"
-                    aria-label={tr("Код из терминала")}
-                    placeholder={tr("Код из терминала")}
-                    minLength={16}
-                    maxLength={16}
-                    pattern="[0-9a-fA-F]{16}"
-                    required
-                  />
-                  <button type="submit">{tr("Привязать")}</button>
-                </form>
+                <ComputerLink pool={pool} label={tr("Привязать")} />
                 {error && (
                   <p role="alert">
                     {error === "code"
@@ -227,14 +208,7 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
             {stats && stats.registered > 0 && (
               <div className="cr-registered">
                 <span>{tr("Зарегистрировано устройств · {0}", String(stats.registered))}</span>
-                <button
-                  onClick={() => {
-                    if (confirm(tr("Отключить все добровольные подключения и отвязать свой профиль?")))
-                      pool.withdraw();
-                  }}
-                >
-                  {tr("Отвязать все компьютеры")}
-                </button>
+                <UnlinkComputers pool={pool} />
               </div>
             )}
             <p>
