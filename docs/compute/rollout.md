@@ -1,6 +1,6 @@
 # План реализации Ekza Compute
 
-[Архитектура](README.md) · [Протокол](protocol.md) · [OpenAPI](openapi.yaml)
+[Архитектура](README.md) · [Протокол](protocol.md) · [Бюджет Orbit Kitten](economy.md) · [OpenAPI](openapi.yaml)
 
 <a id="shared-gpu"></a>
 
