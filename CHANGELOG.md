@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 1.3.1 · Web
+## 1.3.1 · Web · space.ekza.io · 2026-12-31 · [4671a32](https://github.com/ekza-space/space/commit/4671a3213e71c7ba5f6d33e3bfbdb227a126ad67)
 
 - Portal Hall shows each Orbit Kitten reply once, even if the same message arrives again after a reconnect.
 - Grass now renders procedurally. Nightshift generates short action sounds in the browser.
