@@ -9,7 +9,11 @@ import { computeClient, profile } from "../characters/compute-client.mjs";
 
 const session = { epoch: 1, session_id: randomUUID(), heartbeat_ms: 5000, stale_ms: 15000 };
 const offer = { attempt_id: randomUUID(), profile, fence: 1, remaining_ms: 14500, accept_within_ms: 800 };
-const task = { profile, input: { prompt: "Hello", system: "Greet", model: "untrusted", tools: ["bad"] }, remaining_ms: 14000 };
+const task = {
+  profile,
+  input: { prompt: "Hello", system: "Greet", model: "untrusted", tools: ["bad"] },
+  remaining_ms: 14000,
+};
 const choice = { reply: "Hello!", action: "help", target: 1 };
 const model = "approved:26b";
 const controller = new AbortController();
@@ -26,10 +30,16 @@ function temp(t) {
 test("single local reservation and fail closed after uncertain backend completion", async (t) => {
   const directory = temp(t);
   await withSlot(directory, async () => {
-    await assert.rejects(withSlot(directory, () => assert.fail()), { code:"EEXIST" });
+    await assert.rejects(
+      withSlot(directory, () => assert.fail()),
+      { code: "EEXIST" }
+    );
   });
   await withSlot(directory, (uncertain) => uncertain());
-  await assert.rejects(withSlot(directory, () => assert.fail()), { code:"EEXIST" });
+  await assert.rejects(
+    withSlot(directory, () => assert.fail()),
+    { code: "EEXIST" }
+  );
 });
 
 test("lost finish acknowledgment repeats the packet without regenerating or forwarding options", async () => {
@@ -40,11 +50,13 @@ test("lost finish acknowledgment repeats the packet without regenerating or forw
     packets.push(body);
     if (packets.length === 1) throw new Error("lost ACK");
   };
-  const device = { async run(job) {
-    assert.deepEqual(job, { system: "Greet", prompt: "Hello", model });
-    runs++;
-    return { result };
-  } };
+  const device = {
+    async run(job) {
+      assert.deepEqual(job, { system: "Greet", prompt: "Hello", model });
+      runs++;
+      return { result };
+    },
+  };
   const options = { offer, session, send, device, model, signal, uncertain: assert.fail };
   await assert.rejects(executeOffer({ ...options, offer: { ...offer, profile: "other" } }));
   assert.equal(await executeOffer(options), "generated");
@@ -66,8 +78,18 @@ test("pause before warm-up and independent heartbeat state", async (t) => {
     }
     throw new Error("Unexpected offer");
   };
-  const config = { send, model, directory, manifest, signal: local.signal,
-    device: { async warm() { calls.push("warm"); } } };
+  const config = {
+    send,
+    model,
+    directory,
+    manifest,
+    signal: local.signal,
+    device: {
+      async warm() {
+        calls.push("warm");
+      },
+    },
+  };
   const paused = runAgent({ ...config, paused: () => true });
   local.abort();
   await assert.rejects(paused);
@@ -78,12 +100,26 @@ test("pause before warm-up and independent heartbeat state", async (t) => {
 
 test("unknown device state after interrupted generation blocks the next assignment", async () => {
   let blocked = false;
-  const device = { async run() { throw new Error("disconnected"); } };
+  const device = {
+    async run() {
+      throw new Error("disconnected");
+    },
+  };
   const send = async (path, body) => {
     if (path.endsWith("/accept")) return task;
     assert.equal(body.reason, "device_error");
   };
-  const outcome = await executeOffer({ offer, session, send, device, model, signal, uncertain: () => { blocked = true; } });
+  const outcome = await executeOffer({
+    offer,
+    session,
+    send,
+    device,
+    model,
+    signal,
+    uncertain: () => {
+      blocked = true;
+    },
+  });
   assert.equal(outcome, "failed");
   assert.equal(blocked, true);
 });
@@ -96,5 +132,26 @@ test("pilot client sends credentials only to pinned loopback without redirects",
     assert.equal(init.credentials, "omit");
     return new Response(null, { status: 403 });
   };
-  await assert.rejects(computeClient({ port: 7654, key: manifest, request })("sessions", {}), { status:403 });
+  await assert.rejects(computeClient({ port: 7654, key: manifest, request })("sessions", {}), {
+    status: 403,
+  });
+});
+
+test("owner becomes busy during poll, no prompt is requested and no GPU call starts", async () => {
+  const packets = [];
+  const device = { available: async () => false, run: assert.fail };
+  const send = async (path, body) => packets.push([path, body.reason]);
+  assert.equal(
+    await executeOffer({ offer, session, send, device, model, signal, uncertain: assert.fail }),
+    "failed"
+  );
+  assert.deepEqual(packets, [["attempts/" + offer.attempt_id + "/finish", "busy"]]);
+});
+
+test("local manifest binds the approved model tag and weight digest", async () => {
+  const { manifestDigest } = await import("../characters/guide-device.mjs");
+  const original = manifestDigest(model, manifest);
+  assert.match(original, /^[a-f0-9]{64}$/);
+  assert.notEqual(original, manifestDigest(model, "b".repeat(64)));
+  assert.notEqual(original, manifestDigest("another:26b", manifest));
 });

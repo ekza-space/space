@@ -1,6 +1,7 @@
 // Deliberately loopback-only for the trusted local pilot. The browser never holds these keys.
 export const profile = "guide.gemma4.v1";
-export const id = (value) => typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(value);
+export const id = (value) =>
+  typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(value);
 export const validDigest = (value) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 export const inRange = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 

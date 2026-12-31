@@ -4,10 +4,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import { gpu } from "./guide-device.mjs";
+import { gpu, manifestDigest } from "./guide-device.mjs";
 import { computeClient, profile, id, validDigest, inRange } from "./compute-client.mjs";
 
-const check = (valid) => { if (!valid) throw new Error("Invalid Compute response"); };
+const check = (valid) => {
+  if (!valid) throw new Error("Invalid Compute response");
+};
 const transient = (e) => !e.status || e.status >= 500;
 
 // The directory survives a hard kill. A second process may enter only after
@@ -18,7 +20,9 @@ export async function withSlot(directory, operation) {
   mkdirSync(lock, { mode: 0o700 });
   let uncertain = false;
   try {
-    return await operation(() => { uncertain = true; });
+    return await operation(() => {
+      uncertain = true;
+    });
   } finally {
     if (!uncertain) rmdirSync(lock);
   }
@@ -41,6 +45,15 @@ export async function executeOffer({ offer, session, send, device, model, signal
   check(inRange(accept_within_ms, 1, 800) && inRange(remaining_ms, 1, 14500));
   const path = "attempts/" + attempt_id;
   const claim = { session_id: session.session_id, epoch: session.epoch, fence };
+  // A local workload can start while this process is in long poll. Decline before fetching text.
+  if (device.available && !(await device.available())) {
+    await send(
+      path + "/finish",
+      { ...claim, outcome: "failed", reason: "busy" },
+      { signal, timeout: accept_within_ms }
+    );
+    return "failed";
+  }
   const started = performance.now();
   const task = await send(path + "/accept", claim, { signal, timeout: accept_within_ms });
   check(task.profile === profile && inRange(task.remaining_ms, 1, remaining_ms));
@@ -52,10 +65,16 @@ export async function executeOffer({ offer, session, send, device, model, signal
   runSignal.throwIfAborted();
   let payload;
   try {
-    const reply = await device.run({ model, system: task.input.system, prompt: task.input.prompt }, runSignal);
+    const reply = await device.run(
+      { model, system: task.input.system, prompt: task.input.prompt },
+      runSignal
+    );
     runSignal.throwIfAborted();
-    try { payload = generated(reply); }
-    catch { payload = { outcome: "failed", reason: "invalid_output" }; }
+    try {
+      payload = generated(reply);
+    } catch {
+      payload = { outcome: "failed", reason: "invalid_output" };
+    }
   } catch {
     // An interrupted HTTP stream does not prove that Ollama has stopped.
     uncertain();
@@ -82,17 +101,31 @@ export async function runAgent({ send, device, directory, model, manifest, signa
     let status = "warming";
     let seq = 0;
     let active;
-    const session = await send("sessions", {
-      boot_id: randomUUID(), manifest_digest: manifest, profile,
-    }, { signal: connected });
+    let vram;
+    const session = await send(
+      "sessions",
+      {
+        boot_id: randomUUID(),
+        manifest_digest: manifest,
+        profile,
+      },
+      { signal: connected }
+    );
     check(id(session.session_id) && inRange(session.epoch, 1, 2147483647));
     check(session.heartbeat_ms === 5000 && session.stale_ms === 15000);
     const prefix = "sessions/" + session.session_id;
     const pulse = async () => {
-      const directive = await send(prefix + "/heartbeat", {
-        epoch: session.epoch, seq: ++seq, status: paused() ? "paused" : status,
-        ...(active && { active_attempt_id: active.id }),
-      }, { signal: connected });
+      const directive = await send(
+        prefix + "/heartbeat",
+        {
+          epoch: session.epoch,
+          seq: ++seq,
+          status: paused() ? "paused" : status,
+          ...(vram && { vram_mib: Math.ceil(vram / 1048576) }),
+          ...(active && { active_attempt_id: active.id }),
+        },
+        { signal: connected }
+      );
       if (directive.command === "cancel" && directive.attempt_id === active?.id) active.controller.abort();
       if (directive.command === "drain") status = "draining";
     };
@@ -103,18 +136,28 @@ export async function runAgent({ send, device, directory, model, manifest, signa
       return chain;
     };
     const timer = setInterval(beat, session.heartbeat_ms);
-    try {
-      while (paused() && !connected.aborted) await sleep(250, undefined, { signal: connected });
+    let refreshAt;
+    async function warm() {
       connected.throwIfAborted();
       try {
         await device.warm();
+        if (device.probe) {
+          const result = await device.probe(connected);
+          generated(result);
+          vram = result.vram;
+        }
       } catch (error) {
-        uncertain();
+        if (error.code !== "EBUSY") uncertain();
         throw error;
       }
       if (status === "draining") return;
+      refreshAt = Date.now() + 600000;
       status = "ready";
       await beat();
+    }
+    try {
+      while (paused() && !connected.aborted) await sleep(250, undefined, { signal: connected });
+      await warm();
       while (!connected.aborted && status !== "draining") {
         if (paused()) {
           await beat();
@@ -122,12 +165,30 @@ export async function runAgent({ send, device, directory, model, manifest, signa
           await beat();
           continue;
         }
-        const offer = await send(prefix + "/offers", { epoch: session.epoch }, { signal: connected, timeout: 11500 });
+        if (Date.now() >= refreshAt) {
+          status = "warming";
+          await beat();
+          await warm();
+          continue;
+        }
+        const offer = await send(
+          prefix + "/offers",
+          { epoch: session.epoch },
+          { signal: connected, timeout: 11500 }
+        );
         if (!offer || paused() || status === "draining") continue;
         active = { id: offer.attempt_id, controller: new AbortController() };
         try {
           const outcome = await executeOffer({
-            offer, session, send, device, model, uncertain: () => { uncertain(); lifetime.abort(); },
+            offer,
+            session,
+            send,
+            device,
+            model,
+            uncertain: () => {
+              uncertain();
+              lifetime.abort();
+            },
             signal: AbortSignal.any([connected, active.controller.signal]),
           });
           if (outcome !== "generated") return;
@@ -149,15 +210,34 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const directory = join(homedir(), ".ekza", "compute");
   const model = env.EKZA_MODEL;
   const device = gpu({ model, digest: env.EKZA_MODEL_DIGEST, port: Number(env.EKZA_OLLAMA_PORT) });
+  device.probe = (signal) =>
+    device.run(
+      {
+        model,
+        system: "Reply with one short greeting using the supplied schema.",
+        prompt: "Hello",
+      },
+      signal
+    );
   const send = computeClient({
-    key: readFileSync(env.EKZA_COMPUTE_AGENT_KEY_FILE, "utf8").trim(), port: Number(env.EKZA_COMPUTE_PORT),
+    key: readFileSync(env.EKZA_COMPUTE_AGENT_KEY_FILE, "utf8").trim(),
+    port: Number(env.EKZA_COMPUTE_PORT),
   });
+  const manifest = manifestDigest(model, env.EKZA_MODEL_DIGEST);
+  check(manifest === env.EKZA_COMPUTE_MANIFEST);
   const stop = new AbortController();
   for (const name of ["SIGINT", "SIGTERM"]) process.once(name, () => stop.abort());
   while (!stop.signal.aborted) {
     try {
-      await runAgent({ device, model, directory, send, manifest: env.EKZA_COMPUTE_MANIFEST,
-        signal: stop.signal, paused: () => existsSync(join(directory, "pause")) });
+      await runAgent({
+        device,
+        model,
+        directory,
+        send,
+        manifest,
+        signal: stop.signal,
+        paused: () => existsSync(join(directory, "pause")),
+      });
     } catch (error) {
       if (error.code === "EEXIST" || [401, 403].includes(error.status)) {
         console.error("Check the local GPU reservation and installation grant");
@@ -165,6 +245,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         break;
       }
     }
-    if (!stop.signal.aborted) await sleep(15500 + Math.random() * 1500, undefined, { signal: stop.signal }).catch(() => {});
+    if (!stop.signal.aborted)
+      await sleep(15500 + Math.random() * 1500, undefined, { signal: stop.signal }).catch(() => {});
   }
 }
