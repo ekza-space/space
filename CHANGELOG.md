@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-- Web · The source edition renders grass procedurally and synthesizes short action sounds in Nightshift.
-- Web · Portal Hall chat now ignores repeated deliveries of the same Orbit Kitten reply. The local Compute pilot can confirm delivery to the guest who asked.
+## 1.3.1 · Web
+
+- Portal Hall shows each Orbit Kitten reply once, even if the same message arrives again after a reconnect.
+- Grass now renders procedurally. Nightshift generates short action sounds in the browser.
 
 ## 1.3.0 · Web · space.ekza.io · 2026-12-31 · 05be8ef
 
