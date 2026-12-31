@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 1.3.2 · Web
+## 1.3.2 · Web · space.ekza.io · 2026-12-31 · [d78df09](https://github.com/ekza-space/space/commit/d78df09999b8b1c508e3dd3b6222825fbe54dfa7)
 
 - Web · The classroom and Compute room now check the same 16-character pairing code before linking a computer. Shared GPU workers reject remote model substitutions before sending a question.
 
