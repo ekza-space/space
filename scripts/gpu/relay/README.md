@@ -36,6 +36,32 @@ Keep one gateway process until active channels, single-use codes and rate limits
 
 Run server.cjs on port 8791 on the private reverse-proxy network. Route kepos.ekza.io to its /kepos/ prefix without forwarding cookies, and the Hub path /api/studio/ekza/ unchanged with WebSocket upgrades and a proxy-controlled X-Real-IP. Preserve Origin. Disable request logs and caching. Keep /state and /data out of static directories. Only the trusted Ekza login origins handle passwords. Only Kepos can change enrollment and access.
 
+### Personal Apple MLX host
+
+Existing devices and new registrations without a model argument use the original Q4_K_M build. To use the pinned Gemma 4 26B NVFP4 build on Apple Silicon, run the following in this source directory with Node.js 22.13+ after `npm ci`. The short Ollama tag may refer to another build. Verify the digest and MLX metadata before creating an identity.
+
+```sh
+set -eu
+umask 077
+cfg="$HOME/.config/ekza-kepos"
+mkdir -p -m 700 "$cfg"
+test ! -e "$HOME/.local/share/ekza-kepos/history"
+test ! -e "$cfg/device.json"
+test ! -e "$cfg/registration.json"
+node --input-type=module -e 'import {privateGpu} from "../local.mjs"; await privateGpu({port:11434,model:"gemma4:26b"}).check()'
+(set -C; node provision.mjs "$cfg/device.json" "Mac M4 Pro" gemma4:26b > "$cfg/registration.json")
+```
+
+This is the manual worker for a trusted operator's initial registry import. Give only the registration record to that operator, who must set its `owner` to your verified Hub profile UUID before the first import. Keep the device file private. The portable pairing flow and the education worker still use the original Q4_K_M build.
+
+After registration, use a trusted Kepos checkout with its native relay built. This command runs the relay from that checkout. A standalone JavaScript download alone cannot launch the native relay. The launcher reads the pinned model from the local configuration. Without an explicit option, it uses the separate relay library under `~/.local/share/ekza-kepos/history`.
+
+```sh
+node run.mjs /path/to/Kepos 11434 "$HOME/.config/ekza-kepos/device.json"
+```
+
+Append `--desktop-history` only on your own private device to grant the signed-in device owner **read and write** access to your existing Kepos conversations. Back up the library and stop other writers first. This mode blocks all guest requests, including temporary chat. It is unavailable for portable enrollments. The launcher requires a private, existing `conversations/kepos.sqlite` under `~/Library/Application Support/QwenRunner` on macOS and Linux. Linux uses `~/.local/share/kepos` when the older conversations directory is absent. The conversations directory and database must be owner-only and free of symlinks.
+
 ## Optional voice input on a personal host
 
 Only the owner can dictate in a regular or temporary chat. The browser sends up to 90 seconds of mono PCM over the encrypted device connection when you choose **Отправить** or **В черновик**. At the time limit, recognition starts in draft mode. Whisper runs on the host CPU, leaving VRAM for Ollama. The host pipes audio through memory without writing a recording. Only submitted text enters the ordinary chat history. Temporary chats keep their existing retention behavior.

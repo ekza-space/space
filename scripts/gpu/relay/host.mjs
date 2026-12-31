@@ -2,7 +2,16 @@ import { localWhisper } from "./voice.mjs";
 import { temporary, forwardReply } from "./guest.mjs";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { lstatSync, readFileSync, mkdirSync } from "node:fs";
+import {
+  closeSync,
+  constants,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  realpathSync,
+} from "node:fs";
 import { resolve, join } from "node:path";
 import { homedir } from "node:os";
 import { pathToFileURL } from "node:url";
@@ -32,7 +41,19 @@ const paths = new Set([
   "/temporary",
   "/send",
 ]);
-export function connect({ url, secret, keys, token, origin, endpoint, closed, ready, whisper }) {
+export function connect({
+  url,
+  secret,
+  keys,
+  token,
+  origin,
+  endpoint,
+  closed,
+  ready,
+  whisper,
+  model,
+  ownerOnly = false,
+}) {
   const socket = new WebSocket(url);
   socket.binaryType = "arraybuffer";
   const peers = new Map();
@@ -80,10 +101,10 @@ export function connect({ url, secret, keys, token, origin, endpoint, closed, re
         socket.send(Buffer.concat([Buffer.from(id), peer.box.seal({ seq, ...data })]));
       };
       const voice = path === "/voice" || path === "/voice/status";
-      if (voice && peer.guest) return send({ error: 403 });
+      if (peer.guest && (ownerOnly || voice)) return send({ error: 403 });
       if ((!voice && !paths.has(path)) || typeof body !== "string" || peer.jobs.has(seq))
         return send({ error: 403 });
-      const payload = peer.guest ? path === "/temporary" && temporary(body) : body;
+      const payload = peer.guest ? path === "/temporary" && temporary(body, model) : body;
       if (peer.guest && (!payload || peer.jobs.size)) return send({ error: 403 });
       if (peer.jobs.size >= 12) return send({ error: 429 });
       const job = new AbortController();
@@ -127,23 +148,63 @@ export function connect({ url, secret, keys, token, origin, endpoint, closed, re
   return socket;
 }
 
-export async function online(root, port, configFile, bundled, storage = "history") {
+function guard(path) {
+  const f = lstatSync(path);
+  if (f.isSymbolicLink() || (process.platform !== "win32" && (f.uid !== process.getuid() || f.mode & 0o077)))
+    throw Error("Use owner-only files.");
+  return f;
+}
+
+// Match Kepos owner::local_profile. Only the local launcher may opt in.
+// Never create a desktop library or accept a path from the relay.
+export function historyDirectory(
+  { deviceId, historyOption } = {},
+  home = homedir(),
+  platform = process.platform,
+) {
+  const base = join(home, ".local/share/ekza-kepos");
+  if (deviceId !== undefined) {
+    if (historyOption !== undefined || typeof deviceId !== "string" || !/^[a-f0-9]{32}$/.test(deviceId))
+      throw Error("Invalid device history.");
+    return join(base, "history-" + deviceId);
+  }
+  if (historyOption === undefined) return join(base, "history");
+  if (historyOption !== "--desktop-history") throw Error("Unknown history option.");
+  if (!["darwin", "linux"].includes(platform)) throw Error("Desktop history requires macOS or Linux.");
+  const legacy = "Library/Application Support/QwenRunner/conversations";
+  const profile =
+    platform === "linux" && !lstatSync(join(home, legacy), { throwIfNoEntry: false })
+      ? ".local/share/kepos/conversations"
+      : legacy;
+  const dir = join(home, profile);
+  const db = join(dir, "kepos.sqlite");
+  const invalid = "Expected an existing, private Kepos desktop library.";
+  if (!guard(dir).isDirectory() || realpathSync(dir) !== join(realpathSync(home), profile))
+    throw Error(invalid);
+  const file = guard(db);
+  if (!file.isFile() || file.nlink !== 1 || !file.size) throw Error(invalid);
+  const fd = openSync(db, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    const header = Buffer.alloc(16);
+    if (readSync(fd, header) !== header.length || header.toString() !== "SQLite format 3\0")
+      throw Error(invalid);
+  } finally {
+    closeSync(fd);
+  }
+  return dir;
+}
+
+export async function online(root, port, configFile, { bundled, historyOption } = {}) {
   process.umask(0o077);
-  const guard = (path) => {
-    const f = lstatSync(path);
-    if (
-      f.isSymbolicLink() ||
-      (process.platform !== "win32" && (f.uid !== process.getuid() || f.mode & 0o077))
-    )
-      throw Error("Use owner-only files.");
-  };
   guard(configFile);
-  const { secret, key } = JSON.parse(readFileSync(configFile, "utf8"));
+  const { secret, key, model, id } = JSON.parse(readFileSync(configFile, "utf8"));
+  if (bundled && id === undefined) throw Error("Missing device ID.");
+  const history = historyDirectory({ deviceId: id, historyOption });
   if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(secret)) throw Error("Bad device config");
   const keys = { secretKey: new Uint8Array(Buffer.from(key, "hex")) };
   const ekzaServer =
     bundled ?? (await import(pathToFileURL(resolve(root, "tools/qwen-runner/kepos/ekza.mjs")))).ekzaServer;
-  const gpu = privateGpu({ port: Number(port) });
+  const gpu = privateGpu({ port: Number(port), model });
   await gpu.check();
   const dir = join(homedir(), ".local/share/ekza-kepos");
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -151,7 +212,7 @@ export async function online(root, port, configFile, bundled, storage = "history
   const token = randomBytes(32).toString("hex");
   const origin = "http://127.0.0.1";
   const authenticated = (req) => req.headers["x-session"] === token;
-  const app = ekzaServer(join(dir, storage), gpu, {
+  const app = ekzaServer(history, gpu, {
     restricted: true,
     origin,
     authenticated,
@@ -172,6 +233,8 @@ export async function online(root, port, configFile, bundled, storage = "history
       keys,
       secret,
       whisper,
+      model: gpu.model,
+      ownerOnly: historyOption === "--desktop-history",
       origin,
       endpoint,
       token,

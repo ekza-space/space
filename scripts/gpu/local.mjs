@@ -3,6 +3,20 @@
 import { availableParallelism } from "node:os";
 import { MODEL, BUILD } from "../teachers/model.mjs";
 
+// Pin each personal variant independently. Ollama's short 26b tag can also
+// resolve to a different build on other platforms or after a pull.
+const defaultBuild = Object.freeze({ model: MODEL, digest: BUILD });
+const mlxBuild = Object.freeze({
+  model: "gemma4:26b",
+  digest: "48eb98ec778c163d87f69d735fcdd79e345063af9af4685613fd018ae5debf5e",
+});
+
+export function personalBuild(model = MODEL) {
+  if (model === defaultBuild.model) return defaultBuild;
+  if (model === mlxBuild.model) return mlxBuild;
+  throw Error("Unsupported personal GPU model.");
+}
+
 function probeSignal(signal) {
   const timeout = AbortSignal.timeout(6000);
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -23,7 +37,12 @@ export function endpoint(input) {
     throw Error("Use HTTPS or a loopback URL, without credentials or query parameters.");
   return url.href.replace(/\/$/, "");
 }
+// The education worker always uses the original build.
 export async function verifyLocal(config, signal) {
+  return verifyBuild(config, signal, defaultBuild);
+}
+
+async function verifyBuild(config, signal, build) {
   const base = endpoint(config.baseURL);
   const url = new URL(base);
   if (
@@ -38,8 +57,8 @@ export async function verifyLocal(config, signal) {
   const data = await res.json();
   const found = data.models?.find((m) => m.name === config.model);
   if (
-    config.model !== MODEL ||
-    found?.digest !== BUILD ||
+    config.model !== build.model ||
+    found?.digest !== build.digest ||
     !found ||
     !found.size ||
     found.remote_model ||
@@ -52,7 +71,8 @@ export async function verifyLocal(config, signal) {
 
 // Fixed on the host. Applications can pass chat messages and a cancellation
 // signal, never a provider URL, credentials, another model or an Ollama route.
-export function privateGpu({ port = 11434, contextSize = 4096 } = {}) {
+export function privateGpu({ port = 11434, contextSize = 4096, model = MODEL } = {}) {
+  const build = personalBuild(model);
   if (
     !Number.isInteger(port) ||
     port < 1 ||
@@ -63,13 +83,13 @@ export function privateGpu({ port = 11434, contextSize = 4096 } = {}) {
   )
     throw Error("Invalid local GPU configuration.");
   const baseURL = "http://127.0.0.1:" + port;
-  const config = { provider: "ollama", model: MODEL, baseURL };
+  const config = { provider: "ollama", model, baseURL };
   async function check(signal) {
-    await verifyLocal(config, signal);
+    await verifyBuild(config, signal, build);
     const res = await fetch(baseURL + "/api/show", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL }),
+      body: JSON.stringify({ model }),
       redirect: "error",
       signal: probeSignal(signal),
     });
@@ -79,6 +99,10 @@ export function privateGpu({ port = 11434, contextSize = 4096 } = {}) {
       info.remote_host ||
       info.remote_model ||
       info.details?.remote_host ||
+      (build === mlxBuild &&
+        (info.details?.runner !== "mlx" ||
+          info.details?.family !== "gemma4" ||
+          info.details?.quantization_level !== "nvfp4")) ||
       !info.capabilities?.includes("completion")
     )
       throw Error("Expected local text generation.");
@@ -86,7 +110,7 @@ export function privateGpu({ port = 11434, contextSize = 4096 } = {}) {
   async function loaded() {
     const res = await fetch(baseURL + "/api/ps", { redirect: "error", signal: probeSignal() });
     if (!res.ok) throw Error("Local GPU unavailable.");
-    const row = (await res.json()).models?.find((m) => m.name === MODEL && m.digest === BUILD);
+    const row = (await res.json()).models?.find((m) => m.name === model && m.digest === build.digest);
     return row ? { bytes: row.size, vram: row.size_vram } : null;
   }
   async function generate(messages, { signal, onText, maxTokens = 2048, threads }) {
@@ -113,7 +137,7 @@ export function privateGpu({ port = 11434, contextSize = 4096 } = {}) {
       redirect: "error",
       signal: abort,
       body: JSON.stringify({
-        model: MODEL,
+        model,
         messages: turns,
         stream: true,
         think: false,
@@ -139,7 +163,7 @@ export function privateGpu({ port = 11434, contextSize = 4096 } = {}) {
         buffer = buffer.slice(at + 1);
         if (!line) continue;
         const row = JSON.parse(line);
-        if (row.error || row.model !== MODEL || typeof row.message?.content !== "string")
+        if (row.error || row.model !== model || typeof row.message?.content !== "string")
           throw Error("compute");
         const text = row.message.content;
         size += text.length;
@@ -150,5 +174,5 @@ export function privateGpu({ port = 11434, contextSize = 4096 } = {}) {
     }
     throw Error("Incomplete local response.");
   }
-  return Object.freeze({ model: MODEL, check, loaded, generate });
+  return Object.freeze({ model, contextSize, check, loaded, generate });
 }

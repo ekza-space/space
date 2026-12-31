@@ -2,7 +2,7 @@ import { MODEL } from "../../teachers/model.mjs";
 
 // Shared connections may submit only temporary messages. No local paths,
 // model settings, usage telemetry or database operations cross this boundary.
-export function temporary(body) {
+export function temporary(body, model = MODEL) {
   if (typeof body !== "string" || body.length > 24000) return;
   try {
     const { question, turns } = JSON.parse(body);
@@ -28,7 +28,7 @@ export function temporary(body) {
     return JSON.stringify({
       question,
       turns: context,
-      model: "ollama:" + MODEL,
+      model: "ollama:" + model,
       power: "standard",
       replyLength: { mode: "auto", tokens: 512 },
     });

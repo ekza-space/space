@@ -1,7 +1,7 @@
 import { createInterface } from "node:readline/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, lstatSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync, lstatSync, renameSync } from "node:fs";
 import { online } from "./host.mjs";
 import { pair } from "./pair.mjs";
 import { privateGpu } from "../local.mjs";
@@ -75,10 +75,8 @@ async function main() {
     }
   }
   guard(file);
-  const { id } = JSON.parse(readFileSync(file, "utf8"));
-  if (!/^[a-f0-9]{32}$/.test(id)) throw Error("Некорректная регистрация");
   console.log("Подключение к Kepos. Для остановки нажмите Ctrl+C.");
-  await online(null, port, file, ekzaServer, "history-" + id);
+  await online(null, port, file, { bundled: ekzaServer });
 }
 main().catch((e) => {
   console.error(e.message);
