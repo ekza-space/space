@@ -1,0 +1,964 @@
+openapi: 3.1.1
+info:
+  title: Ekza Compute · пилот Guide
+  version: 0.1.0
+  description: Проект договора для одного региона. Внешний агент и внутреннее приложение имеют разные
+    разрешения. Максимум 32 КиБ JSON на запрос и ответ. Браузерный доступ запрещён. Домены .invalid условны.
+tags:
+  - name: Application
+    description: Сервер Guide
+  - name: Worker
+    description: Доверенная установка
+paths:
+  /jobs:
+    post:
+      tags:
+        - Application
+      operationId: submitJob
+      summary: Поставить ход Guide в очередь
+      servers:
+        - url: https://internal.ekza.invalid/v1
+      security:
+        - Application: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            $ref: "#/components/schemas/MessageId"
+          description: Точное значение turn_id из тела.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateJob"
+            example:
+              turn_id: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+              profile: guide.gemma4.v1
+              policy_version: 7
+              subject_ref: orbit-kitten
+              author_ref: studio-1
+              budget_ms: 15000
+              input:
+                system: Поздоровайся с гостем от имени Котика Орбиты.
+                prompt: '{"visitorMessage":"Придумай имя для крошечной звезды."}'
+              expires_at: "2030-01-02T03:04:20.000Z"
+      responses:
+        "202":
+          description: Новый или существующий job_id. Повтор не меняет срок.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobKey"
+              example:
+                job_id: 00000000-0000-4000-8000-000000000003
+        default:
+          $ref: "#/components/responses/Problem"
+  /jobs/{job_id}:
+    get:
+      tags:
+        - Application
+      operationId: getJob
+      summary: Получить текущее состояние и доступный вариант
+      servers:
+        - url: https://internal.ekza.invalid/v1
+      security:
+        - Application: []
+      description: Тело кандидата выдаётся только приложению-отправителю до конца бюджета и удаляется при
+        закрытии. После потери тела — 410. Cache-Control no-store.
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Id"
+        - name: wait_ms
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 10000
+            default: 0
+          description: Ожидать до кандидата или терминального состояния, ограничить остатком времени.
+      responses:
+        "200":
+          description: Успех
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobView"
+              example:
+                job_id: 00000000-0000-4000-8000-000000000003
+                state: candidate
+                remaining_ms: 8100
+                attempt_id: 00000000-0000-4000-8000-000000000004
+                model_result:
+                  reply: Пусть её зовут Искорка!
+                  action: help
+                  target: 1
+                input_tokens: 582
+                output_tokens: 46
+        default:
+          $ref: "#/components/responses/Problem"
+  /jobs/{job_id}/cancel:
+    post:
+      tags:
+        - Application
+      operationId: cancelJob
+      summary: Отменить ход или отозвать доступ к кандидату
+      servers:
+        - url: https://internal.ekza.invalid/v1
+      security:
+        - Application: []
+      description: Идемпотентно. После candidate снять доступ к телу без переоткрытия выдачи. Принятое приложением
+        решение не переписывается.
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Cancel"
+            example:
+              reason: forgotten
+      responses:
+        "204":
+          description: Запись принята либо ранее принята в точности такая же запись.
+        default:
+          $ref: "#/components/responses/Problem"
+  /jobs/{job_id}/events:
+    post:
+      tags:
+        - Application
+      operationId: recordOutcome
+      summary: Зафиксировать событие приложения
+      servers:
+        - url: https://internal.ekza.invalid/v1
+      security:
+        - Application: []
+      description: Уникальный event_id на каждое событие. Повтор с другим телом запрещён. Сервер сверяет
+        attempt_id с победителем.
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Event"
+            example:
+              event_id: 00000000-0000-4000-8000-000000000005
+              kind: committed
+              attempt_id: 00000000-0000-4000-8000-000000000004
+              reply_id: dddddddddddddddddddddddddddddddd
+      responses:
+        "204":
+          description: Запись принята либо ранее принята в точности такая же запись.
+        default:
+          $ref: "#/components/responses/Problem"
+  /sessions:
+    post:
+      tags:
+        - Worker
+      operationId: openSession
+      summary: Открыть сессию установки
+      servers:
+        - url: https://worker.ekza.invalid/v1
+      security:
+        - Worker: []
+      description: Повтор с тем же boot_id при живой сессии возвращает тот же ответ. Другой процесс на занятой
+        группе получает 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenSession"
+            example:
+              boot_id: 00000000-0000-4000-8000-000000000002
+              profile: guide.gemma4.v1
+              manifest_digest: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      responses:
+        "200":
+          description: Успех
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              example:
+                session_id: 00000000-0000-4000-8000-000000000001
+                epoch: 3
+                heartbeat_ms: 5000
+                stale_ms: 15000
+        default:
+          $ref: "#/components/responses/Problem"
+  /sessions/{session_id}/heartbeat:
+    post:
+      tags:
+        - Worker
+      operationId: heartbeat
+      summary: Подтвердить состояние группы ресурсов
+      servers:
+        - url: https://worker.ekza.invalid/v1
+      security:
+        - Worker: []
+      description: Сигналы не продлевают срок задачи. Измерения необязательны, сообщаются агентом. seq
+        увеличивается в рамках сессии.
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Heartbeat"
+            example:
+              epoch: 3
+              seq: 4
+              status: ready
+              vram_mib: 12288
+      responses:
+        "200":
+          description: Успех
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Directive"
+              example:
+                command: continue
+        default:
+          $ref: "#/components/responses/Problem"
+  /sessions/{session_id}/offers:
+    post:
+      tags:
+        - Worker
+      operationId: pollSlot
+      summary: Ожидать предложение до 10 секунд
+      servers:
+        - url: https://worker.ekza.invalid/v1
+      security:
+        - Worker: []
+      description: Один активный опрос. До подтверждения не передаётся текст. Параллельный опрос получает 409.
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Poll"
+            example:
+              epoch: 3
+      responses:
+        "200":
+          description: Успех
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+              example:
+                attempt_id: 00000000-0000-4000-8000-000000000004
+                fence: 1
+                profile: guide.gemma4.v1
+                accept_within_ms: 800
+                remaining_ms: 14500
+        "204":
+          description: Свободных заданий нет. Повторить опрос.
+        default:
+          $ref: "#/components/responses/Problem"
+  /attempts/{attempt_id}/accept:
+    post:
+      tags:
+        - Worker
+      operationId: acceptOffer
+      summary: Подтвердить локальный резерв и получить контекст
+      servers:
+        - url: https://worker.ekza.invalid/v1
+      security:
+        - Worker: []
+      description: Идентичный повтор допустим при действующей попытке и неизменном доступе. Остаток времени
+        пересчитывается. Cache-Control no-store.
+      parameters:
+        - name: attempt_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Accept"
+            example:
+              session_id: 00000000-0000-4000-8000-000000000001
+              epoch: 3
+              fence: 1
+      responses:
+        "200":
+          description: Успех
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+              example:
+                profile: guide.gemma4.v1
+                remaining_ms: 13900
+                input:
+                  system: Поздоровайся с гостем от имени Котика Орбиты.
+                  prompt: '{"visitorMessage":"Придумай имя для крошечной звезды."}'
+        default:
+          $ref: "#/components/responses/Problem"
+  /attempts/{attempt_id}/finish:
+    post:
+      tags:
+        - Worker
+      operationId: finishAttempt
+      summary: Завершить одну попытку
+      servers:
+        - url: https://worker.ekza.invalid/v1
+      security:
+        - Worker: []
+      description: Требуются совпадение установки, session_id, epoch и fence. Ошибку busy можно передать до
+        accept. При потере подтверждения повторить тот же пакет. Успех не означает публикацию или
+        начисление.
+      parameters:
+        - name: attempt_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Finish"
+            example:
+              session_id: 00000000-0000-4000-8000-000000000001
+              epoch: 3
+              fence: 1
+              model_result:
+                reply: Пусть её зовут Искорка!
+                action: help
+                target: 1
+              input_tokens: 582
+              output_tokens: 46
+              outcome: generated
+      responses:
+        "204":
+          description: Запись принята либо ранее принята в точности такая же запись.
+        default:
+          $ref: "#/components/responses/Problem"
+  /turns/{turn_id}:
+    get:
+      tags:
+        - Application
+      operationId: reconcileTurn
+      summary: Сверить ход после потери ответа или истечения срока доступа к тексту
+      description: Только собственные метаданные Guide в течение 30 дней. Ответ не содержит вопроса или текста
+        кандидата. Cache-Control no-store.
+      servers:
+        - url: https://internal.ekza.invalid/v1
+      security:
+        - Application: []
+      parameters:
+        - name: turn_id
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/MessageId"
+      responses:
+        "200":
+          description: Моментальный снимок метаданных.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reconciliation"
+              example:
+                job_id: 00000000-0000-4000-8000-000000000003
+                turn_id: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                state: candidate
+                outcome: acknowledged
+                winner_attempt_id: 00000000-0000-4000-8000-000000000004
+                operator_ref: provider-5
+                use_allowed: false
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  securitySchemes:
+    Application:
+      type: http
+      scheme: bearer
+      description: Изолированное удостоверение приложения. Допуск только в закрытой сети.
+    Worker:
+      type: http
+      scheme: bearer
+      description: Отзываемый ключ одной установки. Запрещены Cookie и Origin.
+  responses:
+    Problem:
+      description: 400 — схема, 401 — ключ, 403 — политика, 404 — чужой объект, 409 — конфликт состояния или
+        повтора, 410 — срок либо потеря тела, 429 — лимит, 503 — недоступность. Повтор только в исходный
+        срок.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    Id:
+      type: string
+      format: uuid
+    MessageId:
+      type: string
+      pattern: ^[0-9a-f]{32}$
+    Profile:
+      type: string
+      enum:
+        - guide.gemma4.v1
+    TextInput:
+      type: object
+      additionalProperties: false
+      required:
+        - system
+        - prompt
+      properties:
+        system:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 16000
+      description: Дополнительно проверить UTF-8. До 5 000 и 16 000 байт по полям и общий предел контекста модели.
+    KeposChoice:
+      type: object
+      additionalProperties: false
+      required:
+        - reply
+        - action
+        - target
+      properties:
+        reply:
+          type: string
+          minLength: 1
+          maxLength: 240
+        action:
+          type: string
+          enum:
+            - ask
+            - help
+            - press
+            - resist
+            - reconcile
+        target:
+          type: integer
+          const: 1
+    CreateJob:
+      type: object
+      additionalProperties: false
+      required:
+        - turn_id
+        - profile
+        - policy_version
+        - subject_ref
+        - author_ref
+        - budget_ms
+        - input
+        - expires_at
+      properties:
+        turn_id:
+          $ref: "#/components/schemas/MessageId"
+        profile:
+          $ref: "#/components/schemas/Profile"
+        policy_version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        subject_ref:
+          type: string
+          minLength: 1
+          maxLength: 96
+        author_ref:
+          type: string
+          minLength: 1
+          maxLength: 96
+        budget_ms:
+          type: integer
+          minimum: 1000
+          maximum: 15000
+        input:
+          $ref: "#/components/schemas/TextInput"
+        expires_at:
+          type: string
+          format: date-time
+          description: Исходный предельный срок UTC в RFC 3339. Сохраняется при повторе.
+          pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,3})?Z$
+      description: Приложение с правом guide.v1. Регион и допустимые исполнители определяются сервером.
+        subject_ref и author_ref сверяются с каталогом приложения и скрыты от агента.
+    JobKey:
+      type: object
+      additionalProperties: false
+      required:
+        - job_id
+      properties:
+        job_id:
+          $ref: "#/components/schemas/Id"
+    JobView:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - job_id
+            - state
+            - remaining_ms
+          properties:
+            job_id:
+              $ref: "#/components/schemas/Id"
+            state:
+              type: string
+              enum:
+                - queued
+                - offered
+                - running
+            remaining_ms:
+              type: integer
+              minimum: 1
+              maximum: 15000
+        - type: object
+          additionalProperties: false
+          required:
+            - job_id
+            - state
+            - reason
+          properties:
+            job_id:
+              $ref: "#/components/schemas/Id"
+            state:
+              type: string
+              enum:
+                - cancelled
+                - expired
+                - failed
+            reason:
+              type: string
+              enum:
+                - app_cancelled
+                - deadline
+                - no_capacity
+                - revoked
+                - lost_owner
+                - worker_failed
+        - type: object
+          additionalProperties: false
+          required:
+            - job_id
+            - state
+            - remaining_ms
+            - attempt_id
+            - model_result
+            - input_tokens
+            - output_tokens
+          properties:
+            job_id:
+              $ref: "#/components/schemas/Id"
+            state:
+              type: string
+              enum:
+                - candidate
+            remaining_ms:
+              type: integer
+              minimum: 1
+              maximum: 15000
+            attempt_id:
+              $ref: "#/components/schemas/Id"
+            model_result:
+              $ref: "#/components/schemas/KeposChoice"
+            input_tokens:
+              type: integer
+              minimum: 1
+              maximum: 4096
+            output_tokens:
+              type: integer
+              minimum: 1
+              maximum: 192
+    Cancel:
+      type: object
+      additionalProperties: false
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          enum:
+            - forgotten
+            - client_left
+            - revoked
+            - deadline
+            - replaced
+    Event:
+      type: object
+      additionalProperties: false
+      required:
+        - event_id
+        - kind
+        - attempt_id
+        - reply_id
+      properties:
+        event_id:
+          $ref: "#/components/schemas/Id"
+        kind:
+          type: string
+          enum:
+            - committed
+            - published
+            - acknowledged
+            - discarded
+        attempt_id:
+          $ref: "#/components/schemas/Id"
+        reply_id:
+          $ref: "#/components/schemas/MessageId"
+      description: Порядок событий проверяет сервер. Для discarded указывается зарезервированный ID хода ответа. У
+        принятой подсказки нет вклада GPU.
+    OpenSession:
+      type: object
+      additionalProperties: false
+      required:
+        - boot_id
+        - profile
+        - manifest_digest
+      properties:
+        boot_id:
+          $ref: "#/components/schemas/Id"
+        profile:
+          $ref: "#/components/schemas/Profile"
+        manifest_digest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+        - session_id
+        - epoch
+        - heartbeat_ms
+        - stale_ms
+      properties:
+        session_id:
+          $ref: "#/components/schemas/Id"
+        epoch:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        heartbeat_ms:
+          type: integer
+          const: 5000
+        stale_ms:
+          type: integer
+          const: 15000
+    Heartbeat:
+      type: object
+      additionalProperties: false
+      required:
+        - epoch
+        - seq
+        - status
+      properties:
+        epoch:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        seq:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        status:
+          type: string
+          enum:
+            - warming
+            - ready
+            - busy
+            - draining
+            - paused
+        active_attempt_id:
+          $ref: "#/components/schemas/Id"
+        vram_mib:
+          type: integer
+          minimum: 0
+          maximum: 1048576
+        gpu_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+    Directive:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - command
+          properties:
+            command:
+              type: string
+              enum:
+                - continue
+                - drain
+        - type: object
+          additionalProperties: false
+          required:
+            - command
+            - attempt_id
+          properties:
+            command:
+              type: string
+              enum:
+                - cancel
+            attempt_id:
+              $ref: "#/components/schemas/Id"
+    Poll:
+      type: object
+      additionalProperties: false
+      required:
+        - epoch
+      properties:
+        epoch:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    Offer:
+      type: object
+      additionalProperties: false
+      required:
+        - attempt_id
+        - fence
+        - profile
+        - accept_within_ms
+        - remaining_ms
+      properties:
+        attempt_id:
+          $ref: "#/components/schemas/Id"
+        fence:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        profile:
+          $ref: "#/components/schemas/Profile"
+        accept_within_ms:
+          type: integer
+          minimum: 1
+          maximum: 800
+        remaining_ms:
+          type: integer
+          minimum: 1
+          maximum: 14500
+    Accept:
+      type: object
+      additionalProperties: false
+      required:
+        - session_id
+        - epoch
+        - fence
+      properties:
+        session_id:
+          $ref: "#/components/schemas/Id"
+        epoch:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        fence:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    Task:
+      type: object
+      additionalProperties: false
+      required:
+        - profile
+        - remaining_ms
+        - input
+      properties:
+        profile:
+          $ref: "#/components/schemas/Profile"
+        remaining_ms:
+          type: integer
+          minimum: 1
+          maximum: 14500
+        input:
+          $ref: "#/components/schemas/TextInput"
+    Finish:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - session_id
+            - epoch
+            - fence
+            - outcome
+            - model_result
+            - input_tokens
+            - output_tokens
+          properties:
+            session_id:
+              $ref: "#/components/schemas/Id"
+            epoch:
+              type: integer
+              minimum: 1
+              maximum: 2147483647
+            fence:
+              type: integer
+              minimum: 1
+              maximum: 2147483647
+            outcome:
+              type: string
+              enum:
+                - generated
+            model_result:
+              $ref: "#/components/schemas/KeposChoice"
+            input_tokens:
+              type: integer
+              minimum: 1
+              maximum: 4096
+            output_tokens:
+              type: integer
+              minimum: 1
+              maximum: 192
+        - type: object
+          additionalProperties: false
+          required:
+            - session_id
+            - epoch
+            - fence
+            - outcome
+            - reason
+          properties:
+            session_id:
+              $ref: "#/components/schemas/Id"
+            epoch:
+              type: integer
+              minimum: 1
+              maximum: 2147483647
+            fence:
+              type: integer
+              minimum: 1
+              maximum: 2147483647
+            outcome:
+              type: string
+              enum:
+                - failed
+            reason:
+              type: string
+              enum:
+                - busy
+                - model_unavailable
+                - cancelled
+                - timeout
+                - invalid_output
+                - device_error
+            input_tokens:
+              type: integer
+              minimum: 0
+              maximum: 4096
+            output_tokens:
+              type: integer
+              minimum: 0
+              maximum: 192
+    Problem:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - request_id
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid
+            - unauthenticated
+            - forbidden
+            - not_found
+            - conflict
+            - expired
+            - limited
+            - unavailable
+        request_id:
+          $ref: "#/components/schemas/Id"
+        retry_after_ms:
+          type: integer
+          minimum: 1
+          maximum: 60000
+    Reconciliation:
+      type: object
+      additionalProperties: false
+      required:
+        - turn_id
+        - job_id
+        - state
+        - outcome
+        - use_allowed
+      properties:
+        turn_id:
+          $ref: "#/components/schemas/MessageId"
+        job_id:
+          $ref: "#/components/schemas/Id"
+        state:
+          type: string
+          enum:
+            - queued
+            - offered
+            - running
+            - candidate
+            - failed
+            - expired
+            - cancelled
+        outcome:
+          type: string
+          enum:
+            - none
+            - discarded
+            - committed
+            - published
+            - acknowledged
+        use_allowed:
+          type: boolean
+          description: На момент проверки ещё можно применять кандидата с учётом срока и действующих разрешений.
+        winner_attempt_id:
+          $ref: "#/components/schemas/Id"
+        operator_ref:
+          type: string
+          minLength: 1
+          maxLength: 96
+          description: Псевдоним в области приложения, доступен только Guide.
+      if:
+        properties:
+          state:
+            const: candidate
+      then:
+        required:
+          - winner_attempt_id
+          - operator_ref
+      else:
+        properties:
+          use_allowed:
+            const: false
+          winner_attempt_id: false
+          operator_ref: false
+          outcome:
+            const: none
