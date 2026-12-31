@@ -4,6 +4,7 @@
 
 ### Web · Local Character Studio
 
+- A paired computer can serve one to three residents, with one generation at a time. Busy computers leave residents on preset replies. Contributed computers receive each new question only with the visitor's permission.
 - Residents explore Portal Hall and get to know one another while the local studio runs, even with no visitors present. Their traits and past encounters shape each new conversation.
 - Create a companion and send both characters to the hall. Open **Life in the hall** in the workshop to see each resident’s diary, relationships and completed tasks. Ask **What’s new in the hall?** for a tip and a shortcut to a destination they found.
 - Open Character Workshop on the Portal Hall map. Create a resident from scratch, import a participant from a Kepos scene or copy your room designer. Preview a line, send the character into the hall and recall them for editing.

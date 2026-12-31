@@ -61,6 +61,18 @@ async function localRpc(req, res) {
 }
 
 const model = process.env.EKZA_MODEL || "gemma3:4b";
+// Optional, administrator-configured loopback tunnel. Browsers cannot set
+// its port or model, and contribution is restricted to opted-in NPC turns.
+const station =
+  process.env.EKZA_NPC_HOST_PORT && withRooms
+    ? {
+        id: "host-" + process.env.EKZA_NPC_HOST_PORT,
+        name: process.env.EKZA_NPC_HOST_NAME || "Studio GPU",
+        port: process.env.EKZA_NPC_HOST_PORT,
+        model: process.env.EKZA_NPC_HOST_MODEL || model,
+        slots: process.env.EKZA_NPC_HOST_SLOTS || "2",
+      }
+    : undefined;
 
 async function serve({ url } = {}, guide) {
   const pool = new ComputePool();
@@ -96,6 +108,8 @@ async function serve({ url } = {}, guide) {
     ? new Residents({
         filename: join(root, "residents.sqlite"),
         encounter: createEncounter({ model: withOllama ? model : undefined }),
+        pool,
+        hosts: station ? [station.id] : [],
       })
     : undefined;
   gateway = createGateway({ studio, pool, origin, guide, residents, roomsEnabled: Boolean(url) });
@@ -106,12 +120,15 @@ async function serve({ url } = {}, guide) {
     console.log("Local planets · " + origin + "/space/1#planets");
   }
   let stopping = false;
-  async function operate() {
+  async function operate(remote) {
     const poll = createWorker({
       EKZA_URL: origin,
-      EKZA_NODE_KEY: gateway.pair("local-operator"),
-      EKZA_NODE_NAME: process.platform === "darwin" ? "Studio Mac" : "Studio PC",
-      EKZA_MODEL: model,
+      EKZA_NODE_KEY: gateway.pair(remote?.id ?? "local-operator"),
+      EKZA_NODE_NAME: remote?.name ?? (process.platform === "darwin" ? "Studio Mac" : "Studio PC"),
+      EKZA_MODEL: remote?.model ?? model,
+      EKZA_OLLAMA_PORT: remote?.port,
+      EKZA_NPC_SLOTS: remote?.slots ?? (withRooms ? (process.env.EKZA_NPC_SLOTS ?? "2") : "0"),
+      EKZA_NPC_ONLY: remote ? "1" : "0",
     });
     let last = "";
     while (!stopping) {
@@ -122,7 +139,7 @@ async function serve({ url } = {}, guide) {
       } catch {
         status = "Local model unavailable. Check Ollama. Free templates remain available.";
       }
-      if (status !== last && !stopping) console.log(status);
+      if (status !== last && !stopping) console.log(remote ? remote.name + " · " + status : status);
       last = status;
       await sleep(700);
     }
@@ -132,12 +149,15 @@ async function serve({ url } = {}, guide) {
     operate().catch(() => {
       console.error("Could not start the local model. Check EKZA_MODEL and the installed Ollama models.");
     });
+  const external =
+    station &&
+    operate(station).catch(() => console.error("Check the NPC host model, capacity and local port."));
   await new Promise((resolve) => {
     process.once("SIGINT", resolve);
     process.once("SIGTERM", resolve);
   });
   stopping = true;
-  await worker;
+  await Promise.all([worker, external]);
   await server.close();
   residents?.close();
   studio.close();
