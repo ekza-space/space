@@ -67,6 +67,16 @@ export function useWorldChat({
     setChatFailure("");
   }, [waitForGuide]);
   const [chatLog, setChatLog] = useState<ChatEntry[]>([]);
+  const recentGuide = useRef(new Set<string>());
+  const pendingReceipts = useRef(new Set<string>());
+  // Acknowledge only after the initiating client has committed the entry.
+  useEffect(() => {
+    if (!socketClient?.connected || !pendingReceipts.current.size) return;
+    for (const entry of chatLog) {
+      if (typeof entry.messageKey !== "string" || !pendingReceipts.current.delete(entry.messageKey)) continue;
+      socketClient.emit(REALTIME_EVENTS.guideReceived, { reply_id: entry.messageKey });
+    }
+  }, [socketClient, chatLog]);
   const [chatTyping, setChatTyping] = useState(false);
   const [chatBubbles, setChatBubbles] = useState<Record<string, ChatBubbleState>>(
     {}
@@ -157,6 +167,8 @@ export function useWorldChat({
     setSending(false);
     setChatFailure("");
     setChatLog([]);
+    recentGuide.current.clear();
+    pendingReceipts.current.clear();
     setChatBubbles({});
     return () => {
       pending.current = null;
@@ -194,6 +206,15 @@ export function useWorldChat({
       const receivedAt = Date.now();
       const messageKey = payload.messageId ?? ++messageCounter.current;
       const fromGuide = guideEnabled && id === kittenId;
+      if (fromGuide && payload.messageId) {
+        const seen = recentGuide.current;
+        if (seen.has(payload.messageId)) return;
+        seen.add(payload.messageId);
+        if (seen.size > MAX_CHAT_LOG) seen.delete(seen.values().next().value!);
+        if (payload.guideReceipt && payload.replyTo && payload.replyTo === questionId.current) {
+          pendingReceipts.current.add(payload.messageId);
+        }
+      }
       if (fromGuide && payload.replyTo === questionId.current) waitForGuide();
       setChatLog((prev) => {
         const answerTo = fromGuide && prev.find(row => row.messageKey === payload.replyTo);

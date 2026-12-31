@@ -3,6 +3,7 @@ import { accessSync, constants, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
+import { pilotConnection, generateTurn } from "./guide-compute.mjs";
 import { HallGuide, listenForRoom } from "./guide.mjs";
 import { createGuideBrain } from "./guide-brain.mjs";
 
@@ -99,13 +100,26 @@ export function gateway(guide, pool, now = Date.now) {
   };
 }
 
-export async function startService({ directory, binary, port, key, model }) {
+export async function startService({ directory, binary, port, key, model, compute }) {
   if (!model || !/^[a-f0-9]{64}$/.test(key) || !directory || !binary) throw unavailable();
   accessSync(binary, constants.X_OK);
-  const pool = operator(model);
+  const pilot = compute && pilotConnection({ ...compute, roomKey: key, model });
+  const pool = pilot
+    ? {
+        worker() {
+          throw reject(404);
+        },
+        stop() {},
+      }
+    : operator(model);
   const guide = new HallGuide({
     filename: join(directory, "hall.sqlite"),
-    brain: createGuideBrain({ model, binary, generate: pool.submit }),
+    pilot,
+    brain: createGuideBrain({
+      model,
+      binary,
+      generate: pilot ? (input, signal, turn) => generateTurn(turn, input, signal) : pool.submit,
+    }),
   });
   const listener = await listenForRoom(guide, { port, key, browser: gateway(guide, pool) });
   return {
@@ -122,6 +136,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   process.umask(0o077);
   const env = process.env;
   const service = await startService({
+    compute:
+      env.EKZA_GUIDE_COMPUTE === "1"
+        ? {
+            port: Number(env.EKZA_COMPUTE_PORT),
+            callbackPort: Number(env.EKZA_GUIDE_CALLBACK_PORT),
+            key: readFileSync(env.EKZA_COMPUTE_APP_KEY_FILE, "utf8").trim(),
+          }
+        : undefined,
     directory: env.EKZA_STUDIO_DATA,
     binary: env.EKZA_NPC_BINARY,
     port: Number(env.EKZA_HALL_GUIDE_PORT),

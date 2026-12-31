@@ -15,6 +15,7 @@ export const REALTIME_EVENTS = {
   profileDeferred: "profile deferred",
   chatMessage: "chat message",
   guideUnavailable: "guide unavailable",
+  guideReceived: "guide received",
   pianoStage:"piano stage",
   pianoWatch:"piano watch",
   pianoKeys:"piano keys",
@@ -97,6 +98,7 @@ export type ChatReceipt =
 /** Earlier servers sent only the sender ID and message content. */
 export type ChatMessagePayload = {
   replyTo?: string;
+  guideReceipt?: boolean;
   action?: string;
   messageId?: string;
   roomId?: string;
@@ -195,6 +197,7 @@ export type ServerToClientEvents = {
 };
 
 export type ClientToServerEvents = {
+  [REALTIME_EVENTS.guideReceived]: (payload: { reply_id: string }) => void;
   "life place": (payload: import("../features/life/shared").Placement) => void;
   "room asset": (chunk: { roomId: string; offset: number; total: number; data: string },
     ack: (response: { ok?: boolean; hash?: string; error?: string }) => void) => void;

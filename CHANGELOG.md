@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Portal Hall chat now ignores repeated deliveries of the same Orbit Kitten reply. The local Compute pilot can confirm delivery to the guest who asked.
+
 ## 1.3.0 · Web · space.ekza.io · 2026-12-31 · 05be8ef
 
 ### Orbit Kitten

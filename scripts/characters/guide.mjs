@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { GuideJournal, transaction } from "./guide-compute.mjs";
+import { offlineAnswer } from "./guide-brain.mjs";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
@@ -30,12 +32,14 @@ export class HallGuide {
   #clock;
   #brain;
   #timer;
+  #journal;
 
-  constructor({ filename, brain, clock = Date.now }) {
+  constructor({ filename, brain, clock = Date.now, pilot }) {
     this.#clock = clock;
     this.#brain = brain;
     this.#db = new DatabaseSync(filename);
     this.#db.exec(schema);
+    if (pilot) this.#journal = new GuideJournal(this.#db, pilot);
     this.#prune();
     this.#timer = setInterval(() => this.#prune(), 60_000).unref();
   }
@@ -43,6 +47,7 @@ export class HallGuide {
   #prune() {
     const now = this.#clock();
     for (const [key, row] of this.#tickets) if (row.until <= now) this.#tickets.delete(key);
+    this.#journal?.prune(now - retention);
     this.#db.prepare("DELETE FROM turns WHERE at <= ?").run(now - retention);
   }
 
@@ -75,13 +80,33 @@ export class HallGuide {
       for (const [ticket, row] of this.#tickets) if (row.owner === owner) this.#tickets.delete(ticket);
       const active = this.#active.get(owner);
       if (active) active.cancelled = true;
-      this.#db.prepare("DELETE FROM turns WHERE owner = ?").run(owner);
+      transaction(this.#db, () => {
+        this.#journal?.forget(owner, active?.turn);
+        this.#db.prepare("DELETE FROM turns WHERE owner = ?").run(owner);
+      });
       return { cleared: true };
     }
     throw reject(404);
   }
 
-  async reply({ ticket, message, messageId, lang }) {
+  async reply(body) {
+    if (this.#journal) throw reject(404);
+    return this.#start(body);
+  }
+
+  submit(body) {
+    if (!this.#journal) throw reject(404);
+    if (this.#journal.seen(body)) return;
+    this.#start({ ...body, messageId: body.turn_id }, body).catch(() => {});
+  }
+
+  acknowledge(body) {
+    if (!this.#journal) throw reject(404);
+    this.#journal.acknowledge(body);
+    this.#journal.drain();
+  }
+
+  #start({ ticket, message, messageId, lang }, pilotBody) {
     const row = this.#tickets.get(ticket);
     this.#tickets.delete(ticket);
     const at = this.#clock();
@@ -96,9 +121,15 @@ export class HallGuide {
       !stripAddress(message)
     )
       throw reject(400);
-    const { owner, visit } = row;
+    const { owner } = row;
     if (this.#active.has(owner) || this.#active.size >= 6) throw reject(429);
+    if (pilotBody) row.turn = this.#journal.begin(pilotBody, owner);
     this.#active.set(owner, row);
+    return this.#finish({ row, at, message, messageId, lang });
+  }
+
+  async #finish({ row, at, message, messageId, lang }) {
+    const { owner, visit, turn } = row;
     try {
       const history = this.#db
         .prepare(
@@ -109,34 +140,47 @@ export class HallGuide {
         )
         .all(owner, visit, at - 15 * 60_000)
         .reverse();
-      const result = await this.#brain({ message, lang, history });
+      let result = await this.#brain({ message, lang, history, ...(turn && { turn }) });
+      if (turn && !row.cancelled) {
+        if (turn.attempt) {
+          try {
+            await this.#journal.verify(turn);
+          } catch {
+            result = offlineAnswer(lang);
+          }
+        } else if (turn.submitted) void this.#journal.cancel(turn);
+      }
       if (row.cancelled) throw reject(409);
       const { action, topic, model, inputTokens, outputTokens } = result;
       // Keep native completion counts in the existing operator report. A
       // private room callback may inspect the marker, never the checkpoint.
       const native = result.engine === "kepos";
-      this.#db
-        .prepare(
-          `
+      transaction(this.#db, () => {
+        if (turn) this.#journal.complete(turn, native);
+        this.#db
+          .prepare(
+            `
         INSERT INTO turns(owner,visit,messageId,at,lang,question,answer,topic,action,
           model,inputTokens,outputTokens,latencyMs) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
       `
-        )
-        .run(
-          owner,
-          visit,
-          messageId,
-          at,
-          lang,
-          message,
-          result.message,
-          native ? "kepos" : topic,
-          action ?? null,
-          model ?? null,
-          inputTokens ?? null,
-          outputTokens ?? null,
-          Math.max(0, this.#clock() - at)
-        );
+          )
+          .run(
+            owner,
+            visit,
+            messageId,
+            at,
+            lang,
+            message,
+            result.message,
+            native ? "kepos" : topic,
+            action ?? null,
+            model ?? null,
+            inputTokens ?? null,
+            outputTokens ?? null,
+            Math.max(0, this.#clock() - at)
+          );
+      });
+      this.#journal?.drain();
       return { message: result.message, action, ...(native && { engine: "kepos" }) };
     } finally {
       this.#active.delete(owner);
@@ -144,6 +188,11 @@ export class HallGuide {
   }
 
   close() {
+    for (const row of this.#active.values()) {
+      row.cancelled = true;
+      row.turn?.controller.abort();
+    }
+    this.#journal?.close();
     clearInterval(this.#timer);
     this.#db.close();
   }
@@ -161,7 +210,7 @@ export async function listenForRoom(guide, { port = 0, key = token(), browser } 
       ["/guide/ticket", "/guide/history", "/guide/forget", "/guide/worker"].includes(req.url);
     if (
       req.method !== "POST" ||
-      (!fromGateway && req.url !== "/reply") ||
+      (!fromGateway && !["/reply", "/v1/guide/turns", "/v1/guide/acks"].includes(req.url)) ||
       req.headers.origin !== undefined ||
       req.headers.authorization !== "Bearer " + key
     )
@@ -187,6 +236,14 @@ export async function listenForRoom(guide, { port = 0, key = token(), browser } 
         (typeof owner !== "string" || !owner || !body || typeof body !== "object" || Array.isArray(body))
       )
         return res.writeHead(400).end();
+      if (req.url === "/v1/guide/turns") {
+        guide.submit(payload);
+        return res.writeHead(202).end();
+      }
+      if (req.url === "/v1/guide/acks") {
+        guide.acknowledge(payload);
+        return res.writeHead(204).end();
+      }
       const result = fromGateway ? await browser(req.url, owner, body) : await guide.reply(payload);
       res.end(JSON.stringify(result));
     } catch (error) {

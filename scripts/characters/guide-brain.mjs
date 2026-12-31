@@ -251,6 +251,8 @@ function publicText(say, deployed) {
   return text;
 }
 
+export const offlineAnswer = (lang) => answer("offline", lang);
+
 export function createGuideBrain({ model, request = fetch, binary, generate } = {}) {
   const deployed = binary !== undefined;
   if (deployed && (typeof binary !== "string" || !isAbsolute(binary)))
@@ -258,7 +260,7 @@ export function createGuideBrain({ model, request = fetch, binary, generate } = 
   if (generate !== undefined && (typeof generate !== "function" || !model))
     throw new Error("Expected a configured guide model and generator.");
   const local = generate ? { generate } : model ? createLocalModel(model, request) : null;
-  return async ({ message, lang, history = [] }) => {
+  return async ({ message, lang, history = [], turn }) => {
     const question = stripAddress(message);
     const topic = identify(question.toLowerCase().replace(/^[!?.。！？\s]+/u, ""), history.at(-1)?.topic);
     // The local pilot also has a character workshop, compute pairing and
@@ -271,7 +273,7 @@ export function createGuideBrain({ model, request = fetch, binary, generate } = 
     if (!local) return fallback;
     let usage;
     async function infer(options, signal) {
-      const result = await local.generate(options, signal);
+      const result = await local.generate(options, signal, turn);
       if (result.model !== model || result.done !== true || result.done_reason === "length") return;
       const { prompt_eval_count: inputTokens, eval_count: outputTokens } = result;
       if (

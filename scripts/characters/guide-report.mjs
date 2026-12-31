@@ -9,7 +9,27 @@ const root = process.env.EKZA_STUDIO_DATA || join(homedir(), ".ekza", "character
 const db = new DatabaseSync(join(root, "hall.sqlite"), { readOnly: true });
 const cutoff = Date.now() - retention;
 try {
-  if (process.argv.includes("--jsonl")) {
+  if (process.argv.includes("--compute")) {
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='guide_outbox'").get()) {
+      console.log("No Compute pilot history");
+    } else {
+      console.table(
+        db
+          .prepare(
+            `
+        SELECT date(o.created/1000,'unixepoch') as dayUTC, o.operator,
+          count(DISTINCT o.owner) as browsers, count(*) as committed,
+          sum(o.sent=1) as published, sum(o.ack=1 AND o.sent=1) as acknowledged,
+          sum(t.inputTokens) as inputTokens, sum(t.outputTokens) as outputTokens,
+          sum(o.stage<1 OR (o.sent=1 AND o.stage<2) OR (o.ack=1 AND o.stage<3)) as pending
+        FROM guide_outbox o JOIN turns t ON t.messageId=o.turn_id
+        WHERE o.created>? AND o.decision='committed'
+        GROUP BY dayUTC,o.operator ORDER BY dayUTC DESC,o.operator`
+          )
+          .all(cutoff)
+      );
+    }
+  } else if (process.argv.includes("--jsonl")) {
     for (const row of db
       .prepare(
         `
