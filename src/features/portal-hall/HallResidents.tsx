@@ -12,7 +12,14 @@ import { Html, type CalculatePosition } from "@react-three/drei/web/Html.js";
 import { Color, Group, MathUtils } from "three";
 import { tr } from "../../i18n";
 import { KITTEN_AVATAR, ORBIT_AVATAR } from "../avatar/defaultAvatars";
-import { driveColors, hallTime, talkToResident, useResidents, type Resident } from "../characters/world";
+import {
+  driveColors,
+  powerLabel,
+  hallTime,
+  talkToResident,
+  useResidents,
+  type Resident,
+} from "../characters/world";
 import type { LightCycle } from "./lightCycle";
 import { type HallSession } from "./navigation";
 import { useHallAvatar, useHallLabelPosition } from "./useHallAvatar";
@@ -208,7 +215,10 @@ function HallResident({ session, cycle, enabled, mobile, resident }: Props & { r
         <button
           type="button"
           disabled={!enabled}
-          aria-label={name + " · NPC · " + tr("Chat")}
+          aria-label={[name, "NPC", tr("Chat"), resident.power && powerLabel[resident.power.status]]
+            .filter(Boolean)
+            .join(" · ")}
+          title={resident.power && powerLabel[resident.power.status]}
           style={{ "--resident-tint": tint } as CSSProperties}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
@@ -231,6 +241,7 @@ function HallResident({ session, cycle, enabled, mobile, resident }: Props & { r
               <path d="M7 4h10a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-6l-5 3v-3a4 4 0 0 1-3-4V8a4 4 0 0 1 4-4Z" />
               <path d="M8 11h.1m3.9 0h.1m3.9 0h.1" />
             </svg>
+            {resident.power && <i aria-hidden className="power-dot" data-power={resident.power.status} />}
           </span>
         </button>
       </Html>

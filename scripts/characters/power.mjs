@@ -18,7 +18,7 @@ export class ResidentPower {
     this.#db = db;
     this.#pool = pool;
     this.#clock = clock;
-    this.#hosts = new Set([local, ...hosts]);
+    this.#hosts = new Map(hosts.map(({ id, name, model, slots }) => [id, { id, name, model, slots }]));
     this.#meter = new NpcMeter(db);
     db.exec(`CREATE TABLE IF NOT EXISTS resident_power(
       resident TEXT PRIMARY KEY, node TEXT, name TEXT, model TEXT, capacity INTEGER, binding TEXT NOT NULL
@@ -112,7 +112,7 @@ export class ResidentPower {
     const cast = this.#cast();
     const now = this.#clock();
     const rows = new Map();
-    const privateStats = (id) => this.#hosts.has(id) || id === user;
+    const privateStats = (id) => id === local || this.#hosts.has(id) || id === user;
     if (statistics)
       for (const node of this.#meter.list(now)) {
         if (privateStats(node.id)) rows.set(node.id, node);
@@ -121,6 +121,9 @@ export class ResidentPower {
       if (row.node && row.name) {
         rows.set(row.node, { id: row.node, name: row.name, model: row.model, slots: row.capacity });
       }
+    // A configured tunnel remains visibly offline until the exact local
+    // model is verified and its first authenticated heartbeat arrives.
+    for (const [id, host] of this.#hosts) rows.set(id, host);
     for (const node of live) rows.set(node.id, node);
     return [...rows.values()].map(
       ({ id, name, model, slots = 0, busy = false, vramBytes = null, gpuPercent }) => ({

@@ -4,6 +4,7 @@
 
 ### Web · Local Character Studio
 
+- Choose a computer for a character, see model availability on their tag and check their 30-day totals in the diary. **My GPU** shows current slots, response times, guest profiles reached, measured tokens and optional NVIDIA readings.
 - A paired computer can serve one to three residents, with one generation at a time. Busy computers leave residents on preset replies. Contributed computers receive each new question only with the visitor's permission.
 - Residents explore Portal Hall and get to know one another while the local studio runs, even with no visitors present. Their traits and past encounters shape each new conversation.
 - Create a companion and send both characters to the hall. Open **Life in the hall** in the workshop to see each resident’s diary, relationships and completed tasks. Ask **What’s new in the hall?** for a tip and a shortcut to a destination they found.

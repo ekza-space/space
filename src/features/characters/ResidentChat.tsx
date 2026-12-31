@@ -2,7 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { language, tr } from "../../i18n";
 import { post } from "./api";
-import { discoveries, talkToResident, useResidents, useSelected, type Profile } from "./world";
+import {
+  discoveries,
+  powerLabel,
+  type Power,
+  talkToResident,
+  useResidents,
+  useSelected,
+  type Profile,
+} from "./world";
 import "./residentChat.css";
 
 const intents = {
@@ -28,6 +36,10 @@ type History = { turns: Turn[]; more: boolean };
 
 export function problem(error: unknown) {
   switch (error instanceof Error ? error.message : "") {
+    case "node-full":
+      return tr("Все места на этом узле заняты. Выберите другой компьютер или готовые реплики.");
+    case "node-offline":
+      return tr("Узел изменился или отключился. Выберите компьютер ещё раз.");
     case "hall-full":
       return tr("Все места в зале заняты. Сохраните героя и попробуйте позже.");
     case "recall-first":
@@ -69,12 +81,24 @@ type ChatProps = {
   name: string;
   close: () => void;
   onClear?: () => void;
+  power?: Power;
   discovery?: keyof typeof discoveries;
   follow?: (action: string) => void;
 } & ({ profile: Profile; id?: never; revision?: never } | { profile?: never; id: string; revision?: number });
 
-export function Conversation({ name, profile, id, revision, close, onClear, discovery, follow }: ChatProps) {
+export function Conversation({
+  name,
+  profile,
+  id,
+  revision,
+  close,
+  onClear,
+  discovery,
+  follow,
+  power,
+}: ChatProps) {
   const modal = useRef<HTMLDialogElement>(null);
+  const [permission, allow] = useState<string>();
   const [route, setRoute] = useState<keyof typeof discoveries>();
   const destination = route ?? discovery;
   const suggestion = destination && discoveries[destination];
@@ -140,6 +164,7 @@ export function Conversation({ name, profile, id, revision, close, onClear, disc
       const data = await post<History & { discovery?: keyof typeof discoveries }>("resident/talk", {
         id,
         revision,
+        ...(power?.shared && permission && permission === power.binding ? { consent: permission } : {}),
         ...body,
       });
       setRoute(data.discovery);
@@ -175,8 +200,26 @@ export function Conversation({ name, profile, id, revision, close, onClear, disc
       <p>
         {profile
           ? tr("Каждая проба начинается с чистого листа. Диалог не сохраняется.")
-          : tr("Сообщения видны только в этом профиле браузера и хранятся на компьютере студии 30 дней.")}
+          : tr("История доступна этому профилю браузера. Студия хранит её 30 дней.")}
       </p>
+      {canTalk && power && (
+        <div className="resident-power" data-power={power.status}>
+          <bdi>{[powerLabel[power.status], power.name, power.model].filter(Boolean).join(" · ")}</bdi>
+        </div>
+      )}
+      {power?.shared && power.binding && canTalk && (
+        <label className="resident-consent">
+          <input
+            type="checkbox"
+            checked={permission === power.binding}
+            onChange={(event) => allow(event.target.checked ? (power.binding ?? undefined) : undefined)}
+            disabled={busy}
+          />
+          {tr(
+            "Разрешаю отправлять новые вопросы этому узлу, пока открыт чат. Владелец увидит текст. Без согласия герой отвечает по шаблону."
+          )}
+        </label>
+      )}
       {suggestion && canTalk && follow && (
         <button
           type="button"
@@ -348,6 +391,7 @@ export default function ResidentChat({
       id={selected.id}
       name={selected.name}
       revision={current?.revision}
+      power={current?.power}
       discovery={current?.discovery}
       follow={follow}
       close={() => {

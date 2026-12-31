@@ -10,11 +10,13 @@ import { ReviewSketch, SavedSketches } from "./Sketches";
 import Order, { useOrderDraft } from "./Order";
 import Stage from "./Stage";
 import Connect from "./Connect";
+import NodeStats from "./NodeStats";
 import "./studio.css";
 
 const tabs = { design: tr("Студия"), saved: tr("Эскизы"), history: tr("История"), connect: tr("Мой GPU") };
 type Tab = keyof typeof tabs;
-const initial = new URLSearchParams(location.search).get("character");
+const params = new URLSearchParams(location.search);
+const initial = params.get("character");
 
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -32,7 +34,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
 function App() {
   const [state, set] = useState<Snapshot>();
-  const [page, setPage] = useState<Tab>("design");
+  const [page, setPage] = useState<Tab>(params.get("tab") === "connect" ? "connect" : "design");
   const [selected, select] = useState(initial ?? "orbit-kitten");
   const [draft, setDraft] = useState<CharacterDraft>();
   const order = useOrderDraft();
@@ -99,6 +101,10 @@ function App() {
   function tab(next: Tab) {
     order.clearApprovals();
     setPage(next);
+    const url = new URL(location.href);
+    if (next === "connect") url.searchParams.set("tab", "connect");
+    else url.searchParams.delete("tab");
+    history.replaceState(null, "", url);
     window.scrollTo(0, 0);
     setError("");
     setCopied(false);
@@ -151,62 +157,68 @@ function App() {
         </div>
       </header>
       <div className="workspace">
-        <section className="scene" aria-label={tr("Предпросмотр")}>
-          <div className="plate">
-            <SceneBoundary>
-              <Stage avatar={preview.avatar} props={pieces} style={preview.style} />
-            </SceneBoundary>
-            <div className="tag">{styles[preview.style]}</div>
-            {busy && (
-              <div className="wait" role="status">
-                {tr("В работе")}…
+        {page === "connect" && state.roomsEnabled ? (
+          <NodeStats />
+        ) : (
+          <section className="scene" aria-label={tr("Предпросмотр")}>
+            <div className="plate">
+              <SceneBoundary>
+                <Stage avatar={preview.avatar} props={pieces} style={preview.style} />
+              </SceneBoundary>
+              <div className="tag">{styles[preview.style]}</div>
+              {busy && (
+                <div className="wait" role="status">
+                  {tr("В работе")}…
+                </div>
+              )}
+            </div>
+            <div className="caption">
+              <div>
+                <h1>{preview.name.trim() || tr("Новый герой")}</h1>
+                <small>
+                  {tr("Автор")} · {draft ? state.me.name : character.author}
+                </small>
+              </div>
+              {!draft && (
+                <button className="quiet" disabled={busy} onClick={() => run(share)}>
+                  {copied ? tr("Скопировано") : tr("Ссылка на героя")} <span aria-hidden>↗</span>
+                </button>
+              )}
+            </div>
+            {page === "design" && !draft && !receipt && (
+              <div className="sponsor">
+                <button
+                  className="soft"
+                  disabled={busy || (!character.sponsoredByMe && state.me.balance < 10)}
+                  onClick={() =>
+                    run(async () => {
+                      await post(character.sponsoredByMe ? "withdraw" : "sponsor", {
+                        characterId: character.id,
+                      });
+                    })
+                  }
+                >
+                  {character.sponsoredByMe ? tr("Вернуть 10 кр.") : tr("Подарить запуск · 10 кр.")}
+                </button>
+                <small>
+                  {character.sponsoredByMe
+                    ? tr("Вы оплатили один запрос для другого игрока. До использования резерв можно вернуть.")
+                    : tr("Другой игрок сможет запустить этого героя за ваш счёт.")}
+                </small>
               </div>
             )}
-          </div>
-          <div className="caption">
-            <div>
-              <h1>{preview.name.trim() || tr("Новый герой")}</h1>
-              <small>
-                {tr("Автор")} · {draft ? state.me.name : character.author}
-              </small>
-            </div>
-            {!draft && (
-              <button className="quiet" disabled={busy} onClick={() => run(share)}>
-                {copied ? tr("Скопировано") : tr("Ссылка на героя")} <span aria-hidden>↗</span>
-              </button>
+            {state.roomsEnabled && (
+              <div className="links">
+                <a href={"/characters.html?room=workshop&lang=" + language}>
+                  {tr("Мастерская персонажей")} ↗
+                </a>
+                <a href={"/space/1?lang=" + language}>{tr("Portal Hall")} ↗</a>
+                <a href={"/space/1?lang=" + language + "#compute"}>{tr("Серверная")} ↗</a>
+                <a href={"/space/1?lang=" + language + "#planets"}>{tr("Планеты")} ↗</a>
+              </div>
             )}
-          </div>
-          {page === "design" && !draft && !receipt && (
-            <div className="sponsor">
-              <button
-                className="soft"
-                disabled={busy || (!character.sponsoredByMe && state.me.balance < 10)}
-                onClick={() =>
-                  run(async () => {
-                    await post(character.sponsoredByMe ? "withdraw" : "sponsor", {
-                      characterId: character.id,
-                    });
-                  })
-                }
-              >
-                {character.sponsoredByMe ? tr("Вернуть 10 кр.") : tr("Подарить запуск · 10 кр.")}
-              </button>
-              <small>
-                {character.sponsoredByMe
-                  ? tr("Вы оплатили один запрос для другого игрока. До использования резерв можно вернуть.")
-                  : tr("Другой игрок сможет запустить этого героя за ваш счёт.")}
-              </small>
-            </div>
-          )}
-          {state.roomsEnabled && (
-            <div className="links">
-              <a href={"/characters.html?room=workshop&lang=" + language}>{tr("Мастерская персонажей")} ↗</a>
-              <a href={"/space/1?lang=" + language}>{tr("Portal Hall")} ↗</a>
-              <a href={"/space/1?lang=" + language + "#compute"}>{tr("Серверная")} ↗</a>
-              <a href={"/space/1?lang=" + language + "#planets"}>{tr("Планеты")} ↗</a>
-            </div>
-          )}
-        </section>
+          </section>
+        )}
         <section className="panel" aria-busy={busy}>
           {offline && (
             <div className="warn" role="alert">

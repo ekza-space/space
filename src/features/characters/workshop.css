@@ -446,3 +446,63 @@ main.workshop {
     justify-content: center;
   }
 }
+
+.wk-power {
+  padding: 11px 14px;
+  margin-bottom: 15px;
+  border-radius: 15px;
+  background: #0c0b1c66;
+  border: 1px solid #ffffff1a;
+}
+.wk-power > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.wk-power strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #c4c0da;
+}
+.wk-power strong::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.wk-power [data-power="online"] {
+  color: #91f7d8;
+}
+.wk-power [data-power="busy"],
+.wk-power [data-power="full"],
+.wk-power [data-power="cooling"] {
+  color: #ffca8c;
+}
+.wk-power a {
+  color: var(--accent);
+  font-weight: 700;
+}
+.wk-power select {
+  cursor: pointer;
+  padding: 6px 21px 2px 0;
+  width: 100%;
+  min-width: 0;
+  color: white;
+  background: transparent;
+  min-height: 34px;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  appearance: auto;
+}
+.wk-power p {
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 5px;
+  color: #c4c0da;
+}

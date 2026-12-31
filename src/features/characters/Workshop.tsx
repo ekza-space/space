@@ -5,6 +5,7 @@ import { post, type Designer, type Snapshot } from "./api";
 import { profile, readCast } from "./profile.mjs";
 import { driveColors, type Profile, type Meeting, type ResidentSummary } from "./world";
 import { Conversation, problem } from "./ResidentChat";
+import { PowerChoice, type Machine, type NodeChoice } from "./PowerChoice";
 import LifeDiary from "./LifeDiary";
 import { WorkshopStage } from "./WorkshopStage";
 import "./workshop.css";
@@ -34,8 +35,15 @@ const initial: Profile = {
   resolve: 46,
   curiosity: 92,
 };
-type Saved = { id: string; revision: number; slot: number | null; until: number | null; profile: Profile };
-type State = { mine: Saved[]; hall: ResidentSummary[]; met: Meeting[]; selected?: string };
+type Saved = {
+  id: string;
+  revision: number;
+  slot: number | null;
+  power?: ResidentSummary["power"];
+  until: number | null;
+  profile: Profile;
+};
+type State = { nodes: Machine[]; mine: Saved[]; hall: ResidentSummary[]; met: Meeting[]; selected?: string };
 type Boundary = ComponentType<{ children: ReactNode }>;
 function keys<T extends object>(obj: T) {
   return Object.keys(obj) as (keyof T)[];
@@ -66,6 +74,7 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
   const [current, select] = useState<Saved>();
   const [draft, edit] = useState(initial);
   const [preview, test] = useState(false);
+  const [node, chooseNode] = useState<NodeChoice | null>();
   const [diary, read] = useState(false);
   const [meeting, open] = useState<Meeting>();
   const [library, show] = useState(false);
@@ -75,6 +84,7 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
   const [busy, wait] = useState(false);
   const [saved, mark] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const assigned = state?.mine.find((item) => item.id === current?.id)?.power;
   const live = current?.slot != null;
   const active = state?.mine.filter((p) => p.slot !== null).length ?? 0;
   const valid = [draft.name, draft.role, draft.goal].every((s) => s.trim());
@@ -83,6 +93,7 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
 
   function load(item?: Saved, data: Profile = item?.profile ?? initial) {
     select(item);
+    chooseNode(undefined);
     edit(data);
     show(false);
     imported([]);
@@ -98,6 +109,37 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
       })
       .catch((e) => warn(problem(e)));
   }, []);
+  useEffect(() => {
+    if (!state || busy || library) return;
+    let active = true;
+    let timer: number;
+    const refresh = async () => {
+      if (!document.hidden) {
+        try {
+          const next = await post<State>("resident/state");
+          if (active) set(next);
+        } catch {
+          if (active)
+            set(
+              (prev) =>
+                prev && {
+                  ...prev,
+                  nodes: prev.nodes.map((n) => ({ ...n, online: false })),
+                  mine: prev.mine.map((item) =>
+                    item.power?.nodeId ? { ...item, power: { ...item.power, status: "offline" } } : item
+                  ),
+                }
+            );
+        }
+      }
+      if (active) timer = window.setTimeout(refresh, 5000);
+    };
+    timer = window.setTimeout(refresh, 5000);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [!!state, busy, library]);
   useEffect(() => {
     if (!dirty || busy) return;
     const prevent = (e: BeforeUnloadEvent) => {
@@ -167,7 +209,7 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
       curiosity: 58,
     });
   }
-  async function save(path: "send" | "save" | "recall") {
+  async function save(path: "send" | "save" | "recall" | "power", selectedNode = node) {
     if (busy) return;
     wait(true);
     warn("");
@@ -176,9 +218,11 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
         id: current?.id,
         revision: current?.revision,
         profile: profile(draft),
+        ...(path === "send" || path === "power" ? { node: selectedNode, binding: assigned?.binding } : {}),
       });
       set(data);
       load(data.mine.find((item) => item.id === data.selected));
+      if (path === "save") chooseNode(selectedNode);
       if (path === "send") location.assign(hall + "&resident=" + data.selected);
       else mark(path === "save");
     } catch (e) {
@@ -279,6 +323,13 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
             if (!live && valid) void save("save");
           }}
         >
+          <PowerChoice
+            nodes={state.nodes}
+            selected={node}
+            assigned={live ? assigned : undefined}
+            busy={busy || (live && !assigned)}
+            choose={(n) => (live ? void save("power", n) : chooseNode(n))}
+          />
           <fieldset disabled={busy || live}>
             <div className="wk-pair">
               <label>

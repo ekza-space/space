@@ -230,3 +230,50 @@ button.resident-arrival {
   color: #91f7d8;
   white-space: nowrap;
 }
+
+.resident-power {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b3b0cb;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 650;
+}
+.resident-power[data-power="online"] {
+  color: #91f7d8;
+}
+.resident-power:is([data-power="busy"], [data-power="cooling"], [data-power="full"]) {
+  color: #ffca8c;
+}
+.resident-power:before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.resident-consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #d6d2e8;
+  background: #ffffff0a;
+  border-radius: 12px;
+  padding: 10px;
+}
+.resident-dialog .resident-consent input[type="checkbox"] {
+  appearance: auto;
+  accent-color: #91f7d8;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}

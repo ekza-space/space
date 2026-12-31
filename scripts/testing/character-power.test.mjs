@@ -30,7 +30,7 @@ const profile = {
 };
 const outdated = { status: 409, message: "outdated" };
 
-function fixture(t, disk = false) {
+function fixture(t, disk = false, hosts = []) {
   const dir = disk && mkdtempSync(join(tmpdir(), "ekza-power-"));
   const filename = disk ? join(dir, "residents.sqlite") : ":memory:";
   let now = day * 21000;
@@ -46,6 +46,7 @@ function fixture(t, disk = false) {
       filename,
       pool,
       clock: () => now,
+      hosts,
       encounter: createEncounter({ binary: "off", model: local.model, request }),
     });
   }
@@ -347,3 +348,23 @@ check("rehearsals use one studio slot but never increase reach or go to a volunt
   assert.equal(post(owner, "diary", a).usage.visitors, 1);
   assert.throws(() => post(guest, "diary", a), { status: 404 });
 });
+
+check(
+  "a configured station stays offline until a real worker appears and retains its capacity on loss",
+  async (t) => {
+    const station = { id: "host-31400", name: "Tunnel", slots: 2, port: "31400", model: "gemma3:4b" };
+    const { fleet, send, poll, disconnect } = fixture(t, false, [station]);
+    const idle = fleet(station, guest);
+    assert.equal(idle.online, false);
+    assert.equal(idle.slots, 2);
+    assert.equal(idle.used, 0);
+    assert.equal(idle.port, undefined);
+    assert.throws(() => send(station), { status: 409, message: "node-offline" });
+    await poll(station);
+    assert.equal(fleet(station, guest).online, true);
+    send(station);
+    disconnect(station);
+    assert.equal(fleet(station).online, false);
+    assert.equal(fleet(station).used, 1);
+  }
+);

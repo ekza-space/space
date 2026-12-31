@@ -262,3 +262,31 @@
     font-size: 19px;
   }
 }
+.ld-compute dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid #ffffff17;
+  background: #ffffff06;
+  border-radius: 16px;
+  padding: 12px;
+  gap: 10px;
+}
+.ld-compute dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.ld-compute dt {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--mute);
+}
+.ld-compute dd {
+  color: var(--accent);
+  font-weight: 770;
+  font-size: 17px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}

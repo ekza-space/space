@@ -70,9 +70,21 @@ const station =
         name: process.env.EKZA_NPC_HOST_NAME || "Studio GPU",
         port: process.env.EKZA_NPC_HOST_PORT,
         model: process.env.EKZA_NPC_HOST_MODEL || model,
-        slots: process.env.EKZA_NPC_HOST_SLOTS || "2",
+        slots: Number(process.env.EKZA_NPC_HOST_SLOTS || "2"),
       }
     : undefined;
+
+if (
+  station &&
+  (!Number.isInteger(station.slots) ||
+    station.slots < 1 ||
+    station.slots > 3 ||
+    !/^[1-9]\d{0,4}$/.test(station.port) ||
+    Number(station.port) > 65535 ||
+    (withOllama && station.port === "11434") ||
+    station.port === String(port))
+)
+  throw new Error("Choose a distinct forwarded Ollama port and one to three slots.");
 
 async function serve({ url } = {}, guide) {
   const pool = new ComputePool();
@@ -109,7 +121,7 @@ async function serve({ url } = {}, guide) {
         filename: join(root, "residents.sqlite"),
         encounter: createEncounter({ model: withOllama ? model : undefined }),
         pool,
-        hosts: station ? [station.id] : [],
+        hosts: station ? [station] : [],
       })
     : undefined;
   gateway = createGateway({ studio, pool, origin, guide, residents, roomsEnabled: Boolean(url) });
@@ -141,7 +153,7 @@ async function serve({ url } = {}, guide) {
       }
       if (status !== last && !stopping) console.log(remote ? remote.name + " · " + status : status);
       last = status;
-      await sleep(700);
+      await sleep(remote && status.includes("unavailable") ? 5000 : 700);
     }
   }
   const worker =

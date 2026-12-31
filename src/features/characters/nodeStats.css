@@ -1,0 +1,244 @@
+.node-stats {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ns-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.ns-line > div {
+  min-width: 0;
+}
+.ns-heading {
+  flex-wrap: wrap;
+  margin: 5px 0;
+}
+.ns-heading .soft {
+  display: flex;
+  align-items: center;
+  font-weight: 720;
+  border-radius: 14px;
+  border: 1px solid #a790ef40;
+  font-size: 13px;
+}
+.node-stats article {
+  --signal: var(--mint);
+  border-radius: 24px;
+  padding: clamp(16px, 2.2vw, 30px);
+  border: 1px solid var(--line);
+  background: linear-gradient(126deg, #36314f, #241f38 65%, #26223e);
+  box-shadow: inset 0 1px 0 #ffffff0a;
+}
+.node-stats article[data-state="waiting"] {
+  --signal: #ffd18e;
+}
+.node-stats article[data-state="offline"] {
+  --signal: var(--mute);
+  background: #262336;
+}
+.node-stats h3 {
+  font-size: clamp(19px, 2vw, 24px);
+  letter-spacing: -0.035em;
+}
+.ns-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  color: var(--signal);
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 720;
+}
+.ns-status::before {
+  content: "";
+  background: currentColor;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 11px currentColor;
+}
+.ns-meters {
+  display: flex;
+  gap: clamp(12px, 2vw, 32px);
+  margin: 21px 0 12px;
+}
+.ns-meters > div {
+  flex: 1;
+}
+.ns-meters .ns-line {
+  color: var(--mute);
+  font-size: 13px;
+  align-items: end;
+  gap: 5px;
+}
+.ns-meters b {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.ns-track {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  height: 7px;
+}
+.ns-track,
+.ns-track i {
+  border-radius: 8px;
+}
+.ns-track i[data-used] {
+  flex: 1;
+  background: #ffffff19;
+}
+.ns-track i[data-used="true"] {
+  background: var(--tint);
+}
+.ns-meters > :nth-child(2) .ns-track {
+  background: #ffffff19;
+}
+.ns-meters > :nth-child(2) i {
+  background: var(--signal);
+}
+.ns-period {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  margin-top: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 11px;
+  color: var(--tint);
+  font-weight: 800;
+}
+.ns-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 7px 0 12px;
+}
+.ns-totals div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 3px;
+}
+.ns-totals dt {
+  color: var(--mute);
+  font-size: 13px;
+}
+.ns-totals dd {
+  font-size: clamp(23px, 2.2vw, 32px);
+  font-weight: 740;
+  line-height: 1.15;
+}
+.node-stats summary {
+  cursor: pointer;
+  padding: 11px 0;
+  margin-bottom: -10px;
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 730;
+}
+.node-stats details[open] summary {
+  margin-bottom: 5px;
+}
+.node-stats details small {
+  margin-top: 12px;
+}
+.node-stats table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin-top: 12px;
+  font-size: 13px;
+  text-align: right;
+}
+.node-stats td,
+.node-stats th {
+  padding: 8px 0 8px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.node-stats th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.node-stats thead {
+  color: var(--mute);
+}
+.gpu-setup {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.gpu-setup .choices {
+  gap: 6px;
+}
+.gpu-setup .choices button {
+  padding: 8px 10px;
+}
+.gpu-setup .choices button[aria-pressed="true"] {
+  color: var(--mint);
+  border-color: #91f7d855;
+  background: #91f7d80c;
+}
+.gpu-setup .slots {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 6px;
+}
+.gpu-setup .slots button {
+  min-width: 44px;
+}
+@media (max-width: 760px) {
+  .node-stats {
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .node-stats table,
+  .ns-totals dt,
+  .ns-meters .ns-line {
+    font-size: 12px;
+  }
+  .ns-totals {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.9fr);
+  }
+  .ns-heading h1 {
+    font-size: 23px;
+  }
+  .ns-heading .soft {
+    font-size: 12px;
+    padding: 8px;
+  }
+}
+.gpu-setup .gpu-opt-in {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gpu-setup .gpu-opt-in input {
+  appearance: auto;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--mint);
+  cursor: pointer;
+}
+.gpu-setup code {
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}

@@ -48,8 +48,25 @@ export type Life = {
   place: keyof typeof discoveries;
   speech?: string;
 };
+export const powerLabel = {
+  online: tr("Модель в сети"),
+  busy: tr("Модель занята"),
+  offline: tr("Модель офлайн"),
+  off: tr("Без модели"),
+  cooling: tr("Модель на паузе"),
+  full: tr("Лимит героев достигнут"),
+};
+export type Power = {
+  nodeId: string | null;
+  name: string | null;
+  model: string | null;
+  binding: string | null;
+  status: keyof typeof powerLabel;
+  shared: boolean;
+};
 export type ResidentSummary = Pick<Profile, "avatar" | "name" | "drive"> & {
   id: string;
+  power?: Power;
   slot: 0 | 1 | 2;
   revision: number;
 };
@@ -113,7 +130,13 @@ function poll() {
       // Start the next leg on the same frame even when peers poll out of phase.
       if (actors.length) delay = Math.min(delay, Math.max(250, actors[0].life.end - hallTime() + 30));
     } catch {
-      // Reconnect on the next sample. The server verifies all private actions.
+      if (!disposed) {
+        clearTimeout(speechTimer);
+        hall = hall.map((item) =>
+          item.power?.nodeId ? { ...item, power: { ...item.power, status: "offline" } } : item
+        );
+        notify();
+      }
     } finally {
       loading = false;
       if (!disposed) timer = window.setTimeout(refresh, delay);

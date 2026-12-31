@@ -33,6 +33,8 @@ The local studio runs these activities with `--rooms`, even without Ollama or Ke
 
 The host saves the current walk and outcomes in `residents.sqlite`. It resumes on restart and skips missed rounds during downtime. Placement expires after seven calendar days even if the host was stopped. Daybook entries expire individually after seven days. The author's browser profile can request its own diary, including after recall. The studio operator has access to the local file. Names and spoken lines are visible in the hall while the conversation happens.
 
+For model availability on character tags, choosing a contributor, limits and usage history, see [Computers for resident conversations](resident-gpu.md). On a shared computer, guests opt in before sending new questions. Only the trusted studio worker uses private conversation context.
+
 ## Resident service and Kepos
 
 The optional [Kepos NPC engine](https://github.com/wotori/Kepos/tree/920b261/tools/kepos-core/npc) runs as a local Rust process for a single visitor turn. The tested protocol is `kepos.npc/1`. Build the CLI in a trusted Kepos checkout with `make kepos-npc`. The launcher looks under `../../dev-os` or `../../Kepos` relative to the Core checkout for `tools/kepos-core/target/release/kepos-npc`. Set `EKZA_NPC_BINARY` to a trusted absolute path to override this, or `off` to disable discovery. No Kepos web server, package installation or change to the multiplayer server is required.
@@ -74,7 +76,7 @@ The [gateway](../scripts/characters/gateway.mjs) accepts same-origin JSON POSTs 
 
 Run `npm run ts:check` and `npm test`. With a local model installed, run `node scripts/characters/smoke-local.mjs` to check two languages and accounting in a temporary in-memory session. To try the whole loop, choose a profile name in **My GPU**, create a designer, connect an operator, and gift a turn. In a separate browser profile on the same origin, open the character link, choose a sponsored turn, and save the result. Inspect the history in both profiles. JSON exports omit the brief, reply and list of props. Pairing keys belong to this session only.
 
-In the local **Server room**, telemetry reads the pilot pool. The GPU indicator counts only the local model when Ollama reports allocated GPU memory. Physical card count and remote VRAM remain unknown. The education pool, its balances and private Kepos sessions are separate. The optional planet server uses temporary storage and an offline test supply. The browser has no chain state in this mode.
+In the local **Server room**, telemetry reads the pilot pool. The GPU indicator counts only the local model when Ollama reports allocated GPU memory. This legacy room indicator excludes NPC-only workers. See **My GPU** for per-worker measurements. The education pool, its balances and private Kepos sessions are separate. The optional planet server uses temporary storage and an offline test supply. The browser has no chain state in this mode.
 
 ## Limits and next steps
 

@@ -37,6 +37,7 @@ type Entry = {
 };
 type Diary = {
   activity: keyof typeof doing | null;
+  usage?: { messages: number; visitors: number; inputTokens: number; outputTokens: number };
   jobs: number;
   encounters: number;
   bonds: Bond[];
@@ -216,6 +217,25 @@ export default function LifeDiary({ id, name, close }: Props) {
                 </div>
               </dl>
             </div>
+            {diary.usage && (diary.usage.messages > 0 || diary.usage.inputTokens > 0) && (
+              <div className="ld-compute">
+                <h3>
+                  {tr("Разговоры с моделью")} <span>{tr("За 30 дней")}</span>
+                </h3>
+                <dl>
+                  {[
+                    [tr("Ответы"), diary.usage.messages],
+                    [tr("Профили гостей"), diary.usage.visitors],
+                    [tr("Токены"), diary.usage.inputTokens + diary.usage.outputTokens],
+                  ].map(([label, n]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{n.toLocaleString(locale)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
             {!!diary.bonds.length && (
               <>
                 <h3>{tr("Отношения")}</h3>
