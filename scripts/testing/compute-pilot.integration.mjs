@@ -1,10 +1,10 @@
-// Explicit local integration suite. No existing database, Ollama or public service is contacted.
+// Temporary database and local room only. Ollama runs solely with the explicit live option.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn, execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { io } from "socket.io-client";
 import { startService } from "../characters/guide-service.mjs";
 import { computeClient } from "../characters/compute-client.mjs";
+import { inspectLocalModel } from "../gpu/ollama.mjs";
+import { gpu, manifestDigest } from "../characters/guide-device.mjs";
 import { runAgent } from "../characters/compute-agent.mjs";
 import { pilot } from "../../../ekza-rust-server/e2e/compute/fixture.mjs";
 
@@ -25,8 +27,17 @@ const binary =
       )
     )
     .find(existsSync);
-const model = "pilot:26b";
+const localModel = process.env.EKZA_KITTEN_LOCAL_MODEL;
+const model = localModel || "pilot:26b";
 const loopback = "127.0.0.1";
+function exportBatch(batch) {
+  if (process.env.EKZA_KITTEN_REPORT)
+    writeFileSync(process.env.EKZA_KITTEN_REPORT, JSON.stringify(batch, null, 2) + "\n", {
+      flag: "wx",
+      mode: 0o600,
+    });
+}
+
 async function available() {
   const temp = createServer();
   temp.listen(0, loopback);
@@ -97,16 +108,24 @@ async function visitor(base, name, sockets) {
     ask,
     replies,
     ack: (reply) => socket.emit("guide received", { reply_id: reply.messageId }),
-    answer: (q) => until(() => replies.find((r) => r.replyTo === q), "kitten response"),
+    answer: (q) =>
+      until(() => replies.find((r) => r.replyTo === q), "kitten response", localModel ? 24000 : 6000),
   };
 }
 
 test(
-  "two guests, real Room and Kepos, isolated memory, operator switch, ACK and forget",
-  { timeout: 45000 },
+  localModel
+    ? "Orbit Kitten on one local GPU with a disposable budget"
+    : "two guests, real Room and Kepos, isolated memory, operator switch, ACK and forget",
+  { timeout: localModel ? 300000 : 45000 },
   async (t) => {
     assert.ok(binary && existsSync(serverBinary), "Build Kepos NPC and Room before running the pilot");
     const p = await pilot(t);
+    const schema = readFileSync(new URL("../characters/billing/kitten.sql", import.meta.url), "utf8");
+    p.sql("SET ekza.disposable_billing='yes'; " + schema);
+    p.sql("SELECT kitten_shadow.fund(5000000)");
+    const amount = (account) =>
+      Number(p.sql("SELECT amount FROM kitten_shadow.balances WHERE account='" + account + "'"));
     const workers = [],
       controllers = [],
       sockets = [],
@@ -164,7 +183,19 @@ test(
         "Room startup"
       );
       let ready = 0;
-      for (const node of ["a", "b"]) {
+      let local;
+      if (localModel) {
+        const { digest } = await inspectLocalModel({
+          model,
+          origin: "http://127.0.0.1:11434",
+          signal: AbortSignal.timeout(5000),
+        });
+        p.manifest = manifestDigest(model, digest);
+        assert.match(p.manifest, /^[a-f0-9]{64}$/);
+        p.sql("UPDATE installations SET manifest='" + p.manifest + "' WHERE id='a'");
+        local = gpu({ model, digest, port: 11434 });
+      }
+      for (const node of local ? ["a"] : ["a", "b"]) {
         const stop = new AbortController();
         controllers.push(stop);
         const client = computeClient({ key: p[node], port: p.port });
@@ -201,15 +232,39 @@ test(
         workers.push(
           runAgent({
             send,
-            device,
+            device: local ?? device,
             model,
-            directory: join(p.directory, node),
+            directory: local ? undefined : join(p.directory, node),
             manifest: p.manifest,
             signal: stop.signal,
           }).catch((e) => {
             if (!stop.signal.aborted && ![403, 404].includes(e.status)) errors.push(e.message);
           })
         );
+      }
+      if (local) {
+        await until(() => ready === 1 || errors.length, "local model warmup", 245000);
+        assert.deepEqual(errors, []);
+        const guest = await visitor(base, "Demo", sockets);
+        const first = await guest.answer(await guest.ask("Tell a short story about a golden star."));
+        guest.ack(first);
+        guest.ack(first);
+        await until(
+          () => p.sql("SELECT count(*) FROM receipts WHERE outcome='acknowledged'") === "1",
+          "published model response with a receipt"
+        );
+        const tip = await guest.answer(await guest.ask("Where are the mushrooms?"));
+        assert.equal(tip.action, "forest");
+        assert.equal(amount("held"), 0);
+        const batch = JSON.parse(p.sql("SELECT kitten_shadow.seal()"));
+        assert.deepEqual(batch.operators, [{ operator: "owner-a", count: 1, net: 900 }]);
+        assert.equal(batch.remaining, 4999000);
+        assert.equal(batch.fee, 100);
+        assert.equal(p.sql("SELECT count(*) FROM kitten_shadow.orders"), "1");
+        assert.deepEqual(errors, []);
+        exportBatch(batch);
+        t.diagnostic("Orbit Kitten · one local model publication, duplicate ACK, free forest tip");
+        return;
       }
       await until(() => ready === 2, "two workers");
       const [alice, bob] = await Promise.all([
@@ -238,6 +293,10 @@ test(
       assert.equal((await callback(replay)).status, 204);
       assert.equal((await callback({ ...replay, message: "changed" })).status, 409);
       const total = () => p.sql("SELECT coalesce(sum(acknowledged),0) FROM operator_totals");
+      // Publication earns a single capture even before the originating browser ACK.
+      await until(() => amount("ekza") === 200, "two Kitten publication fees");
+      assert.equal(amount("held"), 0);
+      assert.equal(amount("available"), 4998000);
       bob.ack(one);
       alice.ack(two);
       await sleep(200);
@@ -274,6 +333,7 @@ test(
       assert.doesNotMatch(report, /lavender|blue comet|tiny moon/);
       const erased = await alice.ask("Explain the vanishing moon.");
       await until(() => seen.length === 4, "active turn");
+      assert.equal(amount("held"), 1000, "no additional reserve for another attempt");
       await alice.api("forget");
       release();
       await until(
@@ -289,6 +349,26 @@ test(
       assert.equal(total(), "3");
       assert.equal(alice.replies.filter((r) => r.replyTo === q1).length, 1);
       assert.deepEqual(errors, []);
+      await until(() => amount("held") === 0, "release cancelled turn");
+      const batch = JSON.parse(p.sql("SELECT kitten_shadow.seal()"));
+      assert.deepEqual(batch, JSON.parse(p.sql("SELECT kitten_shadow.seal()")));
+      assert.equal(batch.fee, 300);
+      assert.equal(batch.remaining, 4997000);
+      assert.equal(batch.operators.length, 2);
+      assert.deepEqual(
+        batch.operators.map((o) => o.operator),
+        ["owner-a", "owner-b"]
+      );
+      assert.deepEqual(
+        batch.operators.map((o) => o.net).sort((a, b) => a - b),
+        [900, 1800]
+      );
+      assert.equal(
+        batch.operators.reduce((n, o) => n + o.net, batch.fee + batch.remaining),
+        batch.funded
+      );
+      assert.equal(p.sql("SELECT count(*) FROM kitten_shadow.orders WHERE state='released'"), "1");
+      assert.doesNotMatch(JSON.stringify(batch), /lavender|blue comet|tiny moon|Alice|Bob/);
       await p.stop();
       const tip = await bob.answer(await bob.ask("Where are the mushrooms?"));
       assert.equal(tip.action, "forest");
@@ -296,6 +376,9 @@ test(
       assert.equal(offline.action, "map");
       assert.match(offline.message, /taking a nap/);
       assert.equal(total(), "3");
+      assert.deepEqual(JSON.parse(p.sql("SELECT kitten_shadow.seal()")), batch);
+      exportBatch(batch);
+      t.diagnostic("Orbit Kitten · 3 paid test replies, 1 release, 0 duplicate charges");
     } finally {
       release();
       for (const s of sockets) s.disconnect();
