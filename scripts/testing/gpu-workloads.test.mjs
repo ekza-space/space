@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { once } from "node:events";
+import { subscribe, unsubscribe } from "node:diagnostics_channel";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -13,7 +14,7 @@ import { MODEL, BUILD } from "../teachers/model.mjs";
 import { manage } from "../gpu/manager.mjs";
 import { control, reserve } from "../gpu/capacity.mjs";
 import { gpu } from "../characters/guide-device.mjs";
-import { executeOffer } from "../characters/compute-agent.mjs";
+import { executeOffer, runAgent } from "../characters/compute-agent.mjs";
 import { profile } from "../characters/compute-client.mjs";
 
 const unix = { skip: process.platform === "win32", timeout: 20000 };
@@ -28,7 +29,7 @@ import { createLocalModel } from "../characters/local-model.mjs";
 import { provider } from "../teachers/inference.mjs";
 const [kind, port, count] = process.argv.slice(1);
 const signal = AbortSignal.timeout(12000);
-const messages = [{role:"user", content:"local-only-sentinel"}];
+const messages = [{role:"user", content:kind==="owner" ? "local-only-sentinel" : kind}];
 const teacher = provider({provider:"ollama", model:MODEL, baseURL:"http://127.0.0.1:"+port, pinned:true});
 const studio = createLocalModel(MODEL, fetch, Number(port));
 const kepos = privateGpu({port:Number(port), guest:kind==="guest"});
@@ -53,11 +54,15 @@ async function fixture(t) {
   });
   await Promise.race([manager, ready.promise]);
   const stats = { active: 0, peak: 0, calls: 0 };
+  const calls = [];
   const ollama = createServer(async (req, res) => {
-    for await (const part of req) void part;
+    let body = "";
+    for await (const part of req) body += part;
     const tag = { name: MODEL, digest: BUILD, size: 42, size_vram: 42 };
     if (req.url === "/api/tags" || req.url === "/api/ps") return res.end(JSON.stringify({ models: [tag] }));
     if (req.url === "/api/show") return res.end(JSON.stringify({ capabilities: ["completion"] }));
+    const request = JSON.parse(body);
+    calls.push(request.messages?.[0]?.content ?? request.prompt);
     stats.calls++;
     stats.peak = Math.max(stats.peak, ++stats.active);
     await sleep(stats.calls <= 3 ? 100 : 6);
@@ -93,7 +98,7 @@ async function fixture(t) {
       cwd: new URL(".", import.meta.url),
       timeout: 14000,
     });
-  return { stats, port, launch, stop, manager };
+  return { stats, port, launch, stop, manager, calls };
 }
 
 test("50 model calls share one slot across Kepos, Education and Studio processes", unix, async (t) => {
@@ -159,3 +164,87 @@ test(
     assert.equal((await control("status")).totals.guide.runs, 1);
   }
 );
+
+test("Guide, Education and private Kepos share capacity without sharing prompts", unix, async (t) => {
+  const { port, launch, stats, calls } = await fixture(t);
+  const signal = AbortSignal.timeout(12000);
+  const packets = [];
+  const commands = [];
+  // Observe actual requests to the local manager, excluding loopback HTTP
+  // where the model is supposed to receive each synthetic prompt.
+  const observe = ({ socket }) => {
+    if (!socket.remoteAddress) socket.on("data", (chunk) => commands.push(String(chunk)));
+  };
+  subscribe("net.server.socket", observe);
+  t.after(() => unsubscribe("net.server.socket", observe));
+  const pending = [];
+  async function enqueue(kind) {
+    const child = launch(kind);
+    pending.push(child);
+    async function waitForQueue() {
+      while ((await control("status")).waiting < pending.length) await sleep(10, undefined, { signal });
+    }
+    await Promise.race([waitForQueue(), child.then(() => assert.fail("ran before Guide released"))]);
+  }
+  const send = async (path, body) => {
+    packets.push({ path, body });
+    if (path.endsWith("/accept")) {
+      // Hold the real Guide reservation until the lower priority caller is
+      // queued first, then the owner. Never depend on process startup order.
+      await enqueue("education");
+      await enqueue("owner");
+      return { profile, remaining_ms: 12000, input: { system: "Greet", prompt: "guide" } };
+    }
+  };
+  const outcome = await executeOffer({
+    offer: { attempt_id: randomUUID(), profile, fence: 1, remaining_ms: 14000, accept_within_ms: 800 },
+    session: { session_id: randomUUID(), epoch: 1 },
+    device: gpu({ model: MODEL, digest: BUILD, port }),
+    model: MODEL,
+    signal,
+    uncertain: assert.fail,
+    send,
+  });
+  const logs = await Promise.all(pending);
+  assert.equal(outcome, "generated");
+  assert.deepEqual(calls, ["guide", "local-only-sentinel", "education"]);
+  assert.equal(stats.peak, 1);
+  assert.equal(packets.length, 2);
+  assert.equal(packets[1].body.outcome, "generated");
+  const wire = commands.join("");
+  assert.match(wire, /try guide\n/);
+  assert.match(wire, /wait education\n/);
+  assert.match(wire, /wait owner\n/);
+  assert.doesNotMatch(
+    JSON.stringify({ wire, packets, logs, status: await control("status") }),
+    /local-only-sentinel/
+  );
+});
+
+test("managed Guide drains before a replacement registers and warms", unix, async (t) => {
+  const { port, stats } = await fixture(t);
+  const config = {
+    device: gpu({ model: MODEL, digest: BUILD, port }),
+    manifest: "a".repeat(64),
+    signal: AbortSignal.timeout(8000),
+    model: MODEL,
+  };
+  const boots = new Set();
+  const beats = [];
+  const send = async (path, body) => {
+    if (path === "sessions") {
+      boots.add(body.boot_id);
+      await assert.rejects(runAgent({ ...config, send: assert.fail }), { code: "EEXIST" });
+      return { session_id: randomUUID(), epoch: boots.size, heartbeat_ms: 5000, stale_ms: 15000 };
+    }
+    assert.ok(path.endsWith("/heartbeat"));
+    beats.push([body.epoch, body.seq, body.status]);
+    return { command: "drain" };
+  };
+  await runAgent({ ...config, send });
+  await runAgent({ ...config, send });
+  assert.equal(boots.size, 2);
+  assert.deepEqual(beats, [[1, 1, "ready"], [2, 1, "ready"]]);
+  assert.deepEqual(stats, { active: 0, peak: 1, calls: 2 });
+  assert.equal((await control("status")).totals.guide.runs, 2);
+});

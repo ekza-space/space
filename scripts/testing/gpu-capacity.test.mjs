@@ -122,3 +122,21 @@ test("a lost running client quarantines the slot even across a manager restart",
   await server;
   await assert.rejects(manage({ directory }), { code: "EEXIST" });
 });
+
+test("a late release cannot free or quarantine the successor's slot", unix, async (t) => {
+  const { take, status } = await setup(t);
+  const previous = await take("guide");
+  await previous();
+  const current = await take("owner");
+  try {
+    await previous(true);
+    await assert.rejects(take("education", undefined, true), { code: "EBUSY" });
+    const state = await status();
+    assert.equal(state.blocked, false);
+    assert.equal(state.active, "owner");
+    assert.equal(state.totals.guide.runs, 1);
+  } finally {
+    await current();
+  }
+  assert.equal((await status()).totals.owner.runs, 1);
+});
