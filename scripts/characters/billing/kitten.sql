@@ -14,7 +14,7 @@ SET LOCAL search_path = kitten_shadow, pg_catalog;
 -- One prefunded test allowance, 6 decimals, one immutable tariff per experiment.
 CREATE TABLE budget (
   agent text PRIMARY KEY CHECK (agent = 'orbit-kitten'),
-  funded bigint NOT NULL CHECK (funded BETWEEN 1000 AND 1000000000),
+  funded bigint NOT NULL CHECK (funded BETWEEN 1000 AND 5000000 AND funded % 1000 = 0),
   available bigint NOT NULL CHECK (available BETWEEN 0 AND funded),
   period uuid NOT NULL DEFAULT gen_random_uuid(),
   sealed boolean NOT NULL DEFAULT false

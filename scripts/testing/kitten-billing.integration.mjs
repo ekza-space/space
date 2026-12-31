@@ -13,6 +13,16 @@ test(
     await p.stop(); // Drive the real SQL events manually after the scheduler releases its lease.
     const sql = p.sql;
     sql("SET ekza.disposable_billing='yes'; " + schema);
+    // Exported budgets must also pass the Devnet crank and program constraints.
+    sql(`DO $$ DECLARE units bigint; BEGIN
+      FOREACH units IN ARRAY ARRAY[0, 999, 1001, 5001000] LOOP
+        BEGIN
+          PERFORM kitten_shadow.fund(units);
+          RAISE EXCEPTION 'accepted invalid budget %', units;
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+      END LOOP;
+    END $$`);
     sql("SELECT kitten_shadow.fund(1000)");
     const job = (n) =>
       sql(`INSERT INTO jobs(id,turn_id,fingerprint,owner_epoch,created_ms,deadline_ms,subject_ref,author_ref,policy_version,state)
