@@ -61,7 +61,7 @@ async function metrics(nodes, ollamaFetch) {
 // Local pilot only. Never accept a player or operator identity in the body.
 // The random session stays in an HttpOnly cookie. A public participant ID
 // (also recorded on receipts) is not sufficient to authenticate that session.
-export function createGateway({ studio, pool, origin, roomsEnabled, ollamaFetch = fetch }) {
+export function createGateway({ studio, pool, origin, roomsEnabled, guide, ollamaFetch = fetch }) {
   const keys = new Map();
   const cookie = "ekza_characters_" + new URL(origin).port;
   const recent = new Map();
@@ -88,20 +88,22 @@ export function createGateway({ studio, pool, origin, roomsEnabled, ollamaFetch 
     }
     const path = req.url.slice(prefix.length);
     if (path === "/metrics") return metrics(pool.nodes(), ollamaFetch);
+    const askingGuide = path.startsWith("/guide/");
+    if (askingGuide && (!guide || !roomsEnabled)) throw error(404, "Hall guide is offline.");
     const token = (req.headers.cookie ?? "")
       .split(/;\s*/)
       .find((x) => x.startsWith(cookie + "="))
       ?.slice(cookie.length + 1);
     let session = token;
     if (!session || !/^[a-f0-9]{64}$/.test(session)) {
-      if (path !== "/state") throw error(401, "Open the studio first.");
+      if (path !== "/state" && !askingGuide) throw error(401, "Open the studio first.");
       session = random();
       res.setHeader(
         "Set-Cookie",
         cookie + "=" + session + "; HttpOnly; SameSite=Strict; Path=/api/characters; Max-Age=2592000"
       );
     }
-    const user = createHash("sha256").update(session).digest("hex");
+    const user = createHash("sha256").update(askingGuide ? "hall:" + session : session).digest("hex");
     if (path === "/state") {
       const state = await studio.handle(user, path, body);
       return { ...state, paired: keys.has(user), roomsEnabled };
@@ -111,6 +113,7 @@ export function createGateway({ studio, pool, origin, roomsEnabled, ollamaFetch 
     const limit = recent.get(user) ?? { until: now + 60_000, count: 0 };
     recent.set(user, limit);
     if (++limit.count > 40) throw error(429, "Take a short break, then try again.");
+    if (askingGuide) return guide.handle(user, path, body);
     if (path === "/pair") return { key: pair(user) };
     if (path === "/unpair") {
       pool.disconnect(user);

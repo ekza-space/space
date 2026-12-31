@@ -1,0 +1,56 @@
+.hall-kitten button {
+  position: absolute;
+  bottom: 1px;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  width: max-content;
+  min-height: 44px;
+  gap: 5px;
+  color: #fff;
+  font: 650 13px/1.35 system-ui, sans-serif;
+  text-align: center;
+  user-select: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.hall-kitten span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 4px 3px 12px;
+  border-radius: 999px;
+  border: 1px solid #e4d7ffb0;
+  background: #261b40ee;
+  box-shadow: 0 3px 12px #16082e40;
+}
+.hall-kitten svg {
+  background: #80ffed;
+  color: #122a3a;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  padding: 4px;
+}
+.hall-kitten button[data-mobile="true"] span { font-size: 12px; }
+.hall-kitten bdi {
+  width: fit-content;
+  max-width: min(230px, 85vw);
+  padding: 8px 12px;
+  background: #fffcff;
+  color: #221438;
+  border-radius: 16px;
+  box-shadow: 0 3px 16px #21113b30;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.hall-kitten button:focus-visible span,
+.hall-kitten button:hover span { outline: 2px solid #80ffed; }
+@media (max-height: 480px) {
+  .hall-kitten bdi { font-size: 12px; padding: 5px 10px; -webkit-line-clamp: 2; }
+}

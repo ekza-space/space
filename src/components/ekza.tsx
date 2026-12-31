@@ -1,9 +1,10 @@
 import { useExperienceTracking } from "../analytics/first-party";
-import { tr } from "../i18n";
+import { language, tr } from "../i18n";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "./header";
 import { useSpaceGame } from "../features/scenes/useSpaceGame";
+import { addressedToGuide } from "../features/chat/guideAddress.mjs";
 import { HallSession } from "../features/portal-hall/navigation";
 import { useSceneSelection } from "./SceneSelector";
 import { PlayerLinks } from "../features/profile/PlayerLinks";
@@ -14,7 +15,7 @@ import SceneErrorBoundary from "./SceneErrorBoundary";
 import { ExperienceProvider, ExperienceStage, useExperience } from "../experiences/ExperienceHost";
 import { EngineInputProvider } from "../engine/input";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
-import { useWorldChat } from "../features/chat/useWorldChat";
+import { kittenId, useWorldChat } from "../features/chat/useWorldChat";
 import { HubSignIn } from "../features/ekza/HubSignIn";
 import { ekza, useEkza } from "../features/ekza/store";
 import { useUserProfile } from "../features/profile/useUserProfile";
@@ -199,7 +200,12 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const roomProgram = roomDesignerOpen && preview ? draft : sharedProgram;
   const { Panel: RoomDesignerPanel, failed: builderFailed } = useBuilderPanel(roomDesignerOpen);
   const editingRoom = roomDesignerOpen && !!RoomDesignerPanel;
+  const inHall = inSpace && showRoom && !roomDesignerOpen && spaceId === "1" &&
+    roomProgram.roomId === spaceId && roomProgram.state.environmentId === "cosmic-grass" &&
+    !roomProgram.state.objects.length;
+  const guideEnabled = import.meta.env.MODE === "characters" && inHall;
   const {
+    awaitingGuide,
     chatBubbles,
     chatFailure,
     sending,
@@ -216,6 +222,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     socketClient,
     charName: nickname,
     clients,
+    guideEnabled,
     enabled: (showRoom || !!terrace) && presenceActive,
     roomId: terrace ? game?.presenceId : spaceId,
   });
@@ -284,9 +291,6 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     handleSceneChange("space", fallbackId);
   };
 
-  const inHall = inSpace && showRoom && !roomDesignerOpen && spaceId === "1" &&
-    roomProgram.roomId === spaceId && roomProgram.state.environmentId === "cosmic-grass" &&
-    !roomProgram.state.objects.length;
   const hall = useMemo(() => new HallSession(), [inHall]);
   const returnGate = useRef(game?.returnGate);
   useLayoutEffect(() => {
@@ -417,9 +421,39 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const avatarPicker = showRoom && !mapOpen && !roomDesignerOpen && !studio.active && (
     <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.selected ? undefined : passport} />
   );
+  const talk = (suggestion?: string) => {
+    setChatOpen(true);
+    if (!sending) {
+      const prefix = tr("@Котик") + " ";
+      const text = suggestion ?? chatInput;
+      if (!addressedToGuide(text) && prefix.length + text.length <= 200) setChatInput(prefix + text);
+    }
+    if (!mobileUi) requestAnimationFrame(() => chatInputRef.current?.focus());
+  };
+  const followGuide = (action: string) => {
+    chatInputRef.current?.blur();
+    setChatOpen(false);
+    // Let blur restore hall controls before invoking a gate handler.
+    const enter = (gate: Parameters<HallSession["enter"]>[0]) => requestAnimationFrame(() => hall.enter(gate));
+    switch (action) {
+      case "map": hall.map(true); break;
+      case "games": goGame("#games"); break;
+      case "planets": goGame("#planets"); break;
+      case "compute": goGame("#compute"); break;
+      case "characters": location.assign("/characters.html?lang=" + language); break;
+      // Use the existing portal handlers. Model text never supplies a URL.
+      case "servers": enter("Relay"); break;
+      case "forest": enter("Forest"); break;
+      case "nightshift": enter("Nightshift"); break;
+      case "garden": enter("Isles"); break;
+      case "chess": enter("Chess"); break;
+      case "piano": enter("Piano"); break;
+    }
+  };
   const chatPanel = (
     <ChatPanel
       open={chatOpen}
+      guide={guideEnabled ? { talk, follow: followGuide, waiting: awaitingGuide } : undefined}
       selfId={presenceActive ? localClientId : undefined}
       onToggle={() => setChatOpen((prev) => !prev)}
       log={chatLog}
@@ -471,6 +505,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             <SpaceScene
               roomId={spaceId}
               hall={inHall ? hall : undefined}
+              hallGuide={guideEnabled ? { hidden: mapOpen, onTalk: talk, speech: chatBubbles[kittenId]?.message } : undefined}
               worldKey={game?.key ?? "standalone"}
               workshop={experience.standalone && experience.instanceId && experience.releaseId
                 ? <ExperienceStage instanceId={experience.instanceId} releaseId={experience.releaseId}/>

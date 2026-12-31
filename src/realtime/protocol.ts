@@ -14,6 +14,7 @@ export const REALTIME_EVENTS = {
   setUserData: "set user data",
   profileDeferred: "profile deferred",
   chatMessage: "chat message",
+  guideUnavailable: "guide unavailable",
   pianoStage:"piano stage",
   pianoWatch:"piano watch",
   pianoKeys:"piano keys",
@@ -95,6 +96,8 @@ export type ChatReceipt =
 
 /** Earlier servers sent only the sender ID and message content. */
 export type ChatMessagePayload = {
+  replyTo?: string;
+  action?: string;
   messageId?: string;
   roomId?: string;
   id: string;
@@ -182,6 +185,7 @@ export type ServerToClientEvents = {
   [REALTIME_EVENTS.presenceSuperseded]: (payload: PresenceSupersededPayload) => void;
   [REALTIME_EVENTS.presenceReady]: (payload: PresenceReadyPayload) => void;
   [REALTIME_EVENTS.move]: (payload: MoveServerPayload) => void;
+  [REALTIME_EVENTS.guideUnavailable]: (payload: { roomId: string; replyTo: string }) => void;
   [REALTIME_EVENTS.chatMessage]: (payload: ChatMessagePayload) => void;
   [REALTIME_EVENTS.roomProgramState]: (payload: RoomProgramSyncPayload) => void;
   [REALTIME_EVENTS.authNonce]: (payload: AuthNoncePayload) => void;
@@ -204,7 +208,7 @@ export type ClientToServerEvents = {
   [REALTIME_EVENTS.setUserData]: (payload: SetUserDataPayload) => void;
   [REALTIME_EVENTS.move]: (payload: MovePayload) => void;
   [REALTIME_EVENTS.chatMessage]: (
-    payload: { message: string; nickname: string; roomId?: string },
+    payload: { message: string; nickname: string; roomId?: string; guide?: { ticket: string; lang: string } },
     acknowledge: (result: ChatReceipt) => void
   ) => void;
   [REALTIME_EVENTS.joinSpace]: (payload: JoinSpacePayload) => void;

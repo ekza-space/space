@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { createGateway } from "../characters/gateway.mjs";
 
 // Exercise the actual HTTP boundary without SQLite, a persistent profile or a model.
-async function fixture(t, { nodes = [], ollamaFetch } = {}) {
+async function fixture(t, { nodes = [], ollamaFetch, guide } = {}) {
   const studio = {
     async handle(user, path) {
       if (path === "/state") return { me: { id: user } };
@@ -28,7 +28,7 @@ async function fixture(t, { nodes = [], ollamaFetch } = {}) {
     server.closeAllConnections();
   }));
   const origin = "http://127.0.0.1:" + server.address().port;
-  const gateway = createGateway({ studio, pool, origin, roomsEnabled: true, ollamaFetch });
+  const gateway = createGateway({ studio, pool, origin, roomsEnabled: true, ollamaFetch, guide });
   server.on("request", (req, res) => gateway.middleware(req, res, () => res.writeHead(404).end()));
 
   async function send(path, expected, { cookie, key, body = {}, headers, method = "POST" } = {}) {
@@ -215,4 +215,20 @@ test("metrics distinguish local VRAM from unknown readings and ignore probe addr
   ]) {
     assert.deepEqual((await send("/metrics", 200)).data, { ...expected, gpu: 0, unreported: 2 });
   }
+});
+
+
+test("guide routes use an isolated browser identity and require a configured hall", async t => {
+  const offline = await fixture(t);
+  await offline.send("/guide/history", 404);
+  const { send } = await fixture(t, { guide: { handle: (id, path) => ({ id, path }) } });
+  const a = await send("/guide/ticket", 200);
+  const user = await send("/state", 200, { cookie: a.cookie });
+  assert.notEqual(a.data.id, user.data.me.id);
+  const b = await send("/guide/history", 200, { body: { owner: a.data.id } });
+  assert.notEqual(a.data.id, b.data.id);
+  const clear = await send("/guide/forget", 200, { cookie: a.cookie, body: { owner: b.data.id } });
+  assert.equal(clear.data.id, a.data.id);
+  assert.equal(clear.data.path, "/guide/forget");
+  await send("/guide/history", 403, { cookie: a.cookie, headers: { Origin: "null" } });
 });

@@ -1,10 +1,39 @@
+import { KITTEN_AVATAR } from "../features/avatar/defaultAvatars";
+import { addressedToGuide, stripAddress } from "../features/chat/guideAddress.mjs";
 import { PlayerNameLink } from "../features/profile/PlayerLinks";
 import "./ChatPanel.css";
 import { tr } from "../i18n";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 
+const History =
+  import.meta.env.MODE === "characters" ? lazy(() => import("../features/chat/GuideHistory")) : null;
+
+const destinations = new Map([
+  ["map", tr("Map")],
+  ["games", tr("Games")],
+  ["planets", tr("Планеты")],
+  ["forest", tr("Fablewood")],
+  ["nightshift", "Nightshift"],
+  ["garden", tr("Сад мыслей")],
+  ["chess", tr("Chess club")],
+  ["piano", tr("Grand piano")],
+  ["compute", tr("Серверная")],
+  ["characters", tr("Студия героев")],
+  ["servers", tr("Servers")],
+]);
+
+function GuideBadge() {
+  return (
+    <strong className="guide-badge">
+      <img alt="" src={KITTEN_AVATAR.thumbnail} width="26" height="26" />
+      {tr("Orbit Kitten")} · {tr("Guide")}
+    </strong>
+  );
+}
+
 export type ChatEntry = {
+  guide?: { action?: string; to?: string };
   messageKey: string | number;
   id: string;
   nickname: string;
@@ -14,6 +43,7 @@ export type ChatEntry = {
 
 type ChatPanelProps = {
   selfId?: string;
+  guide?: { talk: (suggestion?: string) => void; waiting: boolean; follow: (action: string) => void };
   open: boolean;
   onToggle: () => void;
   log: ChatEntry[];
@@ -36,6 +66,7 @@ const TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
 
 export default function ChatPanel({
   selfId,
+  guide,
   open,
   onToggle,
   log,
@@ -51,7 +82,16 @@ export default function ChatPanel({
   embedded = false,
 }: ChatPanelProps) {
   const [typing, setTyping] = useState(false);
-  const canSend = hasConnection && !sending && input.trim().length > 0;
+  const [archive, showArchive] = useState(false);
+  const hasGuide = !!guide;
+  const asking = hasGuide && addressedToGuide(input);
+  const canSend =
+    hasConnection &&
+    !sending &&
+    (asking ? !guide.waiting && stripAddress(input).length > 0 : input.trim().length > 0);
+  useEffect(() => {
+    if (!hasGuide || !open) showArchive(false);
+  }, [open, hasGuide]);
   const notice = chatFailure && (
     <div role="status" className="px-3 py-2 text-xs text-amber-200">
       {chatFailure}
@@ -86,7 +126,7 @@ export default function ChatPanel({
 
     const behavior: ScrollBehavior = !wasOpen ? "auto" : logLen > prevLen ? "smooth" : "auto";
     bottomAnchorRef.current.scrollIntoView({ block: "end", behavior });
-  }, [open, log.length]);
+  }, [open, log.length, archive]);
 
   // Unmounting a focused input (map, route change) need not fire blur.
   useEffect(() => {
@@ -120,11 +160,15 @@ export default function ChatPanel({
       aria-label={tr("Chat")}
       data-mobile={mobile}
       data-typing={typing}
+      data-guide={hasGuide}
+      onPointerDown={(e) => {
+        if (guide && e.target instanceof Element && e.target.closest("button")) e.preventDefault();
+      }}
     >
       <header>
-        <strong>{tr("Chat")}</strong>
+        <strong>{archive ? tr("Мои беседы с котиком") : tr("Chat")}</strong>
         <span className="chat-dot" data-online={hasConnection} />
-        {selfId && <PlayerNameLink id={selfId} name={tr("Мой профиль")} />}
+        {selfId && !archive && <PlayerNameLink id={selfId} name={tr("Мой профиль")} />}
         <button
           type="button"
           className="chat-close"
@@ -135,84 +179,172 @@ export default function ChatPanel({
           ×
         </button>
       </header>
-      <div
-        ref={scrollContainerRef}
-        className="chat-scroll"
-        role="log"
-        onScroll={() => {
-          const el = scrollContainerRef.current;
-          if (el) shouldAutoScrollRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
-        }}
-      >
-        {renderedLog.length === 0 && <p>{tr("No messages yet.")}</p>}
-        {renderedLog.map((entry) => (
-          <article key={entry.messageKey}>
-            <time>{entry.timeLabel}</time>
-            <PlayerNameLink id={entry.id} name={entry.nickname} />: <bdi>{entry.message}</bdi>
-          </article>
-        ))}
-        <div ref={bottomAnchorRef} />
-      </div>
-      {notice}
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!canSend) return;
-          onSend();
-          inputRef?.current?.blur();
-        }}
-      >
-        <input
-          type="text"
-          value={input}
-          ref={inputRef}
-          onChange={(event) => onInputChange(event.target.value)}
-          onFocus={() => {
-            setTyping(true);
-            onInputFocusChange?.(true);
-          }}
-          onBlur={() => {
-            setTyping(false);
-            onInputFocusChange?.(false);
-          }}
-          onKeyDown={(event) => {
-            event.stopPropagation();
-            if (event.nativeEvent.isComposing) return;
-            if (event.key === "Escape") {
-              event.preventDefault();
-              event.currentTarget.blur();
-            }
-          }}
-          placeholder={hasConnection ? tr("Type a message...") : tr("Connecting...")}
-          aria-label={tr("Type a message...")}
-          maxLength={200}
-          disabled={!hasConnection}
-          readOnly={sending}
-        />
-        <button
-          type="submit"
-          disabled={!canSend}
-          aria-label={sending ? tr("Sending…") : tr("Send")}
-          onPointerDown={(e) => e.preventDefault()}
-        >
-          {sending ? (
-            "…"
-          ) : (
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinejoin="round"
-              aria-hidden
-            >
-              <path d="M3 3 22 12 3 21l3-9zm3 9h15" />
-            </svg>
+      {archive && History ? (
+        <Suspense fallback={null}>
+          <History back={() => showArchive(false)} />
+        </Suspense>
+      ) : (
+        <>
+          <div
+            ref={scrollContainerRef}
+            className="chat-scroll"
+            role="log"
+            onScroll={() => {
+              const el = scrollContainerRef.current;
+              if (el) shouldAutoScrollRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+            }}
+          >
+            {renderedLog.length === 0 &&
+              (guide ? (
+                <div className="guide-intro">
+                  <GuideBadge />
+                  <p>{tr("Мяу! Заглянем к кому-нибудь в гости или найдём тебе игру?")}</p>
+                  {(!input || (asking && !stripAddress(input))) && (
+                    <div>
+                      {[
+                        tr("Как зайти в комнату?"),
+                        tr("Где собирать грибы?"),
+                        tr("Как общаться в чате?"),
+                      ].map((prompt) => (
+                        <button
+                          type="button"
+                          className="guide-chip"
+                          key={prompt}
+                          onClick={() => guide.talk(prompt)}
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p>{tr("No messages yet.")}</p>
+              ))}
+            {renderedLog.map((entry) =>
+              entry.guide && guide ? (
+                <article className="guide-reply" key={entry.messageKey}>
+                  <GuideBadge />
+                  {entry.guide.to && (
+                    <small>
+                      {" "}
+                      → <bdi>{entry.guide.to}</bdi>
+                    </small>
+                  )}
+                  <div>
+                    <bdi>{entry.message}</bdi>
+                  </div>
+                  {entry.guide.action && destinations.has(entry.guide.action) && (
+                    <button
+                      className="guide-chip"
+                      type="button"
+                      onClick={() => {
+                        if (entry.guide?.action) guide.follow(entry.guide.action);
+                      }}
+                    >
+                      {destinations.get(entry.guide.action)} →
+                    </button>
+                  )}
+                </article>
+              ) : (
+                <article key={entry.messageKey}>
+                  <time>{entry.timeLabel}</time>
+                  <PlayerNameLink id={entry.id} name={entry.nickname} />: <bdi>{entry.message}</bdi>
+                </article>
+              )
+            )}
+            <div ref={bottomAnchorRef} />
+          </div>
+          {guide && (
+            <div className="guide-actions">
+              <button
+                type="button"
+                aria-pressed={asking}
+                disabled={sending}
+                onClick={() => (asking ? onInputChange(stripAddress(input)) : guide.talk())}
+              >
+                {tr("@Котик")}
+                {asking ? " ×" : ""}
+              </button>
+              {guide.waiting && <span role="status">{tr("Котик думает…")}</span>}
+              <button
+                type="button"
+                onClick={() => {
+                  inputRef?.current?.blur();
+                  showArchive(true);
+                }}
+              >
+                {tr("История")}
+              </button>
+            </div>
           )}
-        </button>
-      </form>
+          {asking && (
+            <p className="guide-note">
+              {tr("Видно всему залу. Беседы с котиком храним 30 дней для анализа.")}
+            </p>
+          )}
+          {notice}
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!canSend) return;
+              onSend();
+              inputRef?.current?.blur();
+            }}
+          >
+            <input
+              type="text"
+              value={input}
+              ref={inputRef}
+              onChange={(event) => onInputChange(event.target.value)}
+              onFocus={() => {
+                setTyping(true);
+                onInputFocusChange?.(true);
+              }}
+              onBlur={() => {
+                setTyping(false);
+                onInputFocusChange?.(false);
+              }}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  event.currentTarget.blur();
+                }
+              }}
+              placeholder={hasConnection ? tr("Type a message...") : tr("Connecting...")}
+              aria-label={tr("Type a message...")}
+              maxLength={200}
+              disabled={!hasConnection}
+              readOnly={sending}
+            />
+            <button
+              type="submit"
+              disabled={!canSend}
+              aria-label={sending ? tr("Sending…") : tr("Send")}
+              onPointerDown={(e) => e.preventDefault()}
+            >
+              {sending ? (
+                "…"
+              ) : (
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M3 3 22 12 3 21l3-9zm3 9h15" />
+                </svg>
+              )}
+            </button>
+          </form>
+        </>
+      )}
     </section>
   );
 }

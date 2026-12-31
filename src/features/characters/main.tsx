@@ -200,6 +200,7 @@ function App() {
           )}
           {state.roomsEnabled && (
             <div className="links">
+              <a href={"/space/1?lang=" + language}>{tr("Portal Hall")} ↗</a>
               <a href={"/space/1?lang=" + language + "#compute"}>{tr("Серверная")} ↗</a>
               <a href={"/space/1?lang=" + language + "#planets"}>{tr("Планеты")} ↗</a>
             </div>

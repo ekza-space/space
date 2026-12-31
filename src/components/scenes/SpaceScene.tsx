@@ -59,6 +59,7 @@ const GAME_LABEL_RADIUS = 12;
 
 type SpaceSceneProps = {
   hall?: HallSession;
+  hallGuide?: { onTalk: () => void; speech?: string; hidden: boolean };
   worldKey?: string;
   workshop?: React.ReactNode | ((publish: PlayerPoseCallback) => React.ReactNode);
   roomId?: string;
@@ -146,6 +147,7 @@ function HallVisitor({ hall, peer, children }: {
 export default function SpaceScene({
   roomId,
   hall,
+  hallGuide,
   worldKey,
   workshop,
   level,
@@ -487,7 +489,7 @@ export default function SpaceScene({
         {typeof workshop === "function" ? workshop(publishMovement) : workshop ?? <>
         {hall ? <HallScene
           grassInstances={grassInstances} visibleGrass={quality.grass} followTarget={followTarget}
-          session={hall} enabled={controlsEnabled} mobile={mobileUi}
+          session={hall} enabled={controlsEnabled} mobile={mobileUi} guide={hallGuide}
         /> : <>
           {/* fallback floor matches grass patch size */}
           <RigidBody

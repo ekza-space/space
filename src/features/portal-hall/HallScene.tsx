@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame, useLoader, useThree, type ThreeEvent } from "@react-three/fiber";
 import { RigidBody, TrimeshCollider, useRapier } from "@react-three/rapier";
 import {
@@ -17,6 +17,8 @@ import { IslandScenery } from "./IslandScenery";
 import GateSurfaces from "./GateSurfaces";
 import modelUrl from "./hall.glb?url";
 import collisionUrl from "./collision.glb?url";
+
+const HallKitten = import.meta.env.MODE === "characters" ? lazy(() => import("./HallKitten")) : null;
 
 type Props = { session: HallSession; enabled: boolean; followTarget: Vector3 };
 
@@ -224,10 +226,10 @@ function Shadow({ followTarget }: { followTarget: Vector3 }) {
   </mesh>;
 }
 
-type HallSceneProps = Props & { mobile: boolean; grassInstances: number; visibleGrass: number };
+type HallSceneProps = Props & { guide?: { onTalk: () => void; speech?: string; hidden: boolean }; mobile: boolean; grassInstances: number; visibleGrass: number };
 
 export default function HallScene({
-  session, enabled, mobile, followTarget, grassInstances, visibleGrass,
+  session, enabled, mobile, followTarget, guide, grassInstances, visibleGrass,
 }: HallSceneProps) {
   const [model, physics] = useLoader(GLTFLoader, [modelUrl, collisionUrl], loader => loader.setMeshoptDecoder(MeshoptDecoder));
   const { rapier } = useRapier();
@@ -253,6 +255,9 @@ export default function HallScene({
     <Camera session={session} enabled={enabled} followTarget={followTarget} />
     <primitive object={model.scene} dispose={null} onClick={click} />
     <IslandScenery />
+    {HallKitten && guide && <Suspense fallback={null}>
+      <HallKitten session={session} cycle={cycle} enabled={enabled && !guide.hidden} mobile={mobile} {...guide} />
+    </Suspense>}
     <MeadowScene cycle={cycle} session={session} mobile={mobile} grassInstances={grassInstances} visibleGrass={visibleGrass} />
     <GateSurfaces daylight={cycle.daylight} session={session} enabled={enabled} mobile={mobile} />
     <RigidBody type="fixed" colliders={false}>

@@ -6,6 +6,8 @@ import { build, preview } from "vite";
 import { ComputePool } from "./compute.mjs";
 import { createWorker } from "./worker.mjs";
 import { createGateway } from "./gateway.mjs";
+import { HallGuide, listenForRoom } from "./guide.mjs";
+import { createGuideBrain } from "./guide-brain.mjs";
 import { Studio } from "./studio.mjs";
 
 const host = "127.0.0.1";
@@ -56,7 +58,9 @@ async function localRpc(req, res) {
   }
 }
 
-async function serve({ url } = {}) {
+const model = process.env.EKZA_MODEL || "gemma3:4b";
+
+async function serve({ url } = {}, guide) {
   const pool = new ComputePool();
   let gateway;
   const server = await preview({
@@ -86,16 +90,19 @@ async function serve({ url } = {}) {
     ],
   });
   const studio = new Studio({ filename: join(root, "studio.sqlite"), pool });
-  gateway = createGateway({ studio, pool, origin, roomsEnabled: Boolean(url) });
+  gateway = createGateway({ studio, pool, origin, guide, roomsEnabled: Boolean(url) });
   console.log("Ekza Space · " + origin + "/characters.html");
-  if (url) console.log("Local planets · " + origin + "/space/1#planets");
+  if (url) {
+    console.log("Meet Orbit Kitten · " + origin + "/space/1");
+    console.log("Local planets · " + origin + "/space/1#planets");
+  }
   let stopping = false;
   async function operate() {
     const poll = createWorker({
       EKZA_URL: origin,
       EKZA_NODE_KEY: gateway.pair("local-operator"),
       EKZA_NODE_NAME: process.platform === "darwin" ? "Studio Mac" : "Studio PC",
-      EKZA_MODEL: process.env.EKZA_MODEL || "gemma3:4b",
+      EKZA_MODEL: model,
     });
     let last = "";
     while (!stopping) {
@@ -130,7 +137,17 @@ mkdirSync(root, { mode: 0o700, recursive: true });
 if (!process.argv.includes("--skip-build")) await build(options);
 if (withRooms) {
   const { withRoomServer } = await import("../testing/room-server.mjs");
-  await withRoomServer(serve, { allowEmpty: true });
+  const guide = new HallGuide({
+    filename: join(root, "hall.sqlite"),
+    brain: createGuideBrain({ model: withOllama ? model : undefined }),
+  });
+  const listener = await listenForRoom(guide);
+  try {
+    await withRoomServer(room => serve(room, guide), { allowEmpty: true, guide: listener });
+  } finally {
+    await listener.close();
+    guide.close();
+  }
 } else {
   await serve();
 }

@@ -1,4 +1,6 @@
-import { tr } from "../../i18n";
+import { addressedToGuide } from "./guideAddress.mjs";
+import { post } from "../characters/api";
+import { language, tr } from "../../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { ChatEntry } from "../../components/ChatPanel";
@@ -8,7 +10,8 @@ import type { ChatBubbleState, RemoteClients } from "../../world/types";
 
 const CHAT_BUBBLE_MS = 5000;
 const CHAT_ACK_MS = 8000;
-type PendingChat = { input: string; socketId?: string };
+export const kittenId = "ekza:kitten";
+type PendingChat = { input: string; guide: boolean; socketId?: string };
 const SEND_ERRORS = {
   rate_limited: tr("Sending too quickly. Wait a moment and try again."),
   wrong_room: tr("You left the room. Your message was not sent."),
@@ -23,6 +26,7 @@ type UseWorldChatOptions = {
   clients: RemoteClients;
   enabled?: boolean;
   roomId?: string;
+  guideEnabled?: boolean;
 };
 
 export function useWorldChat({
@@ -31,11 +35,19 @@ export function useWorldChat({
   clients,
   enabled = true,
   roomId,
+  guideEnabled = false,
 }: UseWorldChatOptions) {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, updateInput] = useState("");
   const [sending, setSending] = useState(false);
   const [chatFailure, setChatFailure] = useState("");
+  const [awaitingGuide, setAwaitingGuide] = useState(false);
+  const questionId = useRef<string | undefined>(undefined);
+  const waitForGuide = useCallback((id?: string) => {
+    questionId.current = id;
+    setAwaitingGuide(!!id);
+  }, []);
+  const visit = useRef("");
   const pending = useRef<PendingChat | null>(null);
   const setChatInput = (text: string) => {
     updateInput(text);
@@ -49,9 +61,10 @@ export function useWorldChat({
       setChatFailure(SEND_ERRORS[result?.error ?? "unconfirmed"] ?? SEND_ERRORS.unconfirmed);
       return;
     }
+    if (attempt.guide) waitForGuide(result.messageId);
     updateInput(current => current === attempt.input ? "" : current);
     setChatFailure("");
-  }, []);
+  }, [waitForGuide]);
   const [chatLog, setChatLog] = useState<ChatEntry[]>([]);
   const [chatTyping, setChatTyping] = useState(false);
   const [chatBubbles, setChatBubbles] = useState<Record<string, ChatBubbleState>>(
@@ -66,22 +79,75 @@ export function useWorldChat({
     clientsRef.current = clients;
   }, [clients]);
 
-  const handleSendChat = () => {
+  const handleSendChat = async () => {
     if (!socketClient?.connected || !enabled || pending.current) return;
     const message = chatInput.trim();
     if (!message) return;
 
     const nickname = charName.trim() || tr("Unknown");
-    const attempt = { input: chatInput, socketId: socketClient.id };
+    const ask = guideEnabled && addressedToGuide(message);
+    if (ask && awaitingGuide) return;
+    const attempt = { input: chatInput, socketId: socketClient.id, guide: ask };
     pending.current = attempt;
     setSending(true);
     setChatFailure("");
     setChatOpen(true);
+    let guide;
+    if (import.meta.env.MODE === "characters" && ask) {
+      try {
+        visit.current ||= crypto.randomUUID();
+        const { ticket } = await post<{ ticket: string }>("guide/ticket", { visit: visit.current });
+        guide = { ticket, lang: language };
+      } catch {
+        if (pending.current === attempt) {
+          finish(attempt);
+          setChatFailure(tr("Котик занят. Вопрос не отправлен. Попробуйте ещё раз."));
+        }
+        return;
+      }
+      if (pending.current !== attempt) return;
+      if (!socketClient.connected || socketClient.id !== attempt.socketId) {
+        finish(attempt, { ok: false, error: "wrong_room" });
+        return;
+      }
+    }
     socketClient.timeout(CHAT_ACK_MS).emit(
-      REALTIME_EVENTS.chatMessage, { message, nickname, roomId },
+      REALTIME_EVENTS.chatMessage, { message, nickname, roomId, guide },
       (error, result) => finish(attempt, error ? undefined : result)
     );
   };
+
+  useLayoutEffect(() => {
+    if (pending.current?.guide) {
+      pending.current = null;
+      setSending(false);
+    }
+    waitForGuide(undefined);
+    visit.current = "";
+  }, [guideEnabled, waitForGuide]);
+
+  const failedReply = useCallback((id: string) => {
+    if (questionId.current !== id) return;
+    waitForGuide();
+    setChatFailure(tr("Вопрос уже в чате. Котик пока не ответил."));
+  }, [waitForGuide]);
+
+  useEffect(() => {
+    // Listen before sending. A rejection can immediately follow the ACK.
+    if (!guideEnabled || !socketClient) return;
+    const unavailable = (event: {roomId: string; replyTo: string}) => {
+      if (event.roomId === roomId) failedReply(event.replyTo);
+    };
+    socketClient.on(REALTIME_EVENTS.guideUnavailable, unavailable);
+    return () => { socketClient.off(REALTIME_EVENTS.guideUnavailable, unavailable); };
+  }, [socketClient, guideEnabled, failedReply, roomId]);
+
+  useEffect(() => {
+    const id = questionId.current;
+    if (!id) return;
+    const timer = window.setTimeout(() => failedReply(id), 25_000);
+    return () => window.clearTimeout(timer);
+  }, [awaitingGuide, failedReply]);
 
   useLayoutEffect(() => {
     setChatOpen(false);
@@ -105,7 +171,7 @@ export function useWorldChat({
     }
 
     // Server payload is always `{ id, nickname, message }` where `id` is the
-    // sender's socket id assigned by the server — never client-supplied.
+    // socket ID or reserved guide ID assigned by the server.
     const handleChatMessage = (payload: ChatMessagePayload) => {
       if (!payload || typeof payload.message !== "string") return;
       const id = typeof payload.id === "string" ? payload.id : "";
@@ -126,9 +192,14 @@ export function useWorldChat({
 
       const receivedAt = Date.now();
       const messageKey = payload.messageId ?? ++messageCounter.current;
-      setChatLog((prev) =>
-        [...prev, { messageKey, id, nickname, message, receivedAt }].slice(-MAX_CHAT_LOG)
-      );
+      const fromGuide = guideEnabled && id === kittenId;
+      if (fromGuide && payload.replyTo === questionId.current) waitForGuide();
+      setChatLog((prev) => {
+        const answerTo = fromGuide && prev.find(row => row.messageKey === payload.replyTo);
+        const entry: ChatEntry = { messageKey, id, nickname, message, receivedAt };
+        if (fromGuide) entry.guide = { action: payload.action, to: answerTo ? answerTo.nickname : undefined };
+        return [...prev, entry].slice(-MAX_CHAT_LOG);
+      });
 
       if (!id) return;
 
@@ -157,9 +228,10 @@ export function useWorldChat({
     return () => {
       socketClient.off(REALTIME_EVENTS.chatMessage, handleChatMessage);
     };
-  }, [charName, socketClient, enabled, roomId, finish]);
+  }, [charName, socketClient, enabled, roomId, finish, guideEnabled, waitForGuide]);
 
   return {
+    awaitingGuide,
     sending,
     chatFailure,
     chatBubbles,

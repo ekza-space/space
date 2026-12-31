@@ -177,6 +177,7 @@ button[aria-pressed="true"] {
   padding: 20px 6px 12px;
 }
 .links {
+  flex-wrap: wrap;
   justify-content: start;
   color: var(--tint);
   font-size: 14px;
