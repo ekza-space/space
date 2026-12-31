@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 1.5.0 · Web
+## 1.5.0 · Web · space.ekza.io · 2026-12-31 · [9446a24](https://github.com/ekza-space/space/commit/9446a242194417410fcd0f456bdb97da067cf9d4)
 
 - Web · Orbit Kitten replies in the public feed with the player's name. Pick a name with @ or reply directly to a message. New messages have an unread indicator and speech sits closer to each avatar.
 - Web · Ask Kitten for private, on-device tips. They use built-in replies, stay out of public chat and disappear when you leave the conversation.
