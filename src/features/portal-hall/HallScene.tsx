@@ -18,6 +18,7 @@ import GateSurfaces from "./GateSurfaces";
 import modelUrl from "./hall.glb?url";
 import collisionUrl from "./collision.glb?url";
 
+const HallResidents = import.meta.env.MODE === "characters" ? lazy(() => import("./HallResidents")) : null;
 const HallKitten = import.meta.env.MODE === "characters" ? lazy(() => import("./HallKitten")) : null;
 
 type Props = { session: HallSession; enabled: boolean; followTarget: Vector3 };
@@ -257,6 +258,9 @@ export default function HallScene({
     <IslandScenery />
     {HallKitten && guide && <Suspense fallback={null}>
       <HallKitten session={session} cycle={cycle} enabled={enabled && !guide.hidden} mobile={mobile} {...guide} />
+    </Suspense>}
+    {HallResidents && guide && <Suspense fallback={null}>
+      <HallResidents session={session} cycle={cycle} enabled={enabled && !guide.hidden} mobile={mobile} />
     </Suspense>}
     <MeadowScene cycle={cycle} session={session} mobile={mobile} grassInstances={grassInstances} visibleGrass={visibleGrass} />
     <GateSurfaces daylight={cycle.daylight} session={session} enabled={enabled} mobile={mobile} />

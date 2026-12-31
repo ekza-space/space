@@ -1,0 +1,83 @@
+.hall-resident button {
+  position: absolute;
+  bottom: 1px;
+  transform: translateX(-50%);
+  display: grid;
+  align-items: end;
+  width: max-content;
+  min-height: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hall-resident span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 154px;
+  border-radius: 999px;
+  padding: 3px 4px 3px 11px;
+  background: #101732f5;
+  border: 1px solid var(--resident-tint);
+  box-shadow: 0 3px 12px #16082e40;
+  color: #fff;
+  font:
+    650 13px/1.35 system-ui,
+    sans-serif;
+}
+
+.hall-resident small {
+  color: var(--resident-tint);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.hall-resident bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hall-resident svg {
+  background: var(--resident-tint);
+  color: #101732;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  flex: none;
+  padding: 4px;
+}
+
+.hall-resident button:is(:hover, :focus-visible) span {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+
+@media (max-width: 540px), (max-height: 540px) {
+  .hall-resident span {
+    gap: 5px;
+    max-width: min(120px, 42vw);
+    padding-left: 8px;
+    font-size: 12px;
+  }
+}
+
+.hall-resident[data-far] button:not(:hover, :focus-visible) span {
+  padding: 3px;
+}
+
+.hall-resident[data-far] button:not(:hover, :focus-visible) :is(small, bdi) {
+  display: none;
+}
+
+@media (max-width: 359px) {
+  .hall-resident span {
+    max-width: 76px;
+  }
+
+  .hall-resident small {
+    display: none;
+  }
+}

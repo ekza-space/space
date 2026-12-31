@@ -37,16 +37,28 @@ function Camera({ theme, furnished }: { theme: Theme; furnished: boolean }) {
   );
 }
 
-function Character({ avatar, motion }: Pick<StageProps, "avatar"> & { motion: boolean }) {
+export function StageCharacter({ avatar, motion }: Pick<StageProps, "avatar"> & { motion: boolean }) {
   const kitten = avatar === "kitten";
   const asset = useLoader(GLTFLoader, kitten ? KITTEN_AVATAR.url : ORBIT_AVATAR.url);
-  const { model, mixer } = useMemo(() => {
+  const { model, mixer, sleeves } = useMemo(() => {
     const model = clone(asset.scene);
+    const sleeves: T.BufferGeometry[] = [];
     model.traverse((o) => {
       if (o instanceof T.Mesh) o.castShadow = true;
+      if (!kitten || !(o instanceof T.SkinnedMesh) || o.material.name !== "Citrine") return;
+      // The greeting bends long triangles of the orange arms through the knit.
+      // Tuck just the hidden skin onto the sleeve axis in the kitten's bind pose.
+      // SkeletonUtils shares geometry with the live hall, so edit a private copy.
+      o.geometry = o.geometry.clone();
+      sleeves.push(o.geometry);
+      const { position, skinIndex } = o.geometry.attributes;
+      for (let i = 0; i < position.count; i++) {
+        const joint = o.skeleton.bones[skinIndex.getX(i)].name;
+        if (/(UpperArm|Shoulder|chest)$/.test(joint)) position.setXYZ(i, position.getX(i), 0.473, 0);
+      }
     });
-    return { model, mixer: new T.AnimationMixer(model) };
-  }, [asset]);
+    return { model, mixer: new T.AnimationMixer(model), sleeves };
+  }, [asset, kitten]);
   const head = useMemo(() => model.getObjectByName("head"), [model]);
   const face = useRef<T.Group>(null!);
   const elapsed = useRef(0);
@@ -65,8 +77,9 @@ function Character({ avatar, motion }: Pick<StageProps, "avatar"> & { motion: bo
         if (o instanceof T.SkinnedMesh) skeletons.add(o.skeleton);
       });
       skeletons.forEach((s) => s.dispose());
+      sleeves.forEach((g) => g.dispose());
     };
-  }, [asset, mixer, model, kitten]);
+  }, [asset, mixer, model, kitten, sleeves]);
 
   useFrame((_, dt) => {
     const t = (elapsed.current += motion ? Math.min(dt, 0.08) : 0);
@@ -190,7 +203,7 @@ function Scene({ avatar, props, style, turn }: StageProps & { turn: Turn }) {
       <group ref={root}>
         <Plinth theme={style} furnished={furnished} />
         <Suspense fallback={null}>
-          <Character key={avatar} avatar={avatar} motion={motion} />
+          <StageCharacter key={avatar} avatar={avatar} motion={motion} />
         </Suspense>
         <Suspense fallback={null}>
           {items.map(

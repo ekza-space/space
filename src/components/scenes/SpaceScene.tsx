@@ -7,6 +7,7 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { RoomLevel } from "../../features/world-builder/level";
 import { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { resolveAvatarWorldHeight } from "../../engine/avatar";
 import { useEngineInputStore } from "../../engine/input";
 import { releaseMovementInput, useReleaseMovementInputOnHidden } from "../../utils/useReleaseMovementInputOnHidden";
 import { useExperience } from "../../experiences/ExperienceHost";
@@ -193,6 +194,11 @@ export default function SpaceScene({
   const furnished = roomObjects.some(o => o.modelDataUrl?.startsWith("ekza:asset:"));
   const lifeSize = playingLevel || !!hall || !!workshop || editingRoom || furnished;
   const avatarScale = lifeSize ? 1 : labelTune.avatarScale;
+  // Leave the residents' faces readable between adjacent arrival slots.
+  const nameScale = hallGuide ? 0.195 : lifeSize ? undefined : labelTune.nameScale;
+  const nameOffset = (avatarHeightScale?: number) => hallGuide
+    ? resolveAvatarWorldHeight({ avatarHeightScale }) - 1.25 + 0.96
+    : lifeSize ? undefined : labelTune.nameOff;
   const [respawnRequest, setRespawnRequest] = useState(0);
   const placed = useRef(false);
   useLayoutEffect(() => {
@@ -588,8 +594,8 @@ export default function SpaceScene({
           onPosition={handleLocalPlayerPosition}
           onMovement={publishMovement}
           avatarScale={avatarScale}
-          nameOffset={lifeSize ? undefined : labelTune.nameOff}
-          nameScale={lifeSize ? undefined : labelTune.nameScale}
+          nameOffset={nameOffset(avatarHeightScale)}
+          nameScale={nameScale}
           chatOffset={lifeSize ? undefined : labelTune.chatOff}
           chatScale={lifeSize ? undefined : labelTune.chatScale}
           onAvatarLoadingChange={onAvatarLoadingChange}
@@ -625,8 +631,8 @@ export default function SpaceScene({
                   playerName={name}
                   isLocalPlayer={false}
                   chatMessage={chatMessage}
-                  nameOffset={lifeSize ? undefined : labelTune.nameOff}
-                  nameScale={workshop ? 0.26 : lifeSize ? undefined : labelTune.nameScale}
+                  nameOffset={nameOffset(remoteAvatarHeightScale)}
+                  nameScale={workshop ? 0.26 : nameScale}
                   chatOffset={lifeSize ? undefined : labelTune.chatOff}
                   chatScale={lifeSize ? undefined : labelTune.chatScale}
                   groundOffset={1.25}

@@ -13,6 +13,15 @@ For both local inference and playable rooms, run `npm run characters -- --local 
 
 To contribute from a separate session, pair an operator in Studio and run `npm run characters:worker -- --pair` in another terminal. Paste the key at the hidden prompt. Pairings expire when Studio stops. Each worker uses its own local Ollama. A character's author can recommend an online operator or clear the preference. The player chooses the operator for each request.
 
+## Character Workshop
+
+Run `npm run characters -- --rooms --local`. Open the [workshop](http://127.0.0.1:7195/characters.html?room=workshop) from the Portal Hall map (the person with a plus sign) or Character Studio. The workshop is a dedicated 3D editor for the local hall.
+
+1. Give the resident an appearance, name, role and goal. Choose what motivates them and adjust empathy, resolve, curiosity and speaking style. **My characters** also lets you start a copy of one of your room designers. This copies their look, up to 24 characters of the name and up to 120 characters of the description. Design jobs, operator choices and credit accounting stay with the original.
+2. To import, use **Kepos → Open file** and choose a Scene JSON export with two to four participants. Try the [sample scene](https://github.com/wotori/Kepos/blob/920b261/tools/kepos-core/npc/examples/scene.json). Pick one character and check the draft. Only the selected profile fields are used. The file stays in the browser. The hall provides the setting, guest and fresh relationships. Missing traits start at 50.
+3. **Test a line** rehearses a single response. **Save** keeps a private draft. **Send to hall** saves the character and opens Portal Hall. Up to three residents can visit at once, one at a time per browser profile, for seven days. The local studio keeps the draft after that. Open the workshop and choose **Recall** to bring one back early. A change to the profile starts fresh relationships.
+4. Open [Portal Hall](http://127.0.0.1:7195/space/1) in another browser profile on this computer. The avatar and its NPC tag appear near the entrance or on either side of the steps within a few seconds. Tap to talk. The public Orbit Kitten guide remains separate. Choose **My characters → My conversations** to review earlier exchanges, including those with residents who have left, or clear a conversation and its memory. Losing the browser cookie loses access to drafts and history. Treat role descriptions and goals as public information since a resident can mention them.
+
 ## Resident service and Kepos
 
 The optional [Kepos NPC engine](https://github.com/wotori/Kepos/tree/920b261/tools/kepos-core/npc) runs as a local Rust process for a single visitor turn. The tested protocol is `kepos.npc/1`. Build the CLI in a trusted Kepos checkout with `make kepos-npc`. The launcher looks under `../../dev-os` or `../../Kepos` relative to the Core checkout for `tools/kepos-core/target/release/kepos-npc`. Set `EKZA_NPC_BINARY` to a trusted absolute path to override this, or `off` to disable discovery. No Kepos web server, package installation or change to the multiplayer server is required.

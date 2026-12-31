@@ -1,7 +1,7 @@
 import { HallAccount } from "./HallAccount";
 import { LightPicker } from "./LightPicker";
 import { LanguagePicker } from "../../i18n/LanguagePicker";
-import { tr } from "../../i18n";
+import { language, tr } from "../../i18n";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useEngineInputStore } from "../../engine/input";
 import { releaseMovementInput } from "../../utils/useReleaseMovementInputOnHidden";
@@ -139,6 +139,14 @@ function MapView({ session, enter, library, facility }: { facility: () => void; 
       title={tr("Visit a new gate")}>
       <Symbol name="shuffle"/><span>{tr("Surprise me")}<small>{explored.length} / {gates.length} {tr("explored")}</small></span>
     </button>
+    {import.meta.env.MODE === "characters" && <button className="hall-pill hall-workshop"
+      aria-label={tr("Мастерская персонажей")} title={tr("Мастерская персонажей")}
+      onClick={() => location.assign("/characters.html?room=workshop&lang=" + language)}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+        <circle cx="9" cy="8" r="4"/><path d="M2 20v-1a7 6 0 0114 0v1M19 5v8M15 9h8"/>
+      </svg>
+      <span>{tr("Мастерская")}</span><small aria-hidden="true">NPC</small>
+    </button>}
     {import.meta.env.MODE !== "guest" && <button className="hall-pill hall-compute" onClick={facility} aria-label={tr("Серверная")}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2 3h20v7H2zM2 14h20v7H2zM5 6.5h2M5 17.5h2M13 6.5h6M13 17.5h6"/></svg>
       <span>{tr("Серверная")}</span>

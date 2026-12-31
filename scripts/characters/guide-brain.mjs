@@ -40,11 +40,11 @@ const tips = {
   },
   characters: {
     match:
-      /персонаж|геро[йяе]|декоратор|студи[ияю] гер|\b(characters?|designer|npc)\b|角色工作室|创建角色|设计师/,
+      /персонаж|геро[йяе]|декоратор|мастерск|студи[ияю] гер|\b(characters?|workshop|designer|npc)\b|角色工坊|角色工作室|创建角色|设计师/,
     action: "characters",
-    ru: "В Студии героев нажми «Создать героя». Выбери Orbit или котёнка, задай характер и стиль комнаты. Попробуй бесплатный шаблон или попроси модель придумать эскиз по твоему описанию.",
-    en: "Choose Create character in Character Studio. Pick Orbit or a kitten, describe their personality and pick a room style. Try a free preset or ask a model to design from your brief.",
-    zh: "在「角色工作室」点「创建角色」，选 Orbit 或小猫，设定性格和房间风格。可以试试免费模板，也可以让模型按你的描述设计。",
+    ru: "В Студии героев открой «Мастерскую персонажей». Выбери облик, задай характер и цель, попробуй реплику и нажми «Отправить в зал». Здесь нажми на имя с меткой NPC, чтобы поговорить. Декораторы создают эскизы в самой студии.",
+    en: "Open Character Workshop in Character Studio. Pick a look, set traits and a goal, test a line and tap Send to hall. Tap a name marked NPC here for a chat. Designers create room layouts in the studio.",
+    zh: "从角色工作室进入角色工坊。选择外观，设置性格和目标，试聊后点击「送到大厅」。点标有 NPC 的名字就能聊天。设计师可在工作室设计房间。",
   },
   furnish: {
     match:

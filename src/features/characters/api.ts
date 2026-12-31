@@ -58,7 +58,7 @@ export async function post<T>(path: string, data = {}): Promise<T> {
     body: JSON.stringify(data),
     credentials: "same-origin",
     redirect: "error",
-    signal: AbortSignal.timeout(path === "ask" ? 65_000 : 9_000),
+    signal: AbortSignal.timeout(["ask", "resident/talk", "resident/preview"].includes(path) ? 65_000 : 9_000),
   });
   const reply = await res.json();
   if (!res.ok) throw new Error(reply.error ?? "Studio unavailable.");

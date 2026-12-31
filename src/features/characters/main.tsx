@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/manrope";
 import { LanguagePicker } from "../../i18n/LanguagePicker";
@@ -200,6 +200,7 @@ function App() {
           )}
           {state.roomsEnabled && (
             <div className="links">
+              <a href={"/characters.html?room=workshop&lang=" + language}>{tr("Мастерская персонажей")} ↗</a>
               <a href={"/space/1?lang=" + language}>{tr("Portal Hall")} ↗</a>
               <a href={"/space/1?lang=" + language + "#compute"}>{tr("Серверная")} ↗</a>
               <a href={"/space/1?lang=" + language + "#planets"}>{tr("Планеты")} ↗</a>
@@ -257,4 +258,14 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("studio")!).render(<App />);
+const workshop = new URLSearchParams(location.search).get("room") === "workshop";
+const Workshop = lazy(() => import("./Workshop"));
+createRoot(document.getElementById("studio")!).render(
+  workshop ? (
+    <Suspense fallback={<div className="empty">{tr("Открываем студию…")}</div>}>
+      <Workshop boundary={SceneBoundary} />
+    </Suspense>
+  ) : (
+    <App />
+  )
+);

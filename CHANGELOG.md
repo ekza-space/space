@@ -4,8 +4,9 @@
 
 ### Web · Local Character Studio
 
+- Open Character Workshop on the Portal Hall map. Create a resident from scratch, import a participant from a Kepos scene or copy your room designer. Preview a line, send the character into the hall and recall them for editing.
+- Tap an NPC to start a personal conversation. Review or clear it in My characters. Each browser profile has its own conversation history for up to 30 days.
 - Local residents can remember individual visitors and react to help, disagreement and reconciliation. The optional Kepos engine tracks trust and tension. This pilot uses no design credits.
-
 - Meet Orbit Kitten in Portal Hall. Tap the waving guide or start a public question with @Kitten for tips and shortcuts to rooms and games. The local model can also chat freely.
 - Review or clear your own guide conversations under Chat → History. The pilot saves these exchanges for analysis for 30 days. Ordinary room messages are excluded.
 - Create an Orbit or Orbit Kitten room designer with a personality and a preferred computer. Share the character with another browser profile on the same studio.

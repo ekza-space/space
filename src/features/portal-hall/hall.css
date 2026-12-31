@@ -271,3 +271,24 @@
   .hall-planets svg {display:none;}
   .hall-account bdi {max-width:52px;}
 }
+
+.hall-workshop {
+  bottom:calc(env(safe-area-inset-bottom) + 21px);height:48px;min-width:44px;
+  padding:0 16px;justify-content:center;left:calc(50% + 5px);
+}
+.hall-workshop small {display:none}
+.hall-workshop svg {width:21px;height:21px;color:#c7afff}
+.hall-workshop + .hall-compute {left:calc(50% - 5px);transform:translateX(-100%)}
+@media (max-height:540px) and (orientation:landscape) {
+  .hall-workshop {bottom:calc(env(safe-area-inset-bottom) + 8px)}
+}
+@media (max-width:710px) {
+  .hall-workshop span, .hall-workshop + .hall-compute span {display:none}
+  .hall-workshop small {display:block;font-size:12px}
+  .hall-workshop {gap:4px}
+  .hall-workshop,.hall-workshop + .hall-compute {padding-inline:10px}
+}
+@media (max-width:550px) {
+  .hall-workshop {left:calc(43% + 3px)}
+  .hall-workshop + .hall-compute {left:calc(43% - 3px)}
+}

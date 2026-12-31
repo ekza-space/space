@@ -48,6 +48,7 @@ type EkzaProps = {
   routeContext?: RouteContext;
 };
 
+const ResidentChat = import.meta.env.MODE === "characters" ? lazy(() => import("../features/characters/ResidentChat")) : null;
 const HallHud = lazy(() => import("../features/portal-hall/HallHud"));
 const CosmosScene = lazy(() => import("./scenes/CosmosScene"));
 const CubeSceneView = lazy(() => import("./scenes/CubeSceneView"));
@@ -481,6 +482,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             close={hideProfile} />
         </Suspense>}
         {!game && <RoomSyncNotice sync={roomSync} />}
+        {ResidentChat && guideEnabled && <Suspense fallback={null}><ResidentChat enabled={navigationEnabled === true && !mapOpen} /></Suspense>}
         {inHall && <Suspense fallback={null}>
           <HallHud avatarPicker={avatarPicker} studio={studio.active}
             openProfile={presenceActive && localClientId ? () => showProfile(localClientId) : undefined}

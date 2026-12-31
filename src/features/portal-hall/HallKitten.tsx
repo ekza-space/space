@@ -1,19 +1,9 @@
 import { Component, Suspense, useLayoutEffect, useMemo, useRef, useEffect, useState } from "react";
-import { useFrame, useLoader } from "@react-three/fiber";
-import { Html, type CalculatePosition } from "@react-three/drei/web/Html.js";
+import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei/web/Html.js";
 import { Shadow } from "@react-three/drei/core/Shadow.js";
-import {
-  AnimationMixer,
-  Group,
-  MathUtils,
-  Mesh,
-  MeshStandardMaterial,
-  Skeleton,
-  SkinnedMesh,
-  Vector3,
-} from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { Group, MathUtils } from "three";
+import { useHallAvatar, useHallLabelPosition } from "./useHallAvatar";
 import { tr } from "../../i18n";
 import { KITTEN_AVATAR } from "../avatar/defaultAvatars";
 import type { LightCycle } from "./lightCycle";
@@ -50,66 +40,18 @@ function Guide({ session, cycle, enabled, onTalk, speech: reply, mobile }: Props
   }, [reply]);
   const speech =
     reply || (welcoming ? tr("Мяу, добро пожаловать! Нажми на меня, покажу комнаты.") : undefined);
-  const asset = useLoader(GLTFLoader, KITTEN_AVATAR.url);
   const root = useRef<Group>(null!);
   const tag = useRef<HTMLDivElement>(null);
   const reduced = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
   const motion = useRef({ target: 1, wait: 6, greeted: false, elapsed: 0 });
-  const { model, mixer, idle, walk, hello, head, fill } = useMemo(() => {
-    const model = clone(asset.scene);
-    // A soft fill keeps the face readable at night. No new scene light,
-    // extra shadow pass or changes to another player's shared kitten.
-    const fill = new Map<MeshStandardMaterial, MeshStandardMaterial>();
-    model.traverse((o) => {
-      if (!(o instanceof Mesh) || !(o.material instanceof MeshStandardMaterial)) return;
-      const base = o.material;
-      if (!fill.has(base)) {
-        const material = base.clone();
-        material.emissiveMap = base.map;
-        fill.set(base, material);
-      }
-      o.material = fill.get(base);
-    });
-    const mixer = new AnimationMixer(model);
-    const action = (name: string) => mixer.clipAction(asset.animations.find((c) => c.name.startsWith(name))!);
-    return {
-      model,
-      mixer,
-      fill,
-      idle: action("idle"),
-      walk: action("walk"),
-      hello: action("Hop and Hello"),
-      head: model.getObjectByName("head")!,
-    };
-  }, [asset]);
+  const { model, mixer, idle, action, head, light } = useHallAvatar(KITTEN_AVATAR.url);
+  const walk = action("walk");
+  const hello = action("Hop and Hello");
+  const project = useHallLabelPosition(speech ? 123 : 86);
 
   useLayoutEffect(() => {
-    idle.play();
     walk.setEffectiveWeight(0).play();
-    const skeletons = new Set<Skeleton>();
-    model.traverse((o) => {
-      if (o instanceof SkinnedMesh) skeletons.add(o.skeleton);
-    });
-    return () => {
-      mixer.stopAllAction();
-      // Suspense can replay layout effects when another guest loads.
-      // Keep bindings with their private mixer for as long as actions live.
-      fill.forEach((material) => material.dispose());
-      skeletons.forEach((skeleton) => skeleton.dispose());
-    };
-  }, [model, mixer, idle, walk, fill]);
-
-  // Keep the speech bubble inside the screen at portrait aspect ratios.
-  // Stop clamping once the kitten itself moves out of view.
-  const project = useMemo<CalculatePosition>(() => {
-    const point = new Vector3();
-    return (object, camera, { width, height }) => {
-      point.setFromMatrixPosition(object.matrixWorld).project(camera);
-      const inset = Math.min(width / 2, speech ? 123 : 86);
-      const x = MathUtils.clamp(((1 + point.x) * width) / 2, inset, width - inset);
-      return [Math.abs(point.x) <= 1 ? x : -300, ((1 - point.y) * height) / 2];
-    };
-  }, [speech]);
+  }, [walk]);
 
   useFrame(({ camera }, delta) => {
     const group = root.current;
@@ -129,10 +71,7 @@ function Guide({ session, cycle, enabled, onTalk, speech: reply, mobile }: Props
       tag.current.style.opacity = String(1 - MathUtils.smoothstep(distance, 9, 13));
     }
     if (!group.visible) return;
-    const bounce = 0.24 * (1 - cycle.daylight.value);
-    fill.forEach((material, base) =>
-      material.emissive.copy(base.color).multiplyScalar(bounce).add(base.emissive)
-    );
+    light(cycle.daylight.value);
     const dt = Math.min(delta, 0.08);
     m.elapsed += dt;
     if (!m.greeted && distance < 9.5) {
@@ -176,7 +115,7 @@ function Guide({ session, cycle, enabled, onTalk, speech: reply, mobile }: Props
     mixer.update(reduced.matches ? 0 : dt);
     if (!reduced.matches && !walking && !wave) {
       const tilt = speech ? 0.055 * Math.sin(m.elapsed * 7) : 0;
-      head.rotation.set(-0.11 - tilt, 0.035 * Math.sin(m.elapsed), 0.11 * Math.sin(m.elapsed * 1.3), "YXZ");
+      head?.rotation.set(-0.11 - tilt, 0.035 * Math.sin(m.elapsed), 0.11 * Math.sin(m.elapsed * 1.3), "YXZ");
     }
   }, -0.5);
 
