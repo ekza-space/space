@@ -18,6 +18,7 @@
       "@ekza/ts-sdk/web": [
         "node_modules/@ekza/ts-sdk/dist/web.d.ts"
       ],
+      "@ekza/ts-sdk/passport": ["node_modules/@ekza/ts-sdk/dist/passport.d.ts"],
       "@ekza/ts-sdk/catalog": [
         "node_modules/@ekza/ts-sdk/dist/catalog.d.ts"
       ]

@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { installPractice } from './scripts/omoba-package.mjs';
 import { build as bundleNode } from 'esbuild';
 import { defineConfig, loadEnv } from 'vite';
 import { DEFAULT_AVATARS } from './src/features/avatar/defaultAvatars';
@@ -8,7 +9,7 @@ import { guestRooms } from './src/features/guest/rooms';
 import react from '@vitejs/plugin-react';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
     resolve: {
         // Linked workspace SDKs must resolve injected shims and shared runtime
         // packages from this host app, including during a production build.
@@ -16,6 +17,20 @@ export default defineConfig(({ mode }) => ({
     },
     plugins: [
         react(),
+        {
+            name: 'ekza-omoba-practice',
+            apply: (_, env) => env.mode !== 'guest',
+            async buildStart() {
+                if (command === 'build') await installPractice(join(process.cwd(), 'public/games/omoba'));
+            },
+            configureServer(server) {
+                let ready: Promise<void> | undefined;
+                server.middlewares.use('/games/omoba', (_req, _res, next) => {
+                    ready ??= installPractice(join(process.cwd(), 'public/games/omoba'));
+                    ready.then(() => next(), error => { ready = undefined; next(error); });
+                });
+            },
+        },
         {
             name: 'ekza-education-client',
             apply: (_, env) => env.command === 'build' && env.mode !== 'guest',

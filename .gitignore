@@ -10,3 +10,7 @@ tmp*.tsx
 .env
 .env.local
 .env.*.local
+
+# Pinned OMOBA practice package
+/public/games/omoba/
+/public/games/.practice-*/
