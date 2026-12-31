@@ -35,14 +35,7 @@ export function manifestDigest(model, digest) {
 
 export function gpu({ model, digest, port, request = fetch }) {
   if (!/^[a-f0-9]{64}$/.test(digest)) throw invalid();
-  const checked = async (url, init) => {
-    const res = await request(url, init);
-    if (url.pathname !== "/api/tags" || !res.ok) return res;
-    const body = await res.json();
-    if (!body.models?.some((m) => m.name === model && m.digest === digest)) throw invalid();
-    return { ok: true, json: async () => body };
-  };
-  const ollama = createLocalModel(model, checked, port);
+  const ollama = createLocalModel(model, request, port, digest);
   const generate = (input, signal) =>
     ollama.generate({ ...input, options, think: false, keep_alive: "15m" }, signal);
   async function available() {

@@ -1,17 +1,8 @@
-function remote(info) {
-  return [info, info?.details].some(
-    (row) =>
-      row &&
-      (row.remote_host ||
-        row.remote_model ||
-        row.cloud ||
-        [row.name, row.model, row.parent_model].some((value) => /cloud/i.test(value)))
-  );
-}
+import { inspectLocalModel } from "../gpu/ollama.mjs";
 
 // Studio designs and hall conversations must stay on the configured machine.
 // Never send player text to a substitute model, cloud tag or redirect.
-export function createLocalModel(model, request = fetch, port = 11434) {
+export function createLocalModel(model, request = fetch, port = 11434, expectedDigest) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid local Ollama port.");
   const origin = "http://127.0.0.1:" + port;
   if (
@@ -35,24 +26,9 @@ export function createLocalModel(model, request = fetch, port = 11434) {
     return res.json();
   }
 
-  let digest;
+  let digest = expectedDigest;
   async function checkLocal(signal) {
-    const res = await request(new URL("/api/tags", origin), { redirect: "error", signal });
-    if (!res.ok) throw new Error("Local Ollama unavailable.");
-    const tag = (await res.json()).models?.find((item) => item.name === model);
-    if (
-      !tag ||
-      remote(tag) ||
-      !(tag.size > 0) ||
-      !/^[a-f0-9]{64}$/.test(tag.digest) ||
-      (digest && tag.digest !== digest)
-    ) {
-      throw new Error("Expected the installed local model.");
-    }
-    const info = await post("/api/show", { model }, signal);
-    if (remote(info) || !Array.isArray(info.capabilities) || !info.capabilities.includes("completion")) {
-      throw new Error("Expected local text generation.");
-    }
+    const tag = await inspectLocalModel({ origin, model, digest, signal, request });
     // Another hall request can finish its first verification while we await show.
     if (digest && tag.digest !== digest) throw new Error("Local model changed.");
     digest = tag.digest;

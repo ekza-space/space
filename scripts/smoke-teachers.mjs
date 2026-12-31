@@ -11,6 +11,7 @@ import { start, generate } from "./teachers/worker.mjs";
 const key = randomBytes(32).toString("hex");
 const requests = [];
 const model = createServer(async (req, res) => {
+  if (req.url === "/api/show") return res.end(JSON.stringify({ capabilities: ["completion"] }));
   if (req.url === "/api/tags")
     return res.end(JSON.stringify({ models: [{ name: MODEL, digest: BUILD, size: 1 }] }));
   let raw = "";

@@ -1,6 +1,7 @@
 // No relay, socket or enrollment side effects. These checks are shared by
 // personal integrations and the education worker.
 import { availableParallelism } from "node:os";
+import { inspectLocalModel } from "./ollama.mjs";
 import { MODEL, BUILD } from "../teachers/model.mjs";
 
 // Pin each personal variant independently. Ollama's short 26b tag can also
@@ -39,34 +40,9 @@ export function endpoint(input) {
 }
 // The education worker always uses the original build.
 export async function verifyLocal(config, signal) {
-  return verifyBuild(config, signal, defaultBuild);
-}
-
-async function verifyBuild(config, signal, build) {
-  const base = endpoint(config.baseURL);
-  const url = new URL(base);
-  if (
-    config.provider !== "ollama" ||
-    !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
-    url.pathname !== "/" ||
-    config.apiKeyEnv
-  )
-    throw Error("Use a local Ollama daemon.");
-  const res = await fetch(base + "/api/tags", { redirect: "error", signal: probeSignal(signal) });
-  if (!res.ok) throw Error("Local Ollama unavailable.");
-  const data = await res.json();
-  const found = data.models?.find((m) => m.name === config.model);
-  if (
-    config.model !== build.model ||
-    found?.digest !== build.digest ||
-    !found ||
-    !found.size ||
-    found.remote_model ||
-    found.remote_host ||
-    found.details?.remote_host ||
-    /cloud/i.test(found.name)
-  )
-    throw Error("Install the approved local Gemma 26B build.");
+  if (config.provider !== "ollama" || config.apiKeyEnv) throw Error("Use a local Ollama daemon.");
+  if (config.model !== defaultBuild.model) throw Error("Install the approved local Gemma 26B build.");
+  await inspectLocalModel({ origin: endpoint(config.baseURL), ...defaultBuild, signal: probeSignal(signal) });
 }
 
 // Fixed on the host. Applications can pass chat messages and a cancellation
@@ -83,27 +59,11 @@ export function privateGpu({ port = 11434, contextSize = 4096, model = MODEL } =
   )
     throw Error("Invalid local GPU configuration.");
   const baseURL = "http://127.0.0.1:" + port;
-  const config = { provider: "ollama", model, baseURL };
   async function check(signal) {
-    await verifyBuild(config, signal, build);
-    const res = await fetch(baseURL + "/api/show", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ model }),
-      redirect: "error",
-      signal: probeSignal(signal),
-    });
-    if (!res.ok) throw Error("Local model unavailable.");
-    const info = await res.json();
+    const { details } = await inspectLocalModel({ origin: baseURL, ...build, signal: probeSignal(signal) });
     if (
-      info.remote_host ||
-      info.remote_model ||
-      info.details?.remote_host ||
-      (build === mlxBuild &&
-        (info.details?.runner !== "mlx" ||
-          info.details?.family !== "gemma4" ||
-          info.details?.quantization_level !== "nvfp4")) ||
-      !info.capabilities?.includes("completion")
+      build === mlxBuild &&
+      (details?.runner !== "mlx" || details?.family !== "gemma4" || details?.quantization_level !== "nvfp4")
     )
       throw Error("Expected local text generation.");
   }

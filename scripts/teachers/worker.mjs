@@ -113,22 +113,7 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
     } else {
       const key = (await readFile(join(resolve(file, ".."), topic + ".key"), "utf8")).trim();
       // A stopped daemon or mistyped model must not advertise a live classroom.
-      if (config.provider === "ollama") {
-        const res = await fetch(endpoint(config.baseURL) + "/api/show", {
-          method: "POST",
-          redirect: "error",
-          signal: AbortSignal.timeout(10000),
-          headers: {
-            "content-type": "application/json",
-            ...(config.apiKeyEnv && process.env[config.apiKeyEnv]
-              ? { Authorization: "Bearer " + process.env[config.apiKeyEnv] }
-              : {}),
-          },
-          body: JSON.stringify({ model: config.model }),
-        });
-        if (!res.ok) throw Error("Ollama model not available.");
-        await res.body?.cancel();
-      }
+      await verifyLocal(config);
       start(topic, config, key);
     }
   } catch (e) {

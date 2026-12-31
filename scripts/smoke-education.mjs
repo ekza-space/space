@@ -18,6 +18,7 @@ import { contribute } from "./teachers/pool.mjs";
 const key = randomBytes(32).toString("hex");
 const model = createServer(async (req, res) => {
   res.setHeader("content-type", "application/json");
+  if (req.url === "/api/show") return res.end(JSON.stringify({ capabilities: ["completion"] }));
   if (req.url === "/api/tags")
     return res.end(JSON.stringify({ models: [{ name: MODEL, digest: BUILD, size: 10 }] }));
   let raw = "";
