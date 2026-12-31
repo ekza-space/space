@@ -8,10 +8,9 @@ import { HubSignIn } from "../ekza/HubSignIn";
 import type { Education } from "../teachers/education";
 import "./guide.css";
 
-function Command() {
+function Command({ command }: { command: string }) {
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
-  const command = volunteerCommand("all", true);
   return (
     <>
       <div className="cr-command">
@@ -32,6 +31,51 @@ function Command() {
       </div>
       {manual && <p>{tr("Выделите команду и скопируйте вручную.")}</p>}
     </>
+  );
+}
+
+function SharedGpu() {
+  const options = [
+    ["education", tr("Учебные миры")],
+    ["studio", tr("Мастерская персонажей")],
+    ["guide", "Orbit Kitten · Compute"],
+    ["guest", tr("Гости Kepos")],
+  ];
+  const [selected, setSelected] = useState<string[]>([]);
+  const start = ["node ekza-gpu-manager.mjs start", ...selected].join(" ");
+  return (
+    <details className="cr-private cr-sharing">
+      <summary>{tr("Одна GPU для нескольких приложений")}</summary>
+      <p>{tr("macOS и Linux · Node.js 22.13+. Менеджер запускает одну генерацию за раз. Личный Kepos получает следующий свободный слот.")}</p>
+      <a className="cr-download" download="ekza-gpu-manager.mjs" href="/ekza-gpu-manager.mjs">
+        ↓　{tr("Скачать")} ekza-gpu-manager.mjs
+      </a>
+      <fieldset>
+        <legend>{tr("Кому ещё разрешить вычисления на этом ПК")}</legend>
+        {options.map(([kind, label]) => (
+          <label key={kind}>
+            <input
+              type="checkbox"
+              checked={selected.includes(kind)}
+              onChange={(event) => {
+                const checked = event.currentTarget.checked;
+                setSelected((items) => checked ? [...items, kind] : items.filter((item) => item !== kind));
+              }}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      <p>{tr("Выбор меняет команду запуска. Привязка в каждом приложении остаётся отдельной. Остановите прежние программы и запустите менеджер в папке загрузки.")}</p>
+      <Command key={start} command={start} />
+      <p>{tr("В каждом другом терминале перед запуском обновлённой программы выполните команду ниже. Старые версии не соблюдают лимит.")}</p>
+      <Command command="export EKZA_GPU_SHARED=1" />
+      <p>{tr("Проверить занятость и очередь можно локально. Для паузы замените status на pause, для продолжения — на resume.")}</p>
+      <Command command="node ekza-gpu-manager.mjs status" />
+      <a href="https://github.com/ekza-space/space/blob/main/docs/compute/shared-gpu.md" target="_blank" rel="noopener noreferrer">
+        {tr("Настройка и восстановление")} ↗
+      </a>
+    </details>
   );
 }
 
@@ -74,6 +118,7 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
             ×
           </button>
         </header>
+        <SharedGpu />
         <details className="cr-private">
           <summary>{tr("Личный GPU для Kepos")}</summary>
           <p>{tr("Войдите в Kepos через Ekza и нажмите «Подключить GPU». Запустите kepos-gpu.mjs на своём компьютере с Ollama и Node.js 22.13+. Код действует пять минут. Введите его в Kepos и подтвердите свой аккаунт в терминале.")}</p>
@@ -152,7 +197,7 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
             <p>
               {tr("Выполните команду в папке загрузки. Сеанс длится 60 минут. Для остановки нажмите Ctrl+C.")}
             </p>
-            <Command />
+            <Command command={volunteerCommand("all", true)} />
             <p>
               {tr(
                 "Флаг --gpu включает подсчёт карт NVIDIA через nvidia-smi. Без него можно помогать и получать очки, но карта не появится на табло.",

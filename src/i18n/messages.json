@@ -1,4 +1,13 @@
 {
+  "Учебные миры": {"en":"Learning worlds","zh":"学习世界"},
+  "Гости Kepos": {"en":"Kepos guests","zh":"Kepos 访客"},
+  "Одна GPU для нескольких приложений": {"en":"Share one GPU across apps","zh":"多个应用共享一张 GPU"},
+  "macOS и Linux · Node.js 22.13+. Менеджер запускает одну генерацию за раз. Личный Kepos получает следующий свободный слот.": {"en":"macOS and Linux · Node.js 22.13+. The manager runs one generation at a time. Your personal Kepos request takes the next free slot.","zh":"macOS 和 Linux · Node.js 22.13+。管理器每次只运行一个生成任务。下一个空闲时段优先分配给你的个人 Kepos 请求。"},
+  "Кому ещё разрешить вычисления на этом ПК": {"en":"Also allow these workloads on this computer","zh":"允许此电脑处理以下额外任务"},
+  "Выбор меняет команду запуска. Привязка в каждом приложении остаётся отдельной. Остановите прежние программы и запустите менеджер в папке загрузки.": {"en":"Your choices update the start command. Each app still needs its own pairing. Stop older workers, then run the manager from your download folder.","zh":"选择会更新启动命令。每个应用仍需单独配对。停止旧程序后，在下载目录中启动管理器。"},
+  "В каждом другом терминале перед запуском обновлённой программы выполните команду ниже. Старые версии не соблюдают лимит.": {"en":"Run this in each other terminal before starting an updated worker. Older versions ignore the limit.","zh":"在其他每个终端中，先运行此命令，再启动更新的程序。旧版本不受此限制。"},
+  "Проверить занятость и очередь можно локально. Для паузы замените status на pause, для продолжения — на resume.": {"en":"Check usage and the queue locally. Replace status with pause to pause shared work or resume to continue.","zh":"在本机查看使用情况和队列。将 status 替换为 pause 暂停共享任务，或替换为 resume 继续。"},
+  "Настройка и восстановление": {"en":"Setup and recovery","zh":"设置与恢复"},
   "3D · Bot practice": {"zh":"3D · 人机练习","ru":"3D · Матч с ботами"},
   "5v5 · Bot practice": {"zh":"5 对 5 · 人机练习","ru":"5 на 5 · Матч с ботами"},
   "Loading arena…": {"zh":"正在载入竞技场…","ru":"Загружаем арену…"},

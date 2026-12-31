@@ -1,5 +1,8 @@
 # Private GPU for Ekza Space integrations
 
+[Coordinate this host with other local Ekza workloads](compute/shared-gpu.md) on macOS and Linux.
+
+
 The [server room guide](https://space.ekza.io/space/1#compute-guide) distributes [ekza-gpu.mjs](https://space.ekza.io/ekza-gpu.mjs). This Node ESM module is built from `scripts/gpu`. Importing it starts no listener. Both the personal client and the education worker use the Gemma model and build check in `local.mjs`. Public enrollment, scheduling, moderation and credit remain in the education worker. A private request has no relay, volunteer fallback or score.
 
 ## Sign in with Ekza

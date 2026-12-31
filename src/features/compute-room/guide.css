@@ -290,3 +290,38 @@
   overflow-wrap: anywhere;
   margin-bottom: 14px;
 }
+
+.cr-sharing fieldset {
+  margin: 14px 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.cr-sharing legend {
+  margin-bottom: 5px;
+  color: #ffbf78;
+  font-weight: 650;
+}
+.cr-sharing label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+  border-bottom: 1px solid #293844;
+  cursor: pointer;
+}
+.cr-sharing input[type="checkbox"] {
+  appearance: auto;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  min-height: 0;
+  accent-color: #94e8da;
+}
+.cr-guide .cr-sharing .cr-command code {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.cr-sharing .cr-command button {
+  flex-shrink: 0;
+}

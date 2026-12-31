@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.4.0 · Web
+
 - Web · One optional local GPU manager coordinates personal Kepos, guests, Education, character creation and the Compute guide on macOS and Linux. Personal requests take the next free slot. Separate app permissions still apply.
 
 ## 1.3.2 · Web · space.ekza.io · 2026-12-31 · [d78df09](https://github.com/ekza-space/space/commit/d78df09999b8b1c508e3dd3b6222825fbe54dfa7)
