@@ -37,8 +37,10 @@ const DEFAULT_TEXT_FONT_URL = bundledLabelFont;
 // The shared renderer equalizes raw model bounds. Core supplies the world
 // baseline and composes stable model height with temporary instance scale.
 const NAME_GAP_FRAC = 0.18; // keep the label close to its avatar in crowded rooms
-const CHAT_GAP_FRAC = 1.1; // speech bubble gap above head
-const LABEL_SCALE_FRAC = 0.5; // name / bubble text height, as a fraction of body height
+const CHAT_GAP_FRAC = 0.74; // speech bubble gap above head
+const LABEL_SCALE_FRAC = 0.5;
+const CHAT_SCALE_FRAC = 0.115;
+const CHAT_FONT_PX = 15;
 
 type PlayerNameProps = {
   onProfile?: () => void;
@@ -141,13 +143,19 @@ function PanelText({
 
   // Cap apparent size when another player walks between us and the camera.
   const eye = useMemo(() => new Vector3(), []);
-  useFrame(({ camera }) => {
+  useFrame(({ camera, size }) => {
     const group = groupRef.current;
     if (!group) return;
     group.quaternion.copy(camera.quaternion);
+    // A newly mounted bubble has not been through the renderer's matrix update yet.
+    if (panel) group.updateWorldMatrix(true, false);
     const depth = -eye.setFromMatrixPosition(group.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
     group.visible = depth > 0.5;
-    group.scale.setScalar(Math.min(scale, Math.max(0, depth) * 0.035));
+    if (!group.visible) return;
+    // Keep speech compact in CSS pixels across viewports, FOV changes and camera zoom.
+    const focalPx = 0.5 * size.height * camera.projectionMatrix.elements[5];
+    const limit = panel ? Math.min(0.038, CHAT_FONT_PX / focalPx) : 0.035;
+    group.scale.setScalar(Math.min(scale, depth * limit));
   });
 
   // Reset the measured size when the text changes so the panel re-fits.
@@ -161,13 +169,13 @@ function PanelText({
     ? [position[0], position[1] + offset, position[2]]
     : [0, offset, 0];
 
-  const PAD_X = 1.1;
-  const PAD_Y = 0.75;
+  const PAD_X = 0.85;
+  const PAD_Y = 0.56;
   const panelShape =
     panel && box && roundedRectShape(box.w + PAD_X * 2, box.h + PAD_Y * 2, 0.6);
 
   return (
-    <group ref={groupRef} position={textPos} scale={scale}
+    <group ref={groupRef} position={textPos} scale={panel ? 0 : scale}
       onClick={onProfile ? event => {
         if (event.delta > 5) return;
         event.stopPropagation();
@@ -287,7 +295,7 @@ export function UserWrapper({
   return (
     <group ref={group}>
       <PlayerName onProfile={onProfile} playerName={name} offset={radius + 0.7} />
-      <ChatBubble message={chatMessage} offset={radius + 2.5} />
+      <ChatBubble message={chatMessage} offset={radius + 2.15} scale={0.38} />
       <mesh>
         <sphereGeometry args={[radius, 16, 16]} />
         <meshStandardMaterial color="orange" />
@@ -522,7 +530,7 @@ export function Character({
   const character = (
     <>
       <PlayerName onProfile={onProfile} playerName={playerName} font={chatFont} offset={nameY} scale={nameScale ?? labelScale} />
-      <ChatBubble message={chatMessage} font={chatFont} offset={chatY} scale={chatScale ?? labelScale} />
+      <ChatBubble message={chatMessage} font={chatFont} offset={chatY} scale={chatScale ?? CHAT_SCALE_FRAC * bodyHeight} />
       <group ref={facing}>
         <Suspense fallback={placeholder}>
           {url ? (

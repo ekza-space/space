@@ -1,3 +1,4 @@
+import { hasPublicMessage, playerTag } from "./mentions.mjs";
 import { addressedToGuide } from "./guideAddress.mjs";
 import type { GuideClient } from "./guideClient";
 import { language, tr } from "../../i18n";
@@ -39,6 +40,13 @@ export function useWorldChat({
 }: UseWorldChatOptions) {
   const guideEnabled = !!guideClient;
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatView, setChatView] = useState<"room" | "quiet" | "history">("room");
+  const [unread, setUnread] = useState(false);
+  const senders = useRef(new Map<string, string>());
+  useLayoutEffect(() => {
+    if (!chatOpen || !guideEnabled) setChatView("room");
+    if (chatOpen && chatView === "room") setUnread(false);
+  }, [chatOpen, chatView, guideEnabled]);
   const [chatInput, updateInput] = useState("");
   const [sending, setSending] = useState(false);
   const [chatFailure, setChatFailure] = useState("");
@@ -93,11 +101,11 @@ export function useWorldChat({
   const handleSendChat = async () => {
     if (!socketClient?.connected || !enabled || pending.current) return;
     const message = chatInput.trim();
-    if (!message) return;
+    if (!hasPublicMessage(message)) return;
 
     const nickname = charName.trim() || tr("Unknown");
     const ask = guideEnabled && addressedToGuide(message);
-    if (ask && awaitingGuide) return;
+    if (chatView !== "room" || (ask && awaitingGuide)) return;
     const attempt = { input: chatInput, socketId: socketClient.id, guide: ask };
     pending.current = attempt;
     setSending(true);
@@ -167,6 +175,8 @@ export function useWorldChat({
     setSending(false);
     setChatFailure("");
     setChatLog([]);
+    senders.current.clear();
+    setUnread(false);
     recentGuide.current.clear();
     pendingReceipts.current.clear();
     setChatBubbles({});
@@ -216,19 +226,23 @@ export function useWorldChat({
         }
       }
       if (fromGuide && payload.replyTo === questionId.current) waitForGuide();
-      setChatLog((prev) => {
-        const answerTo = fromGuide && prev.find(row => row.messageKey === payload.replyTo);
-        const entry: ChatEntry = { messageKey, id, nickname, message, receivedAt };
-        if (fromGuide) entry.guide = { action: payload.action, to: answerTo ? answerTo.nickname : undefined };
-        return [...prev, entry].slice(-MAX_CHAT_LOG);
-      });
+      const names = senders.current;
+      if (!fromGuide && payload.messageId) {
+        names.set(payload.messageId, nickname);
+        if (names.size > MAX_CHAT_LOG) names.delete(names.keys().next().value!);
+      }
+      const to = fromGuide && payload.replyTo ? names.get(payload.replyTo) : undefined;
+      const entry: ChatEntry = { messageKey, id, nickname, message, receivedAt };
+      if (fromGuide) entry.guide = { action: payload.action, to };
+      setChatLog((prev) => [...prev, entry].slice(-MAX_CHAT_LOG));
+      if ((!chatOpen || chatView !== "room") && id !== socketClient.id) setUnread(true);
 
       if (!id) return;
 
       const expiresAt = Date.now() + CHAT_BUBBLE_MS;
       setChatBubbles((prev) => ({
         ...prev,
-        [id]: { message, expiresAt },
+        [id]: { message: to ? playerTag(to) + ", " + message : message, expiresAt },
       }));
 
       if (chatTimeouts.current[id]) {
@@ -250,7 +264,7 @@ export function useWorldChat({
     return () => {
       socketClient.off(REALTIME_EVENTS.chatMessage, handleChatMessage);
     };
-  }, [charName, socketClient, enabled, roomId, finish, guideEnabled, waitForGuide]);
+  }, [charName, socketClient, enabled, roomId, finish, guideEnabled, waitForGuide, chatOpen, chatView]);
 
   return {
     awaitingGuide,
@@ -261,6 +275,9 @@ export function useWorldChat({
     chatInputRef: chatInputRef as RefObject<HTMLInputElement | null>,
     chatLog,
     chatOpen,
+    chatView,
+    setChatView,
+    unread,
     chatTyping,
     handleSendChat,
     setChatInput,

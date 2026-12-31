@@ -15,11 +15,13 @@ function keepControlTouch(event: PointerEvent<HTMLDivElement>) {
 type MobileControlsProps = {
   controlsEnabled: boolean;
   onOpenChat?: () => void;
+  unread?: boolean;
 };
 
 export default function MobileControls({
   controlsEnabled,
   onOpenChat,
+  unread,
 }: MobileControlsProps) {
   const store = useEngineInputStore();
 
@@ -87,6 +89,9 @@ export default function MobileControls({
         <button
           type="button"
           style={{ gridArea: "chat", justifySelf: "end" }}
+          data-chat-toggle=""
+          data-unread={unread}
+          aria-label={unread ? tr("Чат, есть новые сообщения") : tr("Chat")}
           onClick={onOpenChat}
           onPointerUp={(event) => {
             // Browsers can suppress click on a second finger while walking.

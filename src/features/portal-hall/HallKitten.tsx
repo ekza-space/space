@@ -47,7 +47,7 @@ function Guide({ session, cycle, enabled, onTalk, speech: reply, mobile }: Props
   const { model, mixer, idle, action, head, light } = useHallAvatar(KITTEN_AVATAR.url);
   const walk = action("walk");
   const hello = action("Hop and Hello");
-  const project = useHallLabelPosition(speech ? 123 : 86);
+  const project = useHallLabelPosition(speech ? 110 : 86);
 
   useLayoutEffect(() => {
     walk.setEffectiveWeight(0).play();
@@ -137,7 +137,7 @@ function Guide({ session, cycle, enabled, onTalk, speech: reply, mobile }: Props
       </mesh>
       <Html
         ref={tag}
-        position={[0, 3.28, 0]}
+        position={[0, 3.14, 0]}
         zIndexRange={[800, 100]}
         className="hall-kitten"
         calculatePosition={project}

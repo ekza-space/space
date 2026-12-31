@@ -72,7 +72,7 @@ export default function GuideHistory({ api, back }: { api: GuideClient; back: ()
       <p className="guide-note">
         {confirm
           ? tr("Очистить всю вашу историю с котиком? Сообщения в открытом чате останутся.")
-          : tr("Здесь видны ваши беседы с котиком за 30 дней в этом браузере.")}
+          : tr("Ваши публичные вопросы котику и его ответы за 30 дней в этом браузере.")}
       </p>
       <div className="guide-actions">
         <button onClick={confirm ? () => setConfirm(false) : back}>

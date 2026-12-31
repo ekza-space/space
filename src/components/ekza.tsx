@@ -6,7 +6,7 @@ import Header from "./header";
 import { useSpaceGame } from "../features/scenes/useSpaceGame";
 import { appConfig, getSocketUrl } from "../config/appConfig";
 import { createGuideClient } from "../features/chat/guideClient";
-import { addressedToGuide } from "../features/chat/guideAddress.mjs";
+import { addressedDraft } from "../features/chat/mentions.mjs";
 import { HallSession } from "../features/portal-hall/navigation";
 import { useSceneSelection } from "./SceneSelector";
 import { PlayerLinks } from "../features/profile/PlayerLinks";
@@ -222,6 +222,9 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     chatInputRef,
     chatLog,
     chatOpen,
+    chatView,
+    setChatView,
+    unread,
     chatTyping,
     handleSendChat,
     setChatInput,
@@ -430,13 +433,11 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const avatarPicker = showRoom && !mapOpen && !roomDesignerOpen && !studio.active && (
     <AvatarPickerButton hall={inHall} current={charPath} passport={ekzaState.selected ? undefined : passport} />
   );
-  const talk = (suggestion?: string) => {
+  const talk = () => {
+    setChatView("room");
     setChatOpen(true);
-    if (!sending) {
-      const prefix = tr("@Котик") + " ";
-      const text = suggestion ?? chatInput;
-      if (!addressedToGuide(text) && prefix.length + text.length <= 200) setChatInput(prefix + text);
-    }
+    const draft = addressedDraft(chatInput, tr("@Котик"));
+    if (!sending && draft !== null) setChatInput(draft);
     if (!mobileUi) requestAnimationFrame(() => chatInputRef.current?.focus());
   };
   const followGuide = (action: string) => {
@@ -464,7 +465,11 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   const chatPanel = (
     <ChatPanel
       open={chatOpen}
-      guide={guide ? { api: guide, talk, follow: followGuide, waiting: awaitingGuide } : undefined}
+      view={chatView}
+      changeView={setChatView}
+      unread={unread}
+      players={clients}
+      guide={guide ? { api: guide, follow: followGuide, waiting: awaitingGuide } : undefined}
       selfId={presenceActive ? localClientId : undefined}
       onToggle={() => setChatOpen((prev) => !prev)}
       log={chatLog}
@@ -604,6 +609,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
           <MobileControls
             key={spaceId}
             controlsEnabled={controlsEnabled}
+            unread={unread}
             onOpenChat={chatOpen ? undefined : () => setChatOpen(true)}
           />
         )}

@@ -7,7 +7,7 @@
   align-content: end;
   width: max-content;
   min-height: 44px;
-  gap: 5px;
+  gap: 3px;
   color: #fff;
   font: 650 13px/1.35 system-ui, sans-serif;
   text-align: center;
@@ -38,7 +38,8 @@
 .hall-kitten bdi {
   width: fit-content;
   max-width: min(230px, 85vw);
-  padding: 8px 12px;
+  font-size: 12px;
+  padding: 6px 10px;
   background: #fffcff;
   color: #221438;
   border-radius: 16px;

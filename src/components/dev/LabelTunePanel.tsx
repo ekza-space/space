@@ -18,8 +18,8 @@ export const DEFAULT_LABEL_TUNE: LabelTune = {
   avatarScale: SPACE_AVATAR_INSTANCE_SCALE,
   nameOff: 10,
   nameScale: 0.5,
-  chatOff: 11.5,
-  chatScale: 0.5,
+  chatOff: 11.25,
+  chatScale: 0.42,
   chatText: "",
 };
 

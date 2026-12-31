@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.5.0 · Web
+
+- Web · Orbit Kitten replies in the public feed with the player's name. Pick a name with @ or reply directly to a message. New messages have an unread indicator and speech sits closer to each avatar.
+- Web · Ask Kitten for private, on-device tips. They use built-in replies, stay out of public chat and disappear when you leave the conversation.
+
 ## 1.4.0 · Web · space.ekza.io · 2026-12-31 · [6e91ef0](https://github.com/ekza-space/space/commit/6e91ef0e3d524ec1e61b177e0542b717ee48560a)
 
 - Web · One optional local GPU manager coordinates personal Kepos, guests, Education, character creation and the Compute guide on macOS and Linux. Personal requests take the next free slot. Separate app permissions still apply.
