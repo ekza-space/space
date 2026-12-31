@@ -1,0 +1,264 @@
+.life-diary {
+  --pad: clamp(16px, 4vw, 25px);
+  width: min(566px, 94vw);
+  max-width: none;
+  max-height: calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  color: var(--ink);
+  background: linear-gradient(146deg, #25233b, #171624 55%);
+  box-shadow: 0 12px 72px #0e072cb0;
+  border: 1px solid #ffffff24;
+  border-radius: 24px;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+.life-diary[open] {
+  display: flex;
+  flex-direction: column;
+}
+.life-diary::backdrop {
+  background: #08061799;
+  backdrop-filter: blur(8px);
+}
+.life-diary header,
+.life-diary h3,
+.ld-meta,
+.ld-bonds li > div,
+.ld-overview strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.life-diary header {
+  padding: var(--pad) var(--pad) 14px;
+}
+.life-diary header small {
+  color: var(--accent);
+  font-weight: 760;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 3px;
+}
+.life-diary header button {
+  font-size: 22px;
+  line-height: 1;
+  height: 44px;
+  width: 44px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+.life-diary section {
+  padding: 0 var(--pad) var(--pad);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.life-diary h3 {
+  margin: 21px 0 12px;
+}
+.life-diary h3 span,
+.ld-meta,
+.ld-bonds li > div:last-child {
+  font-size: 12px;
+  letter-spacing: normal;
+  font-weight: 550;
+  color: var(--mute);
+}
+.life-diary p[role="status"] {
+  padding: 12px 0;
+}
+.life-diary ol,
+.life-diary ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.ld-overview,
+.ld-bonds li {
+  border-radius: 16px;
+  padding: 14px;
+  background: #ffffff06;
+  border: 1px solid #ffffff17;
+}
+.ld-overview {
+  background: linear-gradient(116deg, #b7a5ff17, transparent), #12111f;
+  border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.ld-overview strong {
+  justify-content: start;
+  line-height: 1.35;
+  gap: 12px;
+}
+.ld-overview strong::before {
+  content: "";
+  background: var(--mute);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  margin-left: 3px;
+}
+.ld-overview strong[data-live="true"]::before {
+  background: var(--accent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 11%, transparent),
+    0 0 14px var(--accent);
+}
+.ld-overview dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin: 12px 0 0;
+  gap: 14px;
+}
+.ld-overview dl div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap-reverse;
+}
+.ld-overview dl div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+}
+.ld-overview dt {
+  color: var(--mute);
+  font-size: 13px;
+}
+.ld-overview dd {
+  order: -1;
+  font-size: 23px;
+  line-height: 1.1;
+  font-weight: 780;
+}
+.ld-bonds {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr));
+}
+.ld-bonds li {
+  font-size: 12px;
+  min-width: 0;
+}
+.ld-bonds li > div {
+  margin-top: 5px;
+}
+.ld-bonds li > div:first-child {
+  margin: 0 0 10px;
+  color: var(--tint);
+}
+.ld-bonds strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+.ld-bonds li > div:first-child span {
+  font-weight: 700;
+}
+.ld-bonds li > div:last-child {
+  margin-top: 10px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ld-bonds .ld-value > span:first-child {
+  min-width: 6.25em;
+}
+.ld-bonds .ld-value > span:last-child {
+  width: 3ch;
+  text-align: right;
+}
+.ld-bonds i {
+  display: block;
+  border-radius: 6px;
+  height: 5px;
+  flex: auto;
+  background: #ffffff1a;
+}
+.ld-bonds i i {
+  background: var(--mint);
+}
+.ld-bonds li > div:nth-child(3) i i {
+  background: #ffad7e;
+}
+.ld-friend {
+  color: var(--mint);
+}
+.ld-strain {
+  color: #ffad7e;
+}
+.ld-moments li {
+  --tone: #81faf0;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  position: relative;
+  padding-bottom: 18px;
+}
+.ld-moments [data-activity="welcome"] {
+  --tone: #bfa5ff;
+}
+.ld-moments [data-activity="lead"] {
+  --tone: #ffb46b;
+}
+.ld-moments [data-activity="meet"] {
+  --tone: #ffa3d8;
+}
+.ld-moments li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 37px;
+  bottom: 3px;
+  width: 1px;
+  background: var(--line);
+}
+.ld-moments svg {
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  padding: 7px;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+}
+.ld-moments strong {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ld-meta span {
+  color: var(--tone);
+  font-weight: 680;
+}
+.ld-moments p {
+  line-height: 1.45;
+  margin-top: 4px;
+}
+.ld-moments p bdi {
+  font-weight: 730;
+  color: var(--accent);
+  margin-right: 0.25em;
+}
+.ld-moments .ld-peer bdi {
+  color: var(--tint);
+}
+@media (max-width: 425px) {
+  .ld-overview dl {
+    gap: 8px;
+  }
+  .ld-overview dl div {
+    flex-direction: column;
+    align-items: start;
+    gap: 4px;
+  }
+  .ld-overview dt {
+    font-size: 12px;
+  }
+}
+@media (max-height: 490px) {
+  .life-diary header {
+    padding-block: 8px;
+  }
+  .life-diary h2 {
+    font-size: 19px;
+  }
+}

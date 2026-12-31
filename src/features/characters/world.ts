@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { language, tr } from "../../i18n";
+import { socialLine } from "./socialLines";
 import { post } from "./api";
 
 export type Profile = {
@@ -12,10 +14,49 @@ export type Profile = {
   resolve: number;
   curiosity: number;
 };
-export type Resident = Pick<Profile, "avatar" | "name" | "drive"> & {
+export const discoveries = {
+  forest: {
+    action: "forest",
+    tip: tr("В лесу ищи по три гриба каждого вида."),
+    line: tr("Слышишь шёпот леса?"),
+  },
+  stage: {
+    action: "piano",
+    tip: tr("На рояле попробуй сыграть три соседние ноты."),
+    line: tr("Слышишь рояль?"),
+  },
+  stars: {
+    action: "planets",
+    tip: tr("На планете можно обустроить свою комнату."),
+    line: tr("Кто летит к планетам?"),
+  },
+  plaza: {
+    action: "chess",
+    tip: tr("В шахматном клубе можно понаблюдать за партией."),
+    line: tr("Пойдём играть в шахматы?"),
+  },
+} as const;
+type Point = [number, number];
+export type Life = {
+  from: Point;
+  to: Point;
+  start: number;
+  arrival: number;
+  end: number;
+  look?: Point;
+  activity: "explore" | "welcome" | "lead" | "meet" | "rest";
+  place: keyof typeof discoveries;
+  speech?: string;
+};
+export type ResidentSummary = Pick<Profile, "avatar" | "name" | "drive"> & {
   id: string;
   slot: 0 | 1 | 2;
   revision: number;
+};
+export type Resident = ResidentSummary & { life: Life; discovery?: keyof typeof discoveries };
+type Actor = ResidentSummary & {
+  life: Life & { line?: string; sayAt?: number; sayUntil?: number };
+  discovery?: keyof typeof discoveries;
 };
 export type Meeting = { id: string; name: string };
 
@@ -26,26 +67,56 @@ function notify() {
   listeners.forEach((listener) => listener());
 }
 
+// Use monotonic time between samples. Starting a new tab cannot restart a walk.
+let offset = Date.now() - performance.now();
+export function hallTime() {
+  return performance.now() + offset;
+}
+
 function poll() {
-  let disposed = false;
-  let timer: number;
-  let loading = false;
+  let disposed = false,
+    loading = false;
+  let timer: number, speechTimer: number;
+  function show(actors: Actor[]) {
+    clearTimeout(speechTimer);
+    const now = hallTime();
+    let next = Infinity;
+    const updated = actors.map(({ life, ...person }) => {
+      const { line, sayAt, sayUntil, ...motion } = life;
+      if (line && sayAt && sayUntil && now < sayUntil) {
+        if (now < sayAt) next = Math.min(next, sayAt);
+        else {
+          next = Math.min(next, sayUntil);
+          motion.speech = line === "duty" ? discoveries[life.place].line : socialLine(line, language);
+        }
+      }
+      return { ...person, life: motion };
+    });
+    if (!document.hidden && Number.isFinite(next))
+      speechTimer = window.setTimeout(() => show(actors), Math.max(1, next - now));
+    if (JSON.stringify(updated) !== JSON.stringify(hall)) {
+      hall = updated;
+      notify();
+    }
+  }
   async function refresh() {
     if (disposed || document.hidden || loading) return;
     clearTimeout(timer);
     loading = true;
+    let delay = 2000;
     try {
-      const data = await post<Resident[]>("resident/list");
-      if (!disposed && JSON.stringify(data) !== JSON.stringify(hall)) {
-        hall = data;
-        notify();
-      }
+      const start = performance.now();
+      const { actors, now } = await post<{ actors: Actor[]; now: number }>("resident/world");
+      if (disposed) return;
+      offset = now - (start + performance.now()) / 2;
+      show(actors);
+      // Start the next leg on the same frame even when peers poll out of phase.
+      if (actors.length) delay = Math.min(delay, Math.max(250, actors[0].life.end - hallTime() + 30));
     } catch {
-      // Keep the last known list during a transient disconnect. The server
-      // still verifies the revision at both ends of a conversation turn.
+      // Reconnect on the next sample. The server verifies all private actions.
     } finally {
       loading = false;
-      if (!disposed) timer = window.setTimeout(refresh, 4000);
+      if (!disposed) timer = window.setTimeout(refresh, delay);
     }
   }
   void refresh();
@@ -53,6 +124,7 @@ function poll() {
   return () => {
     disposed = true;
     clearTimeout(timer);
+    clearTimeout(speechTimer);
     document.removeEventListener("visibilitychange", refresh);
     hall = [];
     selected = undefined;

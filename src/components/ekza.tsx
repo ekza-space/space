@@ -482,7 +482,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             close={hideProfile} />
         </Suspense>}
         {!game && <RoomSyncNotice sync={roomSync} />}
-        {ResidentChat && guideEnabled && <Suspense fallback={null}><ResidentChat enabled={navigationEnabled === true && !mapOpen} /></Suspense>}
+        {ResidentChat && guideEnabled && <Suspense fallback={null}><ResidentChat follow={followGuide} enabled={navigationEnabled === true && !mapOpen} /></Suspense>}
         {inHall && <Suspense fallback={null}>
           <HallHud avatarPicker={avatarPicker} studio={studio.active}
             openProfile={presenceActive && localClientId ? () => showProfile(localClientId) : undefined}

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { language, tr } from "../../i18n";
 import { post } from "./api";
-import { talkToResident, useResidents, useSelected, type Profile } from "./world";
+import { discoveries, talkToResident, useResidents, useSelected, type Profile } from "./world";
 import "./residentChat.css";
 
 const intents = {
@@ -31,7 +31,7 @@ export function problem(error: unknown) {
     case "hall-full":
       return tr("Все места в зале заняты. Сохраните героя и попробуйте позже.");
     case "recall-first":
-      return tr("Сначала верните своего героя из зала.");
+      return tr("В зале уже два ваших героя. Верните одного из них в мастерскую.");
     case "outdated":
       return tr("Герой изменился или покинул зал. Обновите страницу.");
     case "invalid-profile":
@@ -69,10 +69,15 @@ type ChatProps = {
   name: string;
   close: () => void;
   onClear?: () => void;
+  discovery?: keyof typeof discoveries;
+  follow?: (action: string) => void;
 } & ({ profile: Profile; id?: never; revision?: never } | { profile?: never; id: string; revision?: number });
 
-export function Conversation({ name, profile, id, revision, close, onClear }: ChatProps) {
+export function Conversation({ name, profile, id, revision, close, onClear, discovery, follow }: ChatProps) {
   const modal = useRef<HTMLDialogElement>(null);
+  const [route, setRoute] = useState<keyof typeof discoveries>();
+  const destination = route ?? discovery;
+  const suggestion = destination && discoveries[destination];
   const scroll = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<History>({ turns: [], more: false });
   const [message, setMessage] = useState(profile ? tr("Привет! О чём ты мечтаешь?") : "");
@@ -132,7 +137,12 @@ export function Conversation({ name, profile, id, revision, close, onClear }: Ch
         more: false,
       });
     } else {
-      const data = await post<History>("resident/talk", { id, revision, ...body });
+      const data = await post<History & { discovery?: keyof typeof discoveries }>("resident/talk", {
+        id,
+        revision,
+        ...body,
+      });
+      setRoute(data.discovery);
       setHistory(data);
     }
     setMessage("");
@@ -145,6 +155,7 @@ export function Conversation({ name, profile, id, revision, close, onClear }: Ch
   async function clear() {
     await post("resident/forget", { id });
     setHistory({ turns: [], more: false });
+    setRoute(undefined);
     setConfirm(false);
     onClear?.();
   }
@@ -166,6 +177,20 @@ export function Conversation({ name, profile, id, revision, close, onClear }: Ch
           ? tr("Каждая проба начинается с чистого листа. Диалог не сохраняется.")
           : tr("Сообщения видны только в этом профиле браузера и хранятся на компьютере студии 30 дней.")}
       </p>
+      {suggestion && canTalk && follow && (
+        <button
+          type="button"
+          className="resident-tip"
+          disabled={busy}
+          onClick={() => {
+            close();
+            follow(suggestion.action);
+          }}
+        >
+          <span>{suggestion.tip}</span>
+          <b>{tr("Перейти")} →</b>
+        </button>
+      )}
       <div className="resident-scroll" ref={scroll} aria-live="polite">
         {history.more && (
           <button disabled={busy} onClick={() => run(older)}>
@@ -193,17 +218,19 @@ export function Conversation({ name, profile, id, revision, close, onClear }: Ch
           <div className="resident-example">
             <p>{tr("Выберите намерение. От того, как вы ведёте разговор, зависит отношение героя.")}</p>
             {!profile &&
-              [tr("Привет! О чём ты мечтаешь?"), tr("Давай я тебе помогу!")].map((s, i) => (
-                <button
-                  key={s}
-                  onClick={() => {
-                    setAction(i ? "help" : "ask");
-                    setMessage(s);
-                  }}
-                >
-                  {s}
-                </button>
-              ))}
+              [tr("Привет! О чём ты мечтаешь?"), tr("Давай я тебе помогу!"), tr("Что нового в зале?")].map(
+                (s, i) => (
+                  <button
+                    key={s}
+                    onClick={() => {
+                      setAction(i === 1 ? "help" : "ask");
+                      setMessage(s);
+                    }}
+                  >
+                    {s}
+                  </button>
+                )
+              )}
           </div>
         )}
         {busy && (
@@ -278,7 +305,13 @@ export function Conversation({ name, profile, id, revision, close, onClear }: Ch
   );
 }
 
-export default function ResidentChat({ enabled }: { enabled: boolean }) {
+export default function ResidentChat({
+  enabled,
+  follow,
+}: {
+  enabled: boolean;
+  follow: (action: string) => void;
+}) {
   const navigate = useNavigate();
   const { pathname, search, hash, state } = useLocation();
   const selected = useSelected();
@@ -315,6 +348,8 @@ export default function ResidentChat({ enabled }: { enabled: boolean }) {
       id={selected.id}
       name={selected.name}
       revision={current?.revision}
+      discovery={current?.discovery}
+      follow={follow}
       close={() => {
         dismiss(null);
         talkToResident();

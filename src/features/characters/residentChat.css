@@ -216,3 +216,17 @@ button.resident-arrival {
     padding: 8px 12px;
   }
 }
+.resident-dialog .resident-tip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: #e4fffa;
+  background: #91f7d812;
+  border-color: #91f7d84f;
+}
+.resident-tip b {
+  color: #91f7d8;
+  white-space: nowrap;
+}

@@ -3,8 +3,9 @@ import { language, tr, locale } from "../../i18n";
 import { LanguagePicker } from "../../i18n/LanguagePicker";
 import { post, type Designer, type Snapshot } from "./api";
 import { profile, readCast } from "./profile.mjs";
-import { driveColors, type Profile, type Meeting, type Resident } from "./world";
+import { driveColors, type Profile, type Meeting, type ResidentSummary } from "./world";
 import { Conversation, problem } from "./ResidentChat";
+import LifeDiary from "./LifeDiary";
 import { WorkshopStage } from "./WorkshopStage";
 import "./workshop.css";
 
@@ -34,7 +35,7 @@ const initial: Profile = {
   curiosity: 92,
 };
 type Saved = { id: string; revision: number; slot: number | null; until: number | null; profile: Profile };
-type State = { mine: Saved[]; hall: Resident[]; met: Meeting[]; selected?: string };
+type State = { mine: Saved[]; hall: ResidentSummary[]; met: Meeting[]; selected?: string };
 type Boundary = ComponentType<{ children: ReactNode }>;
 function keys<T extends object>(obj: T) {
   return Object.keys(obj) as (keyof T)[];
@@ -65,6 +66,7 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
   const [current, select] = useState<Saved>();
   const [draft, edit] = useState(initial);
   const [preview, test] = useState(false);
+  const [diary, read] = useState(false);
   const [meeting, open] = useState<Meeting>();
   const [library, show] = useState(false);
   const [designers, studio] = useState<Designer[]>([]);
@@ -74,7 +76,7 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
   const [saved, mark] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const live = current?.slot != null;
-  const deployed = state?.mine.find((p) => p.slot !== null);
+  const active = state?.mine.filter((p) => p.slot !== null).length ?? 0;
   const valid = [draft.name, draft.role, draft.goal].every((s) => s.trim());
   const dirty = keys(draft).some((key) => draft[key] !== (current?.profile ?? initial)[key]);
   const accent = driveColors[draft.drive];
@@ -149,6 +151,21 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
   function choose(item?: Saved, data?: Profile) {
     if (dirty && !window.confirm(tr("Отбросить несохранённые изменения?"))) return;
     load(item, data);
+  }
+  function companion() {
+    const kitten = draft.avatar === "orbit";
+    choose(undefined, {
+      ...initial,
+      avatar: kitten ? "kitten" : "orbit",
+      name: draft.name === tr("Кай") ? tr("Луми") : tr("Кай"),
+      role: tr("Дружелюбный проводник по музыкальным мирам"),
+      goal: tr("Собрать друзей в зале и устроить первый концерт."),
+      drive: "bond",
+      style: "reflective",
+      empathy: 92,
+      resolve: 60,
+      curiosity: 58,
+    });
   }
   async function save(path: "send" | "save" | "recall") {
     if (busy) return;
@@ -243,6 +260,11 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
           <button type="button" disabled={busy} onClick={() => show(true)}>
             {tr("Мои герои")} {state.mine.length > 0 && <b>{state.mine.length}</b>} 　⌄
           </button>
+          {current && (
+            <button type="button" className="wk-life" onClick={() => read(true)} disabled={busy}>
+              {tr("Жизнь в зале")}
+            </button>
+          )}
           <LanguagePicker />
         </div>
         <div className="wk-title">
@@ -355,6 +377,12 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
             </label>
           </fieldset>
           <div className="wk-footer">
+            {live && active === 1 && (
+              <button className="wk-companion" type="button" disabled={busy} onClick={companion}>
+                <span>＋ {tr("Создать напарника")}</span>
+                <small>{tr("Герои смогут познакомиться")}</small>
+              </button>
+            )}
             <p role="status">
               {error ? (
                 <span role="alert">{error}</span>
@@ -363,11 +391,11 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
                   "Герой в зале до {0}. Чтобы изменить его, верните в мастерскую.",
                   new Date(current.until).toLocaleDateString(locale)
                 )
-              ) : deployed ? (
-                tr("Сначала верните своего героя из зала.")
+              ) : active >= 2 ? (
+                tr("В зале уже два ваших героя. Верните одного из них в мастерскую.")
               ) : (
                 tr(
-                  "В зале герой будет виден всем гостям этой студии 7 дней. Его можно вернуть в любой момент."
+                  "Герой будет гулять и знакомиться в зале 7 дней, даже когда вы выйдете. Вернуть его можно в любой момент."
                 )
               )}
             </p>
@@ -384,7 +412,7 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
                   <button type="submit" disabled={busy || !valid}>
                     {saved ? tr("Сохранено") : tr("Сохранить")}
                   </button>
-                  <button type="button" disabled={busy || !valid || !!deployed} onClick={() => save("send")}>
+                  <button type="button" disabled={busy || !valid || active >= 2} onClick={() => save("send")}>
                     {tr("Отправить в зал")} →
                   </button>
                 </>
@@ -393,6 +421,9 @@ export default function Workshop({ boundary: Boundary }: { boundary: Boundary })
           </div>
         </form>
       </section>
+      {diary && current && (
+        <LifeDiary id={current.id} name={current.profile.name} close={() => read(false)} />
+      )}
       {library && (
         <Library
           close={() => {

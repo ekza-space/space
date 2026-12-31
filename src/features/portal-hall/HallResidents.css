@@ -81,3 +81,85 @@
     display: none;
   }
 }
+
+.resident-speech {
+  position: absolute;
+  bottom: 40px;
+  left: var(--speech-x, 0);
+  transform: translateX(-50%);
+  display: none;
+  width: max-content;
+  max-width: min(196px, 42vw);
+  border-radius: 15px;
+  padding: 8px 11px;
+  box-shadow: 0 3px 12px #16082e40;
+  font:
+    650 13px/1.35 system-ui,
+    sans-serif;
+  color: #14142a;
+  background: #fffdff;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+}
+.hall-resident[data-speaking] .resident-speech {
+  display: block;
+}
+.hall-resident .resident-speech bdi {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (max-width: 540px), (max-height: 540px) {
+  .resident-speech {
+    max-width: min(142px, 40vw);
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+}
+
+.hall-resident[data-pair] span {
+  max-width: clamp(58px, 13vh, 106px);
+  gap: 4px;
+  padding-left: 8px;
+}
+.hall-resident[data-pair] small {
+  display: none;
+}
+@media (max-width: 540px), (max-height: 540px) {
+  .hall-resident[data-pair] span {
+    max-width: clamp(48px, 9vh, 75px);
+    padding-left: 6px;
+  }
+  .hall-resident[data-pair] svg {
+    width: 19px;
+    height: 19px;
+    padding: 2px;
+  }
+  /* Don't speak over a guide greeting on a small phone. */
+  body:has(.hall-kitten:not([hidden]) bdi) .hall-resident[data-speaking] .resident-speech {
+    display: none;
+  }
+}
+@media (max-width: 540px) and (min-height: 760px) {
+  body:has(.hall-kitten:not([hidden]) bdi) .hall-resident[data-speaking] .resident-speech {
+    display: block;
+    bottom: 114px;
+  }
+}
+@media (max-height: 760px) and (max-width: 540px), (max-height: 540px) {
+  .hall-resident[data-pair]:not([data-far]) span {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+  .hall-resident[data-pair]:not([data-far]) svg {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .hall-resident[data-pair] button {
+    transform: translateX(-73%);
+  }
+}

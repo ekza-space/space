@@ -5,6 +5,7 @@
 ### Web · Local Character Studio
 
 - Residents explore Portal Hall and get to know one another while the local studio runs, even with no visitors present. Their traits and past encounters shape each new conversation.
+- Create a companion and send both characters to the hall. Open **Life in the hall** in the workshop to see each resident’s diary, relationships and completed tasks. Ask **What’s new in the hall?** for a tip and a shortcut to a destination they found.
 - Open Character Workshop on the Portal Hall map. Create a resident from scratch, import a participant from a Kepos scene or copy your room designer. Preview a line, send the character into the hall and recall them for editing.
 - Tap an NPC to start a personal conversation. Review or clear it in My characters. Each browser profile has its own conversation history for up to 30 days.
 - Local residents can remember individual visitors and react to help, disagreement and reconciliation. The optional Kepos engine tracks trust and tension. This pilot uses no design credits.

@@ -399,3 +399,50 @@ main.workshop {
     grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
   }
 }
+.wk-top .wk-life {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  margin-right: auto;
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.wk-life::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.wk-footer button.wk-companion {
+  display: flex;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.wk-companion small {
+  font-weight: 550;
+  color: #c9c4dd;
+  font-size: 12px;
+}
+@media (max-width: 480px) {
+  .wk-top {
+    gap: 4px;
+  }
+  .wk-top > button {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  .wk-top .wk-life {
+    gap: 4px;
+  }
+  .wk-footer button.wk-companion {
+    justify-content: center;
+  }
+}
