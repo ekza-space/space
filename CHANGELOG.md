@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 1.3.0 · Web · pending
+## 1.3.0 · Web · space.ekza.io · 2026-12-31 · 05be8ef
 
 ### Orbit Kitten
 
