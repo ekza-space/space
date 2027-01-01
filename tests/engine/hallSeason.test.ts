@@ -1,26 +1,40 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HallSession } from "../../src/features/portal-hall/navigation";
-import { clearOfDisplay, readStyle, seasonFor, stableZ } from "../../src/features/portal-hall/season";
+import { clearOfDisplay, readStyle, scenery, seasonFor, stableZ } from "../../src/features/portal-hall/season";
 
 test("each Christmas window opens simultaneously across devices", () => {
   for (const [date, expected] of [
     ["2026-12-14T23:59:59Z", "meadow"],
-    ["2026-12-15T00:00:00Z", "new-year"],
+    ["2026-12-15T00:00:00Z", "festive-meadow"],
     ["2026-12-24T00:00:00Z", "christmas"],
     ["2026-12-26T23:59:59Z", "christmas"],
-    ["2026-12-27T00:00:00Z", "new-year"],
-    ["2027-01-01T04:30:00+05:00", "new-year"],
-    ["2027-01-05T23:59:59+03:00", "new-year"],
+    ["2026-12-27T00:00:00Z", "festive-meadow"],
+    ["2027-01-01T04:30:00+05:00", "festive-meadow"],
+    ["2027-01-05T23:59:59+03:00", "festive-meadow"],
     ["2027-01-06T00:00:00+03:00", "christmas"],
     ["2027-01-06T00:00:00Z", "christmas"],
     ["2027-01-08T23:59:59+03:00", "christmas"],
-    ["2027-01-09T00:00:00+03:00", "new-year"],
-    ["2027-01-09T00:00:00Z", "new-year"],
-    ["2027-01-14T23:59:59Z", "new-year"],
+    ["2027-01-09T00:00:00+03:00", "festive-meadow"],
+    ["2027-01-09T00:00:00Z", "festive-meadow"],
+    ["2027-01-14T23:59:59Z", "festive-meadow"],
     ["2027-01-15T00:00:00Z", "meadow"],
     ["2028-07-14T12:00:00Z", "meadow"],
   ]) assert.equal(seasonFor("auto", new Date(date)), expected, date);
+});
+
+test("the holiday meadow keeps the summer daylight and the winter fir footprint", () => {
+  const january = new Date("2027-01-02T00:00:00Z");
+  const automatic = scenery[seasonFor("auto", january)];
+  assert.equal(automatic.display, "fir");
+  assert.equal(automatic.tourLight, scenery.meadow.tourLight);
+  assert.equal(automatic.ground, "drifts");
+  assert.deepEqual(scenery[seasonFor("new-year", january)], {
+    ground: "snow", display: "fir", tourLight: "night",
+  });
+  assert.equal(scenery[seasonFor("meadow", january)].display, "none");
+  assert.equal(clearOfDisplay("festive-meadow", 0, 0), false);
+  assert.equal(clearOfDisplay("festive-meadow", 5, 0), true);
 });
 
 test("rollover keeps the current map, camera, position and manual light settings", () => {
@@ -32,7 +46,7 @@ test("rollover keeps the current map, camera, position and manual light settings
   hall.camera();
   hall.refreshSeason(new Date("2026-12-31T00:00:00Z"));
   const before = hall.snapshot();
-  assert.equal(before.season, "new-year");
+  assert.equal(before.season, "festive-meadow");
   const next = new Date("2027-01-07T00:00:00Z");
   hall.refreshSeason(next);
   assert.deepEqual(hall.snapshot(), { ...before, season: "christmas" });
@@ -53,6 +67,11 @@ test("theme and snowfall survive reload locally, tolerate bad storage and stay i
       configurable: true, value: { getItem: entries.get.bind(entries), setItem: entries.set.bind(entries) },
     });
     const first = new HallSession(), other = new HallSession();
+    for (const style of ["meadow", "new-year", "festive-meadow"] as const) {
+      first.setStyle(style, false);
+      assert.equal(new HallSession().snapshot().season, style);
+      assert.equal(new HallSession().snapshot().snow, false);
+    }
     first.setStyle("christmas", false);
     first.setLightMode("day");
     const reload = new HallSession().snapshot();

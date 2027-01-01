@@ -11,15 +11,17 @@ import { growMeadow } from "./meadow";
 import { FestiveFir } from "./FestiveFir";
 import { Tableau } from "../nativity/Tableau";
 import { Snowfall } from "./Snowfall";
-import { stableZ, stageCenter, stageDepth, stageX } from "./season";
+import { scenery, stableZ, stageCenter, stageDepth, stageX } from "./season";
 
 const grass = { width: 0.096, height: 0.245, joints: 3 };
 const compactGrass = { width: 0.132, height: 0.242, joints: 2 };
 type Props = { cycle: LightCycle; session: HallSession; mobile: boolean; grassInstances: number; visibleGrass: number; interactive: boolean | "tour" };
 export function MeadowScene({ cycle, session, mobile, grassInstances, visibleGrass, interactive }: Props) {
   const { map, season, born, snow, story } = useSyncExternalStore(session.subscribe, session.snapshot);
-  const winter = season !== "meadow";
-  const meadow = useMemo(() => growMeadow(mobile, winter), [mobile, winter]);
+  const { ground, display } = scenery[season];
+  const festive = display !== "none";
+  const flakes = festive && snow && !map;
+  const meadow = useMemo(() => growMeadow(mobile, ground), [mobile, ground]);
   const gl = useThree(s => s.gl);
   const fir = useRef<Group>(null);
   const stable = useRef<Group>(null);
@@ -52,7 +54,7 @@ export function MeadowScene({ cycle, session, mobile, grassInstances, visibleGra
     [meadow],
   );
   useFrame(({ camera }, dt) => {
-    if (winter && interactive !== "tour") {
+    if (festive && interactive !== "tour") {
       // Cut away decorations between the chase camera and the avatar.
       const [x, , z] = session.position;
       const dx = camera.position.x - x, dz = camera.position.z - z;
@@ -69,26 +71,26 @@ export function MeadowScene({ cycle, session, mobile, grassInstances, visibleGra
       }
     }
     if (!meadow.air) return;
-    meadow.air.visible = !map;
+    meadow.air.visible = !map && !flakes;
     if (!map && !reduced.matches) {
       meadow.time.value += Math.min(0.1, dt);
-      meadow.fly();
+      if (meadow.air.visible) meadow.fly();
     }
   });
   const { windStrength, windFrequency, gustAmplitude } = SPACE_GRASS_CONFIG;
   return (
     <>
       <fog attach="fog" args={["#ffedd4", map ? 300 : 29, map ? 400 : 126]} />
-      {!map && <HallSky cycle={cycle} winter={winter} />}
+      {!map && <HallSky cycle={cycle} winter={festive} />}
       <primitive object={meadow.root} dispose={null} />
-      {season === "new-year" && <group ref={fir} position={[0, .81, 0]}>
+      {display === "fir" && <group ref={fir} position={[0, .81, 0]}>
         <FestiveFir cycle={cycle} mobile={mobile} />
       </group>}
-      {season === "christmas" && !story && <group ref={stable} position={[0, .81, stableZ]}>
+      {display === "stable" && !story && <group ref={stable} position={[0, .81, stableZ]}>
         <Tableau cycle={cycle} mobile={mobile} born={born}
           onSelect={interactive !== true || map ? undefined : who => session.openStory(who)} />
       </group>}
-      {winter && snow && !map && <Snowfall mobile={mobile} />}
+      {flakes && <Snowfall mobile={mobile} light={ground === "drifts"} />}
       {meadow.planting && <Suspense fallback={null}>
         <GrassBlades
           instances={grassInstances}

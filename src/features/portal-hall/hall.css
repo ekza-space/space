@@ -255,6 +255,7 @@
 .hall-season {border-top:1px solid #fff2; margin-top:12px; padding-top:12px}
 .hall-season > div {display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:5px; margin:9px 0}
 .hall-light-panel .hall-season button {width:auto; min-height:39px; background:#fff1; font-size:13px}
+.hall-season > div > button:first-child {grid-column:1 / -1}
 .hall-light-panel .hall-season button[aria-pressed=true] {background:#84fff0}
 .hall-season label {display:flex; align-items:center; gap:9px; min-height:36px; cursor:pointer}
 .hall-season label:has(:disabled) {opacity:.55;cursor:default}

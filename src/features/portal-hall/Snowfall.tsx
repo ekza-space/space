@@ -4,8 +4,8 @@ import { seed } from "../academy/kit";
 
 // A single draw, with flakes anchored in world space. Wrap at the far
 // edges of a box around the camera so the bridges stay snowy as well.
-export function Snowfall({mobile}: {mobile: boolean}) {
-  const count = mobile ? 1650 : 3600;
+export function Snowfall({mobile, light}: {mobile: boolean; light: boolean}) {
+  const count = light ? (mobile ? 560 : 1200) : (mobile ? 1650 : 3600);
   const particles = useMemo(() => {
     const random = seed(1225);
     return Float32Array.from({ length: count * 3 }, () => random());
@@ -13,8 +13,9 @@ export function Snowfall({mobile}: {mobile: boolean}) {
   const reduced = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
   const uniforms = useMemo(() => ({ t: {value:0}, pixel: {value:1} }), []);
   useFrame(({gl,size},dt) => {
-    if (!reduced.matches) uniforms.t.value += Math.min(dt,.08);
-    uniforms.pixel.value = gl.getPixelRatio() * Math.min(1.35,Math.max(.7,size.height/720));
+    if (!reduced.matches) uniforms.t.value += Math.min(dt,.08) * (light ? .68 : 1);
+    // A few larger flakes stay legible against a sunlit sky.
+    uniforms.pixel.value = (light ? 1.45 : 1) * gl.getPixelRatio() * Math.min(1.35,Math.max(.7,size.height/720));
   });
   return <points frustumCulled={false} renderOrder={180}>
     <bufferGeometry>

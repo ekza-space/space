@@ -23,7 +23,10 @@ export function LightPicker({ session }: { session: HallSession }) {
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const labels = { auto: tr("Авто"), day: tr("День"), night: tr("Ночь") };
-  const themes = { auto: tr("Авто"), meadow: tr("Поляна"), "new-year": tr("Новый год"), christmas: tr("Рождество") };
+  const themes = {
+    auto: tr("Авто"), meadow: tr("Поляна"), "festive-meadow": tr("Поляна с ёлкой"),
+    "new-year": tr("Зимняя ёлка"), christmas: tr("Рождество"),
+  };
   const title = tr("Время суток");
   const theme = tr("Стиль зала");
 

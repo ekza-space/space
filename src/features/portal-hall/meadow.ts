@@ -1,3 +1,4 @@
+import type { Ground } from "./season";
 import { flight } from "./flight";
 import * as T from "three";
 import { Kit, seed, type XYZ } from "../academy/kit";
@@ -121,10 +122,33 @@ function batch(geometry: T.BufferGeometry, items: Instance[], time: { value: num
   mesh.castShadow = shade;
   return mesh;
 }
-export function growMeadow(mobile: boolean, winter = false) {
+// Soft, overlapping patches on the planted banks, away from walkable lanes.
+// Each tuple gives the centre, width, height and depth radii in world space.
+const drifts: [number, number, number, number, number, number][] = [
+  [-3.24, .24, 19.35, 1.18, .52, 1.41],
+  [-2.64, .16, 20.25, .71, .31, .75],
+  [3.42, .33, 22.14, 1.36, .51, 1.22],
+  [2.77, .23, 21.41, .83, .4, .94],
+  [-5.88, .85, 2.45, 1.15, .53, 1.64],
+  [-5.38, .84, 3.66, .69, .28, .71],
+  [5.66, .86, 1.25, .9, .4, 1.24],
+  [6.04, .85, 2.42, .97, .32, .94],
+];
+
+export function growMeadow(mobile: boolean, ground: Ground) {
+  const winter = ground === "snow";
   const r = seed(58217),
     time = { value: 0 },
     k = new Kit();
+  const patches = ground === "drifts" ? drifts : [];
+  for (const [x, y, z, w, h, d] of patches) {
+    // Bake into the existing terrain batch. No extra materials or colliders.
+    k.ball([x, y - .045, z], [w * 1.06, h * .84, d * 1.06], "#bcd9ee", 2);
+    k.ball([x, y, z], [w, h, d], "#f5fbff", 2);
+    // Vary the edge facing the path so the snow melts into the grass.
+    k.ball([x - Math.sign(x) * w * .63, y, z - d * .36],
+      [w * .57, h * .63, d * .6], "#e4f5ff", 2);
+  }
   const pick = (set: string[]) => set[Math.floor(r() * set.length)];
   const grass: [number, number, number, number][] = [],
     petals: Instance[] = [],
@@ -136,12 +160,16 @@ export function growMeadow(mobile: boolean, winter = false) {
   function plant(x: number, y: number, z: number, scale: number, dense: boolean) {
     const height = scale * (0.52 + r() * 0.61);
     const angle = r() * tau;
-    if (!winter) grass.push([x, y - 0.034, z, height]);
+    // Keep consuming the same seed under the snow so switching styles
+    // doesn't move any of the trees or change the surrounding flowers.
+    const buried = patches.some(([cx, , cz, w, , d]) =>
+      ((x - cx) / w) ** 2 + ((z - cz) / d) ** 2 < 1);
+    if (!winter && !buried) grass.push([x, y - 0.034, z, height]);
     if (r() > (dense ? 0.32 : 0.12)) return;
     const s = scale * (0.72 + r() * 0.68);
     const color = pick(blossom);
     // Thin flowers independently so trees and flower colours match across devices.
-    if (winter || (mobile && thin() > 0.61)) return;
+    if (winter || (mobile && thin() > 0.61) || buried) return;
     const stem = { at: [x, y, z] as XYZ, size: [s, s, s] as XYZ, angle };
     petals.push({ ...stem, color });
     flowers.push({ ...stem, color: "#ffffff" });
