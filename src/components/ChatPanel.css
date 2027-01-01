@@ -244,6 +244,7 @@
   font-weight: 700;
 }
 .guide-badge img,
+.chat-kitten img,
 .chat-mentions img {
   background: #604676;
   border-radius: 50%;
@@ -337,6 +338,20 @@
   color: #133a43;
   background: #89efde;
 }
+.world-chat form .chat-kitten {
+  width: 36px;
+  background: #ae8bf41f;
+}
+.world-chat form .chat-kitten:hover {
+  background: #ae8bf43d;
+}
+.chat-kitten img {
+  width: 28px;
+  height: 28px;
+}
+.chat-kitten:disabled {
+  opacity: 0.4;
+}
 .chat-mentions {
   display: flex;
   flex: none;
@@ -392,6 +407,10 @@
   padding-top: 7px;
 }
 @media (max-width: 365px) {
+  .world-chat[data-guide="true"][data-view="room"] form {
+    gap: 4px;
+    padding-inline: 6px;
+  }
   .world-chat header {
     padding-inline: 8px 5px;
     gap: 1px;

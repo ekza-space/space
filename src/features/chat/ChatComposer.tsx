@@ -13,6 +13,7 @@ type Props = {
   sending?: boolean;
   canSend: boolean;
   tags?: string[];
+  guideShortcut?: boolean;
 };
 
 export default function ChatComposer({
@@ -25,6 +26,7 @@ export default function ChatComposer({
   sending,
   canSend,
   tags,
+  guideShortcut,
 }: Props) {
   const [picker, show] = useState<"search" | "all" | null>(null);
   const [highlight, select] = useState(0);
@@ -39,6 +41,7 @@ export default function ChatComposer({
           : [];
   const visible = matches.length > 0;
   const active = Math.min(highlight, matches.length - 1);
+  const kitten = tr("@Котик");
 
   function choose(tag: string) {
     const next = addressedDraft(draft, tag, query);
@@ -61,7 +64,7 @@ export default function ChatComposer({
               disabled={addressedDraft(draft, tag, query) === null}
               onClick={() => choose(tag)}
             >
-              {tag === tr("@Котик") && <img alt="" src={KITTEN_AVATAR.thumbnail} />}
+              {tag === kitten && <img alt="" src={KITTEN_AVATAR.thumbnail} />}
               <bdi>{tag}</bdi>
             </button>
           ))}
@@ -90,6 +93,18 @@ export default function ChatComposer({
             }}
           >
             @
+          </button>
+        )}
+        {guideShortcut && !visible && !draft.trimStart().startsWith("@") && (
+          <button
+            type="button"
+            className="chat-kitten"
+            aria-label={tr("Упомянуть котика в общем чате")}
+            title={tr("Упомянуть котика в общем чате")}
+            disabled={disabled || sending || addressedDraft(draft, kitten) === null}
+            onClick={() => choose(kitten)}
+          >
+            <img alt="" src={KITTEN_AVATAR.thumbnail} />
           </button>
         )}
         <input

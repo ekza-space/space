@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Tap the kitten beside @ in an ongoing public chat to address a draft to Orbit Kitten. Replies follow the question’s language in Russian, English or Chinese. Ordinary room messages stay between players.
+
 ## 1.8.0 · Web · space.ekza.io · 2027-01-01 · [51dd171](https://github.com/ekza-space/space/commit/51dd17109793fde0adf1b5617cade45947b8c666)
 
 - Web · The New Year welcome now brings a decorated fir, small snowdrifts and gentle flakes to the green meadow in Portal Hall and the 3D tour. Switch between Meadow, Festive meadow, Winter fir and Christmas in the sun or moon menu. Existing theme, light and snowfall choices are preserved.

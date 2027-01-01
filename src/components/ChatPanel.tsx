@@ -406,6 +406,7 @@ export default function ChatPanel({
             sending={sending}
             canSend={canSend}
             tags={tags}
+            guideShortcut={hasGuide && log.length > 0 && !asking}
           />
         </>
       )}

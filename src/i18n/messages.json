@@ -9,6 +9,7 @@
   "Ответить {0}": {"en":"Reply to {0}","zh":"回复 {0}"},
   "Видно всему залу. Храним 30 дней для анализа. Ответ может обработать GPU владельца Ekza.": {"en":"Visible to everyone in the hall. Kept for analysis for 30 days. The Ekza owner’s GPU may process your request.","zh":"大厅内所有人可见。保留 30 天用于分析。Ekza 所有者的 GPU 可能会处理你的问题。"},
   "Кому ответить в общем чате": {"en":"Mention someone in public chat","zh":"在公共聊天中提及"},
+  "Упомянуть котика в общем чате": {"en":"Mention Orbit Kitten in public chat","zh":"在公共聊天中提及小猫"},
   "Сообщение для всех": {"en":"Message everyone","zh":"向所有人发消息"},
   "Спросить наедине": {"en":"Ask privately","zh":"私下提问"},
   "Пошути": {"en":"Tell a joke","zh":"讲个笑话"},

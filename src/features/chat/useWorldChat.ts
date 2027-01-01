@@ -1,5 +1,5 @@
 import { hasPublicMessage, playerTag } from "./mentions.mjs";
-import { addressedToGuide } from "./guideAddress.mjs";
+import { addressedToGuide, guideLanguage } from "./guideAddress.mjs";
 import type { GuideClient } from "./guideClient";
 import { language, tr } from "../../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -116,7 +116,7 @@ export function useWorldChat({
       try {
         visit.current ||= crypto.randomUUID();
         const ticket = await guideClient.ticket(visit.current);
-        guide = { ticket, lang: language };
+        guide = { ticket, lang: guideLanguage(message, language) };
       } catch {
         if (pending.current === attempt) {
           finish(attempt);

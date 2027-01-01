@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addressedToGuide, stripAddress } from "../../src/features/chat/guideAddress.mjs";
+import { createGuideBrain } from "../characters/guide-brain.mjs";
+import { addressedToGuide, guideLanguage, stripAddress } from "../../src/features/chat/guideAddress.mjs";
 import { localReply } from "../../src/features/chat/guideTips.mjs";
 import {
   addressedDraft,
@@ -42,6 +43,46 @@ test("selecting a recipient alone is not a public message", () => {
     assert.equal(hasPublicMessage(tag), false);
     assert.ok(hasPublicMessage(tag + "Hello!"));
   }
+});
+
+test("the public guide reads the question language independently of the mention and UI", () => {
+  assert.equal(guideLanguage("@Kitten, ку", "en"), "ru");
+  assert.equal(guideLanguage("@小猫, Как попасть в Nightshift?", "zh"), "ru");
+  assert.equal(guideLanguage("@Котик, Can you help?", "ru"), "en");
+  assert.equal(guideLanguage("Orbit Kitten, 怎么去 Fablewood？", "en"), "zh");
+  assert.equal(guideLanguage("@Котик, 🐱?!", "zh"), "zh");
+  assert.equal(guideLanguage("@小猫, 123", "ru"), "ru");
+  assert.equal(guideLanguage("@Kitten, привет 你好", "en"), "en");
+});
+
+test("only sending an addressed free-form question needs the model", async () => {
+  const calls = [];
+  const reply = createGuideBrain({
+    model: "test",
+    generate: async ({ prompt, system }) => {
+      calls.push({ question: JSON.parse(prompt).question, system });
+      return {
+        model: "test",
+        done: true,
+        prompt_eval_count: 21,
+        eval_count: 4,
+        response: JSON.stringify({ say: "В дружбе!" }),
+      };
+    },
+  });
+  const ask = (message) => reply({ message, lang: guideLanguage(message, "en") });
+  const greeting = await ask("@Kitten, ку");
+  assert.equal(greeting.topic, "hello");
+  assert.match(greeting.message, /Мяу/);
+  const question = "В чем сила брат";
+  assert.equal(addressedToGuide(question), false);
+  const draft = addressedDraft(question, "@Kitten");
+  assert.equal(draft, "@Kitten, В чем сила брат");
+  assert.equal(calls.length, 0);
+  assert.equal((await ask(draft)).topic, "conversation");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].question, question);
+  assert.match(calls[0].system, /по-русски/);
 });
 
 test("on-device tips remember the last destination and do not claim public visibility", () => {
