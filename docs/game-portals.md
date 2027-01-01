@@ -1,5 +1,7 @@
 # Game portals
 
+[Build your first game](https://github.com/ekza-space/space-games/blob/main/docs/first-game.md) · [Play Nightshift](https://space.ekza.io/space/1#nightshift) · [Review a release](https://github.com/ekza-space/space-games#review-and-publish)
+
 ## Publish a community game
 
 Open [Map → Games](https://space.ekza.io/space/1#games). The community shelf
@@ -31,6 +33,13 @@ and the way back. The normal online client also links to the source revision.
    SHA-256 digests of the manifest and HTML. GitHub cache propagation can
    delay changes. Delisting or revoking a release blocks future launches once
    the change is visible. Active sessions continue.
+
+### Trace a real release
+
+1. [Nightshift v1.0.0](https://github.com/ekza-space/nightshift/tree/v1.0.0) bundles its scene, controls, Orbit Kitten, credits and the [SDK v0.2.0](https://github.com/ekza-space/space-game-sdk/tree/v0.2.0) bridge into one HTML file.
+2. [The catalog](https://github.com/ekza-space/space-games/blob/main/catalog.json) records the manifest URL at the full game commit and its digest. Publishing a tag in the author's repository alone leaves this selection unchanged.
+3. [The shelf](../src/features/game-portals/PublishedShelf.tsx) lists reviewed IDs. [The resolver](../src/features/game-portals/registry.ts) fetches the catalog again and checks the selected release before each launch. The shareable link for this listing is [#game/nightshift](https://space.ekza.io/space/1#game/nightshift).
+4. Space supplies a private message port to the running frame. [The arena adapter](../src/features/game-portals/arena.ts) handles the additional Nightshift messages. A community author can use the same distribution path with the standard capabilities below.
 
 ### Boundaries
 

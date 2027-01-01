@@ -2,7 +2,7 @@
 
 Ekza Space is a shared 3D world for browsers, iOS and Android. Build a room, publish a game, or give Orbit Kitten a new way to answer visitors.
 
-[Play Space](https://space.ekza.io/space/1) · [Project history](docs/history.md) · [Service map](https://github.com/ekza-space) · [Room server](https://github.com/ekza-space/ekza-rust-server) · [Contributing](CONTRIBUTING.md) · [Asset notices](ASSETS.md)
+[Play Space](https://space.ekza.io/space/1) · [Publish a game](https://github.com/ekza-space/space-games/blob/main/docs/first-game.md) · [Project history](docs/history.md) · [Service map](https://github.com/ekza-space) · [Room server](https://github.com/ekza-space/ekza-rust-server) · [Contributing](CONTRIBUTING.md) · [Asset notices](ASSETS.md)
 
 ## Run the client
 
@@ -205,7 +205,7 @@ The five missions and the free-flight generator also run offline.
 A creator publishes a game with the [Game SDK](https://github.com/ekza-space/space-game-sdk).
 A maintainer reviews that exact build in the [catalog](https://github.com/ekza-space/space-games).
 An approved listing gets a stable link at `/space/1#game/<id>`.
-See [how to add a game](docs/game-portals.md) for a local walkthrough.
+Start with the [first game tutorial](https://github.com/ekza-space/space-games/blob/main/docs/first-game.md) or read the [portal architecture and local testing guide](docs/game-portals.md).
 
 [Nightshift](https://space.ekza.io/space/1#nightshift) is an independently released
 first-person game with solo and [2v2](docs/nightshift.md) modes.
