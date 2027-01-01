@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Direct links to Games open the catalog without starting a hidden 3D hall. Switching languages avoids interrupting model downloads. Returning to a hall already in use preserves your position.
+
 ## 1.12.0 · Web · space.ekza.io · 2027-01-01 · [30b97be](https://github.com/ekza-space/space/commit/30b97bedf2430ef0b18356360f00eb7a9245229b)
 
 - Web · Orbit Kitten opens My lessons in Ekza Kids. Choose from twelve maths lessons, resume a question, or revisit the original warm-up. Try counting, comparing, addition and subtraction up to 5, 10 or 20.

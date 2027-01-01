@@ -317,6 +317,21 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   }, [hall, arrivalPeers, inHall, game?.arrive]);
   const hallView = useSyncExternalStore(hall.subscribe, hall.snapshot);
   const gamesOpen = inHall && hash === "#games";
+  // The full-screen catalog can open directly or after an iframe game. In both
+  // cases avoid creating an unseen renderer just to discard it on language change.
+  // Visiting Games from a running hall keeps the existing scene and player pose.
+  const [hallMounted, setHallMounted] = useState(false);
+  const shelfOnly = gamesOpen && !hallMounted;
+  useLayoutEffect(() => {
+    if (!gamesOpen) setHallMounted(inHall);
+  }, [inHall, gamesOpen]);
+  useLayoutEffect(() => {
+    if (!shelfOnly) return;
+    scene.report("ready");
+    return () => scene.report("loading");
+  }, [shelfOnly, scene.report]);
+  const drawSpace = activeScene === "space" && !game?.external && !shelfOnly;
+
   const mapOpen = inHall && (hallView.map || gamesOpen || !!hallView.story);
   const controlsEnabled =
     showRoom && !mapOpen && !gameplayBlocked && !chatTyping && !roomDesignerOpen;
@@ -515,10 +530,10 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         <StudioAvatarStatus studio={studio} inSpace={activeScene === "space"} />
         {!inHall && avatarPicker}
 
-        {activeScene === "space" && !game?.external && spaceId && <SceneProgress phase={scene.phase} />}
+        {drawSpace && spaceId && <SceneProgress phase={scene.phase} />}
         <SceneErrorBoundary resetKey={spaceId} onFailed={() => scene.report("error")} studioReturnUrl={studio.active ? resolveStudioReturnUrl(import.meta.env.VITE_STUDIO_URL) : undefined}>
         <Suspense fallback={null}>
-          {activeScene === "space" && !game?.external && (
+          {drawSpace && (
             <SpaceScene
               roomId={spaceId}
               hall={inHall ? hall : undefined}
