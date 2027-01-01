@@ -299,6 +299,30 @@ footer {
 .track .active:before {
   background: var(--mint);
 }
+.track button.mapStop {
+  width: 30px;
+}
+.track .mapStop:before {
+  display: none;
+}
+.mapStop img {
+  opacity: 0.85;
+}
+.mapStop[aria-current] img,
+.mapStop:hover img {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px #b789ff);
+}
+.github .eyebrow {
+  color: #dfc7ff;
+}
+.github h1 span {
+  background-image: linear-gradient(112deg, #eacbff, #b798ff 56%, #8dcbff);
+}
+.github .primary {
+  background: #decaff;
+  box-shadow: 0 6px 32px #ab75ff45;
+}
 .hint {
   font-weight: 550;
   gap: 9px;
@@ -606,7 +630,7 @@ footer {
     height: 39px;
   }
   .track button {
-    width: clamp(13px, 3.8vw, 25px);
+    width: clamp(10px, 3.1vw, 23px);
   }
   .steps {
     font-size: 13px;
@@ -664,6 +688,9 @@ footer {
   }
   .language svg:first-child {
     display: none;
+  }
+  .track button.mapStop {
+    width: 24px;
   }
   .steps {
     gap: 5px;

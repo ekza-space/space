@@ -1,8 +1,9 @@
 import { Component, useState, useRef, useCallback, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { EkzaLogo } from "./Brand";
-import { words, directory, extra, spaceLink, signup, type Lang } from "./content";
-import { useGuide, classic, post } from "./bridge";
+import { words, directory, extra, spaceLink, signup, githubStop, resourceTarget, type Lang } from "./content";
+import mark from "./github.svg";
+import { useGuide, classic, post, initialStop } from "./bridge";
 import { World } from "./World";
 import { Chat, Icon, Portrait } from "./Controls";
 import "./tour.css";
@@ -30,7 +31,7 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const number = (n: number) => String(n).padStart(2, "0");
 
 function Tour() {
-  const [index, visit] = useState(0);
+  const [index, visit] = useState(initialStop);
   const [loaded, show] = useState(false);
   const [failed, fail] = useState(!gpu);
   const [panel, open] = useState<"lang" | "menu" | "chat" | null>(null);
@@ -38,7 +39,15 @@ function Tour() {
   const { lang, select } = guide;
   const t = words[lang];
   const last = t.steps.length - 1;
+  const github = index === githubStop;
+  const resource = index ? extra(lang)[index - 1] : spaceLink(lang);
   const [title, highlight, body] = t.steps[index];
+  const resourceLink = (
+    <a className={github ? "primary" : "secondary"} href={resource} {...resourceTarget(resource)}>
+      {index ? t.resources[index - 1] : t.enter}
+      <Icon name="out" size={17} />
+    </a>
+  );
   const look = useRef({ x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number } | undefined>(undefined);
   const ready = useCallback(() => show(true), []);
@@ -149,9 +158,14 @@ function Tour() {
             <Icon name={panel === "menu" ? "close" : "menu"} />
           </button>
         </header>
-        <article key={index} aria-hidden={panel === "chat"} aria-live="polite">
+        <article
+          key={index}
+          className={github ? "github" : undefined}
+          aria-hidden={panel === "chat"}
+          aria-live="polite"
+        >
           <div className="eyebrow">
-            <Icon name="cube" size={21} />
+            {github ? <img src={mark} width={21} height={21} alt="" /> : <Icon name="cube" size={21} />}
             {index === 0 ? t.tour : t.nav[index]}
           </div>
           <h1>
@@ -161,21 +175,19 @@ function Tour() {
           <p>{body}</p>
           {failed && <small role="status">{t.unavailable}</small>}
           <div className="actions">
+            {github && resourceLink}
             {index === last ? (
               <a className="primary" href={spaceLink(lang)} target="_top">
                 {t.enter}
                 <Icon name="out" />
               </a>
             ) : (
-              <button className="primary" onClick={() => go(index + 1)}>
+              <button className={github ? "secondary" : "primary"} onClick={() => go(index + 1)}>
                 {index ? t.next : t.intro}
                 <Icon name="right" size={22} />
               </button>
             )}
-            <a className="secondary" target="_top" href={index ? extra(lang)[index - 1] : spaceLink(lang)}>
-              {index ? t.resources[index - 1] : t.enter}
-              <Icon name="out" size={17} />
-            </a>
+            {!github && resourceLink}
           </div>
         </article>
         <footer>
@@ -191,9 +203,11 @@ function Tour() {
                   title={name}
                   aria-label={name}
                   aria-current={index === i ? "step" : undefined}
-                  className={index >= i ? "active" : ""}
+                  className={i === githubStop ? "mapStop" : index >= i ? "active" : ""}
                   onClick={() => go(i)}
-                />
+                >
+                  {i === githubStop && <img src={mark} alt="" width={18} height={18} />}
+                </button>
               ))}
             </div>
             <span>{number(last + 1)}</span>
@@ -253,7 +267,7 @@ function Tour() {
           ))}
           <div>
             {directory(lang).map((href, i) => (
-              <a key={i} target="_top" href={href}>
+              <a key={i} {...resourceTarget(href)} href={href}>
                 {t.links[i]}
                 <Icon name="out" size={13} />
               </a>

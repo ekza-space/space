@@ -13,11 +13,16 @@ the multiplayer server, provision a wallet or start an account service.
 
 The tour uses WorldViewport, the portal hall avatar loader, the real Orbit
 Kitten skeleton and motion clips, and the shared movement and gateway helpers.
-The six stops live in `src/features/tour`. Keep the station IDs synchronized
+The seven stops live in `src/features/tour`. Keep the station IDs synchronized
 with the homepage notes. Drag to turn the camera. Arrow keys, W/A/S/D, the
 progress markers and the menu move between exhibits. Click Kitten to ask a
 question. The final portal leaves the frame for the shared hall in the top
 window. Avatar selection and registration happen outside the guest tour.
+
+Use `/?tour=github` on the homepage or `/tour.html?tour=github` on Space
+to start at the GitHub gate. It opens the public organization’s System map
+in a separate tab. Its destination is fixed in the client. A tour position
+or an assistant response cannot open the tab without a visitor action.
 
 ## Integration and checks
 

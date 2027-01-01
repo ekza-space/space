@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ids, isLang, site, words, type Lang } from "./content";
+import { ids, githubStop, isLang, site, words, type Lang } from "./content";
 import { allowedHost } from "./embed";
 
 const params = new URLSearchParams(location.search);
 const requested = params.get("lang");
+export const initialStop = params.get("tour") === "github" ? githubStop : 0;
 export const initialLanguage = isLang(requested) ? requested : "en";
 
 function hostOrigin() {

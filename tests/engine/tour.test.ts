@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { allowedHost } from "../../src/features/tour/embed";
-import { ids, words, extra, spaceLink, signup, directory } from "../../src/features/tour/content";
+import {
+  ids,
+  words,
+  extra,
+  spaceLink,
+  signup,
+  directory,
+  githubMap,
+  githubStop,
+  isExhibit,
+  resourceTarget,
+} from "../../src/features/tour/content";
 
 describe("solo tour", () => {
   it("only sends production messages to the Ekza homepage", () => {
@@ -26,6 +37,22 @@ describe("solo tour", () => {
     assert.equal(allowedHost(parent, "localhost", false), undefined);
     assert.equal(allowedHost(parent, "space.ekza.io", true), undefined);
     assert.equal(allowedHost("http://test.invalid", "127.0.0.1", true), undefined);
+  });
+  it("opens only GitHub resources in isolated tabs and keeps Space as the final gate", () => {
+    assert.equal(githubMap, "https://github.com/ekza-space#system-map");
+    assert.equal(ids[ids.length - 1], "space");
+    assert.deepEqual(
+      ids.filter((_, i) => !isExhibit(i)),
+      ["welcome", "github", "space"]
+    );
+    for (const lang of ["en", "ru", "zh"] as const) {
+      assert.equal(extra(lang)[githubStop - 1], githubMap);
+      assert.ok(directory(lang).includes(githubMap));
+      assert.equal(words[lang].nav[githubStop], "GitHub");
+      assert.deepEqual(resourceTarget(githubMap), { target: "_blank", rel: "noopener noreferrer" });
+      assert.equal(resourceTarget(spaceLink(lang)).target, "_top");
+      assert.equal(resourceTarget(signup(lang)).target, "_top");
+    }
   });
   it("keeps every station translated with a valid destination and optional signup", () => {
     for (const lang of ["en", "ru", "zh"] as const) {

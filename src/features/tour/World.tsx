@@ -16,6 +16,7 @@ import { EMPTY_INPUT_FRAME } from "../../engine/types";
 import { useHallAvatar } from "../portal-hall/useHallAvatar";
 import { Observatory, SPAN } from "./Observatory";
 import { Sky } from "./Sky";
+import { isExhibit, githubStop } from "./content";
 
 type View = {
   index: number;
@@ -112,6 +113,11 @@ function Kitten({
   );
 }
 
+// Pull back to keep the emblem clear of the kitten when it waves.
+function cameraOffset(index: number) {
+  return index === githubStop ? 0.85 : isExhibit(index) ? 1 : 0;
+}
+
 function Stage(props: View) {
   const { index, look, reduced, enter, error } = props;
   const cam = useThree((state) => state.camera) as PerspectiveCamera;
@@ -122,7 +128,7 @@ function Stage(props: View) {
   }, [invalidate, index]);
   const x = useRef(index * SPAN);
   const [near, stage] = useState(index);
-  const partial = useRef(index === 0 ? 0 : 1);
+  const partial = useRef(cameraOffset(index));
   const target = useMemo(() => new Vector3(), []);
   const orbit = useRef({ x: 0, y: 0 });
   const light = useRef<Group>(null!);
@@ -146,7 +152,7 @@ function Stage(props: View) {
     if (near !== scene) stage(scene);
     const mid = (partial.current = MathUtils.damp(
       partial.current,
-      scene > 0 && scene < 5 ? 1 : 0,
+      cameraOffset(scene),
       reduced ? 10000 : 6,
       dt
     ));
@@ -177,7 +183,7 @@ function Stage(props: View) {
         <pointLight position={[-2, 2, -1.7]} color="#cb8dff" intensity={11} distance={7} />
         <pointLight position={[1.8, 2.8, -2.5]} color="#4efae5" intensity={18} distance={7} />
       </group>
-      <Observatory index={near} reduced={reduced} enter={enter} />
+      <Observatory index={near} destination={index} reduced={reduced} enter={enter} />
       <Suspense fallback={null}>
         <Kitten {...props} position={x} />
       </Suspense>

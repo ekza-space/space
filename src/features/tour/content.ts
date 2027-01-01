@@ -1,4 +1,14 @@
-export const ids = ["welcome", "identity", "studio", "protocol", "compute", "space"] as const;
+export const ids = ["welcome", "identity", "studio", "protocol", "compute", "github", "space"] as const;
+export const githubMap = "https://github.com/ekza-space#system-map";
+export const githubStop = ids.indexOf("github");
+export function isExhibit(index: number) {
+  const stop = ids[index];
+  return stop === "identity" || stop === "studio" || stop === "protocol" || stop === "compute";
+}
+export const githubTab = { target: "_blank", rel: "noopener noreferrer" } as const;
+export function resourceTarget(href: string) {
+  return new URL(href).origin === "https://github.com" ? githubTab : { target: "_top" };
+}
 export type Lang = "en" | "ru" | "zh";
 export const isLang = (v: unknown): v is Lang => v === "en" || v === "ru" || v === "zh";
 export const words = {
@@ -25,7 +35,7 @@ export const words = {
     tip: "Choose a stop or ask me about it.",
     retry: "Try again",
     help: "Help",
-    nav: ["Welcome", "Avatar", "Studio", "Protocol", "Compute", "Portal"],
+    nav: ["Welcome", "Avatar", "Studio", "Protocol", "Compute", "GitHub", "Portal"],
     steps: [
       [
         "Welcome to",
@@ -58,14 +68,27 @@ export const words = {
         "How do GPUs help you talk?",
       ],
       [
+        "Explore",
+        "the code",
+        "See how the Space client, room server and GPUs work together. The purple portal opens our GitHub system map in a new tab.",
+        "Where can I find the source code?",
+      ],
+      [
         "Through the",
         "portal",
         "Our private tour ends here. Enter the shared hall as a guest, meet other people and open the map to find your first game.",
         "What should I play first?",
       ],
     ],
-    resources: ["Explore the Hub", "Open Studio", "Read the protocol", "Explore Compute", "Create account"],
-    links: ["Space updates", "For developers", "Vision deck", "Community", "Kepos", "Investors"],
+    resources: [
+      "Explore the Hub",
+      "Open Studio",
+      "Read the protocol",
+      "Explore Compute",
+      "Open GitHub",
+      "Create account",
+    ],
+    links: ["Space updates", "For developers", "Vision deck", "GitHub", "Kepos", "Investors"],
     chatIntro: "Hi! I’m Orbit Kitten. Ask me about avatars, building a world or the protocol.",
   },
   ru: {
@@ -91,7 +114,7 @@ export const words = {
     tip: "Выбери остановку или задай мне вопрос.",
     retry: "Повторить",
     help: "Помощь",
-    nav: ["Начало", "Аватар", "Студия", "Протокол", "Вычисления", "Портал"],
+    nav: ["Начало", "Аватар", "Студия", "Протокол", "Вычисления", "GitHub", "Портал"],
     steps: [
       [
         "Привет из",
@@ -124,14 +147,27 @@ export const words = {
         "Зачем тебе видеокарта?",
       ],
       [
+        "Как устроена",
+        "Ekza?",
+        "Как связаны клиент, сервер комнат и видеокарты? Нажми на фиолетовый портал. Карта сервисов откроется на GitHub в новой вкладке.",
+        "Где посмотреть исходный код?",
+      ],
+      [
         "Шагни",
         "в портал",
         "Здесь мы были вдвоём. За порталом общий зал, другие люди и игры. Можно войти гостем и выбрать первую локацию на карте.",
         "Куда отправиться в первый раз?",
       ],
     ],
-    resources: ["Каталог Hub", "Открыть Studio", "Читать о протоколе", "Изучить Compute", "Создать аккаунт"],
-    links: ["Обновления Space", "Разработчикам", "Презентация", "Сообщество", "Kepos", "Инвесторам"],
+    resources: [
+      "Каталог Hub",
+      "Открыть Studio",
+      "Читать о протоколе",
+      "Изучить Compute",
+      "Открыть GitHub",
+      "Создать аккаунт",
+    ],
+    links: ["Обновления Space", "Разработчикам", "Презентация", "GitHub", "Kepos", "Инвесторам"],
     chatIntro: "Мяу! Я Орбит. Спроси меня про аватаров, создание миров или протокол Ekza.",
   },
   zh: {
@@ -157,7 +193,7 @@ export const words = {
     tip: "选择一个站点或向我提问。",
     retry: "重试",
     help: "帮助",
-    nav: ["欢迎", "虚拟形象", "工作室", "协议", "算力", "传送门"],
+    nav: ["欢迎", "虚拟形象", "工作室", "协议", "算力", "GitHub", "传送门"],
     steps: [
       [
         "欢迎来到",
@@ -190,14 +226,20 @@ export const words = {
         "显卡如何帮你对话？",
       ],
       [
+        "探索 Ekza",
+        "源代码",
+        "看看客户端、房间服务器和 GPU 如何协作。点按紫色传送门，在新标签页中打开 GitHub 上的系统架构图。",
+        "代码仓库在哪里？",
+      ],
+      [
         "走进",
         "传送门",
         "私人导览到此结束。以访客身份进入公共大厅，认识朋友，打开地图选择游戏。",
         "先玩什么好？",
       ],
     ],
-    resources: ["浏览 Hub", "打开 Studio", "阅读协议", "了解 Compute", "创建账号"],
-    links: ["Space 更新", "开发者", "愿景介绍", "社区", "Kepos", "投资者"],
+    resources: ["浏览 Hub", "打开 Studio", "阅读协议", "了解 Compute", "打开 GitHub", "创建账号"],
+    links: ["Space 更新", "开发者", "愿景介绍", "GitHub", "Kepos", "投资者"],
     chatIntro: "你好！我是 Orbit 小猫。可以问我关于角色、世界或 Ekza 协议的问题。",
   },
 };
@@ -209,13 +251,14 @@ export const extra = (lang: Lang) => [
   site + "/studio?lang=" + lang,
   site + "/protocol?lang=" + lang,
   "https://github.com/ekza-space/space/tree/main/docs/compute",
+  githubMap,
   signup(lang),
 ];
 export const directory = (lang: Lang) => [
   site + "/changelog?lang=" + lang,
   site + "/developers?lang=" + lang,
   site + "/intro" + (lang === "en" ? "" : "/" + lang),
-  "https://github.com/ekza-space",
+  githubMap,
   "https://kepos.ekza.io/",
   site + "/investors",
 ];
