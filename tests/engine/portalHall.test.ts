@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { islandGates, isIslandGate, gateDistance, islandCollider, openBridges } from "../../src/features/portal-hall/islands";
-import { approach, gates, HallSession, lobby, locateGate, routes, sensors } from "../../src/features/portal-hall/navigation";
+import { approach, gates, HallSession, lobby, locateGate, overhead, routes, sensors } from "../../src/features/portal-hall/navigation";
 import type { Vector3Tuple } from "../../src/engine/types";
 
 test("each authored portal, marker and spawn in the optimized hall agrees with the destination registry", () => {
@@ -35,6 +35,30 @@ test("each authored portal, marker and spawn in the optimized hall agrees with t
   assert.equal(root.meshes.length, 10);
   assert.equal(root.materials.length, 5);
   assert.equal(root.samplers[0].minFilter, 9728);
+});
+
+test("the Kids map pin is separated from adjacent gates in portrait and landscape", () => {
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1366, 768]]) {
+    const { pins, wide } = overhead(width, height);
+    const pin = pins.Kids;
+    assert.ok(pin.left >= 44 && pin.left <= width - 44 && pin.top >= 44 && pin.top <= height - 44);
+    for (const id of ["Piano", "Isles"] as const) {
+      const other = pins[id];
+      if (wide) assert.ok(Math.abs(other.left - pin.left) >= 100);
+      else assert.ok(Math.abs(other.top - pin.top) >= 44);
+    }
+  }
+});
+
+test("invitations enter supported Kids activities only through Portal Hall", () => {
+  const origin = "https://space.ekza.io";
+  for (const hash of ["#kids", "#kids/letters", "#kids/math", "#kids/memory", "#kids/patterns"]) {
+    assert.deepEqual(invitation(origin + "/space/1" + hash, origin), { kind: "room", room: "1", hash });
+    assert.equal(invitation(origin + "/space/2" + hash, origin), null);
+  }
+  for (const hash of ["#kids/unknown", "#kids/letters?url=evil", "#kids/math/extra"]) {
+    assert.equal(invitation(origin + "/space/1" + hash, origin), null);
+  }
 });
 
 test("retired editors are replaced with the garden and the intercept game", () => {
@@ -264,7 +288,7 @@ test("the meeting plaza and arrival path have no portal prompts or automatic tra
 });
 
 test("each satellite has a walkable approach, its own trigger and a clear route to the hub", () => {
-  const targets = { Agora: "#agora", Chess: "#club", Math: "#academy", Piano: "#piano", Omoba: "#omoba" };
+  const targets = { Agora: "#agora", Chess: "#club", Math: "#academy", Piano: "#piano", Omoba: "#omoba", Kids: "#kids" };
   const [positions, indices] = islandCollider();
   assert.ok(indices.length && indices.every(i => 3 * i + 2 < positions.length));
   for (const id of islandGates) {
@@ -304,7 +328,7 @@ test("each satellite has a walkable approach, its own trigger and a clear route 
   for (let z = 18; z >= 2; z--) assert.equal(locateGate([0, 1.7, z]).enter, null);
 });
 
-test("the OMOBA bridge opens the wide south-west wall and preserves both adjoining railings", () => {
+test("the OMOBA and Kids bridges open their wall panels and preserve the adjoining railings", () => {
   const bytes = readFileSync("src/features/portal-hall/collision.glb");
   const end = 20 + bytes.readUInt32LE(12);
   const asset = JSON.parse(bytes.subarray(20, end).toString());
@@ -316,8 +340,7 @@ test("the OMOBA bridge opens the wide south-west wall and preserves both adjoini
   const vertices = new Float32Array(bytes.buffer, offset(position.bufferView), 3 * position.count);
   const indices = new Uint32Array(new Uint16Array(bytes.buffer, offset(faces.bufferView), faces.count));
   const opened = openBridges(vertices, indices);
-  const [dx, , dz] = sensors.Omoba.forward;
-  function blocked(triangles: Uint32Array, lane: number) {
+  function blocked(triangles: Uint32Array, lane: number, [dx, , dz]: number[]) {
     for (let i = 0; i < triangles.length; i += 3) {
       const points = [0, 1, 2].map(j => triangles[i + j] * 3);
       if (!points.every(j => Math.abs(vertices[j] * dx + vertices[j + 2] * dz - 14.36) < 1)) continue;
@@ -326,9 +349,11 @@ test("the OMOBA bridge opens the wide south-west wall and preserves both adjoini
     }
     return false;
   }
-  assert.ok(blocked(indices, 0));
-  for (const lane of [-1.4, 0, 1.4]) assert.ok(!blocked(opened, lane));
-  for (const lane of [-2.4, 2.4]) assert.ok(blocked(opened, lane));
+  for (const { forward } of [sensors.Omoba, sensors.Kids]) {
+    assert.ok(blocked(indices, 0, forward));
+    for (const lane of [-1.4, 0, 1.4]) assert.ok(!blocked(opened, lane, forward));
+    for (const lane of [-2.4, 2.4]) assert.ok(blocked(opened, lane, forward));
+  }
 });
 
 test("the walkable floor and barriers stop at the new ends of the bridges", () => {

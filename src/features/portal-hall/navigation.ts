@@ -28,6 +28,7 @@ export const routes: Record<Gate, Entry> = {
   Chess: { title: tr("Chess club"), detail: tr("Play or watch live"), tint: "#dfbcff", target: { kind: "scene", hash: "#club" } },
   Omoba: { title: "OMOBA", detail: tr("3D · Bot practice"), tint: "#ff899c", target: { kind: "scene", hash: "#omoba" } },
   Piano: { title: tr("Grand piano"), detail: tr("Vibe Piano · Bach"), tint: "#ffce80", target: { kind: "scene", hash: "#piano" } },
+  Kids: { title: "Ekza Kids", detail: tr("Буквы, счёт и игры с котёнком"), tint: "#ffe580", target: { kind: "scene", hash: "#kids" } },
   Nightshift: { title: tr("Nightshift"), detail: tr("Pier 09 · Solo / 2v2"), tint: "#ffbf5c", target: { kind: "scene", hash: "#nightshift" } },
   Isles:    { title: tr("Сад мыслей"), detail: tr("Вырастить дерево диалога"), tint: "#77ffdf", target: { kind: "scene", hash: "#garden" } },
   Forest:   { title: tr("Fablewood"), detail: tr("Gather magic mushrooms"), tint: "#a9fa97", target: { kind: "scene", hash: "#forest" } },

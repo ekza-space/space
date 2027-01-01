@@ -11,6 +11,8 @@ import "./published.css";
 
 type Props = {
   route: GameRoute;
+  // A curated child destination has a direct exit and no external links.
+  childPortal?: { source: string; back: string };
   nickname: string;
   report: (phase: "ready" | "loading") => void;
   leave: () => void;
@@ -24,14 +26,15 @@ function saveSlot(releaseId: string) {
   return { saved, save: (snapshot: unknown) => localStorage.setItem(key, JSON.stringify(snapshot)) };
 }
 
-async function prepare(id: string, signal: AbortSignal) {
+async function prepare(id: string, signal: AbortSignal, source?: string) {
   const { entry, bytes } = await fetchGame(id, signal, gameFetch);
   signal.throwIfAborted();
+  if (source && source !== entry.source) throw new Error("Unexpected game publisher");
   const arena = import.meta.env.MODE !== "guest" && entry.id === "nightshift" && entry.source === "ekza-space/nightshift";
   return { ...frameDocument(bytes), entry, arena, slot: saveSlot(entry.releaseId) };
 }
 
-export default function PublishedGame({ route, nickname, report, leave }: Props) {
+export default function PublishedGame({ route, nickname, report, leave, childPortal }: Props) {
   const info = useRef<HTMLDialogElement>(null);
   const [game, setGame] = useState<Awaited<ReturnType<typeof prepare>>>();
   const [phase, setPhase] = useState<"opening" | "ready" | "error">("opening");
@@ -48,7 +51,7 @@ export default function PublishedGame({ route, nickname, report, leave }: Props)
       controller.abort();
       setPhase("error");
     }, 60_000);
-    void prepare(route.id, signal).then(result => {
+    void prepare(route.id, signal, childPortal?.source).then(result => {
       if (!signal.aborted) setGame(result);
     }).catch(() => {
       if (!signal.aborted) setPhase("error");
@@ -57,9 +60,9 @@ export default function PublishedGame({ route, nickname, report, leave }: Props)
       controller.abort();
       window.clearTimeout(timeout);
     };
-  }, [route.id, attempt]);
+  }, [route.id, attempt, childPortal?.source]);
 
-  const back = game?.arena || route.id === "nightshift" ? tr("Back to Portal Hall") : tr("К списку игр");
+  const back = childPortal?.back ?? (game?.arena || route.id === "nightshift" ? tr("Back to Portal Hall") : tr("К списку игр"));
   return <section className="published-game" data-phase={phase} aria-label={game?.entry.title || route.id}>
     {game && phase !== "error" && <SandboxGame
       html={game.html} {...game.slot} onExit={leave} onStatus={setPhase}
@@ -80,7 +83,7 @@ export default function PublishedGame({ route, nickname, report, leave }: Props)
         </button>
       </> : <p>{game ? tr("Подключаем игру…") : tr("Проверяем сборку игры…")}</p>}
     </div>}
-    {phase === "ready" && game ? <>
+    {phase === "ready" && game && !childPortal ? <>
       <button className="published-control" aria-label={tr("Меню игры")} title={tr("Меню игры")}
         aria-haspopup="dialog" onClick={() => info.current?.showModal()}>
         <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

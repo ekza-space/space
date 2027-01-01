@@ -21,6 +21,7 @@ const trim = "#495573",
 const colors = {
   Agora: ["#34436b","#da8a40","#ffdb9a"],
   Chess: ["#612fa6", "#9d60d6", "#e0abff"],
+  Kids: ["#4763ab", "#ff6879", "#63eeea"],
   Omoba: ["#293064", "#ea496c", "#54deff"],
   Piano: ["#a54423", "#ee7935", "#ffcb5c"],
   Math: ["#00777c", "#22baa3", "#84f4c9"],
@@ -64,6 +65,19 @@ function landmark(k: Kit, id: IslandGate, x: number) {
     for(const y of [.68,.86,3.45,3.6]) k.cyl([x,y,z],.63,.13,brass,.63,16,1);
     k.box([x,3.81,z],[1.41,.27,1.41],"#ffeece");
     k.ball([x,4.35,z],[.32,.56,.32],tone[2],1,2);
+  } else if (id === "Kids") {
+    // Toy rockets at the edges of the deck leave the approach clear.
+    const paint = x < 0 ? tone[1] : tone[2];
+    k.cyl([x, 1.02, z], .43, .64, brass, .69, 12, 1);
+    k.cyl([x, 1.37, z], .68, .3, paint, .58, 12);
+    k.cyl([x, 2.4, z], .76, 1.8, "#fff5db", .68, 16);
+    k.cyl([x, 3.85, z], .1, 1.1, paint, .77, 16);
+    k.ball([x, 4.43, z], [.16, .16, .16], brass, 1, 2);
+    k.ball([x, 2.66, z + .68], [.39, .39, .11], tone[0], 1);
+    k.ring([x, 2.66, z + .7], .38, .072, brass);
+    k.ball([x - .1, 2.79, z + .78], [.09, .09, .03], "#fff", 1, 2);
+    for (const side of [-1, 1])
+      k.ball([x + side * .76, 1.61, z], [.3, .92, .35], paint, 1, 0, [0, 0, -side * .46]);
   } else if (id === "Omoba") {
     // Two team beacons, matching the cores on opposite ends of the arena.
     const team = x < 0 ? tone[2] : tone[1];
@@ -128,7 +142,10 @@ function build(id: IslandGate) {
   k.ring([0, 0.025, inset], 4.33, 0.032, tone[1], flat);
   for (let row = 0; row < 8; row++) {
     const z = 1.27 + row * 0.846;
-    if (id === "Chess") {
+    if (id === "Kids") {
+      const tiles = ["#fc667d", "#ff995e", "#ffdc58", "#78da95", "#32d7df", "#6388ff", "#9d75fa", "#f285e4"];
+      k.box([0, .03, z], [2.77, .03, .74], tiles[row]);
+    } else if (id === "Chess") {
       for (let i = 0; i < 6; i++)
         k.box([(i - 2.5) * 0.81, 0.031, z], [0.8, 0.028, 0.843], (i + row) % 2 ? tone[0] : stone);
     } else if (id === "Piano") {

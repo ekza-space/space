@@ -195,6 +195,13 @@
   background: radial-gradient(ellipse at 86% 136%, #5651c8, transparent 56%), linear-gradient(110deg, #123f4a, #141e45);
 }
 .shelf-radar:hover { border-color: #83ffde; }
+.shelf-kids {
+  color: #ffe580;
+  border-color: #ffd26982;
+  background: radial-gradient(circle at 78% 230%, transparent 9rem, #56e3e340 9rem 10rem, #fed15b55 10rem 11rem, #ff799355 11rem 12rem, transparent 12rem),
+    linear-gradient(110deg, #224a73, #503a88);
+}
+.shelf-kids:hover { border-color: #ffe580; }
 .shelf-omoba {
   color: #c3eeff;
   border-color: #ff899c70;

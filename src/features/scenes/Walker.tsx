@@ -27,6 +27,8 @@ export function Walker({
   open,
   panelWidth,
   aim = 2.45,
+  speed,
+  shadowY = .032,
   cameraLift = 1.38,
   cameraDistance = 5.75,
   maxDistance = 9,
@@ -44,6 +46,8 @@ export function Walker({
   open: boolean;
   panelWidth?: number;
   aim?: number;
+  speed?: number;
+  shadowY?: number;
   cameraLift?: number;
   cameraDistance?: number;
   maxDistance?: number;
@@ -96,7 +100,7 @@ export function Walker({
     c.target.copy(follow);
     c.target.y = (thirdPerson ? aim : 1.88) + Math.max(0, follow.y - eyeBase);
     camera.position.add(c.target);
-    if (shadow.current) shadow.current.position.set(follow.x, 0.032, follow.z);
+    if (shadow.current) shadow.current.position.set(follow.x, shadowY, follow.z);
     // Reframe the view without changing the walking direction when the reader opens.
     const sheet = size.width <= 700 && size.height >= 540;
     const sidebar = panelWidth
@@ -147,6 +151,7 @@ export function Walker({
       <Player
         charName={nickname}
         nameScale={0.15}
+        speed={speed}
         firstPerson={!thirdPerson}
         charPath={avatar}
         avatarHeightScale={avatarHeightScale}

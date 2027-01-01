@@ -1,3 +1,4 @@
+import { KidsSession, kidsRoute } from "../kids/session";
 import { omoba } from "../game-portals/portal";
 import { Terrace, lifeRoom } from "../life/shared";
 import { Life } from "../life/session";
@@ -39,6 +40,9 @@ const ArcadeHud = lazy(() => import("../arcade/ArcadeHud"));
 const TrailWorld = lazy(() => import("../sky-trail/TrailWorld"));
 const CourseHud = lazy(() => import("../sky-trail/CourseHud"));
 const PublishedGame = lazy(() => import("../game-portals/PublishedGame"));
+const KidsWorld = lazy(() => import("../kids/World"));
+const KidsHud = lazy(() => import("../kids/Hud"));
+const KidsPlay = lazy(() => import("../kids/Activity"));
 const ForestWorld = lazy(() => import("../mushroom-forest/ForestWorld"));
 const ForestHud = lazy(() => import("../mushroom-forest/ForestHud"));
 
@@ -73,6 +77,9 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
   const terrace = useMemo(() => multiplayerLife ? new Terrace() : null, [multiplayerLife]);
   const lifeOpen = room === "1" && (hash === "#life-solo" || (!multiplayerLife && hash === "#life"));
   const life = useMemo(() => lifeOpen ? new Life() : null, [lifeOpen]);
+  const kids = kidsRoute(hash, room);
+  const onIsland = kids !== undefined;
+  const island = useMemo(() => onIsland ? new KidsSession() : null, [onIsland]);
   const release = room === "1" ? gameRoute(hash) : null;
   const forestOpen = room === "1" && hash === "#forest";
   const forest = useMemo(() => (forestOpen ? new ForestSession() : null), [forestOpen]);
@@ -109,6 +116,25 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
     academy?.chess?.library?.close();
     if (academy?.chess) academy.chess.library = undefined;
   }, [academy]);
+  if (island && kids) {
+    const returnGate = "Kids" as const;
+    if (kids === "hub") return {
+      key: "kids", returnGate,
+      hud: () => <KidsHud session={island} go={go} enabled={player.enabled} />,
+      world: <KidsWorld session={island} {...player} />,
+    };
+    // Unmount the 3D canvas and controller while a full-screen exercise is active.
+    const leave = () => go("#kids");
+    return {
+      key: hash, returnGate, external: true,
+      hud: (_presence: GamePresence, report: (phase: "ready" | "loading") => void) =>
+        kids === "letters" ?
+          <PublishedGame key={hash} report={report} route={{id: "letter-isles"}} nickname="" leave={leave}
+            childPortal={{source: "ekza-space/letter-isles", back: tr("В Ekza Kids")}} /> :
+          <KidsPlay key={kids} game={kids} report={report} leave={leave} />,
+      world: null,
+    };
+  }
   if (room === "1" && hash === "#omoba" && import.meta.env.MODE !== "guest") return {
     key: omoba.id, returnGate: omoba.returnGate, external: true,
     hud: (_presence: GamePresence, report: (phase: "ready" | "loading") => void) =>

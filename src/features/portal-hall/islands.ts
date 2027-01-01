@@ -1,6 +1,6 @@
 // Each spoke bisects a free gap between two of the original walkways.
 // Bearings line up with openings in the 14.36 m rim in collision.glb.
-export const islandGates = ["Math", "Chess", "Piano", "Isles", "Agora", "Omoba"] as const;
+export const islandGates = ["Math", "Chess", "Piano", "Isles", "Agora", "Omoba", "Kids"] as const;
 export type IslandGate = (typeof islandGates)[number];
 export function isIslandGate(id: string): id is IslandGate {
   return islandGates.some((g) => g === id);
@@ -34,13 +34,15 @@ export const islands = {
   Chess: island(-113.28),
   Isles: island(113.28),
   Omoba: island(-146),
+  // The unbroken east rim panel spans 72.15° to 88.25°.
+  Kids: island(80.2),
 };
 
 // Keep the original ramps, walls and arches. Cut just the openings
 // through the outer wall, testing triangles on that rim only.
 export function openBridges(vertices: Float32Array, indices: Uint32Array) {
   const kept: number[] = [];
-  // The wide south-west panel is a chord. Its centre sits inside the
+  // The two wide panels are chords. Their centres sit inside the
   // radius of the rim, so identify wall triangles by their vertices.
   const onRim = (i: number) => Math.abs(Math.hypot(vertices[i], vertices[i + 2]) - 14.36) < 0.1;
   for (let i = 0; i < indices.length; i += 3) {

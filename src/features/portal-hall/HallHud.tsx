@@ -36,6 +36,7 @@ function Symbol({ name }: { name: "map" | "eye" | "back" | "go" | "gate" | "home
     Agora: "M2 9h20L12 3 2 9m2 3v7m5-7v7m6-7v7m5-7v7M2 21h20",
     Chess: "M5 21h14M6 17h12l-2-4 3-6-5 2-2-5-2 5-5-2 3 6-2 4M8 13h8",
     Omoba: "M4 15V4h11m5 5v11H9M7 17 17 7M2 19l3-3 3 3-3 3zM16 5l3-3 3 3-3 3z",
+    Kids: "M12 2l3.1 6.3 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1z",
     Piano: "M2 5h20v14H2zM7 5v8h2V5m6 0v8h2V5m-9 8v6m8-6v6",
     Math: "M2 12h20M12 2v20M3 4Q12 33 21 4",
     Nightshift: "M12 2v6m0 8v6M2 12h6m8 0h6M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 12h.01",
@@ -180,7 +181,7 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
     go(gameLink(gamesByGate[id]));
   };
   const enter = (id: Gate) => {
-    if (story || !enabled || game || panel || (games && id !== "Nightshift" && id !== "Omoba")) return;
+    if (story || !enabled || game || panel || (games && id !== "Nightshift" && id !== "Omoba" && id !== "Kids")) return;
     releaseMovementInput(store);
     const { target } = routes[id];
     if (target.kind === "release") { setGame(id); return; }

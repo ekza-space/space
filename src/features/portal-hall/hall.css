@@ -98,6 +98,11 @@
 .hall-wait {z-index:9004; background:#0d2036;}
 .hall-map {position: fixed; inset: 0; z-index: 8970; touch-action: none;}
 .hall-pin {min-width:44px; min-height: 44px; width:max-content; padding: 0 13px; transform: translate(-50%, -50%); gap:6px;}
+.hall-pin[data-gate="Kids"] {
+  border-color: #ffe580;
+  background: linear-gradient(110deg, #224a73, #503a88);
+  box-shadow: 0 0 0 3px #ffd25340, 0 4px 14px #35206738;
+}
 .hall-pin[data-gate="Nightshift"] {
   border-color: #ffbf5c;
   box-shadow: 0 0 0 4px #ee951d57, 0 4px 18px #a95b1440;

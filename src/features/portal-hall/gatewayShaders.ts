@@ -71,6 +71,25 @@ const effects: Record<Gate, string> = {
     col+=vec3(1.,.88,.5)*(glow(r-.31,21.)+glow(r-.96,54.)+(1.-smoothstep(.12,.26,r)));
     paint(col,1.);
   `,
+  // A bobbing star in a rainbow tunnel. Fold the angle into five sectors
+  // so its outline, eyes and smile fit in one pass on mobile.
+  Kids: /* glsl */ `
+    float band = .5+.5*cos(31.*r-2.*t);
+    vec3 rainbow = spectrum(8.*r-t*.43+.55*sin(a*3.+t));
+    vec3 col = mix(vec3(.11,.23,.6), rainbow, smoothstep(.36,.91,r)*(.78+.18*band));
+    col += vec3(.56,.86,1.)*(glow(r-.973,47.)+stars(p*6.+vec2(0.,-.25*t)));
+    vec2 q = turn(.11*sin(t*1.6))*(p-vec2(0.,.052*sin(2.*t)));
+    float angle = abs(mod(atan(q.x,q.y+.00001)+TAU*.1, TAU*.2)-TAU*.1);
+    float edge = length(q)*cos(angle-1.09)-.264;
+    vec3 star = mix(vec3(1.,.51,.055),vec3(1.,.98,.49),smoothstep(-.4,.4,q.y));
+    star += .46*glow(edge+.019,73.);
+    vec2 eye = vec2(abs(q.x)-.123, q.y-.031);
+    float eyes = length(eye*vec2(1.,.69))-.033;
+    float smile = max(abs(length(q-vec2(0.,-.013))-.092)-.013,q.y+.063);
+    star = mix(vec3(.15,.09,.32),star,smoothstep(-.005,.005,min(eyes,smile)));
+    col = mix(col,star,1.-smoothstep(-.006,.006,edge));
+    paint(col,1.);
+  `,
   Math: /* glsl */ `
     vec2 grid = abs(fract(4.*p+.5)-.5);
     float line = glow(min(grid.x,grid.y),50.);
