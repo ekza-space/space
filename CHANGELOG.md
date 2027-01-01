@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.14.1 · Web · space.ekza.io · 2027-01-01 · [9008188](https://github.com/ekza-space/space/commit/9008188933e7e877c3a25d9d9b9ad551add52858)
+
 - Web · Scroll up, swipe down or press Page Up at the first guided stop to return to the Ekza homepage. The tour stays loaded for another visit.
 
 ## 1.14.0 · Web · space.ekza.io · 2027-01-01 · [211dd25](https://github.com/ekza-space/space/commit/211dd251b0368443d8ec09d1b2112f7718bb5d1f)
