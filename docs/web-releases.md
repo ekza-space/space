@@ -24,7 +24,7 @@ The Vite build writes `dist/` and downloads the pinned OMOBA practice release. T
 
 - Confirm the hosting project uses the intended Git repository, branch and exact commit. The provider's project name alone is insufficient. Verify the root directory, Node version and any branch filters before relying on a preview.
 - Open `/space/1?stats=1` on desktop and in a phone viewport. Confirm the diagnostics show the expected web version. Verify the hall, navigation and avatar loading. Check a direct game link and the browser console.
-- Record the last working production deployment and the candidate privately. Obtain approval for production changes. After release, repeat the read-only checks on the live domain and record the release date, version and source revision.
+- Record the last working production deployment and the candidate privately. The owner has authorized routine web releases through the existing pipeline under [AGENTS.md](../AGENTS.md). Push the verified changes to `main` without a separate confirmation unless the owner limits the task to local or branch work. After release, repeat the read-only checks on the live domain and record the release date, version and source revision.
 - If the live checks fail, restore the previous working deployment, verify the domain and investigate the candidate. Confirm that the next release will build from the intended source.
 
 The room service, Registry, GPU agents and database have independent release processes. Keep their access tokens and signing files outside the checkout.
