@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.6.0 · Web · space.ekza.io · 2027-01-01 · [a026422](https://github.com/ekza-space/space/commit/a026422503677e041ffa7fdbf962c8913d6bbe94)
+
 - Web · Explore Ekza with Orbit Kitten in a solo 3D tour, visit nine stops, switch to the classic website, or take the portal into Space. No public room connection during the tour.
 - Web · Scroll from the meadow in Portal Hall into the tour. Walk the bridges with WASD or a touch joystick, browse full chapters and see how your avatar enters OMOBA practice.
 - Web · The purple GitHub portal opens the Ekza system map in a new tab while your tour stays in place.
