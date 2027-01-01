@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.12.0 · Web · space.ekza.io · 2027-01-01 · [30b97be](https://github.com/ekza-space/space/commit/30b97bedf2430ef0b18356360f00eb7a9245229b)
+
 - Web · Orbit Kitten opens My lessons in Ekza Kids. Choose from twelve maths lessons, resume a question, or revisit the original warm-up. Try counting, comparing, addition and subtraction up to 5, 10 or 20.
 - Web · Follow a single letter through four activities in Letter Isles. Learn Russian or English with prompts in your Space language. See progress for both alphabets on this device. Choose the interface language in Games or My lessons.
 
