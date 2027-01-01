@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Watch butterflies visit flowers in Portal Hall and the 3D tour. They follow the planted paths right out to the islands, even in light snowfall on the festive meadow.
+
 - Web · Tap the kitten beside @ in an ongoing public chat to address a draft to Orbit Kitten. Replies follow the question’s language in Russian, English or Chinese. Ordinary room messages stay between players.
 
 ## 1.8.0 · Web · space.ekza.io · 2027-01-01 · [51dd171](https://github.com/ekza-space/space/commit/51dd17109793fde0adf1b5617cade45947b8c666)

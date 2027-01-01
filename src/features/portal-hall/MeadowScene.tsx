@@ -71,10 +71,11 @@ export function MeadowScene({ cycle, session, mobile, grassInstances, visibleGra
       }
     }
     if (!meadow.air) return;
-    meadow.air.visible = !map && !flakes;
+    meadow.air.visible = !map;
+    meadow.dust.visible = !flakes;
     if (!map && !reduced.matches) {
       meadow.time.value += Math.min(0.1, dt);
-      if (meadow.air.visible) meadow.fly();
+      meadow.fly();
     }
   });
   const { windStrength, windFrequency, gustAmplitude } = SPACE_GRASS_CONFIG;

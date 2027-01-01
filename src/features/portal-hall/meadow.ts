@@ -1,5 +1,5 @@
 import type { Ground } from "./season";
-import { flight } from "./flight";
+import { flight, type FlowerBed } from "./flight";
 import * as T from "three";
 import { Kit, seed, type XYZ } from "../academy/kit";
 import { islandGates, groveTree, islands, gateDistance, bridgeHalfWidth, radius, inset } from "./islands";
@@ -155,7 +155,7 @@ export function growMeadow(mobile: boolean, ground: Ground) {
     flowers: Instance[] = [],
     boughs: Instance[] = [],
     caps: Instance[] = [];
-  const butterflies: XYZ[] = [];
+  const beds: FlowerBed[] = [];
   const thin = seed(147);
   function plant(x: number, y: number, z: number, scale: number, dense: boolean) {
     const height = scale * (0.52 + r() * 0.61);
@@ -310,8 +310,12 @@ export function growMeadow(mobile: boolean, ground: Ground) {
     mound(side * 3.42, 22.43, 1.86, 2.52, -0.04, 0.54, true);
     mound(side * 4.32, 12.05, 2.22, 2.41, 0.006, 0.178, true);
     if (!winter) mound(side * 5.91, 2.3, 1.44, 2.81, 0.806, 0.095, true);
-    butterflies.push([side * 2.04, 1.06, 19.5], [side * 3.37, 1.31, 13], [side * 4.71, 1.95, 3.2]);
+    beds.push([side * 2.15, 17.9], [side * 3.5, 12.6], [side * 5.85, 2.7], [side * 2.65, 21.3]);
+    if (!mobile) beds.push([side * 5.43, 16.25], [side * 5.13, -2.6]);
   }
+  // Another pair follows the inside edge of the arrival beds, visible on
+  // narrower portrait cameras while the outer butterflies visit the groves.
+  beds.push([-1.55, 15.55], [1.55, 15.65]);
   const bearings = [
     ...Object.values(islands),
     ...Object.values(layout.gates).filter((g) => Math.abs(g.center[2]) < 50),
@@ -338,7 +342,7 @@ export function growMeadow(mobile: boolean, ground: Ground) {
       [2, 0, 1, 2][i % 4],
     );
     mound(x * 12.23, z * 12.23, 1.37, 1.6, 0, 0.13, true);
-    butterflies.push([x * 11.83, 0.98, z * 11.83]);
+    beds.push([x * 12.23, z * 12.23]);
   });
   // The terrace lawn stops short of the portal and the sloped outer steps.
   for (let i = 0; !winter && i < 780; i++) {
@@ -375,7 +379,16 @@ export function growMeadow(mobile: boolean, ground: Ground) {
     batch(new T.IcosahedronGeometry(1, mobile ? 0 : 1), caps, time, true),
     batch(leaves(r, mobile), boughs, time, false),
   );
-  const { swarm, dust, fly } = flight(butterflies, time, mobile);
+  // Carry the movement along the bridges and onto the planted gate islands.
+  for (const { forward: [x, , z] } of [...Object.values(islands), ...Object.values(layout.gates)]) {
+    beds.push([x * 22 + z * 1.78, z * 22 - x * 1.78]);
+  }
+  for (const { forward: [x, , z] } of Object.values(islands)) {
+    const t = gateDistance - inset;
+    beds.push([x * t - z * 5.22, z * t + x * 5.22]);
+    if (!mobile) beds.push([x * t + z * 5.22, z * t - x * 5.22]);
+  }
+  const { swarm, dust, fly } = flight(beds, flowers, time, mobile);
   const air = new T.Group();
   air.add(swarm, dust);
   root.add(air);
@@ -385,5 +398,5 @@ export function growMeadow(mobile: boolean, ground: Ground) {
     const jitter = Math.abs(x) < 12 && z > 9 ? 0.25 : 0.128;
     return [x + jitter * sin(i * 8.83), y, z + jitter * cos(i * 7.31), h];
   };
-  return { root, time, air, fly, planting };
+  return { root, time, air, dust, fly, planting };
 }
