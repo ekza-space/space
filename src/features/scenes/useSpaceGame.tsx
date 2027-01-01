@@ -12,8 +12,7 @@ import { parseGame } from "../arcade/catalog";
 import { ArcadeSession } from "../arcade/session";
 import { parsePlanet } from "../planets/model";
 import { PlanetSession } from "../planets/session";
-import { nightInvite } from "../multiplayer/invite";
-import { Nightshift } from "../nightshift/session";
+import { gameRoute } from "../game-portals/route";
 import { ForestSession } from "../mushroom-forest/session";
 import { courses, startCourse } from "../sky-trail/courses";
 
@@ -39,8 +38,7 @@ const ArcadeWorld = lazy(() => import("../arcade/ArcadeWorld"));
 const ArcadeHud = lazy(() => import("../arcade/ArcadeHud"));
 const TrailWorld = lazy(() => import("../sky-trail/TrailWorld"));
 const CourseHud = lazy(() => import("../sky-trail/CourseHud"));
-const NightWorld = lazy(() => import("../nightshift/NightWorld"));
-const NightHud = lazy(() => import("../nightshift/NightHud"));
+const PublishedGame = lazy(() => import("../game-portals/PublishedGame"));
 const ForestWorld = lazy(() => import("../mushroom-forest/ForestWorld"));
 const ForestHud = lazy(() => import("../mushroom-forest/ForestHud"));
 
@@ -75,8 +73,7 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
   const terrace = useMemo(() => multiplayerLife ? new Terrace() : null, [multiplayerLife]);
   const lifeOpen = room === "1" && (hash === "#life-solo" || (!multiplayerLife && hash === "#life"));
   const life = useMemo(() => lifeOpen ? new Life() : null, [lifeOpen]);
-  const nightOpen = room === "1" && (hash === "#nightshift" || !!nightInvite(hash));
-  const night = useMemo(() => nightOpen ? new Nightshift() : null, [nightOpen]);
+  const release = room === "1" ? gameRoute(hash) : null;
   const forestOpen = room === "1" && hash === "#forest";
   const forest = useMemo(() => (forestOpen ? new ForestSession() : null), [forestOpen]);
   const course = room === "1" ? courses.find((c) => c.hash === hash) : undefined;
@@ -174,13 +171,15 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
       hud: () => <ArcadeHud key={arcade.id} session={arcade} {...controls} library={() => go("#games")} />,
       world: <ArcadeWorld key={arcade.id} session={arcade} {...player} />,
     };
-  if (night)
-    return {
-      key: "nightshift",
-      returnGate: "Nightshift" as const,
-      hud: () => <NightHud key={hash} session={night} nickname={nickname} hash={hash} {...controls} />,
-      world: <NightWorld session={night} enabled={player.enabled} />,
-    };
+  if (release) return {
+    key: release.id,
+    external: true,
+    returnGate: release.id === "nightshift" ? "Nightshift" as const : undefined,
+    hud: (_presence: GamePresence, report: (phase: "ready" | "loading") => void) =>
+      <PublishedGame key={hash} report={report} route={release} nickname={nickname}
+        leave={() => go(release.id === "nightshift" ? "" : "#games")} />,
+    world: null,
+  };
   if (forest)
     return {
       key: "forest",

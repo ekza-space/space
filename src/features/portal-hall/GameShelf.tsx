@@ -5,6 +5,7 @@ import { catalog, ids, gameLink } from "../arcade/catalog";
 import { GameIcon } from "../arcade/GameIcon";
 import { arcadeGates, gamesByGate } from "./games";
 import { routes, type Gate } from "./navigation";
+import { PublishedShelf } from "../game-portals/PublishedShelf";
 import "./shelf.css";
 
 type ShelfProps = {
@@ -27,6 +28,7 @@ export function GameShelf({ play, close, nightshift, open }: ShelfProps) {
             {tr("← Hall")}
           </button>
         </header>
+        <PublishedShelf open={open} nightshift={nightshift} />
         <div className="shelf-academy">
           <button onClick={() => open("#academy")}><b>∫</b> {tr("Math studio")} <small>{tr("Simple Math")}</small></button>
           <button onClick={() => open("#piano")}><b>♫</b> {tr("Grand piano")} <small>{tr("Vibe Piano")}</small></button>
@@ -62,14 +64,6 @@ export function GameShelf({ play, close, nightshift, open }: ShelfProps) {
           </svg>
           <span><strong>{routes.Omoba.title}</strong>{routes.Omoba.detail}</span>
           <b>5 × 5　↗</b>
-        </button>
-        <button className="shelf-night" onClick={nightshift} aria-label={tr("Play Nightshift")}>
-          <svg width="35" height="35" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <circle cx="16" cy="16" r="11" />
-            <path d="M16 0v10m0 12v10M0 16h10m12 0h10M14 16h4" />
-          </svg>
-          <span><strong>{tr("Nightshift")}</strong> {tr("Tactical FPS · Solo / 2v2")}</span>
-          <b>{tr("PIER 09 ↗")}</b>
         </button>
         <div className="shelf-grid">
           {ids.map((id) => {

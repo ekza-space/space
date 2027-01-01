@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Web · Map → Games now lists reviewed community games. Open a game by its stable link, see its author and build in the Space menu, and return to the shelf. Creators can submit an independent HTML or React Three Fiber release through the game catalog.
+- Web · Nightshift moves into its own game repository. The Pier 09 gate, solo mission, Orbit Kitten, 2v2 and existing invitations use the same verified release in an isolated frame.
+
 ## 1.9.0 · Web · space.ekza.io · 2027-01-01 · [696c475](https://github.com/ekza-space/space/commit/696c47555eb39a633a1ffa384d3454444ba3798f)
 
 - Web · Watch butterflies visit flowers in Portal Hall and the 3D tour. They follow the planted paths right out to the islands, even in light snowfall on the festive meadow.

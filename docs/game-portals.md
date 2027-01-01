@@ -1,5 +1,85 @@
 # Game portals
 
+## Publish a community game
+
+Open [Map → Games](https://space.ekza.io/space/1#games). The community shelf
+shows approved games. Each has a stable address `/space/1#game/<id>`.
+The **⋯** menu shows the author repository, an abbreviated build digest
+and the way back. The normal online client also links to the source revision.
+
+| Owner | What changes for a new game |
+| --- | --- |
+| [Game author](https://github.com/ekza-space/nightshift) | Source, assets, licence notices and a self-contained HTML release in the author's own repository |
+| [Game SDK](https://github.com/ekza-space/space-game-sdk) | Supplies `connectGame`, an HTML starter, a React Three Fiber template and a packager |
+| [Catalog maintainers](https://github.com/ekza-space/space-games) | Review one proposed listing, merge it into the catalog or revoke a release |
+| Space | Resolves the ID at runtime, checks integrity, starts the frame, stores a local save per release and handles exit |
+
+1. [Create a game](https://github.com/ekza-space/space-game-sdk#first-html-game).
+   Bundle all code, assets and notices into one UTF-8 HTML file up to 16 MiB.
+   Reserve the top-left 52 CSS pixels plus the safe area for the Space menu.
+   Package it using `npx ekza-game pack --html game.html --id moon-garden --title "Moon Garden" --out published`.
+2. Commit source and artifacts together. Push the commit to a public GitHub
+   repository. [Submit a game](https://github.com/ekza-space/space-games#submit-a-game)
+   using the manifest URL pinned to a full commit SHA. Open a pull request
+   changing only `catalog.json`. Updates require a new review.
+3. An administrator follows the [review checklist](https://github.com/ekza-space/space-games#review-and-publish).
+   Check the exact PR head using trusted review tools, inspect the source and licences,
+   and playtest the release before merging. Restrict write access to maintainers
+   and protect the catalog's main branch when independent approval is required.
+4. The shelf refreshes on open, focus, visibility changes and every 90 seconds
+   while visible. A new play request checks the catalog again and verifies the
+   SHA-256 digests of the manifest and HTML. GitHub cache propagation can
+   delay changes. Delisting or revoking a release blocks future launches once
+   the change is visible. Active sessions continue.
+
+### Boundaries
+
+The URL selects an ID. Only the fixed catalog selects release URLs. The client
+rejects redirects and omits credentials. It unloads the hall renderer, starts an
+opaque-origin `srcDoc` iframe with scripts enabled and installs a restrictive CSP
+before author markup. Each visit uses its own MessageChannel. The standard
+contract includes language, exit and up to 64 KiB of JSON save data per release
+on this device. A new release starts with a separate save. Authors should plan
+for missing storage. The sandbox alone cannot guarantee acceptable performance
+or content. Review each release and retain the host exit.
+
+The existing [Nightshift](nightshift.md) gate, `#nightshift` and squad links
+resolve the catalog ID `nightshift`. Only this ID from `ekza-space/nightshift`
+gets pointer lock and the validated arena adapter. Space retains the socket and
+reconnect ticket. Ordinary listings cannot request account, wallet, avatar or
+arena access. A dedicated 3D gate, privilege or new server simulation still
+requires a separate integration. Offline restricted guest builds have their
+own navigation policy and do not query the public catalog.
+
+### Rehearse locally
+
+Use Node.js 24 and trusted sibling clones of `space`, `space-games`,
+`nightshift` and `ekza-rust-server`. Build the server with
+`cargo build --locked --bin server`, run `npm ci` in Space and then run
+
+```sh
+node scripts/preview-game-catalog.mjs
+# To include additional reviewed local games
+node scripts/preview-game-catalog.mjs --repo ../moon-garden
+```
+
+Open the printed loopback address. The preview has temporary room data and
+loads verified Git objects from the supplied local game clones. Use
+`EKZA_GAME_CATALOG_DIR`, `EKZA_NIGHTSHIFT_DIR` and `EKZA_ROOM_SERVER_DIR`
+for nonstandard paths. After changing the local catalog, press Enter in the
+preview terminal and refocus the browser. The client stays loaded. Stop with
+Ctrl+C. Only a loopback rehearsal build enables this mirror.
+
+For an automated check, install the Game SDK checkout alongside Space and run
+`npm ci` there. Serve a normal Space build locally with `npm run build` then
+`npm run preview -- --host 127.0.0.1`. Run `node scripts/smoke-game-catalog.mjs`
+in another terminal. It packages the SDK starter and simulates GitHub responses
+in Chromium. It tests admission, save/restore, revocation of a stale card,
+tamper rejection and retry within one page lifetime. Set `BASE`, `EKZA_GAME_SDK_DIR`,
+`PLAYWRIGHT_MODULE` or `PLAYWRIGHT_CHROMIUM_EXECUTABLE` as needed.
+
+## OMOBA practice
+
 [Open OMOBA](https://space.ekza.io/space/1#omoba) or select **OMOBA** on the
 Portal Hall map. The hall and its room presence unmount before the arena
 starts. The lobby previews your Space avatar. **Play** starts a local 5v5
@@ -8,7 +88,7 @@ practice match. Arrow keys move, Q/W/E/R use skills, Space attacks and
 ability buttons and game menu. Exit with the arrow or **Leave game** to
 return to the same gate. There is no matchmaking or persistent match state.
 
-## Trust and data
+## OMOBA trust and data
 
 The browser client is a reviewed first-party build served from the Space
 origin. It has the privileges of other code served there. Keep untrusted
@@ -22,7 +102,7 @@ Their owners can use Orbit. A failed transfer leaves the default class hero
 in the game. The message carries no account ID, nickname, file URL, login
 token or wallet. Class, combat and bots remain under the control of OMOBA.
 
-## Adding another game
+## Extending the first-party OMOBA integration
 
 1. Register a reviewed game descriptor in `src/features/game-portals/portal.ts`
    with a fixed entry URL, fallback link, credits and stage art. Choose a

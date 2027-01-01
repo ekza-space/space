@@ -9,7 +9,15 @@ const frameCsp = "default-src 'none'; script-src 'unsafe-inline'; style-src 'uns
 
 type LoadedExperience =
   | { mode: "scene"; factory: ExperienceFactory }
-  | { mode: "frame"; url: string; dispose: () => void };
+  | { mode: "frame"; html: string };
+
+export function frameDocument(bytes: Uint8Array<ArrayBuffer>) {
+  const policy = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${frameCsp}">`;
+  // Only install this document via sandboxed srcDoc. A reusable host-origin
+  // blob URL could also be opened as an unsandboxed top-level document.
+  const html = policy + new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return { mode: "frame" as const, html };
+}
 
 export function inspectCommunityRelease(manifestUrl: string, signal: AbortSignal) {
   return inspectCommunity(manifestUrl, catalogUrl(), signal);
@@ -18,9 +26,7 @@ export function inspectCommunityRelease(manifestUrl: string, signal: AbortSignal
 export async function loadExperience(releaseId: string, signal: AbortSignal, manifestUrl?: string): Promise<LoadedExperience> {
   const { mode, bytes } = await fetchRelease(releaseId, catalogUrl(), signal, fetch, manifestUrl);
   if (mode === "frame") {
-    const policy = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${frameCsp}">`;
-    const url = URL.createObjectURL(new Blob([policy, bytes], { type: "text/html;charset=utf-8" }));
-    return { mode: "frame", url, dispose: () => URL.revokeObjectURL(url) };
+    return frameDocument(bytes);
   }
   // Only host-approved, reviewed single-file modules may enter this branch. Once
   // evaluated, they have the same privileges as Space. No remote dependency imports.

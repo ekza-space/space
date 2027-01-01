@@ -13,7 +13,7 @@ export type ExperienceRelease = {
 const HASH = /^[0-9a-f]{64}$/;
 const GAME_ID = /^[a-z0-9][a-z0-9._:/-]{0,95}$/;
 export const SCENE_RUNTIME = "react18-fiber8-three185";
-const limits = { catalog: 256 * 1024, manifest: 32 * 1024, scene: 4 * 1024 * 1024, frame: 16 * 1024 * 1024 };
+export const limits = { catalog: 256 * 1024, manifest: 32 * 1024, scene: 4 * 1024 * 1024, frame: 16 * 1024 * 1024 };
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -61,7 +61,7 @@ export function parseCatalog(input: unknown, catalogUrl: string) {
   return { entries, revoked };
 }
 
-async function fetchBytes(url: string, max: number, signal: AbortSignal, fetcher: typeof fetch) {
+export async function fetchBytes(url: string, max: number, signal: AbortSignal, fetcher: typeof fetch) {
   const response = await fetcher(url, {
     signal, cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
   });
@@ -104,14 +104,14 @@ async function hashOf(bytes: Uint8Array<ArrayBuffer>) {
   return Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, "0")).join("");
 }
 
-async function checkedBytes(url: string, hash: string, max: number, signal: AbortSignal, fetcher: typeof fetch) {
+export async function checkedBytes(url: string, hash: string, max: number, signal: AbortSignal, fetcher: typeof fetch) {
   const bytes = await fetchBytes(url, max, signal, fetcher);
   if (await hashOf(bytes) !== hash) throw new Error(tr("Контрольная сумма выпуска не совпала."));
   signal.throwIfAborted();
   return bytes;
 }
 
-function parseArtifact(bytes: Uint8Array, mode: ExperienceRelease["mode"], manifestUrl: string, host: string) {
+export function parseArtifact(bytes: Uint8Array, mode: ExperienceRelease["mode"], manifestUrl: string, host: string) {
   const manifest: unknown = JSON.parse(new TextDecoder().decode(bytes));
   if (!record(manifest) || manifest.protocol !== 1 || typeof manifest.id !== "string" || !GAME_ID.test(manifest.id) ||
       typeof manifest.title !== "string" || !manifest.title.trim() || manifest.title.length > 120) {

@@ -1,0 +1,140 @@
+.published-game {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  z-index: 9100;
+  color: #fff;
+  background: #070e1f;
+  font: 600 15px/1.35 system-ui, sans-serif;
+}
+.published-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 5vw;
+  background: radial-gradient(ellipse at 50% 20%, #273464, #091323 68%);
+}
+.published-status strong {
+  max-width: 90vw;
+  overflow-wrap: anywhere;
+  font: 850 clamp(28px, 6vw, 58px)/1.1 system-ui, sans-serif;
+}
+.published-status p { color: #becfe6; }
+.published-status small, .published-grid small {
+  letter-spacing: .14em;
+  font-size: 11px;
+  font-weight: 800;
+  color: #87ffe7;
+}
+.published-status button, .published-control {
+  border-radius: 32px;
+  background: #152034ed;
+  border: 1px solid #ffffff50;
+  padding: 12px 24px;
+  cursor: pointer;
+}
+.published-control {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  box-shadow: 0 2px 12px #070d2230;
+}
+.published-shelf { margin: 0 0 22px; }
+.published-heading { display: flex; align-items: center; flex-wrap: wrap; row-gap: 6px; justify-content: space-between; }
+.published-heading h2 { font-size: 18px; font-weight: 750; }
+.published-heading a, .published-retry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: #89ffed;
+  cursor: pointer;
+}
+.published-shelf p { color: #ced7f0; margin-top: 12px; }
+.published-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 286px), 1fr));
+  gap: 12px;
+  margin-top: 6px;
+}
+.published-grid button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  text-align: left;
+  border-radius: 18px;
+  border: 1px solid #b5ceff42;
+  background: radial-gradient(ellipse at 80% 130%, #225875, transparent 70%), linear-gradient(120deg, #162e4b, #231d46);
+  padding: 17px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.published-grid button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 185px;
+  height: 76px;
+  right: 3%;
+  border-radius: 50%;
+  border: 1px solid #a1fdff6b;
+  transform: rotate(-31deg);
+  box-shadow: 0 0 0 13px #83faff14, 0 0 0 32px #83faff0d, 0 0 0 70px #83faff08;
+}
+.published-grid button[data-pier="true"] {
+  background: radial-gradient(ellipse at 79% 160%, #9a5e39, transparent 59%), linear-gradient(115deg,#161c31,#422c3f);
+}
+.published-grid button[data-pier="true"]::before {
+  height: 145%;
+  width: 46%;
+  top: -3%;
+  right: 5%;
+  background: url("/avatars/defaults/thumbs/orbit-kitten.webp") center / contain no-repeat;
+  transform: rotate(9deg);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  mask-image: linear-gradient(black 42%, transparent 95%);
+}
+.published-grid button:hover, .published-control:hover { border-color: #84ffe8; }
+.published-grid button span { min-width: 0; display: grid; gap: 5px; text-shadow: 0 1px 5px #0e152c; }
+.published-grid small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.published-grid [data-pier="true"] :is(small, svg) { color: #ffd48b; }
+.published-grid strong { font-size: clamp(20px, 3vw, 26px); line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; }
+.published-grid em { font-size: 13px; font-style: normal; color: #eff5ff; overflow-wrap: anywhere; }
+.published-grid svg { flex: none; color: #8dffe6; }
+.published-shelf :focus-visible, .published-game button:focus-visible { outline: 3px solid #9defff; outline-offset: 3px; }
+
+.published-info {
+  margin: auto;
+  width: min(350px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  color: #eef4ff;
+  background: #101a2e;
+  border: 1px solid #97c5eb45;
+  border-radius: 22px;
+  padding: 0;
+  box-shadow: 0 20px 70px #0007;
+}
+.published-info::backdrop { background: #050d20a8; }
+.published-info article { display: grid; gap: 8px; padding: 24px; overflow-wrap: anywhere; }
+.published-info small { color: #87ffe7; letter-spacing: .14em; font-size: 11px; }
+.published-info h2 { font-size: 26px; font-weight: 800; line-height: 1.15; margin-top: 12px; }
+.published-info code { font-size: 13px; color: #a4b7ce; }
+.published-info a { color: #87ffe7; padding: 6px 0; }
+.published-info button { cursor: pointer; }
+.published-dismiss { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; font-size: 24px; }
+.published-info .published-exit { margin-top: 12px; padding: 12px; background: #87ffe7; color: #091224; border-radius: 25px; }
