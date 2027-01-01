@@ -12,7 +12,7 @@ type SandboxGameProps = {
   onStatus?: (status: "ready" | "error") => void;
   html: string;
   saved: unknown;
-  save: (data: unknown) => void;
+  save: (data: unknown, activity?: unknown) => void;
   onExit: () => void;
 };
 
@@ -103,7 +103,7 @@ export function SandboxGame(props: SandboxGameProps) {
         callbacks.current.onExit();
       } else if (phase === "playing" && data.type === "save" && validSave(data.value)) {
         try {
-          callbacks.current.save(data.value);
+          callbacks.current.save(data.value, data.activity);
         } catch {
           channel.port1.postMessage({ protocol: PROTOCOL, type: "save-error" });
         }

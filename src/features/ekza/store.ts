@@ -611,3 +611,18 @@ export async function requestPropLibrary(): Promise<string[]> {
   if (!Array.isArray(reply.owned)) throw new Error(tr("Invalid placement library"));
   return reply.owned;
 }
+
+// A verified app never receives an account token or chooses the network destination.
+export async function requestLesson(accountId: string, operation: object, signal: AbortSignal) {
+  const token = storage("localStorage", tokenKey);
+  if (!token || state.account?.account.id !== accountId) throw new Error("Profile changed");
+  return fetch("https://registry.ekza.io/v1/account/space/apps", {
+    method: "POST", cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ ...operation, accountId }), signal,
+  });
+}
+
+export function awaitingProfile() {
+  return !state.account && !!storage("localStorage", tokenKey);
+}

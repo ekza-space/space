@@ -14,9 +14,11 @@ export const doors: Record<Door, [number, number]> = {
 export const doorIds: Door[] = [...activities, "hall"];
 export const spawn: Vector3Tuple = [0, 1.28, 5.25];
 
-export function kidsRoute(hash: string, room?: string): "hub" | Activity | undefined {
+export function kidsRoute(hash: string, room?: string): "hub" | Activity | { app: string } | undefined {
   if (room !== "1") return;
   if (hash === "#kids") return "hub";
+  const match = /^#kids\/app\/([a-z0-9][a-z0-9-]{0,47})$/.exec(hash);
+  if (match) return { app: match[1] };
   return activities.find((id) => hash === "#kids/" + id);
 }
 
@@ -32,8 +34,7 @@ export function doorAt([x, y, z]: Vector3Tuple) {
   });
 }
 
-// No chat, roaming users or arbitrary catalog URLs. The four paths above
-// are the complete set of activities a child can launch from this scene.
+// Physical doors stay stable. Additional reviewed lessons open via the Kids menu.
 export class KidsSession {
   position: Vector3Tuple = [...spawn];
   open: (door: Door) => void = () => {};

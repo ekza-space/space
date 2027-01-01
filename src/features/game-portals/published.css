@@ -138,3 +138,24 @@
 .published-info button { cursor: pointer; }
 .published-dismiss { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; font-size: 24px; }
 .published-info .published-exit { margin-top: 12px; padding: 12px; background: #87ffe7; color: #091224; border-radius: 25px; }
+
+.lesson-choice { z-index: 1; overflow: auto; align-content: safe center; }
+.lesson-choice strong { font-size: clamp(24px, 4vw, 40px); }
+.lesson-choice p { max-width: 35ch; }
+.lesson-choice button { font: inherit; color: white; }
+.lesson-choice button:nth-of-type(2) { background: #8dffe7; color: #0c303e; }
+.lesson-sync {
+  position: absolute;
+  z-index: 1;
+  bottom: max(4px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 700 12px/1.2 system-ui, sans-serif;
+  color: #fff;
+  background: #164363;
+  border: 0;
+  border-radius: 22px;
+  padding: 6px 12px;
+  cursor: pointer;
+}

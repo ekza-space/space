@@ -1,3 +1,4 @@
+import { maths } from "../game-portals/learning";
 import { KidsSession, kidsRoute } from "../kids/session";
 import { omoba } from "../game-portals/portal";
 import { Terrace, lifeRoom } from "../life/shared";
@@ -125,13 +126,17 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
     };
     // Unmount the 3D canvas and controller while a full-screen exercise is active.
     const leave = () => go("#kids");
+
     return {
       key: hash, returnGate, external: true,
       hud: (_presence: GamePresence, report: (phase: "ready" | "loading") => void) =>
-        kids === "letters" ?
-          <PublishedGame key={hash} report={report} route={{id: "letter-isles"}} nickname="" leave={leave}
-            childPortal={{source: "ekza-space/letter-isles", back: tr("В Ekza Kids")}} /> :
-          <KidsPlay key={kids} game={kids} report={report} leave={leave} />,
+        kids === "patterns" || kids === "memory" ?
+          <KidsPlay key={hash} game={kids} report={report} leave={leave} /> :
+          <PublishedGame key={hash} report={report} nickname="" leave={leave}
+            route={{id: typeof kids === "object" ? kids.app : kids === "math" ? maths.id : "letter-isles"}}
+            childPortal={kids === "letters" ?
+              {source: "ekza-space/letter-isles", back: tr("В Ekza Kids")} :
+              {learning: true, back: tr("В Ekza Kids")}} />,
       world: null,
     };
   }

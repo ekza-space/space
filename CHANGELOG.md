@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Web · Counting Islands opens from the maths gate in Kids and the Games catalog. Keep guest lessons on this device or copy them into your Space profile and resume on another device. Choose which checkpoint to keep if two devices edit the same course.
+- Web · Reviewed learning apps appear in My lessons without a Space rebuild. Kids opens the game in an isolated frame with a direct return to the island.
+
 ## 1.12.1 · Web · space.ekza.io · 2027-01-01 · [68a074c](https://github.com/ekza-space/space/commit/68a074c45a427832049303fa734c6da8bb785a8b)
 
 - Web · Direct links to Games open the catalog without starting a hidden 3D hall. Switching languages avoids interrupting model downloads. Returning to a hall already in use preserves your position.

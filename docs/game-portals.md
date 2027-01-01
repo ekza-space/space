@@ -62,8 +62,39 @@ empty save from the pinned 1.0.1 build. The host copies validated page numbers,
 card stars, sound and alphabet preferences, leaving the old slot untouched.
 The island displays counts for both alphabets and an unfinished letter derived
 from bounded numeric checkpoints. No frame can ask for another game's save.
-Math checkpoints, including each round's seed and next question, stay on the
-same device. The guest island has no public chat or player roster.
+The guest island has no public chat or player roster.
+
+### Reviewed learning apps
+
+[Counting Islands](https://github.com/ekza-space/counting-islands) is the
+first SDK 0.3 learning app. The original [maths door](https://space.ekza.io/space/1#kids/math)
+and [Games listing](https://space.ekza.io/space/1#game/counting-islands)
+open the same release. The old built-in guest save stays intact. A child can
+continue from the same problem on that device, or choose to copy the save
+into the current Space profile. Each profile has a separate local cache.
+
+1. Package a self-contained game and use the [frame API](https://github.com/ekza-space/space-game-sdk#readme).
+   Call `save(snapshot, { progress, practice })`. Send an object up to 64 KiB,
+   a summary with completed and total lesson counts, active flag and resume
+   label, and one optional practice record per completed attempt. Maintain a
+   stable UUID v4 when retrying the same attempt. Emit the summary on startup
+   to display imported checkpoints. The game owns its private snapshot format.
+2. Submit the pinned manifest with a [course declaration](https://github.com/ekza-space/counting-islands/blob/main/app.json)
+   using [space-games](https://github.com/ekza-space/space-games). The release
+   must be reviewed again on each update, including the requested permissions
+   and suitability for children. An approved learning app appears in **Kids →
+   My lessons** and opens at `#kids/app/<id>`. A custom 3D door is optional.
+3. For members Space calls the [Registry API](https://github.com/ekza-space/ekza-registry/blob/main/docs/space-apps.md).
+   Profile, app ID, source repository and schema identify a private save.
+   Schema 1 requires compatible updates. Changing repositories starts a new
+   namespace. Never rely on the client-reported practice score for a public ranking.
+   The frame has no general network access or account credentials.
+
+Space queues writes, keeping up to 32 unsent snapshots on the device. Long
+outages can truncate offline attempt history. The latest checkpoint takes
+priority. Concurrent saves prompt the player to choose a version. The
+Registry retains up to 1,000 attempts per profile and app. The history API
+returns the latest 100. Letter Isles, memory and patterns still use local saves.
 
 The existing [Nightshift](nightshift.md) gate, `#nightshift` and squad links
 resolve the catalog ID `nightshift`. Only this ID from `ekza-space/nightshift`

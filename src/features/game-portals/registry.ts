@@ -1,11 +1,13 @@
 import { checkedBytes, fetchBytes, limits, parseArtifact, parseCatalog } from "../../experiences/releases";
+import { readGrant, type Grant } from "./learning";
 import { gameId } from "./route";
 
 // The curator controls this endpoint. Neither room data nor the game URL selects it.
 export const registry = "https://raw.githubusercontent.com/ekza-space/space-games/main/catalog.json";
 const pinned = /^https:\/\/raw\.githubusercontent\.com\/([a-zA-Z0-9-]+\/[a-zA-Z0-9._-]+)\/[a-f0-9]{40}\/(?:[a-zA-Z0-9_-][a-zA-Z0-9._-]*\/)*manifest\.json$/;
 
-type ApprovedGame = {
+export type ApprovedGame = {
+  app?: Grant;
   id: string;
   title: string;
   releaseId: string;
@@ -27,6 +29,7 @@ export function parseRegistry(raw: unknown): ApprovedGame[] {
         !pinned.test(item.manifest) || new URL(item.manifest).href !== item.manifest)
       throw new Error("Unpinned portal manifest");
   }
+  const grants = new Map(records.map(row => [row.releaseId, row]));
   const seen = new Set<string>();
   return entries.filter(entry => entry.listed).map(({ id, title, mode, releaseId, manifest }) => {
     const source = pinned.exec(manifest)?.[1];
@@ -36,7 +39,10 @@ export function parseRegistry(raw: unknown): ApprovedGame[] {
       throw new Error("Invalid portal catalog");
     }
     seen.add(id);
-    return { id, title, manifest, releaseId, source };
+    const row = grants.get(releaseId);
+    const reserved = id === "nightshift" || id === "letter-isles";
+    const app = !reserved && row?.listed === true ? readGrant(row.app) : undefined;
+    return { id, title, manifest, releaseId, source, ...(app && { app }) };
   });
 }
 

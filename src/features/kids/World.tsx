@@ -11,12 +11,14 @@ import { useHallAvatar } from "../portal-hall/useHallAvatar";
 import { tr } from "../../i18n";
 import { doorIds, spawn, type KidsSession } from "./session";
 import { letterSummary } from "./letters";
-import { mathSummary } from "./math/progress";
+import { maths, loadLocal } from "../game-portals/learning";
+import { useEkza } from "../ekza/store";
 import Landscape from "./Landscape";
 import { paths } from "./architecture";
 import Gateway from "./Gateway";
 
 function Guide({ session, enabled }: { session: KidsSession; enabled: boolean }) {
+  const account = useEkza().account?.account.id;
   const { model, idle, action, mixer, head } = useHallAvatar(KITTEN_AVATAR.url);
   const hello = action("Hop and Hello");
   const actor = useRef<Group>(null!);
@@ -59,9 +61,9 @@ function Guide({ session, enabled }: { session: KidsSession; enabled: boolean })
   const welcome = useMemo(() => {
     const letter = letterSummary()?.resume;
     if (letter) return tr("Продолжим букву {0}?", letter);
-    if (mathSummary().active) return tr("Продолжим математику?");
+    if (loadLocal(maths, account).progress?.active) return tr("Продолжим математику?");
     return session.returning ? tr("Во что сыграем теперь?") : tr("Выбирай буквы или счёт!");
-  }, [session]);
+  }, [account, session]);
   return (
     <group ref={actor} position={[narrow ? 1.85 : 2.92, 0, 2.3]} rotation-y={-0.45}>
       <primitive object={model} scale={2.75} dispose={null} />
