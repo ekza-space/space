@@ -50,13 +50,17 @@ export function PublishedShelf({ open, nightshift }: { open: (hash: string) => v
       items.length === 0 ? <p>{tr("Здесь появятся игры после проверки.")}</p> :
       <div className="published-grid">{items.map(game => {
         const pier = game.id === "nightshift";
-        return <button key={game.releaseId} data-pier={pier}
-          aria-label={pier ? tr("Play Nightshift") : tr("Play") + " " + game.title}
+        const letters = game.id === "letter-isles" && game.source === "ekza-space/letter-isles";
+        const title = letters ? tr("Острова букв") : game.title;
+        const detail = letters ? tr("Русский А–Я · Английский A–Z") : game.id;
+        return <button key={game.releaseId} data-pier={pier} title={letters ? game.title : undefined}
+          aria-label={pier ? tr("Play Nightshift") : tr("Play") + " " + title}
+          aria-description={letters ? detail : undefined}
           onClick={() => pier ? nightshift() : open("#game/" + game.id)}>
           <span>
             <small>{pier ? "PIER 09" : game.source.split("/")[0]}</small>
-            <strong>{game.title}</strong>
-            <em>{pier ? tr("Tactical FPS · Solo / 2v2") : game.id}</em>
+            <strong>{title}</strong>
+            <em>{pier ? tr("Tactical FPS · Solo / 2v2") : detail}</em>
           </span>
           <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
             <circle cx="16" cy="16" r="15" fill="currentColor" />

@@ -7,6 +7,7 @@ import { arenaSession } from "./arena";
 import { fetchGame } from "./registry";
 import type { GameRoute } from "./route";
 import { gameFetch, localMirror } from "./source";
+import { priorCards, updateLetters } from "../kids/letters";
 import "./published.css";
 
 type Props = {
@@ -18,12 +19,17 @@ type Props = {
   leave: () => void;
 };
 
-function saveSlot(releaseId: string) {
-  const key = "ekza.portal.v1:" + releaseId;
-  let saved: unknown = null;
-  try { saved = JSON.parse(localStorage.getItem(key) || "null"); }
-  catch { /* Optional storage. */ }
-  return { saved, save: (snapshot: unknown) => localStorage.setItem(key, JSON.stringify(snapshot)) };
+function saveSlot(entry: { id: string; source: string; releaseId: string }) {
+  const key = (id: string) => "ekza.portal.v1:" + id;
+  const read = (id: string) => {
+    try { return JSON.parse(localStorage.getItem(key(id)) || "null") as unknown; }
+    catch { return null; }
+  };
+  const saved = read(entry.releaseId) ?? priorCards(entry, read);
+  return { saved, save: (snapshot: unknown) => {
+    localStorage.setItem(key(entry.releaseId), JSON.stringify(snapshot));
+    updateLetters(entry, snapshot);
+  }};
 }
 
 async function prepare(id: string, signal: AbortSignal, source?: string) {
@@ -31,7 +37,7 @@ async function prepare(id: string, signal: AbortSignal, source?: string) {
   signal.throwIfAborted();
   if (source && source !== entry.source) throw new Error("Unexpected game publisher");
   const arena = import.meta.env.MODE !== "guest" && entry.id === "nightshift" && entry.source === "ekza-space/nightshift";
-  return { ...frameDocument(bytes), entry, arena, slot: saveSlot(entry.releaseId) };
+  return { ...frameDocument(bytes), entry, arena, slot: saveSlot(entry) };
 }
 
 export default function PublishedGame({ route, nickname, report, leave, childPortal }: Props) {

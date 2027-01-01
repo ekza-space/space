@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect } from "react";
+import MathSchool from "./math/MathSchool";
 import Play from "./play/Play";
 import { completeRound, type LocalActivity } from "./session";
 
@@ -20,5 +21,6 @@ export default function Activity({ game, leave, report }: Props) {
     window.addEventListener("keydown", back);
     return () => window.removeEventListener("keydown", back);
   }, [leave]);
+  if (game === "math") return <MathSchool leave={leave} complete={() => completeRound("math")} />;
   return <Play game={game} leave={leave} complete={() => completeRound(game)} />;
 }

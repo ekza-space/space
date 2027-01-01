@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Web · Orbit Kitten opens My lessons in Ekza Kids. Choose from twelve maths lessons, resume a question, or revisit the original warm-up. Try counting, comparing, addition and subtraction up to 5, 10 or 20.
+- Web · Follow a single letter through four activities in Letter Isles. Learn Russian or English with prompts in your Space language. See progress for both alphabets on this device. Choose the interface language in Games or My lessons.
+
 ## 1.11.0 · Web · space.ekza.io · 2027-01-01 · [392e168](https://github.com/ekza-space/space/commit/392e1681fd123c871682309a0d4f0171799d93ab)
 
 - Web · Enter Ekza Kids from the new rainbow gate, Map or Games. Orbit Kitten welcomes visitors to a solo island with direct paths to Letter Isles, counting and addition, matching pairs and patterns. Each activity returns to the island. Walk through the green exit to get back to the same gate in Portal Hall.

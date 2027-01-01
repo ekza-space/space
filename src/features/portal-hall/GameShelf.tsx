@@ -1,4 +1,5 @@
 import { tr } from "../../i18n";
+import { LanguagePicker } from "../../i18n/LanguagePicker";
 import { readRecord, formatRecord } from "../arcade/records";
 import type { CSSProperties } from "react";
 import { catalog, ids, gameLink } from "../arcade/catalog";
@@ -24,6 +25,7 @@ export function GameShelf({ play, close, nightshift, open }: ShelfProps) {
             <small>EKZA SPACE</small>
             <h1>{tr("Portal games")}</h1>
           </div>
+          <LanguagePicker />
           <button aria-label={tr("Close games")} onClick={close}>
             {tr("← Hall")}
           </button>

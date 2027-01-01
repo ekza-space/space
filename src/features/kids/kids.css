@@ -306,3 +306,70 @@
     transition: none;
   }
 }
+.kids-menu .ek-language {
+  margin-left: auto;
+  margin-right: 12px;
+  color: #155f94;
+}
+.kids-menu progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 8px;
+  border: none;
+  margin-top: 6px;
+  border-radius: 9px;
+  background: #e2f0f3;
+  color: #0aab86;
+  overflow: hidden;
+}
+.kids-menu progress::-webkit-progress-bar {
+  background: #e2f0f3;
+}
+.kids-menu progress::-webkit-progress-value {
+  background: #0aab86;
+  border-radius: 8px;
+}
+.kids-menu progress::-moz-progress-bar {
+  background: #0aab86;
+}
+.kids-local {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+  color: #42617b;
+  margin: 14px auto 0;
+}
+@media (max-width: 380px) {
+  .kids-menu h2 {
+    font-size: 19px;
+  }
+  .kids-head button {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .kids-head button svg {
+    width: 15px;
+  }
+  .kids-menu .ek-language {
+    margin-right: 4px;
+  }
+}
+@media (max-height: 430px) {
+  .kids-menu ul {
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .kids-menu li button {
+    padding: 8px;
+  }
+  .kids-menu li button > span {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  .kids-menu .kids-local {
+    margin-top: 10px;
+    font-size: 12px;
+  }
+}

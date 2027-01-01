@@ -10,7 +10,7 @@ export const title: Record<Door, string> = {
 };
 export const hint: Record<Activity, string> = {
   letters: tr("Буквы и слова на русском и английском"),
-  math: tr("Считай и складывай до 10"),
+  math: tr("Счёт, сравнение, плюс и минус до 20"),
   memory: tr("Открой одинаковые картинки"),
   patterns: tr("Продолжи ряд фигур"),
 };

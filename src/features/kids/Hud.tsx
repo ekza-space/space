@@ -6,6 +6,9 @@ import { releaseMovementInput } from "../../utils/useReleaseMovementInputOnHidde
 import MobileControls from "../../components/MobileControls";
 import { activities, linkTo, medals, type KidsSession } from "./session";
 import { hint, paint, title } from "./labels";
+import { LanguagePicker } from "../../i18n/LanguagePicker";
+import { letterSummary } from "./letters";
+import { mathSummary } from "./math/progress";
 import "./kids.css";
 
 type Props = { session: KidsSession; go: (to: string) => void; enabled: boolean };
@@ -40,6 +43,23 @@ function Icon({ name }: { name: keyof typeof glyphs }) {
 function Menu({ session }: { session: KidsSession }) {
   const ref = useRef<HTMLDialogElement>(null);
   const completed = medals();
+  const math = mathSummary();
+  const letters = letterSummary() ?? { ru: 0, en: 0, resume: "" };
+  const courses = {
+    math: {
+      text: math.resume || hint.math,
+      score: tr("Уроки · {0} из {1}", math.completed, math.total),
+      value: math.completed,
+      total: math.total,
+    },
+    letters: {
+      text: letters.resume ? tr("Буква {0} · продолжить", letters.resume) : hint.letters,
+      score: `А–Я ${letters.ru}/33　·　A–Z ${letters.en}/26`,
+      value: letters.ru + letters.en,
+      total: 59,
+    },
+  };
+
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
@@ -58,30 +78,41 @@ function Menu({ session }: { session: KidsSession }) {
     >
       <article>
         <div>
-          <h2 id="kids-choose">{tr("Выбери игру")}</h2>
+          <h2 id="kids-choose">{tr("Мои занятия")}</h2>
+          <LanguagePicker />
           <button type="button" onClick={close} aria-label={tr("Close")}>
             <Icon name="close" />
           </button>
         </div>
         <ul>
-          {activities.map((id) => (
-            <li key={id}>
-              <button type="button" data-play={id} onClick={() => session.open(id)}>
-                <span style={{ background: paint[id] }}>
-                  <Icon name={id} />
-                </span>
-                <div>
-                  <b>{title[id]}</b>
-                  <small>{hint[id]}</small>
-                  {id !== "letters" && !!completed[id] && (
-                    <small className="kids-score">{tr("Завершено раундов: {0}", completed[id])}</small>
-                  )}
-                </div>
-                <Icon name="back" />
-              </button>
-            </li>
-          ))}
+          {activities.map((id) => {
+            const course = id === "letters" || id === "math" ? courses[id] : undefined;
+            return (
+              <li key={id}>
+                <button type="button" data-play={id} onClick={() => session.open(id)}>
+                  <span style={{ background: paint[id] }}>
+                    <Icon name={id} />
+                  </span>
+                  <div>
+                    <b>{title[id]}</b>
+                    <small>{course?.text || hint[id]}</small>
+                    {course && (
+                      <>
+                        <small className="kids-score">{course.score}</small>
+                        <progress max={course.total} value={course.value} aria-label={course.score} />
+                      </>
+                    )}
+                    {(id === "memory" || id === "patterns") && !!completed[id] && (
+                      <small className="kids-score">{tr("Завершено раундов: {0}", completed[id])}</small>
+                    )}
+                  </div>
+                  <Icon name="back" />
+                </button>
+              </li>
+            );
+          })}
         </ul>
+        <p className="kids-local">{tr("Прогресс на этом устройстве")}</p>
       </article>
     </dialog>
   );
@@ -132,7 +163,7 @@ export default function Hud({ session, go, enabled }: Props) {
         </div>
         <button type="button" onClick={() => session.showMenu(true)} disabled={!enabled} data-kids-games="">
           <Icon name="menu" />
-          {tr("Games")}
+          {tr("Занятия")}
         </button>
       </nav>
       {menu && <Menu session={session} />}
@@ -140,7 +171,7 @@ export default function Hud({ session, go, enabled }: Props) {
         <MobileControls controlsEnabled={enabled && !menu} />
       ) : (
         <p className="kids-help">
-          {tr("Иди к воротам или нажми на них")} <kbd>E</kbd> {tr("Games")}
+          {tr("Иди к воротам или нажми на них")} <kbd>E</kbd> {tr("Занятия")}
         </p>
       )}
     </>

@@ -52,6 +52,17 @@ on this device. A new release starts with a separate save. Authors should plan
 for missing storage. The sandbox alone cannot guarantee acceptable performance
 or content. Review each release and retain the host exit.
 
+[Ekza Kids](https://space.ekza.io/space/1#kids) can launch the same verified
+[Letter Isles](https://github.com/ekza-space/letter-isles) game through
+`#kids/letters`. The child route checks the publisher and name, hides external
+links and returns to the island. Only the exact 1.1.1 build may initialize an
+empty save from the pinned 1.0.1 build. The host copies validated page numbers,
+card stars, sound and alphabet preferences, leaving the old slot untouched.
+The island displays counts for both alphabets and an unfinished letter derived
+from bounded numeric checkpoints. No frame can ask for another game's save.
+Math checkpoints, including each round's seed and next question, stay on the
+same device. The guest island has no public chat or player roster.
+
 The existing [Nightshift](nightshift.md) gate, `#nightshift` and squad links
 resolve the catalog ID `nightshift`. Only this ID from `ekza-space/nightshift`
 gets pointer lock and the validated arena adapter. Space retains the socket and
