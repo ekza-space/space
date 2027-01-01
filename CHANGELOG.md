@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.14.0 · Web · space.ekza.io · 2027-01-01 · [211dd25](https://github.com/ekza-space/space/commit/211dd251b0368443d8ec09d1b2112f7718bb5d1f)
+
 - Web · Continue Letter Isles, Match Pairs and Patterns across devices with a Space profile. Both alphabets, open cards and the current pattern step resume from Kids or Games.
 - Web · My lessons shows progress for the current player. Guests keep local saves and can choose to copy them into a profile. Previous wins in Match Pairs and Patterns carry over.
 
