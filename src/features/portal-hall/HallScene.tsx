@@ -1,6 +1,6 @@
-import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFrame, useLoader, useThree, type ThreeEvent } from "@react-three/fiber";
-import { RigidBody, TrimeshCollider, useRapier } from "@react-three/rapier";
+import { CuboidCollider, CylinderCollider, RigidBody, TrimeshCollider, useRapier } from "@react-three/rapier";
 import {
   AgXToneMapping, Color, HemisphereLight, PointLight, DirectionalLight, Mesh, MeshStandardMaterial, OrthographicCamera, PCFShadowMap,
   PerspectiveCamera, PMREMGenerator, Vector3,
@@ -12,6 +12,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { gates, overhead, type HallSession } from "./navigation";
 import { islandCollider, openBridges } from "./islands";
 import { LightCycle } from "./lightCycle";
+import { clearOfDisplay, firZ, stableZ, type Season } from "./season";
 import { MeadowScene } from "./MeadowScene";
 import { IslandScenery } from "./IslandScenery";
 import GateSurfaces from "./GateSurfaces";
@@ -227,6 +228,20 @@ function Shadow({ followTarget }: { followTarget: Vector3 }) {
   </mesh>;
 }
 
+function DisplayBarriers({ session, season }: { session: HallSession; season: Season }) {
+  const clear = () => clearOfDisplay(season, session.position[0], session.position[2]);
+  const [active, setActive] = useState(clear);
+  useFrame(() => {
+    if (!active && clear()) setActive(true);
+  });
+  if (!active) return null;
+  return <RigidBody type="fixed" colliders={false}>
+    <CylinderCollider args={[3, 2.48]} position={[0, 3.8, firZ(season)]} friction={0} />
+    {season === "christmas" &&
+      <CuboidCollider args={[2.5, 1.56, 1.32]} position={[0, 2.36, stableZ]} friction={0} />}
+  </RigidBody>;
+}
+
 type HallSceneProps = Props & { guide?: { onTalk: () => void; speech?: string; hidden: boolean }; mobile: boolean; grassInstances: number; visibleGrass: number };
 
 export default function HallScene({
@@ -234,6 +249,7 @@ export default function HallScene({
 }: HallSceneProps) {
   const [model, physics] = useLoader(GLTFLoader, [modelUrl, collisionUrl], loader => loader.setMeshoptDecoder(MeshoptDecoder));
   const { rapier } = useRapier();
+  const { season } = useSyncExternalStore(session.subscribe, session.snapshot);
   const colliders = useMemo(() => [
     collider(physics.nodes.Walkable as Mesh, false),
     collider(physics.nodes.Barriers as Mesh, true),
@@ -268,6 +284,7 @@ export default function HallScene({
       {colliders.map((args, i) => <TrimeshCollider key={i} args={args} friction={0}
         frictionCombineRule={rapier.CoefficientCombineRule.Min} />)}
     </RigidBody>
+    {season !== "meadow" && <DisplayBarriers key={season} session={session} season={season} />}
     <Shadow followTarget={followTarget} />
   </>;
 }

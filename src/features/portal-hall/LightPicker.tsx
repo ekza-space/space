@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr } from "../../i18n";
 import { cycleMinutes, modes, type LightMode } from "./lightCycle";
+import { styles } from "./season";
 import type { HallSession } from "./navigation";
 
 function Icon({ mode }: { mode: LightMode }) {
@@ -17,12 +18,14 @@ function Icon({ mode }: { mode: LightMode }) {
 }
 
 export function LightPicker({ session }: { session: HallSession }) {
-  const { lightMode } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { lightMode, style, season, snow } = useSyncExternalStore(session.subscribe, session.snapshot);
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const labels = { auto: tr("Авто"), day: tr("День"), night: tr("Ночь") };
+  const themes = { auto: tr("Авто"), meadow: tr("Поляна"), "new-year": tr("Новый год"), christmas: tr("Рождество") };
   const title = tr("Время суток");
+  const theme = tr("Стиль зала");
 
   useEffect(() => {
     if (!open) return;
@@ -47,7 +50,7 @@ export function LightPicker({ session }: { session: HallSession }) {
 
   return <div ref={root} className="hall-light">
     <button ref={trigger} type="button" onClick={() => setOpen(!open)}
-      aria-expanded={open} aria-label={title} title={title + " · " + labels[lightMode]}>
+      aria-expanded={open} aria-label={title} title={title + " · " + labels[lightMode] + " · " + themes[season]}>
       <Icon mode={lightMode} />
     </button>
     {open && <div role="group" aria-label={title} className="hall-light-panel">
@@ -63,6 +66,21 @@ export function LightPicker({ session }: { session: HallSession }) {
         </button>)}
       </div>
       <small>{tr("Авто · полный цикл за {0} минут", cycleMinutes)}</small>
+      <section className="hall-season" role="group" aria-label={theme}>
+        <strong>{theme}</strong>
+        <div>
+          {styles.map(option => <button key={option} type="button" aria-pressed={option === style}
+            onClick={() => session.setStyle(option)}>
+            {themes[option]}
+          </button>)}
+        </div>
+        <label>
+          <input type="checkbox" checked={season !== "meadow" && snow} disabled={season === "meadow"}
+            onChange={() => session.setStyle(style, !snow)} />
+          {tr("Снегопад")}
+          <small>{themes[season]}</small>
+        </label>
+      </section>
     </div>}
   </div>;
 }

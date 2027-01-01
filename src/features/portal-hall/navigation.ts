@@ -1,4 +1,5 @@
 import { readLightMode, saveLightMode, type LightMode } from "./lightCycle";
+import { readStyle, saveStyle, seasonFor, type HallStyle } from "./season";
 import { tr } from "../../i18n";
 import layout from "./layout.json";
 import type { Vector3Tuple } from "../../engine/types";
@@ -92,9 +93,9 @@ function discovered(): Gate[] {
   return [];
 }
 
-type View = { lightMode: LightMode; explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
+type View = ReturnType<typeof readStyle> & { lightMode: LightMode; explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
 export class HallSession {
-  private state: View = { lightMode: readLightMode(), explored: discovered(), map: false, first: false, near: null, preview: null, revision: 0 };
+  private state: View = { ...readStyle(), lightMode: readLightMode(), explored: discovered(), map: false, first: false, near: null, preview: null, revision: 0 };
   private listeners = new Set<() => void>();
   private arrival?: Vector3Tuple;
   // Run once per visit. A roster update or reconnect must never move a
@@ -124,6 +125,14 @@ export class HallSession {
   setLightMode(lightMode: LightMode) {
     this.patch({ lightMode });
     saveLightMode(lightMode);
+  }
+  setStyle(style: HallStyle, snow = this.state.snow) {
+    this.patch({ style, snow, season: seasonFor(style) });
+    saveStyle(style, snow);
+  }
+  refreshSeason(date: Date) {
+    const season = seasonFor(this.state.style, date);
+    if (season !== this.state.season) this.patch({ season });
   }
   map(map: boolean) { this.patch({ map }); }
   camera() { this.patch({ first: !this.state.first }); }

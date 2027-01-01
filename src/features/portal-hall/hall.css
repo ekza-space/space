@@ -246,14 +246,34 @@
 .hall-light > button {color:#ffd693;}
 .hall-light-panel {
   position:absolute; right:0; top:calc(100% + 9px);
-  width:246px; padding:15px; border-radius:20px;
+  width:min(278px, 100vw - 32px); padding:15px; border-radius:20px;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 96px);
+  touch-action:pan-y; overflow:auto; overscroll-behavior:contain;
   background:#101f33f7; border:1px solid #d5f4ff38;
   box-shadow:0 10px 32px #0004;
+}
+.hall-season {border-top:1px solid #fff2; margin-top:12px; padding-top:12px}
+.hall-season > div {display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:5px; margin:9px 0}
+.hall-light-panel .hall-season button {width:auto; min-height:39px; background:#fff1; font-size:13px}
+.hall-light-panel .hall-season button[aria-pressed=true] {background:#84fff0}
+.hall-season label {display:flex; align-items:center; gap:9px; min-height:36px; cursor:pointer}
+.hall-season label:has(:disabled) {opacity:.55;cursor:default}
+.hall-season input {width:18px;height:18px;accent-color:#84fff0}
+.hall-season small {margin-left:auto}
+@media (max-width:620px) {
+  .hall-light-panel {max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 152px)}
 }
 .hall-light-panel > div {display:flex; margin:12px 0; gap:4px;}
 .hall-light-panel button {flex:1; flex-direction:column; padding:9px 0; border-radius:12px;}
 .hall-light-panel button[aria-pressed=true] {background:#84fff0; color:#0a3042;}
 .hall-light-panel small {font-size:12px; color:#b5c7dc; font-weight:500;}
+@media (max-height:480px) and (orientation:landscape) {
+  .hall-light-panel {padding:10px 12px}
+  .hall-light-panel > div {margin:5px 0}
+  .hall-light-panel button {padding:5px 0}
+  .hall-season {margin-top:7px; padding-top:7px}
+  .hall-season > div {margin:5px 0}
+}
 @media (max-width:620px) {
   .hall-bar {gap:7px;}
   .hall-account {padding:0 13px;}

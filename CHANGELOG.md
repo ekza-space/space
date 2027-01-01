@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Web · A snow-covered fir, glowing garlands, gifts and a bright night star welcome you to Portal Hall and the 3D tour from December 15 to January 14. The Nativity joins the tree on December 24–26 and January 6–8 (UTC).
+- Web · Open the sun or moon menu to switch between the seasonal calendar, Meadow, New Year and Christmas. You can turn snowfall off independently. Your choices stay on this device.
+
 ## 1.6.0 · Web · space.ekza.io · 2027-01-01 · [a026422](https://github.com/ekza-space/space/commit/a026422503677e041ffa7fdbf962c8913d6bbe94)
 
 - Web · Explore Ekza with Orbit Kitten in a solo 3D tour, visit nine stops, switch to the classic website, or take the portal into Space. No public room connection during the tour.

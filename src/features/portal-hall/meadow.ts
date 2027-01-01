@@ -121,7 +121,7 @@ function batch(geometry: T.BufferGeometry, items: Instance[], time: { value: num
   mesh.castShadow = shade;
   return mesh;
 }
-export function growMeadow(mobile: boolean) {
+export function growMeadow(mobile: boolean, winter = false) {
   const r = seed(58217),
     time = { value: 0 },
     k = new Kit();
@@ -136,18 +136,18 @@ export function growMeadow(mobile: boolean) {
   function plant(x: number, y: number, z: number, scale: number, dense: boolean) {
     const height = scale * (0.52 + r() * 0.61);
     const angle = r() * tau;
-    grass.push([x, y - 0.034, z, height]);
+    if (!winter) grass.push([x, y - 0.034, z, height]);
     if (r() > (dense ? 0.32 : 0.12)) return;
     const s = scale * (0.72 + r() * 0.68);
-    const stem = { at: [x, y, z] as XYZ, size: [s, s, s] as XYZ, angle };
     const color = pick(blossom);
     // Thin flowers independently so trees and flower colours match across devices.
-    if (mobile && thin() > 0.61) return;
+    if (winter || (mobile && thin() > 0.61)) return;
+    const stem = { at: [x, y, z] as XYZ, size: [s, s, s] as XYZ, angle };
     petals.push({ ...stem, color });
     flowers.push({ ...stem, color: "#ffffff" });
   }
   function tree(x: number, y: number, z: number, h: number, palette: number) {
-    const tone = crowns[palette],
+    const tone = winter ? ["#bed9fa", "#e4f2ff", "#9fb6df", "#f7fbff"] : crowns[palette],
       lean = (r() - 0.5) * h * 0.19;
     const at = (u: number, v: number, w: number): XYZ => [x + h * u + lean * v, y + h * v, z + h * w];
     const bark = "#522f21";
@@ -184,6 +184,11 @@ export function growMeadow(mobile: boolean) {
         ];
         const color = pick(tone);
         caps.push({ at: pos, size: [s * 0.91, s * 0.54, s * 0.91], angle: a, color });
+        // Consume the same seed even when skipping the summer foliage.
+        if (winter) {
+          if (h > 7.5) r();
+          continue;
+        }
         boughs.push({ at: pos, size: [s, s, s], angle: a, color });
         if (h > 7.5)
           boughs.push({
@@ -197,8 +202,8 @@ export function growMeadow(mobile: boolean) {
   }
   // A hanging bed has a shallow green crest and a darker stone underside.
   function mound(x: number, z: number, w: number, d: number, y: number, h: number, dense = false) {
-    k.ball([x, y - 0.42, z], [w, 0.43 + h, d], "#446524", 2);
-    k.ball([x, y - 0.92, z], [w * 0.97, 0.9, d * 0.97], "#5c6348", 1);
+    k.ball([x, y - 0.42, z], [w, 0.43 + h, d], winter ? "#ebf6ff" : "#446524", 2);
+    k.ball([x, y - 0.92, z], [w * 0.97, 0.9, d * 0.97], winter ? "#7891b4" : "#5c6348", 1);
     const n = Math.ceil(w * d * (dense ? 23 : 9));
     for (let j = 0; j < n; j++) {
       const a = r() * tau,
@@ -221,13 +226,13 @@ export function growMeadow(mobile: boolean) {
       const step = arrival ? 0.113 : 0.29;
       const span = end - start;
       const center = at(width + 0.055, start + span / 2);
-      k.box([center[0], -0.077, center[2]], [0.68, 0.22, span], "#3d5d24", [0, Math.atan2(dx, dz), 0]);
+      k.box([center[0], -0.077, center[2]], [0.68, 0.22, span], winter ? "#c9ddf4" : "#3d5d24", [0, Math.atan2(dx, dz), 0]);
       for (let t = start; t < end; t += step) {
         const wide = arrival && t < 24 ? 1.18 + 0.34 * sin(t * 1.6) : 0.42;
         const [x, , z] = at(width + (r() - 0.38) * wide, t);
         if (arrival && r() > 0.38) {
           const [a, , b] = at(width + 0.52, t);
-          k.ball([a, -0.25, b], [0.79, 0.44, 0.72], "#466729", 0);
+          k.ball([a, -0.25, b], [0.79, 0.44, 0.72], winter ? "#eff7ff" : "#466729", 0);
         }
         plant(x, 0.021, z, arrival ? 1.1 : 0.88, arrival);
         if (arrival) {
@@ -276,7 +281,7 @@ export function growMeadow(mobile: boolean) {
     mound(side * 3.13, 18.96, 1.59, 2.4, -0.08, 0.44, true);
     mound(side * 3.42, 22.43, 1.86, 2.52, -0.04, 0.54, true);
     mound(side * 4.32, 12.05, 2.22, 2.41, 0.006, 0.178, true);
-    mound(side * 5.91, 2.3, 1.44, 2.81, 0.806, 0.095, true);
+    if (!winter) mound(side * 5.91, 2.3, 1.44, 2.81, 0.806, 0.095, true);
     butterflies.push([side * 2.04, 1.06, 19.5], [side * 3.37, 1.31, 13], [side * 4.71, 1.95, 3.2]);
   }
   const bearings = [
@@ -308,7 +313,7 @@ export function growMeadow(mobile: boolean) {
     butterflies.push([x * 11.83, 0.98, z * 11.83]);
   });
   // The terrace lawn stops short of the portal and the sloped outer steps.
-  for (let i = 0; i < 780; i++) {
+  for (let i = 0; !winter && i < 780; i++) {
     const a = r() * tau,
       t = 5.5 + r() * 1.94,
       x = sin(a) * t;
@@ -316,6 +321,11 @@ export function growMeadow(mobile: boolean) {
     plant(x, 0.81, cos(a) * t, 0.66, true);
   }
   const root = k.finish();
+  if (winter) {
+    // No grass, insects, pollen or flower batches in the snow.
+    root.add(batch(new T.IcosahedronGeometry(1, mobile ? 0 : 1), caps, time, true));
+    return { root, time, air: null, fly: null, planting: null };
+  }
   const stem = new Kit();
   stem.bar([0, 0, 0], [0.04, 0.55, 0.09], 0.007, "#5b9435", 0.011, 4);
   stem.ball([0.04, 0.562, 0.09], [0.033, 0.026, 0.033], "#ffae00", 0);

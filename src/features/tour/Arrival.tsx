@@ -1,5 +1,5 @@
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useSyncExternalStore } from "react";
 import { Group, MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { Shadow } from "@react-three/drei/core/Shadow.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -19,11 +19,14 @@ const lerp = MathUtils.lerp;
 // The same plaza, island bridges and planted beds used by the shared room.
 // No physics, registration, roster, room transport or enter events in this shot.
 export function Arrival({ progress: p }: { progress: number }) {
-  const [session, cycle] = useMemo(() => {
+  const session = useMemo(() => new HallSession(), []);
+  const { season } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const winter = season !== "meadow";
+  const cycle = useMemo(() => {
     const clock = new LightCycle();
-    clock.update("day", 0);
-    return [new HallSession(), clock] as const;
-  }, []);
+    clock.update(winter ? "night" : "day", 0);
+    return clock;
+  }, [winter]);
   const mobile = useThree((s) => s.size.width < 850);
   const hall = useLoader(GLTFLoader, hallUrl, (l) => l.setMeshoptDecoder(MeshoptDecoder));
   const { model, action, mixer, idle } = useHallAvatar("/avatars/defaults/orbit.glb");
@@ -38,7 +41,7 @@ export function Arrival({ progress: p }: { progress: number }) {
     const center = ease(p, 0.02, 0.31);
     const step = ease(p, 0, 0.52);
     const lift = ease(p, 0.29, handoff);
-    const z = lerp(18.25, 1.4, step);
+    const z = lerp(18.25, season === "christmas" ? 6.6 : winter ? 5.25 : 1.4, step);
     const ground = 0.81 * (1 - ease(z, 7.7, 9.55));
     const actor = runner.current;
     actor.position.set(0, ground, z);
@@ -48,8 +51,8 @@ export function Arrival({ progress: p }: { progress: number }) {
     run.play().setEffectiveWeight(speed);
     mixer.setTime((18.25 - z) * 0.23);
 
-    const aim = low ? 0.44 : narrow ? 0.339 : 0.505;
-    const fov = lerp(narrow ? 70 : low ? 52 : 51, 63, center) + lift * 10;
+    const aim = winter ? (low ? 0.59 : narrow ? 0.445 : 0.55) : low ? 0.44 : narrow ? 0.339 : 0.505;
+    const fov = lerp(winter ? (narrow ? 76 : 59) : narrow ? 70 : low ? 52 : 51, 63, center) + lift * 10;
     const distance = lerp(narrow ? 9.6 : low ? 8.3 : 9.45, 6, center) + lift * 3;
     const y = lerp(narrow ? 3.86 : 3.44, 2.1, center) + ground + lift * 16;
     cam.position.set(lerp(narrow ? 1.55 : 2.08, 0, step) + Math.sin(step * Math.PI) * 0.54, y, z + distance);
@@ -64,18 +67,20 @@ export function Arrival({ progress: p }: { progress: number }) {
       size.width,
       size.height
     );
-    cam.lookAt(target.set(0, ground + 1.55 + lift * 32, z - 1.6 * center));
+    cam.lookAt(target.set(0, ground + (winter ? 1.8 + center * 1.2 : 1.55) + lift * 32, z - 1.6 * center));
     cam.rotation.z = -Math.sin(Math.PI * lift) * 0.105;
     cam.updateProjectionMatrix();
   }, -1);
   return (
     <>
-      <hemisphereLight args={["#fff6dc", "#afbea8", 0.86]} />
-      <directionalLight position={[-45, 61, -85]} color="#ffdfae" intensity={2.25} />
-      <directionalLight position={[41, 31, 53]} color="#daebff" intensity={0.95} />
+      <hemisphereLight args={winter ? ["#99baff", "#786198", .64] : ["#fff6dc", "#afbea8", .86]} />
+      <directionalLight position={[-45, 61, -85]} color={winter ? "#8dabff" : "#ffdfae"} intensity={winter ? 1.15 : 2.25} />
+      <directionalLight position={[41, 31, 53]} color="#daebff" intensity={winter ? .48 : .95} />
+      {winter && <pointLight position={[0, 5, 4]} color="#ffcb8c" intensity={32} distance={15} />}
       <primitive object={hall.scene} dispose={null} />
       <IslandScenery />
       <MeadowScene
+        touring
         session={session}
         cycle={cycle}
         mobile={mobile}

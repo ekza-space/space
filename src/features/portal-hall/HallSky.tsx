@@ -13,6 +13,7 @@ void main(){
 const fragment = `
 varying vec3 direction;
 uniform float daylight, twilight, elevation, drift;
+uniform bool winter;
 float hash(vec2 p){
   vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
   q += dot(q,q.yzx+33.33);
@@ -100,15 +101,34 @@ void main(){
     vec3 surface=vec3(.81,.87,1.)*(.98-.19*noise(d.xy*84.));
     sky=mix(sky,surface,dark*(1.-smoothstep(.04,.044,radius)));
   }
+  if(winter && dark>.005 && d.y>.035){
+    // A ribbon behind the star remains fixed on the sky as visitors move.
+    float arc=d.y-.37-.055*sin(7.*d.x+3.*d.z)-.04*sin(13.*d.x);
+    float veil=smoothstep(-.075,.015,arc)*exp(-max(arc,0.)*6.);
+    sky+=mix(vec3(.13,.5,.5),vec3(.39,.21,.53),smoothstep(.02,.23,arc))
+        *veil*dark*(.37+.53*noise(d.xz*vec2(98.,17.)));
+    vec3 pole=normalize(vec3(-.237,.282,-1.));
+    vec3 across=normalize(cross(pole,vec3(0.,1.,0.)));
+    vec2 delta=vec2(dot(d,across),dot(d,cross(across,pole)));
+    if(dot(d,pole)>.82){
+      vec2 q=abs(delta);
+      float r=length(q);
+      float rays=exp(-q.x*485.-q.y*25.)+exp(-q.y*570.-q.x*37.);
+      float diagonals=exp(-abs(q.x-q.y)*600.-r*77.);
+      float halo=.44*exp(-r*14.)+.78*exp(-r*62.);
+      vec3 star=vec3(1.,.79,.44)*halo+vec3(1.,.94,.76)*(rays*1.65+.7*diagonals);
+      sky+=dark*(star+vec3(1.)*(1.-smoothstep(.004,.012,r)));
+    }
+  }
   gl_FragColor=sRGBTransferEOTF(vec4(clamp(sky,0.,1.),1.));
   #include <colorspace_fragment>
 }`;
-export function HallSky({ cycle }: { cycle: LightCycle }) {
+export function HallSky({ cycle, winter }: { cycle: LightCycle; winter:boolean }) {
   return (
     <mesh frustumCulled={false} renderOrder={100}>
       <sphereGeometry args={[1, 32, 16]} />
       <shaderMaterial
-        uniforms={{ ...cycle }}
+        uniforms={{ ...cycle, winter:{ value:winter } }}
         side={BackSide}
         vertexShader={vertex}
         fragmentShader={fragment}
