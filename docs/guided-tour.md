@@ -1,0 +1,44 @@
+# Ekza guest tour
+
+The homepage at ekza.io embeds `/tour.html?embed=1&lang=en` from Space. Open
+`/tour.html` on its own to inspect the room. A standalone visit has station
+notes only. The site host supplies interactive questions and the return to 2D.
+
+## Local development
+
+Use Node 24 and the existing Space dependencies. Run `npm run dev:tour` here,
+then start the ekza.io app in a second terminal following its tour guide.
+The frame listens on `http://127.0.0.1:7316/tour.html`. There is no need to run
+the multiplayer server, provision a wallet or start an account service.
+
+The tour uses WorldViewport, the portal hall avatar loader, the real Orbit
+Kitten skeleton and motion clips, and the shared movement and gateway helpers.
+The six stops live in `src/features/tour`. Keep the station IDs synchronized
+with the homepage notes. Drag to turn the camera. Arrow keys, W/A/S/D, the
+progress markers and the menu move between exhibits. Click Kitten to ask a
+question. The final portal leaves the frame for the shared hall in the top
+window. Avatar selection and registration happen outside the guest tour.
+
+## Integration and checks
+
+The frame accepts messages from its parent only. The production origins are
+`https://ekza.io` and `https://www.ekza.io`. Local HTTP is enabled only in the
+development build when both hosts are loopback. Keep the iframe referrer
+policy set to `origin`. An untrusted embedding site cannot receive chat.
+
+- Space reports `ekza:ready` after the avatar is rendered or `ekza:error` on
+  scene failure. The parent returns `ekza:host` with language and availability.
+- `ekza:language` synchronizes the interface. `ekza:2d` switches to the
+  standard home. The host chooses the actual link.
+- `ekza:guide` contains an ID, station, language, question and up to four
+  previous turns. `ekza:answer` carries the same ID, plain text, answer source
+  and an optional known station. Visitors must choose to follow a suggestion.
+  No model output is executed or used as a URL.
+
+Run `npm run ts:check`, `npm test` and `npm run build:tour`. The latter writes
+`build/tour` without fetching games. The regular `npm run build` includes the
+same isolated tour in `dist`. Keep the existing web release checks and publish
+Space first. Confirm the HTML, both GLBs, fonts, notices and matching CSS/JS
+are served before enabling the homepage. Check that the tour does not fetch
+the wallet, public room sockets, game catalog or player profile. Test portrait,
+landscape, reduced motion, fallback without WebGL2 and the 2D return path.

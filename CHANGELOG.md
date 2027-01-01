@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Explore Ekza with Orbit Kitten in a solo 3D tour, visit six stops, switch to the classic website, or take the portal into Space. No public room connection during the tour.
+
 ## 1.5.0 · Web · space.ekza.io · 2026-12-31 · [9446a24](https://github.com/ekza-space/space/commit/9446a242194417410fcd0f456bdb97da067cf9d4)
 
 - Web · Orbit Kitten replies in the public feed with the player's name. Pick a name with @ or reply directly to a message. New messages have an unread indicator and speech sits closer to each avatar.

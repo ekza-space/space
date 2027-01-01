@@ -7,6 +7,8 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "dev:tour": "vite --mode tour --host 127.0.0.1 --port 7316",
+    "build:tour": "vite build --mode tour --outDir build/tour",
     "characters": "node scripts/characters/start.mjs",
     "characters:worker": "node scripts/characters/worker.mjs",
     "gpu:failover": "node scripts/testing/compute-pilot.integration.mjs --runpod-drill",

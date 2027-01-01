@@ -3,13 +3,14 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { installPractice } from './scripts/omoba-package.mjs';
 import { build as bundleNode } from 'esbuild';
-import { defineConfig, loadEnv } from 'vite';
+import { build, defineConfig, loadEnv } from 'vite';
 import { DEFAULT_AVATARS } from './src/features/avatar/defaultAvatars';
 import { guestRooms } from './src/features/guest/rooms';
 import react from '@vitejs/plugin-react';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 
 export default defineConfig(({ mode, command }) => ({
+    ...(mode === 'tour' && { cacheDir: 'build/tour-deps', optimizeDeps: { entries: ['tour.html'] } }),
     resolve: {
         // Linked workspace SDKs must resolve injected shims and shared runtime
         // packages from this host app, including during a production build.
@@ -19,7 +20,7 @@ export default defineConfig(({ mode, command }) => ({
         react(),
         {
             name: 'ekza-omoba-practice',
-            apply: (_, env) => env.mode !== 'guest',
+            apply: (_, env) => env.mode !== 'guest' && env.mode !== 'tour',
             async buildStart() {
                 if (command === 'build') await installPractice(join(process.cwd(), 'public/games/omoba'));
             },
@@ -33,7 +34,7 @@ export default defineConfig(({ mode, command }) => ({
         },
         {
             name: 'ekza-education-client',
-            apply: (_, env) => env.command === 'build' && env.mode !== 'guest',
+            apply: (_, env) => env.command === 'build' && env.mode !== 'guest' && env.mode !== 'tour',
             async generateBundle() {
                 const { outputFiles } = await bundleNode({
                     entryPoints: ['scripts/teachers/volunteer.mjs'],
@@ -96,7 +97,30 @@ export default defineConfig(({ mode, command }) => ({
                 },
             },
         },
-        nodePolyfills({
+        {
+            // Keep the frame outside the game's vendor graph. A shared
+            // Rollup input also preloads the wallet and all game renderers.
+            name: 'ekza-embed-tour',
+            apply: (_, env) => env.command === 'build' && !['guest', 'characters', 'tour'].includes(env.mode),
+            async writeBundle({ dir }) {
+                if (dir) await build({ mode: 'tour', build: { outDir: dir, emptyOutDir: false } });
+            },
+        },
+        {
+            name: 'ekza-solo-tour',
+            apply: (_, env) => env.mode === 'tour' && env.command === 'build',
+            async generateBundle() {
+                for (const font of ['Manrope', 'SpaceGrotesk']) {
+                    const fileName = 'fonts/' + font + '-OFL.txt';
+                    this.emitFile({ type: 'asset', fileName, source: await readFile(join('src/features/tour', fileName)) });
+                }
+                for (const asset of ['orbit-kitten.glb', 'orbit.glb', 'thumbs/orbit-kitten.webp', 'ATTRIBUTION.md']) {
+                    const fileName = 'avatars/defaults/' + asset;
+                    this.emitFile({ type: 'asset', fileName, source: await readFile(join('public', fileName)) });
+                }
+            },
+        },
+        mode !== 'tour' && nodePolyfills({
             include: ['path', 'stream', 'util'],
             globals: {
                 Buffer: true,
@@ -120,14 +144,14 @@ export default defineConfig(({ mode, command }) => ({
     },
     build: {
         target: 'esnext',
-        copyPublicDir: mode !== 'guest',
+        copyPublicDir: mode !== 'guest' && mode !== 'tour',
         rollupOptions: {
-            input: mode === "guest" ? ["index.html"] : mode === "characters"
+            input: mode === "tour" ? ["tour.html"] : mode === "guest" ? ["index.html"] : mode === "characters"
                     ? ["index.html", "play.html", "pulse.html", "characters.html"] : ["index.html", "play.html", "pulse.html"],
             output: {
                 manualChunks(id) {
                     // Let the pilot load a standalone 3D stage without the wallet bundle.
-                    if (mode === "characters") return;
+                    if (mode === "characters" || mode === "tour") return;
                     if (id.includes('/node_modules/')) {
                         if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/react-router')) {
                             return 'react';
