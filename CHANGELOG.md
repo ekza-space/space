@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.11.0 · Web · space.ekza.io · 2027-01-01 · [392e168](https://github.com/ekza-space/space/commit/392e1681fd123c871682309a0d4f0171799d93ab)
+
 - Web · Enter Ekza Kids from the new rainbow gate, Map or Games. Orbit Kitten welcomes visitors to a solo island with direct paths to Letter Isles, counting and addition, matching pairs and patterns. Each activity returns to the island. Walk through the green exit to get back to the same gate in Portal Hall.
 
 ## 1.10.0 · Web · space.ekza.io · 2027-01-01 · [0f4112f](https://github.com/ekza-space/space/commit/0f4112fc6e0c1c9dd3871acc088ae052c954d393)
