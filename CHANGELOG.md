@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.8.0 · Web · space.ekza.io · 2027-01-01 · [51dd171](https://github.com/ekza-space/space/commit/51dd17109793fde0adf1b5617cade45947b8c666)
+
 - Web · The New Year welcome now brings a decorated fir, small snowdrifts and gentle flakes to the green meadow in Portal Hall and the 3D tour. Switch between Meadow, Festive meadow, Winter fir and Christmas in the sun or moon menu. Existing theme, light and snowfall choices are preserved.
 - Web · Visit the Nativity in Portal Hall on January 6–8 (UTC+3) or December 24–26 (UTC). On the eve, meet the family, shepherds and Magi by the empty manger. The birth and the rest of the film open at midnight.
 - Web · Select a figure to ask questions or watch the twelve scenes with captions and Gospel references in English, Russian or Chinese. Pause, replay, or return to the same spot in the hall. Choose Christmas in the sun or moon menu to visit outside the holiday dates.
