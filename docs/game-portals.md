@@ -2,6 +2,8 @@
 
 [Build your first game](https://github.com/ekza-space/space-games/blob/main/docs/first-game.md) · [Play Nightshift](https://space.ekza.io/space/1#nightshift) · [Review a release](https://github.com/ekza-space/space-games#review-and-publish)
 
+The [Ekza Apps roadmap](ekza-apps.ru.md) covers the Kids maths pilot, release permissions, learning history and shared application services.
+
 ## Publish a community game
 
 Open [Map → Games](https://space.ekza.io/space/1#games). The community shelf
