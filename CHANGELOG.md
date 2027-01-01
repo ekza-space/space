@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Scroll up, swipe down or press Page Up at the first guided stop to return to the Ekza homepage. The tour stays loaded for another visit.
+
 ## 1.14.0 · Web · space.ekza.io · 2027-01-01 · [211dd25](https://github.com/ekza-space/space/commit/211dd251b0368443d8ec09d1b2112f7718bb5d1f)
 
 - Web · Continue Letter Isles, Match Pairs and Patterns across devices with a Space profile. Both alphabets, open cards and the current pattern step resume from Kids or Games.

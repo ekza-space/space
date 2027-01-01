@@ -4,7 +4,8 @@ import { EkzaLogo } from "./Brand";
 import { words, directory, extra, spaceLink, signup, githubStop, resourceTarget, type Lang } from "./content";
 import mark from "./github.svg";
 import { WalkHud, useWalkControl } from "./Walk";
-import { useGuide, classic, post, initialStop, useArrival, embedded } from "./bridge";
+import { useGuide, classic, post, initialStop, useArrival, embedded, scrollArrival } from "./bridge";
+import { returnSwipe } from "./embed";
 import { World } from "./World";
 import { Chat, Icon, Portrait } from "./Controls";
 import "./tour.css";
@@ -91,12 +92,32 @@ function Tour() {
     look.current = { x: 0, y: 0 };
   }
   useEffect(() => {
+    const atEntrance = scrollArrival && index === 0 && !paused && !walking;
+    function back() {
+      release();
+      post({ type: "ekza:return" });
+    }
+    let start: Touch | undefined;
+    function touch(e: TouchEvent) {
+      start = e.type === "touchstart" && e.touches.length === 1 && e.target instanceof Element && e.target.closest(".scene")
+        ? e.touches[0] : undefined;
+    }
+    function finish(e: TouchEvent) {
+      const end = e.changedTouches[0];
+      if (start && end && !e.touches.length && returnSwipe(end.clientX - start.clientX, end.clientY - start.clientY))
+        back();
+      start = undefined;
+    }
     function key(e: KeyboardEvent) {
       if (e.key === "Escape") {
         close();
         return;
       }
       if (paused || walking || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+      if (atEntrance && (e.code === "PageUp" || e.code === "ArrowUp")) {
+        e.preventDefault();
+        return back();
+      }
       if (["ArrowRight", "KeyD", "KeyW"].includes(e.code)) go(index + 1);
       if (["ArrowLeft", "KeyA", "KeyS"].includes(e.code)) go(index - 1);
     }
@@ -113,14 +134,25 @@ function Tour() {
       if (!Number.isFinite(pulse)) return;
       pulse += delta;
       if (Math.abs(pulse) > 50) {
-        go(index + Math.sign(pulse));
+        if (pulse < 0 && atEntrance) back();
+        else go(index + Math.sign(pulse));
         pulse = Infinity;
       }
     }
-    const timer = window.setTimeout(() => window.addEventListener("wheel", scroll, { passive: true }), 540);
+    const timer = window.setTimeout(() => {
+      window.addEventListener("wheel", scroll, { passive: true });
+      if (atEntrance) {
+        window.addEventListener("touchstart", touch, { passive: true });
+        window.addEventListener("touchend", finish);
+        window.addEventListener("touchcancel", touch);
+      }
+    }, 540);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("wheel", scroll);
+      window.removeEventListener("touchstart", touch);
+      window.removeEventListener("touchend", finish);
+      window.removeEventListener("touchcancel", touch);
       window.removeEventListener("keydown", key);
       window.removeEventListener("blur", release);
     };

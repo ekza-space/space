@@ -16,7 +16,8 @@ function hostOrigin() {
 }
 const origin = hostOrigin();
 export const embedded = !!origin;
-const entry = embedded && params.get("arrival") === "scroll" ? 0 : 1;
+export const scrollArrival = embedded && params.get("arrival") === "scroll";
+const entry = scrollArrival ? 0 : 1;
 export function useArrival() {
   const [progress, set] = useState(entry);
   const [reading, read] = useState(false);
@@ -24,8 +25,8 @@ export function useArrival() {
     function receive(e: MessageEvent) {
       if (!origin || e.source !== parent || e.origin !== origin) return;
       if (e.data?.type === "ekza:resume") read(false);
-      if (e.data?.type === "ekza:cross" && Number.isFinite(e.data.progress))
-        set((old) => (old === 1 ? old : Math.max(0, Math.min(1, e.data.progress))));
+      if (scrollArrival && e.data?.type === "ekza:cross" && Number.isFinite(e.data.progress))
+        set(Math.max(0, Math.min(1, e.data.progress)));
     }
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);

@@ -14,3 +14,8 @@ export function allowedHost(referrer: string, child: string, development: boolea
   if (development && host.protocol === "http:" && local.includes(child) && local.includes(host.hostname))
     return host.origin;
 }
+
+// Leave room for short camera drags and horizontal pans.
+export function returnSwipe(dx: number, dy: number) {
+  return dy >= 80 && dy > 2 * Math.abs(dx);
+}

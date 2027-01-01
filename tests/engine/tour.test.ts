@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { allowedHost } from "../../src/features/tour/embed";
+import { allowedHost, returnSwipe } from "../../src/features/tour/embed";
 import {
   ids,
   words,
@@ -15,6 +15,11 @@ import {
 } from "../../src/features/tour/content";
 
 describe("solo tour", () => {
+  it("only returns for a deliberate downward swipe", () => {
+    assert.ok(returnSwipe(12, 100));
+    for (const [dx, dy] of [[0, 60], [0, -120], [-90, 115], [80, 5]])
+      assert.equal(returnSwipe(dx, dy), false);
+  });
   it("only sends production messages to the Ekza homepage", () => {
     for (const url of ["https://ekza.io", "https://www.ekza.io"]) {
       assert.equal(allowedHost(url + "/?lang=ru", "space.ekza.io", false), url);
