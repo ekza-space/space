@@ -11,7 +11,8 @@ import { useHallAvatar } from "../portal-hall/useHallAvatar";
 import { tr } from "../../i18n";
 import { doorIds, spawn, type KidsSession } from "./session";
 import { letterSummary } from "./letters";
-import { maths, loadLocal } from "../game-portals/learning";
+import { courses } from "./courses";
+import { loadLocal } from "../game-portals/learning";
 import { useEkza } from "../ekza/store";
 import Landscape from "./Landscape";
 import { paths } from "./architecture";
@@ -59,9 +60,9 @@ function Guide({ session, enabled }: { session: KidsSession; enabled: boolean })
       );
   });
   const welcome = useMemo(() => {
-    const letter = letterSummary()?.resume;
+    const letter = letterSummary(loadLocal(courses.letters, account).value)?.resume;
     if (letter) return tr("Продолжим букву {0}?", letter);
-    if (loadLocal(maths, account).progress?.active) return tr("Продолжим математику?");
+    if (loadLocal(courses.math, account).progress?.active) return tr("Продолжим математику?");
     return session.returning ? tr("Во что сыграем теперь?") : tr("Выбирай буквы или счёт!");
   }, [account, session]);
   return (

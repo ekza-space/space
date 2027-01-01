@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Web · Continue Letter Isles, Match Pairs and Patterns across devices with a Space profile. Both alphabets, open cards and the current pattern step resume from Kids or Games.
+- Web · My lessons shows progress for the current player. Guests keep local saves and can choose to copy them into a profile. Previous wins in Match Pairs and Patterns carry over.
+
 ## 1.13.0 · Web · space.ekza.io · 2027-01-01 · [49d57b1](https://github.com/ekza-space/space/commit/49d57b1cf99a94ce1e5711e6ae0769fe3bd499c3)
 
 - Web · Counting Islands opens from the maths gate in Kids and the Games catalog. Keep guest lessons on this device or copy them into your Space profile and resume on another device. Choose which checkpoint to keep if two devices edit the same course.

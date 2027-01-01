@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { tr } from "../../i18n";
+import { doorFor } from "../kids/courses";
+import { title as lessonTitle, hint } from "../kids/labels";
 import { listGames } from "./registry";
 import { gameFetch, localMirror } from "./source";
 import "./published.css";
@@ -50,12 +52,12 @@ export function PublishedShelf({ open, nightshift }: { open: (hash: string) => v
       items.length === 0 ? <p>{tr("Здесь появятся игры после проверки.")}</p> :
       <div className="published-grid">{items.map(game => {
         const pier = game.id === "nightshift";
-        const letters = game.id === "letter-isles" && game.source === "ekza-space/letter-isles";
-        const title = letters ? tr("Острова букв") : game.title;
-        const detail = letters ? tr("Русский А–Я · Английский A–Z") : game.id;
-        return <button key={game.releaseId} data-pier={pier} title={letters ? game.title : undefined}
+        const door = doorFor(game.id);
+        const title = door ? lessonTitle[door] : game.title;
+        const detail = door === "letters" ? tr("Русский А–Я · Английский A–Z") : door ? hint[door] : game.id;
+        return <button key={game.releaseId} data-pier={pier} title={door ? game.title : undefined}
           aria-label={pier ? tr("Play Nightshift") : tr("Play") + " " + title}
-          aria-description={letters ? detail : undefined}
+          aria-description={door ? detail : undefined}
           onClick={() => pier ? nightshift() : open("#game/" + game.id)}>
           <span>
             <small>{pier ? "PIER 09" : game.source.split("/")[0]}</small>

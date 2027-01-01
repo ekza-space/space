@@ -4,47 +4,38 @@ import { frameDocument } from "../../experiences/loader";
 import { SandboxGame } from "../../experiences/sandbox";
 import { language, tr } from "../../i18n";
 import { LearningGame } from "./LearningGame";
-import { maths } from "./learning";
 import { arenaSession } from "./arena";
 import { fetchGame } from "./registry";
 import type { GameRoute } from "./route";
 import { gameFetch, localMirror } from "./source";
-import { priorCards, updateLetters } from "../kids/letters";
 import "./published.css";
 
 type Props = {
   route: GameRoute;
   // A curated child destination has a direct exit and no external links.
-  childPortal?: { source?: string; back: string; learning?: boolean };
+  childPortal?: { back: string };
   nickname: string;
   report: (phase: "ready" | "loading") => void;
   leave: () => void;
 };
 
-function saveSlot(entry: { id: string; source: string; releaseId: string }) {
-  const key = (id: string) => "ekza.portal.v1:" + id;
-  const read = (id: string) => {
-    try { return JSON.parse(localStorage.getItem(key(id)) || "null") as unknown; }
-    catch { return null; }
-  };
-  const saved = read(entry.releaseId) ?? priorCards(entry, read);
-  return { saved, save: (snapshot: unknown) => {
-    localStorage.setItem(key(entry.releaseId), JSON.stringify(snapshot));
-    updateLetters(entry, snapshot);
-  }};
+function saveSlot(entry: { releaseId: string }) {
+  const key = "ekza.portal.v1:" + entry.releaseId;
+  let saved: unknown = null;
+  try { saved = JSON.parse(localStorage.getItem(key) || "null"); }
+  catch { /* Optional local saves. */ }
+  return { saved, save: (snapshot: unknown) => localStorage.setItem(key, JSON.stringify(snapshot)) };
 }
 
-async function prepare(id: string, signal: AbortSignal, source?: string, learning?: boolean) {
-  const { entry, bytes } = await fetchGame(id, signal, gameFetch);
+async function prepare(id: string, signal: AbortSignal, kids: boolean) {
+  const { entry, bytes } = await fetchGame(id, signal, gameFetch, kids);
   signal.throwIfAborted();
-  if (source && source !== entry.source) throw new Error("Unexpected game publisher");
-  if (learning && (!entry.app || (entry.id === maths.id && entry.source !== maths.source)))
-    throw new Error("Missing Kids approval");
   const arena = import.meta.env.MODE !== "guest" && entry.id === "nightshift" && entry.source === "ekza-space/nightshift";
   return { ...frameDocument(bytes), entry, arena, slot: entry.app ? undefined : saveSlot(entry), course: entry.app ? { ...entry, app: entry.app } : undefined };
 }
 
 export default function PublishedGame({ route, nickname, report, leave, childPortal }: Props) {
+  const kids = !!childPortal;
   const info = useRef<HTMLDialogElement>(null);
   const [game, setGame] = useState<Awaited<ReturnType<typeof prepare>>>();
   const [phase, setPhase] = useState<"opening" | "ready" | "error">("opening");
@@ -61,7 +52,7 @@ export default function PublishedGame({ route, nickname, report, leave, childPor
       controller.abort();
       setPhase("error");
     }, 60_000);
-    void prepare(route.id, signal, childPortal?.source, childPortal?.learning).then(result => {
+    void prepare(route.id, signal, kids).then(result => {
       if (!signal.aborted) setGame(result);
     }).catch(() => {
       if (!signal.aborted) setPhase("error");
@@ -70,7 +61,7 @@ export default function PublishedGame({ route, nickname, report, leave, childPor
       controller.abort();
       window.clearTimeout(timeout);
     };
-  }, [route.id, attempt, childPortal?.source, childPortal?.learning]);
+  }, [route.id, attempt, kids]);
 
   const back = childPortal?.back ?? (game?.arena || route.id === "nightshift" ? tr("Back to Portal Hall") : tr("К списку игр"));
   return <section className="published-game" data-phase={phase} aria-label={game?.entry.title || route.id}>

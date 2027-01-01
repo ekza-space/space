@@ -8,8 +8,6 @@ import {
   KidsSession,
   kidsRoute,
   linkTo,
-  medals,
-  completeRound,
   spawn,
   type Door,
 } from "../../src/features/kids/session";
@@ -63,36 +61,4 @@ test("crossing a gate fires once and returns to a safe spawn on both sides", () 
   }
   assert.equal(linkTo("hall"), "");
   assert.deepEqual(locateGate(approach("Kids").spawn), { near: "Kids", enter: null });
-});
-
-test("medals stay local to the three island activities and tolerate unavailable storage", () => {
-  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-  let value = '{"math":3,"memory":-2,"patterns":"x","private":"text"}';
-  try {
-    Object.defineProperty(globalThis, "localStorage", {
-      configurable: true,
-      value: {
-        getItem: () => value,
-        setItem: (_: string, s: string) => {
-          value = s;
-        },
-      },
-    });
-    completeRound("math");
-    completeRound("patterns");
-    assert.deepEqual(JSON.parse(value), { math: 4, patterns: 1 });
-    value = "broken";
-    assert.deepEqual(medals(), {});
-    Object.defineProperty(globalThis, "localStorage", {
-      configurable: true,
-      get() {
-        throw new Error("disabled");
-      },
-    });
-    assert.doesNotThrow(() => completeRound("memory"));
-    assert.deepEqual(medals(), {});
-  } finally {
-    if (original) Object.defineProperty(globalThis, "localStorage", original);
-    else Reflect.deleteProperty(globalThis, "localStorage");
-  }
 });

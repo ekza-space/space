@@ -3,9 +3,12 @@ import { readActivity, RevisionConflict, type Course, type Request } from "./lea
 
 type Entry = Course & { releaseId: string };
 
-export function lessonRequest(entry: Entry, accountId: string): Request {
+export function lessonRequest(entry: Entry, accountId: string, parent?: AbortSignal): Request {
   return async (write) => {
     const controller = new AbortController();
+    const close = () => controller.abort();
+    parent?.throwIfAborted();
+    parent?.addEventListener("abort", close, { once: true });
     const timeout = setTimeout(() => controller.abort(), 9000);
     try {
       const result = await requestLesson(
@@ -32,6 +35,7 @@ export function lessonRequest(entry: Entry, accountId: string): Request {
         throw new Error("Invalid checkpoint");
       return { revision: data.revision, value: data.value, progress: readActivity(entry.app, data).progress };
     } finally {
+      parent?.removeEventListener("abort", close);
       clearTimeout(timeout);
     }
   };

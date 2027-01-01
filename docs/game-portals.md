@@ -54,24 +54,31 @@ on this device. A new release starts with a separate save. Authors should plan
 for missing storage. The sandbox alone cannot guarantee acceptable performance
 or content. Review each release and retain the host exit.
 
-[Ekza Kids](https://space.ekza.io/space/1#kids) can launch the same verified
-[Letter Isles](https://github.com/ekza-space/letter-isles) game through
-`#kids/letters`. The child route checks the publisher and name, hides external
-links and returns to the island. Only the exact 1.1.1 build may initialize an
-empty save from the pinned 1.0.1 build. The host copies validated page numbers,
-card stars, sound and alphabet preferences, leaving the old slot untouched.
-The island displays counts for both alphabets and an unfinished letter derived
-from bounded numeric checkpoints. No frame can ask for another game's save.
-The guest island has no public chat or player roster.
-
 ### Reviewed learning apps
 
-[Counting Islands](https://github.com/ekza-space/counting-islands) is the
-first SDK 0.3 learning app. The original [maths door](https://space.ekza.io/space/1#kids/math)
-and [Games listing](https://space.ekza.io/space/1#game/counting-islands)
-open the same release. The old built-in guest save stays intact. A child can
-continue from the same problem on that device, or choose to copy the save
-into the current Space profile. Each profile has a separate local cache.
+[Ekza Kids](https://space.ekza.io/space/1#kids) and the Games catalog open the
+same verified SDK 0.3 builds. The island has no public chat or player roster.
+Its four permanent doors use [stable IDs](../src/features/kids/courses.ts)
+and require a reviewed Kids grant for the exact release. Each frame has a direct
+return to the island. A game never receives a sibling game's save.
+
+| Door | Repository and catalog ID | Resumes |
+| --- | --- | --- |
+| [Letters](https://space.ekza.io/space/1#kids/letters) | [letter-isles](https://github.com/ekza-space/letter-isles) · `letter-isles` | 33 Russian and 26 English letters, four activities per letter and mixed practice |
+| [Maths](https://space.ekza.io/space/1#kids/math) | [counting-islands](https://github.com/ekza-space/counting-islands) · `counting-islands` | Current problem across twelve lessons |
+| [Match Pairs](https://space.ekza.io/space/1#kids/memory) | [logic-islands](https://github.com/ekza-space/logic-islands) · `memory-islands` | Card positions, matched pairs and open cards |
+| [Patterns](https://space.ekza.io/space/1#kids/patterns) | [logic-islands](https://github.com/ekza-space/logic-islands) · `pattern-islands` | Puzzle seed, step and selection |
+
+Guest checkpoints stay on the device. The guest importer reads the two reviewed
+Letter Isles releases (1.1.1 and 1.0.1), the previous maths save and each game's
+own win counter. The old pair and pattern games kept only wins. New rounds
+can resume mid-game and each win counter stops at 999. Legacy records remain
+intact. Importing into a profile requires a choice in each game. Choose the
+profile copy on a second device to continue an existing cloud lesson.
+The menu reads each built-in course for the signed-in profile and prioritizes
+pending local writes. Additional reviewed apps fetch remote state on launch.
+
+#### Submit a learning app
 
 1. Package a self-contained game and use the [frame API](https://github.com/ekza-space/space-game-sdk#readme).
    Call `save(snapshot, { progress, practice })`. Send an object up to 64 KiB,
@@ -94,7 +101,7 @@ Space queues writes, keeping up to 32 unsent snapshots on the device. Long
 outages can truncate offline attempt history. The latest checkpoint takes
 priority. Concurrent saves prompt the player to choose a version. The
 Registry retains up to 1,000 attempts per profile and app. The history API
-returns the latest 100. Letter Isles, memory and patterns still use local saves.
+returns the latest 100.
 
 The existing [Nightshift](nightshift.md) gate, `#nightshift` and squad links
 resolve the catalog ID `nightshift`. Only this ID from `ekza-space/nightshift`

@@ -1,4 +1,5 @@
 import { checkedBytes, fetchBytes, limits, parseArtifact, parseCatalog } from "../../experiences/releases";
+import { acceptsCourse } from "../kids/courses";
 import { readGrant, type Grant } from "./learning";
 import { gameId } from "./route";
 
@@ -40,8 +41,9 @@ export function parseRegistry(raw: unknown): ApprovedGame[] {
     }
     seen.add(id);
     const row = grants.get(releaseId);
-    const reserved = id === "nightshift" || id === "letter-isles";
+    const reserved = id === "nightshift";
     const app = !reserved && row?.listed === true ? readGrant(row.app) : undefined;
+    if (!acceptsCourse({id,source,app})) throw new Error("Unexpected Kids publisher or schema");
     return { id, title, manifest, releaseId, source, ...(app && { app }) };
   });
 }
@@ -52,9 +54,9 @@ export async function listGames(signal: AbortSignal, fetcher: typeof fetch = fet
 
 // Always resolve again on launch. Revoked, hidden or removed releases cannot be
 // launched by stale cards. Never use the native scene path for external catalogs.
-export async function fetchGame(id: string, signal: AbortSignal, fetcher: typeof fetch = fetch) {
+export async function fetchGame(id: string, signal: AbortSignal, fetcher: typeof fetch = fetch, kids = false) {
   const entry = (await listGames(signal, fetcher)).find(item => item.id === id);
-  if (!entry) throw new Error("Game unavailable");
+  if (!entry || (kids && !entry.app)) throw new Error("Game unavailable");
   const { manifest, releaseId } = entry;
   const data = await checkedBytes(manifest, releaseId, limits.manifest, signal, fetcher);
   const frame = parseArtifact(data, "frame", manifest, new URL(registry).origin);

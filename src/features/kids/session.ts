@@ -2,7 +2,6 @@ import type { PlayerPose, Vector3Tuple } from "../../engine/types";
 
 export const activities = ["letters", "math", "memory", "patterns"] as const;
 export type Activity = (typeof activities)[number];
-export type LocalActivity = Exclude<Activity, "letters">;
 export type Door = Activity | "hall";
 export const doors: Record<Door, [number, number]> = {
   letters: [-2.8, -7.65],
@@ -67,27 +66,4 @@ export class KidsSession {
       this.open(id);
     }
   };
-}
-
-const storage = "ekza.kids.rounds.v1";
-export function medals(): Partial<Record<LocalActivity, number>> {
-  try {
-    const data = JSON.parse(localStorage.getItem(storage) || "{}");
-    const result: Partial<Record<LocalActivity, number>> = {};
-    for (const id of activities) {
-      if (id !== "letters" && Number.isSafeInteger(data?.[id]) && data[id] > 0) result[id] = data[id];
-    }
-    return result;
-  } catch {
-    return {};
-  }
-}
-export function completeRound(id: LocalActivity) {
-  const values = medals();
-  values[id] = Math.min(999, (values[id] ?? 0) + 1);
-  try {
-    localStorage.setItem(storage, JSON.stringify(values));
-  } catch {
-    /* Optional on shared devices. */
-  }
 }

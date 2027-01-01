@@ -1,18 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { tr } from "../../i18n";
 import { useIsMobileUi } from "../../utils/useIsMobileUi";
 import { useEngineInputStore } from "../../engine/input";
 import { releaseMovementInput } from "../../utils/useReleaseMovementInputOnHidden";
 import MobileControls from "../../components/MobileControls";
-import { activities, linkTo, medals, type KidsSession } from "./session";
-import { hint, paint, title } from "./labels";
+import { activities, linkTo, type KidsSession } from "./session";
+import { paint, title } from "./labels";
 import { LanguagePicker } from "../../i18n/LanguagePicker";
-import { letterSummary } from "./letters";
-import { maths, loadLocal, type Course, type Progress } from "../game-portals/learning";
-import { lessonRequest } from "../game-portals/lessonRequest";
-import { useEkza } from "../ekza/store";
-import { listGames } from "../game-portals/registry";
-import { gameFetch } from "../game-portals/source";
+import { loadLocal } from "../game-portals/learning";
+import { useLessonShelf } from "./useLessonShelf";
 import "./kids.css";
 
 type Props = { session: KidsSession; go: (to: string) => void; enabled: boolean };
@@ -46,42 +42,7 @@ function Icon({ name }: { name: keyof typeof glyphs }) {
 
 function Menu({ session, go }: Pick<Props, "session" | "go">) {
   const ref = useRef<HTMLDialogElement>(null);
-  const completed = medals();
-  const account = useEkza().account?.account.id;
-  const [remote, setRemote] = useState<{ owner: string; progress: Progress }>();
-  const [extra, setExtra] = useState<(Course & { title: string })[]>([]);
-  useEffect(() => {
-    const controller = new AbortController();
-    void listGames(controller.signal, gameFetch).then(entries => {
-      if (controller.signal.aborted) return;
-      const app = entries.find(e => e.id === maths.id && e.source === maths.source);
-      if (app?.app && account) {
-        void lessonRequest({ ...app, app: app.app }, account)().then(save => {
-          if (!controller.signal.aborted && save.progress) setRemote({ owner: account, progress: save.progress });
-        }).catch(() => { /* Keep the last local checkpoint. */ });
-      }
-      setExtra(entries.flatMap(e => e.app && e.id !== maths.id && e.id !== "letter-isles" ?
-          [{ ...e, app: e.app }] : []));
-    }).catch(() => { /* Keep the island usable when the public catalog is offline. */ });
-    return () => controller.abort();
-  }, [account]);
-  const local = loadLocal(maths, account);
-  const math = !local.pending.length && remote && remote.owner === account ? remote.progress : local.progress;
-  const letters = letterSummary() ?? { ru: 0, en: 0, resume: "" };
-  const courses = {
-    math: math ? {
-      text: math.resume || hint.math,
-      score: tr("Уроки · {0} из {1}", math.completed, math.total),
-      value: math.completed,
-      total: math.total,
-    } : undefined,
-    letters: {
-      text: letters.resume ? tr("Буква {0} · продолжить", letters.resume) : hint.letters,
-      score: `А–Я ${letters.ru}/33　·　A–Z ${letters.en}/26`,
-      value: letters.ru + letters.en,
-      total: 59,
-    },
-  };
+  const { account, summary, extra, status } = useLessonShelf();
 
   useLayoutEffect(() => {
     const dialog = ref.current!;
@@ -109,7 +70,7 @@ function Menu({ session, go }: Pick<Props, "session" | "go">) {
         </div>
         <ul>
           {activities.map((id) => {
-            const course = id === "letters" || id === "math" ? courses[id] : undefined;
+            const course = summary(id);
             return (
               <li key={id}>
                 <button type="button" data-play={id} onClick={() => session.open(id)}>
@@ -118,16 +79,9 @@ function Menu({ session, go }: Pick<Props, "session" | "go">) {
                   </span>
                   <div>
                     <b>{title[id]}</b>
-                    <small>{course?.text || (id === "math" && local.value ? tr("Продолжить") : hint[id])}</small>
-                    {course && (
-                      <>
-                        <small className="kids-score">{course.score}</small>
-                        <progress max={course.total} value={course.value} aria-label={course.score} />
-                      </>
-                    )}
-                    {(id === "memory" || id === "patterns") && !!completed[id] && (
-                      <small className="kids-score">{tr("Завершено раундов: {0}", completed[id])}</small>
-                    )}
+                    <small>{course.text}</small>
+                    {course.score && <small className="kids-score">{course.score}</small>}
+                    {course.total && <progress max={course.total} value={course.value} aria-label={course.score} />}
                   </div>
                   <Icon name="back" />
                 </button>
@@ -152,7 +106,7 @@ function Menu({ session, go }: Pick<Props, "session" | "go">) {
             </li>;
           })}
         </ul>
-        <p className="kids-local">{account ? tr("Математика в профиле · остальные игры на устройстве") : tr("Прогресс на этом устройстве")}</p>
+        <p className="kids-local">{status}</p>
       </article>
     </dialog>
   );

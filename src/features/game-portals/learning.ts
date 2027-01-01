@@ -1,3 +1,5 @@
+import { legacyGuest } from "../kids/courses";
+
 // Reviewed, declarative grants. A URL, frame message or app id alone never grants access.
 export type Grant = { schemaVersion: 1; units: number; steps: number };
 export type Course = { id: string; source: string; app: Grant };
@@ -72,11 +74,6 @@ export function courseKey(course: Course, account?: string) {
     account ? "member:" + encodeURIComponent(account) : "guest",
   ].join("/");
 }
-export const maths: Course = {
-  source: "ekza-space/counting-islands",
-  id: "counting-islands",
-  app: { schemaVersion: 1, units: 12, steps: 5 },
-};
 export type Local = Checkpoint & { pending: Save[] };
 function read(key: string) {
   try {
@@ -106,11 +103,7 @@ export function loadLocal(course: Course & { releaseId?: string }, account?: str
   // Older Space clients treated this same verified release as an ordinary
   // catalog game during the rollout. Accept only the exact current build.
   const prior = !account && course.releaseId ? read("ekza.portal.v1:" + course.releaseId) : null;
-  const legacy = object(prior)
-    ? prior
-    : !account && course.id === maths.id && course.source === maths.source && course.app.schemaVersion === 1
-      ? read("ekza.kids.math.v1")
-      : null;
+  const legacy = account ? null : legacyGuest(course, read, object(prior) ? prior : undefined);
   const value =
     object(legacy) && new TextEncoder().encode(JSON.stringify(legacy)).length <= 65536 ? legacy : null;
   return { value, progress: null, revision: 0, pending: [] };

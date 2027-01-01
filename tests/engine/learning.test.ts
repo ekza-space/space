@@ -4,7 +4,6 @@ import {
   courseKey,
   LearningSlot,
   loadLocal,
-  maths,
   readActivity,
   readGrant,
   reconcile,
@@ -16,6 +15,9 @@ import {
 } from "../../src/features/game-portals/learning";
 import { parseRegistry } from "../../src/features/game-portals/registry";
 import { kidsRoute } from "../../src/features/kids/session";
+
+import { courses } from "../../src/features/kids/courses";
+const maths = courses.math;
 
 const grant = {
   ...maths.app,

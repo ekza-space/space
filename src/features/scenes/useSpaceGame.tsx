@@ -1,4 +1,4 @@
-import { maths } from "../game-portals/learning";
+import { courses as kidsCourses } from "../kids/courses";
 import { KidsSession, kidsRoute } from "../kids/session";
 import { omoba } from "../game-portals/portal";
 import { Terrace, lifeRoom } from "../life/shared";
@@ -43,7 +43,6 @@ const CourseHud = lazy(() => import("../sky-trail/CourseHud"));
 const PublishedGame = lazy(() => import("../game-portals/PublishedGame"));
 const KidsWorld = lazy(() => import("../kids/World"));
 const KidsHud = lazy(() => import("../kids/Hud"));
-const KidsPlay = lazy(() => import("../kids/Activity"));
 const ForestWorld = lazy(() => import("../mushroom-forest/ForestWorld"));
 const ForestHud = lazy(() => import("../mushroom-forest/ForestHud"));
 
@@ -130,13 +129,9 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
     return {
       key: hash, returnGate, external: true,
       hud: (_presence: GamePresence, report: (phase: "ready" | "loading") => void) =>
-        kids === "patterns" || kids === "memory" ?
-          <KidsPlay key={hash} game={kids} report={report} leave={leave} /> :
-          <PublishedGame key={hash} report={report} nickname="" leave={leave}
-            route={{id: typeof kids === "object" ? kids.app : kids === "math" ? maths.id : "letter-isles"}}
-            childPortal={kids === "letters" ?
-              {source: "ekza-space/letter-isles", back: tr("В Ekza Kids")} :
-              {learning: true, back: tr("В Ekza Kids")}} />,
+        <PublishedGame key={hash} report={report} nickname="" leave={leave}
+          route={{ id: typeof kids === "object" ? kids.app : kidsCourses[kids].id }}
+          childPortal={{ back: tr("В Ekza Kids") }} />,
       world: null,
     };
   }
