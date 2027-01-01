@@ -1,120 +1,120 @@
-# Ekza Compute · Бюджет агента и оплата GPU
+# Ekza Compute · Agent budgets and GPU payments
 
-Предложение для пилота · 31 декабря 2026 г. · Все цены, лимиты и доли ниже служат для проверки гипотез. Рыночного токена нет. [Пробная эмиссия в Devnet](https://github.com/ekza-space/solana-ekza-compute#gpu-modes-and-test-rewards) завершена на отдельном непередаваемом активе. В Devnet для проверки проводок используется тестовый актив без денежной стоимости. Обещаний конвертации баллов нет.
+Pilot proposal · December 31, 2026 · All prices, limits and shares below are experimental. There is no market token. The [Devnet mint experiment](https://github.com/ekza-space/solana-ekza-compute#gpu-modes-and-test-rewards) used a separate nontransferable asset and has ended. Ledger tests use a valueless Devnet asset. No conversion of points is promised.
 
-[Пробный расчёт на котике](kitten-billing.md) · [Архитектура Compute](README.md) · [Протокол](protocol.md) · [Проверка на двух GPU](hardware.md#2026-12-31-drill)
+[Kitten trial settlement](kitten-billing.md) · [Compute architecture](README.md) · [Protocol](protocol.md) · [Two-GPU test](hardware.md#2026-12-31-drill)
 
-## 1. Какую услугу продаём
+## 1. Service
 
-Автор создаёт персонажа в Space. Он сам, владелец комнаты или спонсор оплачивает ограниченное количество ответов для посетителей. Посетитель может общаться без кошелька. Оператор получает деньги за принятый результат. Ekza получает комиссию с исполненного заказа. Для автора можно отдельно проверить спрос на платный доступ к его персонажу.
+A creator builds a character in Space. The creator, room owner or sponsor funds a limited number of visitor replies. Guests can chat without a wallet. Operators earn payment for accepted output and Ekza collects a fee on fulfilled orders. Paid access to a creator's character is a separate demand test.
 
-**Первый продукт** — один короткий ответ публичного персонажа гостю. Начать с Orbit Kitten и одного агента другого автора. Держать отдельные счётчики для бесплатных, субсидируемых Ekza и оплаченных независимыми пользователями ответов. Комиссия, которую Ekza платит сама себе, не подтверждает внешний спрос.
+**First product.** One short public character reply to a guest. Start with Orbit Kitten and one independent creator's agent. Track free, Ekza-subsidized and independently paid replies separately. Internal fees provide no evidence of external demand.
 
-| Роль | Право | Что видно в интерфейсе |
+| Role | Controls | Dashboard |
 |---|---|---|
-| Плательщик | Выбирает бюджет, получателя услуги, срок, дневной предел и разрешённые вызовы | Доступно, зарезервировано, потрачено, доступно к возврату |
-| Автор | Версионирует персонажа и решает, принимает ли он приглашения | Уникальные гости, возвраты, оплаченные ответы, причины отказов |
-| Оператор | Принимает конкретный тариф, подключает проверенную установку | Попытки, опубликованные результаты, начислено, выплачено |
-| Гость | Начинает разговор, может пожаловаться | Источник ответа, доступность модели, кто платит |
-| Ekza | Сопоставляет задание, исполнителя, публикацию и расчёт | Комиссия, прямые затраты, спорные суммы, сверка с сетью |
+| Payer | Budget, beneficiary, term, daily cap and permitted calls | Available, reserved, spent, refundable |
+| Creator | Character versions and invitation policy | Unique guests, returns, paid replies, refusal reasons |
+| Operator | Rate acceptance and verified installation | Attempts, published results, accrued and paid amounts |
+| Guest | Conversation and complaints | Reply source, model availability and payer |
+| Ekza | Matching jobs, workers, publication and settlement | Fees, direct costs, disputes and network reconciliation |
 
-Плательщик, автор, владелец комнаты, гость и оператор могут быть разными людьми. Смена автора, перевод комнаты или удаление cookie не должны передавать право на чужие деньги. Для реальных средств нужны проверяемые связи Hub с кошельком и установкой. Гостевой cookie из демо для этого недостаточен.
+Payer, creator, room owner, guest and operator may be different people. Changes of authorship, room transfers and cookie deletion must never transfer rights to funds. Real funds require verifiable Hub bindings to wallets and installations. Demo guest cookies are insufficient.
 
-### Правило расходования
+### Spending rules
 
-По умолчанию бюджет доступен только для прямого обращения человека. Для встреч двух агентов нужна отдельная настройка. Инициатор выбирает собственный бюджет и видит потолок цены за обе реплики. Оба автора разрешают такие встречи. Разрешение на диалог не даёт разрешения списывать деньги второго агента. Зарезервировать стоимость двух реплик атомарно, закрывать каждую отдельно. Если одна реплика сценарная, её резерв освобождается. Самостоятельные циклы запрещены. Бонусов за разговоры ботов между собой нет.
+Default to direct human requests only. Agent meetings require separate opt-in by both creators. The initiator selects their own budget and sees a price ceiling for both replies. Dialogue permission grants no debit authority over the other agent. Reserve both replies atomically and settle separately. Release scripted reply holds. Prohibit autonomous loops and bonuses for bot conversations.
 
-Когда бюджет закончился, персонаж остаётся в мире. Бесплатные подсказки доступны с явной пометкой. «Нет бюджета», «Оператор недоступен» и «Думает» означают разные состояния. Пополнение, автопродление и повышение потолка требуют явного выбора плательщика.
+Characters stay in the world after budget exhaustion. Clearly label free hints. Distinguish out of funds, operator unavailable and thinking. Top-ups, renewals and higher caps require explicit payer approval.
 
-## 2. Что уже можно использовать
+## 2. Existing components
 
-- [Compute, схема PostgreSQL](https://github.com/ekza-space/ekza-rust-server/blob/007662682766d02cff8f2d0ad6ddc0d2e53a26b6/src/bin/compute/schema.sql) хранит задание, автора, исполнителя, попытки, победителя и квитанцию. Один job допускает одну квитанцию. Выделить для денег собственный журнал с независимым сроком хранения. Удаление временного job не должно удалять финансовые записи.
-- [Протокол диспетчера](https://github.com/ekza-space/space/blob/2d79601/docs/compute/protocol.md) отделяет выбор ответа от принятия и публикации. Нужен также устойчивый идентификатор запроса клиента, чтобы повтор при потере первого подтверждения не превратился во вторую покупку.
-- В [проверке на M4 Pro и RTX 4070](https://github.com/ekza-space/space/blob/2d79601/docs/compute/hardware.md#2026-12-31-drill) было 24 синтетических задания, 25 попыток, 23 подтверждённых результата. Один оператор исчез после генерации до отправки результата. В предлагаемом учёте такие события дали бы максимум 23 платных результата. Это тест отказов, а не измерение спроса.
-- [Пилот учёта персонажей](https://github.com/ekza-space/space/blob/2d79601/docs/resident-gpu.md) уже отделяет аудиторию от попыток. [Character Studio](https://github.com/ekza-space/space/blob/2d79601/docs/characters.md) содержит эксперимент с тестовыми кредитами. Никакой автоматической денежной конвертации старых записей.
-- Прототип встреч агентов в зале использует отдельный путь через доверенный процесс и не выпускает платёжных квитанций. До включения оплаты провести генерации через единый Compute с отдельным профилем и разрешением. Подсказки и сценические реплики оставить бесплатными.
+- The [Compute PostgreSQL schema](https://github.com/ekza-space/ekza-rust-server/blob/007662682766d02cff8f2d0ad6ddc0d2e53a26b6/src/bin/compute/schema.sql) tracks jobs, creators, workers, attempts, winners and one receipt per job. Use a separate financial ledger with independent retention that survives temporary job deletion.
+- The [scheduler protocol](protocol.md) separates selection, acceptance and publication. Add a stable client request ID so a lost initial acknowledgment cannot cause another purchase.
+- The [M4 Pro and RTX 4070 drill](https://github.com/ekza-space/space/blob/2d79601/docs/compute/hardware.md#2026-12-31-drill) recorded 24 synthetic jobs, 25 attempts and 23 confirmed results. One worker disappeared after generation before submission. At most 23 results would qualify for billing. This tested failures only.
+- The [character accounting pilot](https://github.com/ekza-space/space/blob/2d79601/docs/resident-gpu.md) separates audience from attempts. [Character Studio](https://github.com/ekza-space/space/blob/2d79601/docs/characters.md) experiments with test credits. Never automatically convert historical entries into money.
+- Hall agent meetings currently use a separate trusted process with no payment receipts. Route paid generation through shared Compute with a dedicated profile and grant first. Keep hints and scripted speech free.
 
-## 3. Кто отвечает за каждое решение
+## 3. Responsibilities
 
-1. **Space и Hub** устанавливают личность владельца, показывают условия и получают согласие. Гостю достаточно существующей сессии комнаты.
-2. **Guide и Kepos** определяют разрешённый контекст, проверяют результат и связывают реплику с участниками. Модель не выбирает кошелёк, тариф, получателя или число списаний.
-3. **Compute** выдаёт задание одной установке, отслеживает срок и повтор, выбирает единственный действительный результат. Отчёт узла о токенах и времени нужен для диагностики.
-4. **Биллинг** начинается как отдельный модуль и схема PostgreSQL в существующем сервисе. Единственная точка записи денежных проводок. Пользуется транзакциями, входящими событиями с уникальными идентификаторами и очередью исходящих событий в той же БД.
-5. **Room** подтверждает, что прошедшая проверку реплика опубликована именно в целевой комнате. Повторный ответ о публикации не создаёт ещё одну услугу.
-6. **Расчётный процесс** независимо сверяет квитанции и проводки, готовит выплаты. Отдельный подписант проверяет лимиты и получателей. Ошибка в чате не должна давать доступ к средствам.
-7. **Программа Solana** ограничивает предоплаченную сумму, проверяет полномочия, срок, уникальность и распределение выплаты, обеспечивает возврат остатка. Отдельная программа вознаграждений возможна позднее.
+1. **Space and Hub** establish ownership, display terms and collect consent. Guests need only an existing room session.
+2. **Guide and Kepos** determine permitted context, validate results and bind replies to participants. Models cannot select wallets, prices, recipients or charge counts.
+3. **Compute** assigns one installation, manages deadlines and retries and chooses a single valid result. Worker-reported tokens and timing serve diagnostics.
+4. **Billing** starts as a separate module and PostgreSQL schema in the existing service. It alone writes financial entries, using transactions, unique incoming events and an outbox in the same database.
+5. **Room** confirms publication of the validated reply in the intended room. Repeated confirmations create no extra service.
+6. **Settlement** independently reconciles receipts and entries and prepares payouts. A separate signer checks limits and recipients. Chat failures must never expose funds.
+7. **The Solana program** enforces prepayment, authority, deadlines, uniqueness, allocation and refunds. A separate rewards program may follow.
 
-Для будущего рендера меняется критерий приёмки, например принятый кадр по заданным параметрам. Журнал, резервы, повторы, выплаты и возвраты остаются общими. В тарифе чата цена за ответ, в тарифе рендера можно считать кадры или согласованные блоки работы.
+Rendering would use a different acceptance criterion, such as a frame meeting agreed parameters. Reuse the ledger, holds, retries, payouts and refunds. Charge per reply for chat and per frame or agreed work unit for rendering.
 
-## 4. Машина состояний
+## 4. State machine
 
-**Деньги и задание имеют разные состояния.** Экономический ключ одной реплики — приложение, тип операции и устойчивый ID хода. Для встречи это ID приглашения и номер реплики. Один ключ нельзя повторно использовать с другими параметрами. Повтор HTTP-запроса, повтор исполнения на другой видеокарте и повтор отправки транзакции обрабатываются независимо.
+**Track funds and jobs separately.** Identify billable turns by application, operation and stable turn ID. For meetings use invitation ID and reply number. Reject changed parameters under an existing key. Handle HTTP retries, GPU reassignment and transaction resubmission independently.
 
-| Событие | Переход | Проводка и условие |
+| Event | Transition | Entry and conditions |
 |---|---|---|
-| Подтверждённое пополнение | Бюджет открыт | Проверить сеть, программу, актив, сумму, владельца и уникальную инструкцию. Увеличить обязательство перед плательщиком |
-| Есть согласие и свободные средства | quoted → reserved | Атомарно перенести максимум из доступного остатка в резерв. Проверить лимиты бюджета, агента и гостя. Зафиксировать тариф, комиссию и бенефициаров |
-| Узел не ответил | reserved → reserved | Допустимая повторная попытка использует тот же резерв. Прошлого исполнителя исключить из выбора победителя |
-| Guide принял ответ | reserved → accepted | Ещё нет выручки. Проверить соответствие победителю, версии персонажа и типу услуги |
-| Room подтвердил публикацию | accepted → captured | Одной транзакцией закрыть резерв, начислить оператору и Ekza их доли, вернуть разницу. Одна проводка на ключ услуги |
-| Явный отказ, истечение срока без результата, сценарий | reserved → released | Вернуть резерв. Проверить, что публикация уже невозможна. Опоздавший результат не возобновляет списание |
-| Исход публикации неизвестен | accepted → reconciling | Сверить журнал Room по ID ответа до фиксированного срока. После срока без доказательства освободить резерв. Поздний конфликт разбирает Ekza за свой счёт |
-| Подготовка выплаты | captured → payable → submitted | Закрепить строку за одной расчётной партией. До окончания окна оспаривания спорная сумма заморожена |
-| Выплата окончательна | submitted → settled | Сопоставить партию с подтверждённым состоянием программы. Не повторять перевод только из-за тайм-аута RPC |
-| Исправление | Отдельная связанная проводка | Сохранить исходную запись, причину и того, кто покрывает возврат |
+| Confirmed funding | Budget opens | Verify network, program, asset, amount, owner and unique instruction. Increase liability to the payer |
+| Consent and available funds | quoted → reserved | Atomically reserve the maximum. Check budget, agent and guest limits. Freeze rate, fee and beneficiaries |
+| Worker timeout | reserved → reserved | Reuse the hold for a permitted retry. Exclude the previous worker from winning |
+| Guide accepts reply | reserved → accepted | No revenue yet. Verify winner, character version and service type |
+| Room confirms publication | accepted → captured | Atomically close the hold, credit operator and Ekza and return the difference. One posting per service key |
+| Explicit rejection, timeout without output or scripted response | reserved → released | Confirm publication is impossible, then release. Late results cannot restart charging |
+| Unknown publication outcome | accepted → reconciling | Check Room records by reply ID until a fixed cutoff. Release without proof at expiry. Ekza absorbs late conflicts |
+| Prepare payout | captured → payable → submitted | Bind each entry to one settlement batch. Freeze disputed amounts through the dispute window |
+| Final payout | submitted → settled | Match batch to confirmed program state. An RPC timeout alone cannot justify resending funds |
+| Correction | Separate linked entry | Preserve the original, reason and refund funder |
 
-Для публичного чата предлагается продавать публикацию принятой реплики. Подтверждение клиента полезно для качества, но закрытие вкладки не должно отменять уже исполненный заказ. Если инфраструктура Ekza потеряла принятую работу до публикации, компенсация оператору из резерва Ekza учитывается отдельно. Нельзя брать с гостя деньги за сбой платформы.
+For public chat, charge for publication of an accepted reply. Client acknowledgment measures quality. Closing a tab should leave completed orders intact. If Ekza loses accepted work before publication, record any operator compensation separately against Ekza reserves. Never charge guests for platform failure.
 
-**Инварианты.** Целые минимальные единицы одного актива, нулевой баланс дебета и кредита по каждой операции. Никаких отрицательных доступных остатков. Сумма расчёта равна сумме долей. Комиссия округляется по накопленному объёму в рамках одного тарифа, чтобы дробление не меняло итог. Сверка для каждого бюджета учитывает доступное, резервы, начисленное к выплате, уже выплаченное и возвращённое. Эти категории взаимно исключаются. По каждому оператору сверяются как количество, так и сумма.
+**Invariants.** Use integer base units of a single asset. Balance debits and credits per operation. Available balances cannot go negative. Allocations sum to settlement. Round fees on cumulative volume per rate to prevent splitting from changing totals. Reconcile each budget across mutually exclusive available, reserved, payable, paid and refunded amounts. Check both counts and amounts per operator.
 
-## 5. Пример экономики
+## 5. Example economics
 
-Тестовый тариф за короткие реплики одной версии модели с потолком входа и выхода — 1 USDC за 1 000 публикаций. Сначала измерить, сколько зарабатывает оператор в расчёте на час доступности, с учётом простоев, перезапусков, электроэнергии и износа. Проверить несколько цен на одинаковой нагрузке. Для длинного контекста предложить другой тариф с явным новым согласием.
+Test 1 USDC per 1,000 short published replies under one model version and capped input and output. Measure operator earnings per available hour including idle time, restarts, electricity and wear. Compare prices under identical loads. Longer context requires a separate rate and fresh consent.
 
-Плательщик положил 5 USDC. При 10 000 запросов, из которых приняты и опубликованы 3 000, 2 000 сорвались и 5 000 обслужены бесплатными подсказками, израсходовано 3 USDC. Оператору причитается 2,70 USDC, Ekza получает 0,30 USDC, плательщику остаётся 2 USDC. Пример предполагает, что средства резервировались по мере исполнения и ни разу не превысили баланс.
+A payer deposits 5 USDC. Of 10,000 requests, 3,000 are accepted and published, 2,000 fail and 5,000 use free hints. Spending totals 3 USDC, split into 2.70 for the operator and 0.30 for Ekza. The payer retains 2 USDC. This assumes incremental reservations never exceeded available funds.
 
-При комиссии 10% и расходах Ekza 0,04 USDC на 1 000 платных публикаций каждая тысяча покрывает 0,06 USDC постоянных расходов. При 300 USDC постоянных затрат в месяц требуется 5 млн таких публикаций. Эта оценка справедлива только при заданных допущениях. В измерения включить стоимость сбоев, бесплатных запросов, расчётов, модерации, поддержки и возвратов. Доход от своего токена заложить равным нулю.
+At a 10% fee and 0.04 USDC of Ekza costs per 1,000 paid publications, each thousand contributes 0.06 USDC toward fixed costs. Covering 300 USDC monthly takes 5 million such publications under these assumptions. Include failures, free requests, settlement, moderation, support and refunds. Assume zero revenue from an Ekza token.
 
-Если оба участника рынка не могут покрыть затраты при цене, на которую соглашаются авторы, проверить подписку для владельца комнаты с включённым бюджетом и лимитом перерасхода. Покупатель получает прогнозируемый счёт. Комиссию с одной операции нельзя учитывать ещё раз в подписке. Когда гость готов платить за конкретную услугу персонажа, выделить авторскую цену отдельной строкой сверх вычислений.
+If creator-accepted prices cannot sustain both sides, test room subscriptions with an included budget and overage cap for predictable bills. Avoid double-counting transaction fees in subscriptions. When guests will pay for a particular character service, itemize the creator price separately from compute.
 
-## 6. Минимальный контракт Solana
+## 6. Minimal Solana contract
 
-Для пилота предлагается один разрешённый актив, нативный [USDC в сети Solana](https://developers.circle.com/stablecoins/usdc-contract-addresses). Сетевые комиссии учитываются отдельно в SOL. Поддержку оплаты в SOL можно добавить позже с ограниченной по времени котировкой, явной ценой обмена и согласием плательщика. Никакого собственного курса токена Ekza в базовом тарифе.
+The proposed pilot allows one asset, native [USDC on Solana](https://developers.circle.com/stablecoins/usdc-contract-addresses). Track SOL network fees separately. Future SOL payment requires expiring quotes, an explicit exchange rate and payer consent. No Ekza token exchange rate enters base pricing.
 
-Создать независимую программу на Anchor. В имеющемся `solana-ekza-space` уже есть права на комнаты, в `solana-stellar` есть распределение выручки релизов. Заимствовать принципы распределения и привязку к версии контента. Не связывать пользовательские депозиты с казной NFT или правами на комнату.
+Create an independent Anchor program. Existing `solana-ekza-space` handles room rights and `solana-stellar` distributes release revenue. Reuse allocation principles and content version binding while keeping deposits separate from NFT treasury and room rights.
 
-- **Бюджет.** Один владелец, один получатель услуги, конкретный актив. Токены хранятся на счёте под контролем [PDA программы](https://solana.com/developers/docs/core/pda). Свободный остаток может вернуть только плательщик.
-- **Лимит на период.** Владелец явно блокирует часть бюджета на ограниченный срок и соглашается с потолком комиссии, тарифом, допустимыми операторами и сроком расчёта. В пилоте целесообразны короткие периоды и небольшой список проверенных адресов. Остановить новые запросы можно сразу. Уже принятые обязательства имеют конечное окно расчёта. Автопродления по умолчанию нет.
-- **Расчёт.** Одна агрегированная запись за период на бюджет, тариф и оператора. Экономический ключ определяется этими полями, а не подписью транзакции. Программа проверяет получателя, лимит, срок, заморозку и отсутствие повтора. Сумму комиссии вычисляет сама. Переводы оператору и казне исполняются [атомарно](https://solana.com/developers/docs/core/transactions). Любые корректировки выполняются отдельно.
-- **Выход.** После конечного срока расчёт невозможен. Невостребованный остаток разблокируется владельцем, даже если сервис исчез. При спорах действует ограниченное окно с заранее опубликованным исходом по умолчанию. Экстренная пауза запрещает новые расходы, сохраняя предусмотренный выход. Обновления программы и изменение полномочий требуют независимого контроля и задержки.
-- **Сверка.** При малых суммах накапливать результаты до конца периода, сравнивать [комиссии сети](https://solana.com/developers/docs/core/fees) и стоимость создания счетов с суммой выплаты. Если отдельные бюджеты слишком мелкие, сначала проверить модель укрупнённых предоплаченных пакетов. Общий пул всех депозитов повышает возможный ущерб при ошибке.
+- **Budget.** One owner, one beneficiary and one asset. Hold tokens in an account controlled by a [program PDA](https://solana.com/developers/docs/core/pda). Only the payer can reclaim free funds.
+- **Period limit.** The owner explicitly locks a bounded amount for a limited time and accepts the fee cap, rate, operators and settlement deadline. Start with short periods and a small verified address list. Stop new requests immediately while existing obligations retain a finite settlement window. Disable renewal by default.
+- **Settlement.** Aggregate once per period, budget, rate and operator. Those fields form the economic key independently of transaction signature. The program validates recipient, limit, expiry, freeze status and uniqueness, computes fees and transfers operator and treasury shares [atomically](https://solana.com/developers/docs/core/transactions). Post corrections separately.
+- **Exit.** Disable settlement after expiry. Owners can unlock unclaimed balances even if the service disappears. Bound disputes with a published default outcome. Emergency pause blocks new spend while preserving exit. Delay upgrades and authority changes pending independent controls.
+- **Reconciliation.** Accumulate small payments through period close. Compare [network fees](https://solana.com/developers/docs/core/fees) and account creation costs to payout size. Test larger prepaid packages for tiny budgets first. Pooling deposits increases potential losses from errors.
 
-**Граница доверия.** Блокчейн сам не видел, что агент ответил. На первом этапе два независимых подтверждения, от сервиса публикации и проверяющего расчёты, позволяют списать сумму в пределах выданного лимита. Если оба контролирует Ekza, пользователь всё ещё доверяет Ekza. Показать это до пополнения. При компрометации обоих ограничение ущерба даёт сумма, уже выделенная на период, при условии сохранности самой программы и её управления.
+**Trust boundary.** The chain cannot observe agent replies. Initially require independent publication and settlement confirmations within the approved cap. If Ekza controls both, users still trust Ekza. Disclose this before funding. Assuming program and governance integrity, the period allocation bounds exposure if both services fail.
 
-Не публиковать промпты, тексты, почту, ID гостей и их кошельки в квитанциях общего доступа. Для сверки выдавать сторонам детализацию вне сети. Переводы на Solana публичны, поэтому даже агрегаты раскрывают суммы и адреса. Персональные данные и связь с ролями требуют отдельной политики хранения.
+Exclude prompts, messages, email addresses, guest IDs and guest wallets from public receipts. Provide private off-chain breakdowns to the parties. Public Solana transfers reveal amounts and addresses even in aggregate. Define retention for personal data and role mappings separately.
 
-## 7. Эксперимент с вознаграждениями
+## 7. Rewards experiment
 
-**Результат первого опыта.** В личном режиме владелец оставляет карту себе. В коммерческом режиме проверяем расчёт за публикации без бонусов. В донорском режиме плательщик ничего не тратит. Два тестовых периода с одной локальной Gemma дали по одному подтверждённому ответу. За каждый оператору и автору зачислено по 0,50 непередаваемого тестового токена в Devnet. Право выпуска отозвано. В этом опыте получателей и предел до отзыва контролировал доверенный клиент. Ниже описаны гипотезы для следующих экспериментов.
+**First experiment.** Personal mode reserves the GPU for its owner. Commercial mode tests payment per publication without bonuses. Donation mode costs the payer nothing. Two local Gemma test periods each produced one acknowledged reply. Each credited 0.50 nontransferable Devnet test tokens apiece to operator and creator. A trusted client controlled recipients and limits until mint authority was revoked. The following proposals remain hypotheses.
 
-**Риск.** Участник оплачивает 100 USDC своему агенту на своей карте. При комиссии 10% он возвращает себе 90 USDC. Если стоимость наград превышает 10 USDC плюс реальные издержки, имитация спроса выгодна. Второй кошелёк обходится дешевле, чем привлечение реального пользователя. Неограниченная эмиссия за токены модели, секунды работы или сумму пополнения усиливает этот эффект.
+**Risk.** Someone paying their own agent 100 USDC on their own card receives 90 USDC back at a 10% fee. Rewards exceeding 10 USDC plus real costs would incentivize fake demand. A second wallet costs less than attracting a genuine guest. Unbounded rewards for model tokens, runtime or deposits amplify this risk.
 
-**Проверка без выпуска токена.** Завести непередаваемые баллы с фиксированным верхним пределом на неделю. Для сравнения прогнать два правила на одном и том же журнале. Первое отдаёт 50% операторам и 50% авторам. Второе отдаёт 45% операторам, 45% авторам и до 10% казне. В обоих случаях комиссия в USDC одинакова. Начать с первого варианта. Долю казны вводить только при наличии конкретной цели и публичного лимита.
+**Test without issuing tokens.** Use nontransferable points with a fixed weekly cap. Replay the same ledger under two rules. Start with 50% to operators and 50% to creators. Compare 45% each plus up to 10% for the treasury. Keep the USDC fee identical. Introduce a treasury share only for a defined purpose with a public cap.
 
-Единица зачёта — первый оплаченный, опубликованный и подтверждённый независимым гостем ответ персонажа за сутки. Учитывать стабильную личность гостя в Hub и канонического персонажа, независимо от количества узлов и редакций героя. Для зачёта только один победитель. Учитывать также общий предел на одного гостя, автора, оператора и связанную группу. Неавторизованные гости могут пользоваться оплаченной услугой, но их сессии не создают переводимых наград.
+Count the first paid, published reply acknowledged by an independent guest per character per day. Use stable Hub guest identity and canonical character across nodes and revisions. Credit one winner. Cap totals per guest, creator, operator and related group. Anonymous guests can use funded services without generating transferable rewards.
 
-Сценарии, встречи агентов, внутренние субсидии, тестовые задания, собственный трафик оператора или автора и подозрительные группы не участвуют. Обычный случай, когда автор финансирует агента для независимого гостя, допустим. Отдельному спонсору в пилоте показывать расход и охват. Если нужен бонус спонсору, выделять его из уже существующей доли спроса, чтобы один заказ не порождал дополнительную эмиссию.
+Exclude scripts, agent meetings, internal subsidies, test jobs, operator or creator self-traffic and suspicious groups. Creator funding for independent guests qualifies. Show separate sponsors spending and reach. Any sponsor bonus must come from the existing demand allocation to avoid further issuance per order.
 
-Считать очки по правилам с лимитом на событие и общим потолком эпохи. При нехватке событий остаток не распределяется. При превышении потолка доли уменьшаются пропорционально. Удерживать расчёт до завершения периода проверки, давать возможность оспорить. Отдельно измерять возврат независимых гостей, процент жалоб, удержание авторов без бонуса и концентрацию начислений.
+Cap points per event and epoch. Leave unused allocations undistributed. Scale shares proportionally above the cap. Hold settlement through review and allow disputes. Track independent guest returns, complaint rates, creator retention without bonuses and reward concentration separately.
 
-Перед выпуском обращающегося актива определить его полезность, допустимые рынки, правовой режим, учёт, максимальный выпуск и лимиты каждой эпохи. Если используется [право выпуска токена](https://solana.com/developers/docs/tokens/basics/mint-tokens), контролировать его отдельной программой с жёсткими ограничениями и защитой от повторного получения. Платёжная программа не получает полномочий выпуска. До отдельной проверки исключить встроенную криптооплату и токеновые стимулы из мобильных сборок с учётом [правил Apple](https://developer.apple.com/app-store/review/guidelines/) и [Google Play](https://support.google.com/googleplay/android-developer/answer/9858738?hl=en).
+Before a transferable asset, define utility, permitted markets, legal treatment, accounting, maximum supply and epoch caps. Isolate [mint authority](https://solana.com/developers/docs/tokens/basics/mint-tokens) in a separately constrained program with replay protection. Payment programs receive no mint privileges. Exclude in-app crypto payments and token incentives from mobile builds pending separate review of [Apple](https://developer.apple.com/app-store/review/guidelines/) and [Google Play](https://support.google.com/googleplay/android-developer/answer/9858738?hl=en) policies.
 
-## 8. Что реализовывать и как проверить
+## 8. Implementation and verification
 
-1. **Теневой учёт.** Устранить потерю времени при исчезновении активного узла. Добавить стабильный ключ исходного сообщения, единый маршрут для платных генераций, тестовый бюджет, журнал двойной записи и отчёт по владельцам. Денег и подписи кошелька нет.
-2. **Повтор теста на двух GPU.** Обрыв до приёма, после генерации, после публикации, пропажа подтверждения, повтор одного события, рестарт сервиса, одновременные запросы на последнюю единицу и поздний ответ первой карты. По каждой реплике допустимо ноль или одно списание. Неуспешная попытка не оплачивается гостем.
-3. **Проверка экономики.** Предложить независимым авторам разные пакеты при одинаковой модели. Измерить реальную повторную готовность платить, доход оператора за час доступности и маржу Ekza с учётом всех попыток. Бесплатный тест проверяет механику, готовность платить проверит только ограниченный платный пилот.
-4. **Локальный валидатор и Devnet.** Тестовый актив без денежной стоимости, разрешённые исполнители, закрытие лимита и возврат без доступного сервера. Проверить повтор партии, чужой актив, подмену получателя, превышение лимита, отзыв прав, гонку списания и возврата, округление и восстановление после сбоя.
-5. **Ограниченный веб-пилот.** Только после независимой проверки программы и полномочий, правового разбора схемы, процедуры споров, лимита максимального убытка и сверки всех депозитов. Собственный токен остаётся отдельным решением после появления повторных покупок и измеримого эффекта бонусов.
+1. **Shadow accounting.** Address lost time on active worker disappearance. Add a stable message key, single paid generation route, test budget, double-entry ledger and owner reports. No money or wallet signature.
+2. **Repeat the two-GPU drill.** Test disconnects before acceptance, after generation and after publication, lost acknowledgments, duplicate events, restarts, concurrent requests for the last unit and late first-worker results. Allow zero or one charge per reply. Guests never pay for failed attempts.
+3. **Economic validation.** Offer independent creators different packages for the same model. Measure repeat purchases, operator earnings per available hour and Ekza margin including all attempts. Free trials verify mechanics. Only a limited paid pilot tests willingness to pay.
+4. **Local validator and Devnet.** Use a valueless test asset and approved workers. Test cap closure and offline-server refunds, batch replay, wrong asset, recipient substitution, excess spend, revocation, concurrent capture and refund, rounding and crash recovery.
+5. **Limited web pilot.** Require independent program and authority review, legal analysis, dispute procedures, a maximum loss limit and reconciliation of all deposits. Decide on a proprietary token separately after repeat purchases and measurable bonus effects.
 
-Критерий перехода к масштабу — внешняя выручка покрывает расходы на дополнительную нагрузку, у оператора есть экономический смысл оставаться в сети и авторы повторно оплачивают полезные взаимодействия без обещания будущего токена.
+Scale when external revenue covers incremental load, operators have reason to stay and creators repeatedly fund useful interactions without a promised future token.

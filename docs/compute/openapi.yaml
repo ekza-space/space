@@ -1,21 +1,21 @@
 openapi: 3.1.1
 info:
-  title: Ekza Compute · пилот Guide
+  title: Ekza Compute · Guide pilot
   version: 0.1.0
-  description: Проект договора для одного региона. Внешний агент и внутреннее приложение имеют разные
-    разрешения. Максимум 32 КиБ JSON на запрос и ответ. Браузерный доступ запрещён. Домены .invalid условны.
+  description: Draft contract for one region. External agents and internal applications have different
+    permissions. Requests and responses each allow up to 32 KiB of JSON. Browsers cannot connect. The .invalid domains are placeholders.
 tags:
   - name: Application
-    description: Сервер Guide
+    description: Guide server
   - name: Worker
-    description: Доверенная установка
+    description: Trusted installation
 paths:
   /jobs:
     post:
       tags:
         - Application
       operationId: submitJob
-      summary: Поставить ход Guide в очередь
+      summary: Queue a Guide turn
       servers:
         - url: https://internal.ekza.invalid/v1
       security:
@@ -26,7 +26,7 @@ paths:
           required: true
           schema:
             $ref: "#/components/schemas/MessageId"
-          description: Точное значение turn_id из тела.
+          description: Exact turn_id from the request body.
       requestBody:
         required: true
         content:
@@ -41,12 +41,12 @@ paths:
               author_ref: studio-1
               budget_ms: 15000
               input:
-                system: Поздоровайся с гостем от имени Котика Орбиты.
-                prompt: '{"visitorMessage":"Придумай имя для крошечной звезды."}'
+                system: Greet the visitor as Orbit Kitten.
+                prompt: '{"visitorMessage":"Suggest a name for a tiny star."}'
               expires_at: "2030-01-02T03:04:20.000Z"
       responses:
         "202":
-          description: Новый или существующий job_id. Повтор не меняет срок.
+          description: New or existing job_id. Retries preserve the deadline.
           content:
             application/json:
               schema:
@@ -60,13 +60,13 @@ paths:
       tags:
         - Application
       operationId: getJob
-      summary: Получить текущее состояние и доступный вариант
+      summary: Fetch the current state and available candidate
       servers:
         - url: https://internal.ekza.invalid/v1
       security:
         - Application: []
-      description: Тело кандидата выдаётся только приложению-отправителю до конца бюджета и удаляется при
-        закрытии. После потери тела — 410. Cache-Control no-store.
+      description: Only the submitting application can retrieve the candidate body, and only within the time budget.
+        Closing the job deletes the body. Return 410 if the body is lost. Set Cache-Control to no-store.
       parameters:
         - name: job_id
           in: path
@@ -81,10 +81,10 @@ paths:
             minimum: 0
             maximum: 10000
             default: 0
-          description: Ожидать до кандидата или терминального состояния, ограничить остатком времени.
+          description: Wait for a candidate or terminal state, up to the remaining time.
       responses:
         "200":
-          description: Успех
+          description: Success
           content:
             application/json:
               schema:
@@ -95,7 +95,7 @@ paths:
                 remaining_ms: 8100
                 attempt_id: 00000000-0000-4000-8000-000000000004
                 model_result:
-                  reply: Пусть её зовут Искорка!
+                  reply: Let's call it Spark!
                   action: help
                   target: 1
                 input_tokens: 582
@@ -107,13 +107,13 @@ paths:
       tags:
         - Application
       operationId: cancelJob
-      summary: Отменить ход или отозвать доступ к кандидату
+      summary: Cancel a turn or revoke access to a candidate
       servers:
         - url: https://internal.ekza.invalid/v1
       security:
         - Application: []
-      description: Идемпотентно. После candidate снять доступ к телу без переоткрытия выдачи. Принятое приложением
-        решение не переписывается.
+      description: Idempotent. After candidate selection, withdraw access to the body without reopening dispatch.
+        Keep any decision the application has already made.
       parameters:
         - name: job_id
           in: path
@@ -130,7 +130,7 @@ paths:
               reason: forgotten
       responses:
         "204":
-          description: Запись принята либо ранее принята в точности такая же запись.
+          description: The server accepted this record or an identical record earlier.
         default:
           $ref: "#/components/responses/Problem"
   /jobs/{job_id}/events:
@@ -138,13 +138,13 @@ paths:
       tags:
         - Application
       operationId: recordOutcome
-      summary: Зафиксировать событие приложения
+      summary: Record an application event
       servers:
         - url: https://internal.ekza.invalid/v1
       security:
         - Application: []
-      description: Уникальный event_id на каждое событие. Повтор с другим телом запрещён. Сервер сверяет
-        attempt_id с победителем.
+      description: Use a unique event_id for each event. Reusing an ID with a different body is forbidden.
+        The server checks attempt_id against the winning attempt.
       parameters:
         - name: job_id
           in: path
@@ -164,7 +164,7 @@ paths:
               reply_id: dddddddddddddddddddddddddddddddd
       responses:
         "204":
-          description: Запись принята либо ранее принята в точности такая же запись.
+          description: The server accepted this record or an identical record earlier.
         default:
           $ref: "#/components/responses/Problem"
   /sessions:
@@ -172,13 +172,13 @@ paths:
       tags:
         - Worker
       operationId: openSession
-      summary: Открыть сессию установки
+      summary: Open an installation session
       servers:
         - url: https://worker.ekza.invalid/v1
       security:
         - Worker: []
-      description: Повтор с тем же boot_id при живой сессии возвращает тот же ответ. Другой процесс на занятой
-        группе получает 409.
+      description: Repeating a boot_id while the session is live returns the same response.
+        Another process requesting a busy group receives 409.
       requestBody:
         required: true
         content:
@@ -191,7 +191,7 @@ paths:
               manifest_digest: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
       responses:
         "200":
-          description: Успех
+          description: Success
           content:
             application/json:
               schema:
@@ -208,13 +208,13 @@ paths:
       tags:
         - Worker
       operationId: heartbeat
-      summary: Подтвердить состояние группы ресурсов
+      summary: Confirm resource group status
       servers:
         - url: https://worker.ekza.invalid/v1
       security:
         - Worker: []
-      description: Сигналы не продлевают срок задачи. Измерения необязательны, сообщаются агентом. seq
-        увеличивается в рамках сессии.
+      description: Heartbeats do not extend the job deadline. Metrics are optional and self-reported.
+        Increment seq within a session.
       parameters:
         - name: session_id
           in: path
@@ -234,7 +234,7 @@ paths:
               vram_mib: 12288
       responses:
         "200":
-          description: Успех
+          description: Success
           content:
             application/json:
               schema:
@@ -248,12 +248,12 @@ paths:
       tags:
         - Worker
       operationId: pollSlot
-      summary: Ожидать предложение до 10 секунд
+      summary: Wait up to 10 seconds for an offer
       servers:
         - url: https://worker.ekza.invalid/v1
       security:
         - Worker: []
-      description: Один активный опрос. До подтверждения не передаётся текст. Параллельный опрос получает 409.
+      description: Allow one active poll. Withhold text until acceptance. Concurrent polls receive 409.
       parameters:
         - name: session_id
           in: path
@@ -270,7 +270,7 @@ paths:
               epoch: 3
       responses:
         "200":
-          description: Успех
+          description: Success
           content:
             application/json:
               schema:
@@ -282,7 +282,7 @@ paths:
                 accept_within_ms: 800
                 remaining_ms: 14500
         "204":
-          description: Свободных заданий нет. Повторить опрос.
+          description: No jobs available. Poll again.
         default:
           $ref: "#/components/responses/Problem"
   /attempts/{attempt_id}/accept:
@@ -290,13 +290,13 @@ paths:
       tags:
         - Worker
       operationId: acceptOffer
-      summary: Подтвердить локальный резерв и получить контекст
+      summary: Confirm the local reservation and fetch context
       servers:
         - url: https://worker.ekza.invalid/v1
       security:
         - Worker: []
-      description: Идентичный повтор допустим при действующей попытке и неизменном доступе. Остаток времени
-        пересчитывается. Cache-Control no-store.
+      description: Identical retries are allowed while the attempt is live and permissions are unchanged.
+        Recalculate the remaining time. Set Cache-Control to no-store.
       parameters:
         - name: attempt_id
           in: path
@@ -315,7 +315,7 @@ paths:
               fence: 1
       responses:
         "200":
-          description: Успех
+          description: Success
           content:
             application/json:
               schema:
@@ -324,8 +324,8 @@ paths:
                 profile: guide.gemma4.v1
                 remaining_ms: 13900
                 input:
-                  system: Поздоровайся с гостем от имени Котика Орбиты.
-                  prompt: '{"visitorMessage":"Придумай имя для крошечной звезды."}'
+                  system: Greet the visitor as Orbit Kitten.
+                  prompt: '{"visitorMessage":"Suggest a name for a tiny star."}'
         default:
           $ref: "#/components/responses/Problem"
   /attempts/{attempt_id}/finish:
@@ -333,14 +333,14 @@ paths:
       tags:
         - Worker
       operationId: finishAttempt
-      summary: Завершить одну попытку
+      summary: Finish one attempt
       servers:
         - url: https://worker.ekza.invalid/v1
       security:
         - Worker: []
-      description: Требуются совпадение установки, session_id, epoch и fence. Ошибку busy можно передать до
-        accept. При потере подтверждения повторить тот же пакет. Успех не означает публикацию или
-        начисление.
+      description: The installation, session_id, epoch and fence must match. A worker can report busy before
+        acceptance. If the acknowledgement is lost, resend the same packet. Success does not imply
+        publication or credit.
       parameters:
         - name: attempt_id
           in: path
@@ -358,7 +358,7 @@ paths:
               epoch: 3
               fence: 1
               model_result:
-                reply: Пусть её зовут Искорка!
+                reply: Let's call it Spark!
                 action: help
                 target: 1
               input_tokens: 582
@@ -366,7 +366,7 @@ paths:
               outcome: generated
       responses:
         "204":
-          description: Запись принята либо ранее принята в точности такая же запись.
+          description: The server accepted this record or an identical record earlier.
         default:
           $ref: "#/components/responses/Problem"
   /turns/{turn_id}:
@@ -374,9 +374,9 @@ paths:
       tags:
         - Application
       operationId: reconcileTurn
-      summary: Сверить ход после потери ответа или истечения срока доступа к тексту
-      description: Только собственные метаданные Guide в течение 30 дней. Ответ не содержит вопроса или текста
-        кандидата. Cache-Control no-store.
+      summary: Reconcile a turn after a lost response or expiry of text access
+      description: Guide can read its own metadata for 30 days. The response omits the question and
+        candidate text. Set Cache-Control to no-store.
       servers:
         - url: https://internal.ekza.invalid/v1
       security:
@@ -389,7 +389,7 @@ paths:
             $ref: "#/components/schemas/MessageId"
       responses:
         "200":
-          description: Моментальный снимок метаданных.
+          description: Metadata snapshot.
           content:
             application/json:
               schema:
@@ -409,16 +409,16 @@ components:
     Application:
       type: http
       scheme: bearer
-      description: Изолированное удостоверение приложения. Допуск только в закрытой сети.
+      description: Dedicated application credential. Private network only.
     Worker:
       type: http
       scheme: bearer
-      description: Отзываемый ключ одной установки. Запрещены Cookie и Origin.
+      description: Revocable key for one installation. Cookie and Origin are forbidden.
   responses:
     Problem:
-      description: 400 — схема, 401 — ключ, 403 — политика, 404 — чужой объект, 409 — конфликт состояния или
-        повтора, 410 — срок либо потеря тела, 429 — лимит, 503 — недоступность. Повтор только в исходный
-        срок.
+      description: 400 indicates a schema error, 401 an invalid key, 403 a policy denial, 404 an inaccessible object,
+        409 a state or replay conflict, 410 expiry or loss of the body, 429 a rate limit and 503 unavailability.
+        Retry only within the original deadline.
       content:
         application/json:
           schema:
@@ -449,7 +449,7 @@ components:
           type: string
           minLength: 1
           maxLength: 16000
-      description: Дополнительно проверить UTF-8. До 5 000 и 16 000 байт по полям и общий предел контекста модели.
+      description: Also validate UTF-8. Limit the fields to 5,000 and 16,000 bytes and enforce the model context limit.
     KeposChoice:
       type: object
       additionalProperties: false
@@ -511,10 +511,10 @@ components:
         expires_at:
           type: string
           format: date-time
-          description: Исходный предельный срок UTC в RFC 3339. Сохраняется при повторе.
+          description: Original UTC deadline in RFC 3339 format. Preserved across retries.
           pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,3})?Z$
-      description: Приложение с правом guide.v1. Регион и допустимые исполнители определяются сервером.
-        subject_ref и author_ref сверяются с каталогом приложения и скрыты от агента.
+      description: Application with guide.v1 permission. The server selects the region and eligible workers.
+        It checks subject_ref and author_ref against the application catalog and hides both from the agent.
     JobKey:
       type: object
       additionalProperties: false
@@ -637,8 +637,8 @@ components:
           $ref: "#/components/schemas/Id"
         reply_id:
           $ref: "#/components/schemas/MessageId"
-      description: Порядок событий проверяет сервер. Для discarded указывается зарезервированный ID хода ответа. У
-        принятой подсказки нет вклада GPU.
+      description: The server checks event ordering. A discarded event carries the reserved reply turn ID.
+        A fallback accepted by the application carries no GPU credit.
     OpenSession:
       type: object
       additionalProperties: false
@@ -938,14 +938,14 @@ components:
             - acknowledged
         use_allowed:
           type: boolean
-          description: На момент проверки ещё можно применять кандидата с учётом срока и действующих разрешений.
+          description: The candidate remains usable at check time under the current deadline and permissions.
         winner_attempt_id:
           $ref: "#/components/schemas/Id"
         operator_ref:
           type: string
           minLength: 1
           maxLength: 96
-          description: Псевдоним в области приложения, доступен только Guide.
+          description: Application-scoped pseudonym visible only to Guide.
       if:
         properties:
           state:

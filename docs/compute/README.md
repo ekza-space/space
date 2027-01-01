@@ -1,136 +1,154 @@
-# Ekza Compute · распределённая генерация для персонажей
+# Ekza Compute · Distributed inference for characters
 
-**RFC 01 · целевая архитектура · 31 декабря 2026 года**
+**Connect a GPU in Space** · [English](https://space.ekza.io/space/1?lang=en#compute-guide) · [Russian](https://space.ekza.io/space/1?lang=ru#compute-guide) · [Simplified Chinese](https://space.ekza.io/space/1?lang=zh#compute-guide)
 
-[Облачный резерв и Runpod](cloud.md) · [Экономика агента и оплата GPU](economy.md) · [Общий локальный лимит GPU](shared-gpu.md) · [Этапы и результаты](rollout.md#shared-gpu) · [Локальный пилот](pilot.md). [Две физические GPU](hardware.md#2026-12-31-drill) обработали 24 тестовых задания. Подтверждено 23 ответа без повторного зачёта. При потере исполнителя после генерации один запрос истёк. Рабочий маршрут пока сохраняется.
+**RFC 01 · Target architecture · December 31, 2026**
 
-Первый результат — два доверенных компьютера одновременно отвечают за одного Orbit Kitten двум гостям. Если один компьютер уходит в сон, гость получает ответ от второй машины в пределах того же срока либо подсказку самого Space. В истории остаётся один ответ. В статистике видны затраты каждой попытки и вклад исполнителя принятого ответа.
+[Cloud fallback and Runpod](cloud.md) · [Agent economy and GPU payments](economy.md) · [Shared local GPU limit](shared-gpu.md) · [Milestones and results](rollout.md#shared-gpu) · [Local pilot](pilot.md). [Two physical GPUs](hardware.md#2026-12-31-drill) handled 24 test jobs. We confirmed 23 replies with no double counting. Losing a worker after generation caused one timeout. Production routing remains unchanged.
 
-[Контракт и хранение](protocol.md) · [OpenAPI для пилота](openapi.yaml) · [План выпуска, расчёт мощности и проверки](rollout.md)
+The first milestone is serving two guests concurrently as Orbit Kitten on two trusted machines. If one sleeps, the other replies within the original deadline or Space provides a hint. History contains one reply. Metrics show the cost of each attempt and credit the worker whose reply was accepted.
 
-## 1. Основное решение
+[Contract and storage](protocol.md) · [Pilot OpenAPI](openapi.yaml) · [Rollout, sizing and tests](rollout.md)
 
-**Разделить персонажа, задание и вычислительный ресурс.** У персонажа есть автор, версия, правила и память. Приложение готовит отдельное задание на каждую генерацию. Компьютер предлагает время исполнения под определённый профиль модели. Связь персонажа с компьютером задаётся политикой доступа и предпочтением, а конкретную машину диспетчер выбирает при выдаче работы.
+## 1. Design
 
-Одна реплика выполняется целиком на одном компьютере. Следующая может уйти другому. Параллельность появляется между независимыми беседами. Один диалог продвигается последовательно. Одинаковая версия модели и настройки уменьшают различия между машинами, но не гарантируют одинаковый текст.
+**Separate the character, job and compute resource.** A character has a creator, version, rules and memory. The application creates one job per generation. A machine offers execution time for a specific model profile. Policies and preferences associate characters with machines. The scheduler selects a machine at dispatch.
 
-Для старта достаточно отдельного процесса Rust в существующем репозитории сервера комнат, одного регионального PostgreSQL, действующего сервиса Guide на Node.js и агента на каждом компьютере. Новый процесс развёртывается и ограничивается по ресурсам независимо от движения, чата и физики. Пилот можно собрать как отдельный бинарник из того же Cargo-проекта. Код и роль БД изолированы от Registry. Подключение Supabase, новый драйвер PostgreSQL, ключи и инфраструктура будут отдельными решениями перед реализацией.
+One machine generates a complete reply. Another may handle the next turn. Independent conversations run concurrently while each conversation advances sequentially. Matching model versions and settings reduce variation without guaranteeing identical text.
+
+Start with a separate Rust process in the room server repository, a regional PostgreSQL instance, the existing Node.js Guide and one agent per machine. Deploy and limit the process independently of movement, chat and physics. The pilot can use a separate binary in the same Cargo project. Isolate its code and database role from Registry. Supabase, a PostgreSQL driver, credentials and infrastructure require separate decisions before implementation.
 
 ```mermaid
 flowchart TB
-    Guest["Гость Space"] <-->|"Чат и подтверждение ответа"| Room["Rust · сервер комнат"]
-    Room <-->|"Сообщение с одноразовым билетом"| Guide["Guide · правила и Kepos NPC"]
-    Guide <--> History[("История диалога и очередь публикаций")]
-    Guide <-->|"Внутренний API · одно задание"| Scheduler["Ekza Compute · региональный диспетчер"]
-    Hub["Ekza Hub · владелец, установки, отзыв прав"] --> Scheduler
-    Scheduler <--> Store[("PostgreSQL · назначения, сроки и учёт")]
-    AgentA["Агент A · GPU-1"] <-->|"Исходящий HTTPS"| Scheduler
-    AgentB["Агент B · второй компьютер"] <-->|"Исходящий HTTPS"| Scheduler
-    AgentA --> ModelA["Локальный Ollama"]
-    AgentB --> ModelB["Локальный Ollama"]
-    Private["Личный Kepos"] -. "Занять локальный слот без передачи текста" .-> AgentA
+    Guest["Space guest"] <-->|"Chat and acknowledgment"| Room["Rust · room server"]
+    Room <-->|"Message with single-use ticket"| Guide["Guide · rules and Kepos NPC"]
+    Guide <--> History[("Conversation history and publication outbox")]
+    Guide <-->|"Internal API · one job"| Scheduler["Ekza Compute · regional scheduler"]
+    Hub["Ekza Hub · owner, installations, revocation"] --> Scheduler
+    Scheduler <--> Store[("PostgreSQL · assignments, deadlines and accounting")]
+    AgentA["Agent A · GPU-1"] <-->|"Outbound HTTPS"| Scheduler
+    AgentB["Agent B · second machine"] <-->|"Outbound HTTPS"| Scheduler
+    AgentA --> ModelA["Local Ollama"]
+    AgentB --> ModelB["Local Ollama"]
+    Private["Personal Kepos"] -. "Reserve a local slot without sending text" .-> AgentA
 ```
 
-Схема показывает целевое разделение. В пилоте оператор заранее регистрирует две установки. Самообслуживание в Hub и локальный арбитр для личного Kepos подключаются поэтапно. Установки за домашним роутером открывают только исходящие соединения. Игроку не нужны ключи Compute, адрес узла или отдельная регистрация.
+This diagram shows the target design. An operator preregisters two installations for the pilot. Hub self-service and local arbitration for personal Kepos arrive in stages. Home machines need outbound connections only. Players need no Compute credentials, node addresses or extra accounts.
 
-### Владельцы решений
+### Responsibilities
 
-| Компонент | Что решает | Что хранит |
+| Component | Decisions | Stored data |
 |---|---|---|
-| Room | Принадлежность гостя к залу, допустимость вопроса, адресат, публикация, подтверждение | Присутствие, связь сообщения с посетителем, недавние идентификаторы публикаций |
-| Guide и Kepos NPC | Характер, разрешённая память, готовые подсказки, проверка речи, окончательный ответ | История по браузеру, версии памяти и профиля, идентификатор реплики, события для публикации |
-| Hub и реестр установок | Кто подключил устройство, какие приложения разрешены, срок, заморозка и отзыв | Связь владельца и установки, отдельные разрешения по приложению. В пилоте используется закрытый список |
-| Региональный Compute | Совместимость, приоритеты, срок выполнения, повтор, отклонение опоздавших результатов | Метаданные заданий, сессии, попытки, расход и подтверждения. Текст только в краткоживущей памяти |
-| Локальный агент | Доступность реального устройства, лимиты владельца, прогрев, пауза, смена модели | Локальные настройки, собственная регистрация, активное задание без записи диалога на диск |
+| Room | Hall membership, eligible questions, recipient, publication, acknowledgment | Presence, message-to-visitor mapping, recent publication IDs |
+| Guide and Kepos NPC | Personality, allowed memory, hints, speech validation, final reply | Per-browser history, memory and profile versions, turn ID, pending publications |
+| Hub and installation registry | Device owner, allowed apps, expiry, suspension and revocation | Owner-installation binding and per-app grants. The pilot uses an allowlist |
+| Regional Compute | Compatibility, priorities, deadlines, retries and late result rejection | Job metadata, sessions, attempts, usage and acknowledgments. Text lives briefly in memory |
+| Local agent | Physical availability, owner limits, warm-up, pause, model switching | Local settings, registration and active job. No conversation written to disk |
 
-Серверные полномочия разделены. Агент получает только ограниченный запрос на текст и знает номер своей попытки. Он не может менять персонажа, отправлять сообщения в комнату, переходить по ссылкам, вызывать инструменты или начислять баллы.
+Server privileges are separate. Agents receive a bounded text request and their attempt number. They cannot change characters, post to rooms, follow links, invoke tools or award points.
 
-## 2. С чего начинаем
+## 2. Baseline
 
-Проверенные исходники — Space `5b5bcc3`, сервер комнат `9dbb329` и протокол Kepos NPC `kepos.npc/1` из ревизии `920b261`. Пути серверных модулей приведены относительно соседнего репозитория `ekza-rust-server`.
+Reviewed revisions are Space `5b5bcc3`, room server `9dbb329` and Kepos NPC protocol `kepos.npc/1` at `920b261`. Server module paths are relative to the sibling `ekza-rust-server` repository.
 
-| Сейчас | Что используем | Что меняем |
+| Current behavior | Reuse | Change |
 |---|---|---|
-| [Guide](../../scripts/characters/guide-service.mjs) держит одну ожидающую машину и один активный запрос. При разрыве между опросами даёт 550 мс на переподключение | Инъекция функции генерации в [guide-brain](../../scripts/characters/guide-brain.mjs) | Добавляем адаптер Compute за флагом. Не дублируем реальный запрос по двум путям |
-| [Guide Worker](../../scripts/characters/guide-worker.mjs) делает исходящий HTTPS-запрос, проверяет модель и прогрев | Локальная генерация через [проверенный адаптер](../../scripts/characters/local-model.mjs), ограниченная схема, запрет перенаправлений | Отдельная регистрация установки, сроки, отмена и локальный контроль ресурса вместо общего ключа |
-| [Kepos](../../scripts/characters/guide-kepos.mjs) получает диалог от [Guide](../../scripts/characters/guide.mjs) | До четырёх предыдущих пар за 15 минут той же сессии. История доступна 30 дней | Добавляем версию памяти и защиту от повторной публикации. Внешней машине не передаём базу, внутреннее состояние или идентификаторы гостя |
-| `src/realtime/education.rs` содержит пул на одном потоке, 256 узлов, 32 ожидающих, один повтор и 30 секунд охлаждения | Извлекаем чистые правила совместимости, выбора свободного исполнителя и проверки результата | Убираем зависимость общего модуля от SocketRef, предметов и очков. Сохраняем отдельные сроки [Education](../education.md) |
-| [Мастерская](../resident-gpu.md) умеет назначать узел персонажу и [считать использование](../../scripts/characters/npc-meter.mjs) | Настройка исполнителя, ограничения автора и согласие посетителя | Явно различаем число закреплённых персонажей и число параллельных генераций |
-| [Личный Kepos](../../scripts/gpu/relay/README.md) связывает компьютер с владельцем | Зашифрованный канал и локальная библиотека сохраняются | Клиент запрашивает у локального агента только время устройства. Содержимое личного запроса не попадает в Compute |
+| [Guide](../../scripts/characters/guide-service.mjs) holds one waiting worker and one active request, allowing 550 ms for reconnection between polls | Injected inference function in [guide-brain](../../scripts/characters/guide-brain.mjs) | Add a feature-gated Compute adapter. Never send a live request down both paths |
+| [Guide Worker](../../scripts/characters/guide-worker.mjs) initiates outbound HTTPS and checks model readiness and warm-up | Local inference via the [validated adapter](../../scripts/characters/local-model.mjs), restricted schema, no redirects | Replace the shared key with installation registration, deadlines, cancellation and local resource control |
+| [Kepos](../../scripts/characters/guide-kepos.mjs) receives conversation context from [Guide](../../scripts/characters/guide.mjs) | Up to four previous pairs within 15 minutes in the same session. History available for 30 days | Version memory and prevent duplicate publication. Exclude the database, internal state and guest IDs from remote payloads |
+| `src/realtime/education.rs` has a single-threaded pool, 256 nodes, 32 waiters, one retry and a 30-second cooldown | Extract pure compatibility, idle selection and result checks | Remove SocketRef, subjects and points from shared code. Preserve [Education](../education.md) deadlines |
+| [Workshop](../resident-gpu.md) assigns nodes to characters and [tracks usage](../../scripts/characters/npc-meter.mjs) | Worker settings, creator limits and visitor consent | Count assigned characters and simultaneous generations separately |
+| [Personal Kepos](../../scripts/gpu/relay/README.md) binds the machine to its owner | Keep the encrypted channel and local library | Request only local device time. Private request contents stay outside Compute |
 
-**Первый риск — двойной учёт GPU-1.** Один Ollama и одна карта могут быть видны сразу нескольким процессам. Даже если каждый допускает одну задачу, вместе они могут дать несколько одновременных запросов. Пока на хосте есть независимые пользователи того же ресурса, его ёмкость отмечается как разделяемая, без гарантии доступности.
+**First risk — counting GPU-1 twice.** Several processes can see the same Ollama instance and card. Even a limit of one per process allows concurrent requests. Mark capacity as shared with no availability guarantee while independent clients use the same resource.
 
-## 3. Как проходит реплика
+## 3. Life of a turn
 
-1. Room принимает сообщение, проверяет присутствие и возвращает идентификатор вопроса. Guide атомарно погашает короткоживущий билет, проверяет обращение и лимиты. Остальной чат не отправляется.
-2. Для вопроса о навигации Guide использует готовый ответ с проверенной кнопкой. Для разговора [Kepos NPC](https://github.com/wotori/Kepos/tree/920b261/tools/kepos-core/npc) подготавливает характер и контекст. Снимок памяти и разрешения привязан к этой реплике.
-3. Guide отправляет запрос от своего имени в домашний регион беседы. Повтор с тем же ключом возвращает прежнее задание. Диспетчер проверяет бюджет и квоту до приёма текста в очередь.
-4. Свободный агент запрашивает работу. Диспетчер выдаёт короткое предложение без текста. Агент резервирует устройство локально и подтверждает готовность. Только после повторной проверки полномочий он получает задание.
-5. Агент запускает локальную модель, возвращает структурированный ответ и доступные измерения. Диспетчер принимает один вариант, пока его назначение действительно. Guide проверяет формат и безопасность, завершает ход Kepos и выбирает окончательную реплику.
-6. Guide сохраняет реплику и запись на отправку в одной транзакции. Room публикует по стабильному `reply_id`. Клиент инициатора подтверждает обработку. Пропущенное подтверждение не запускает повторную генерацию.
-7. Измеряем вычисления, приём ответа и доставку раздельно. Повторное получение одной реплики, десять зрителей в зале и повторная отправка уведомления не дают десять единиц вклада.
+1. Room checks presence and returns a question ID. Guide atomically redeems the short-lived ticket and checks the addressee and limits. Other chat stays in Room.
+2. Guide answers navigation questions with a preset reply and verified button. For conversation, [Kepos NPC](https://github.com/wotori/Kepos/tree/920b261/tools/kepos-core/npc) prepares personality and context. Bind the memory and permission snapshot to the turn.
+3. Guide submits under its own identity in the conversation's home region. Reusing the key returns the existing job. The scheduler checks budget and quota before queuing text.
+4. An idle agent pulls a short-lived offer without text. It reserves the device locally and confirms readiness. A fresh authorization check precedes payload delivery.
+5. The agent runs the model and returns structured output and available measurements. The scheduler accepts one result under a valid assignment. Guide checks format and safety, finishes the Kepos turn and chooses the final reply.
+6. Guide saves the reply and outbox record atomically. Room publishes with a stable `reply_id`. The requesting client acknowledges processing. Missing acknowledgments never retrigger generation.
+7. Measure compute, acceptance and delivery separately. Duplicate receipts, spectators and notification retries earn no extra credit.
 
-## 4. Какая машина имеет право ответить
+## 4. Worker eligibility
 
-Политика применяется до сортировки. Кандидат обязан пройти все проверки. Область допустимых установок — пересечение разрешений приложения, владельца устройства, автора, посетителя, региона и профиля модели. Пустое пересечение приводит к безопасной подсказке или отказу. При повторе область можно только сузить.
+Apply policy before ranking. Every candidate must satisfy the application, device owner, creator, visitor, region and model profile. An empty intersection yields a safe hint or refusal. Retries can only narrow eligibility.
 
-| Нагрузка | Разрешённый исполнитель | Данные и проверка |
+| Workload | Eligible workers | Data and validation |
 |---|---|---|
-| `guide.v1` в первом выпуске | Только доверенные устройства владельца Ekza, отдельно допущенные к Guide | Разрешённые реплики текущего гостя и характер котика. Только проверенная речь. Действия задаёт Guide |
-| Публичный персонаж на добровольной GPU | Лишь после разрешения автора и явного согласия гостя на конкретную машину или описанный пул | В первом эксперименте только текущий текст и общедоступный профиль. Отдельная доверенная проверка. Никакой прошлой переписки |
-| Education | Действующие служебные узлы. Добровольцы подключаются в разрешённых режимах | Оставляем собственную авторизацию и модерацию. В текущем Education режим Public несовместим с community. Черновик добровольца проверяет официальный узел |
-| Личный Kepos | Устройство, выбранное владельцем по действующей регистрации | Локальная библиотека и личный контекст остаются в текущем канале. Общему диспетчеру доступен максимум сигнал занятости |
-| Стороннее приложение | Будущая отдельная регистрация с собственными квотами | Только версионированный тип задания после проверки, отдельная политика и ограничение вывода |
+| Initial `guide.v1` | Trusted Ekza owner devices explicitly approved for Guide | Permitted turns from the current guest and Kitten personality. Validate speech. Guide determines actions |
+| Public character on a volunteer GPU | Creator permission and explicit guest consent to a specific machine or described pool | First experiment shares only current text and public profile. Independent trusted validation. No prior conversation |
+| Education | Existing service nodes and volunteers in approved modes | Keep separate authorization and moderation. Public and community are currently incompatible. Official nodes check volunteer drafts |
+| Personal Kepos | Owner-selected device with current registration | Private library and context stay on their existing channel. The scheduler sees at most a busy signal |
+| External application | Future separate registration with quotas | Reviewed versioned job type only, dedicated policy and output limits |
 
-Публичность переписки в зале сама по себе не даёт разрешения обрабатывать её на чужом компьютере. Оператор такой машины может прочитать и сохранить доступный текст, подменить модель или ответ. Отзыв разрешения прекращает новые выдачи и блокирует запоздалый результат. Уже переданный текст нельзя гарантированно забрать. Это должно быть понятно до выбора режима.
+Public chat visibility grants no permission to process messages on someone else's machine. An operator could read or retain text or substitute a model or response. Revocation stops new assignments and blocks late results. Already shared text cannot reliably be recalled. Explain this before mode selection.
 
-### Подключение компьютера
+### Connect a machine
 
-- В пилоте администратор выдаёт раздельные отзываемые разрешения двум установкам одного владельца. Секреты Guide, Hub, Education и персонального Kepos нельзя переиспользовать.
-- При открытии сети владелец подтверждает в Hub одноразовое сопряжение и видит на машине имя аккаунта, приложения, разрешённые модели и условия обработки. Можно отозвать одну установку, временно поставить на паузу, задать часы и дневной лимит работы. Новые приложения требуют отдельного включения.
-- Агент соединяется с назначенным регионом, сообщает совместимые профили, выполняет локальную проверку и контрольную генерацию. Только после неё ресурс становится доступен. Текущий статус и причина отказа видны оператору.
-- Локальная группа ресурсов объединяет устройства и процессы, которые нельзя нагружать независимо. При общей модели на двух картах это может быть один слот. Для первой версии — один слот на группу. Действует один процесс-арбитр с исключительной локальной блокировкой. Серверный лимит дополнительно защищает от двойной выдачи.
-- Задачи владельца приоритетны. При запросе личной сессии агент прекращает предлагать новые слоты и завершает или отменяет текущую работу в пределах договора. При аварийной остановке прекращает работу сразу. До подтверждения освобождения локального движка слот остаётся занят.
-- Поддерживаем только локально разрешённый профиль. У пилота — текстовая Gemma 4 26B с фиксированным digest, параметрами, версией шаблона, схемой результата и языками. Переход на другую модель требует теста качества и отдельной версии. Мгновенная смена модели ради одного сообщения запрещена.
+- The pilot administrator issues distinct revocable grants for two installations under one owner. Never reuse Guide, Hub, Education or personal Kepos secrets.
+- At public launch the owner confirms one-time pairing in Hub. The machine displays account, applications, approved models and processing terms. Owners can revoke or pause an installation, schedule hours and limit daily runtime. New apps require opt-in.
+- The agent connects to its assigned region, advertises profiles and runs a local check and test generation before offering capacity. Show status and rejection reasons to the operator.
+- Group devices and processes that cannot carry independent loads. A model spanning two cards may consume one slot. Start with one slot per group and one arbiter holding an exclusive local lock. A server limit adds protection against double assignment.
+- Owner tasks take priority. For a personal session, stop offering slots and finish or cancel current work under the agreement. Emergency stops take effect immediately. Keep the slot occupied until the local engine confirms release.
+- Allow only locally approved profiles. The pilot pins text-only Gemma 4 26B by digest, parameters, template version, output schema and languages. A model change needs quality testing and a separate version. Never switch models opportunistically for a single message.
 
-## 5. Как выбрать исполнителя
+## 5. Worker selection
 
-**Сначала право доступа, затем вероятность уложиться в срок, затем справедливость.**
+**Check permission first, deadline feasibility second and fairness third.**
 
-1. Фильтруем по региону, допуску, версии профиля, прогреву, свежести соединения, локальной доступности, свободному слоту и отсутствию блокировки. Вторая попытка исключает всю предыдущую установку.
-2. Делим мощность по классам работы. Живой чат и проверка ответов получают отдельные гарантированные доли, фон использует свободный остаток. Гарантированная доля начинает действовать при следующем освобождении слота. Длинные фоновые задания допускаются только в выделенной группе.
-3. Для пилота берём старейшее совместимое задание. Перед открытием нескольким организациям вводим квоты на организацию и автора, затем взвешенную очередь с учётом ожидаемых секунд работы. У одного гостя только один незавершённый ход данного персонажа.
-4. Для каждой готовой машины считаем время до результата по наблюдаемой диспетчером задержке сети, ожидаемому времени генерации на этом профиле и запасу на проверку. При малом числе измерений используем консервативную оценку контрольных запусков. Не складываем сеть дважды, если измеряли полное время.
-5. Из тех, кто успевает, берём группу с прогнозом до 110% от лучшего. Внутри выбираем наименее недавно использованного, при равенстве — случайно. Отдельно ограничиваем долю одного оператора в открытом пуле. Нельзя вытеснить остальных заявкой на тысячу виртуальных карт.
-6. Отклоняем лишнюю нагрузку рано. При отсутствии подходящей машины публикуем подготовленную подсказку. В интерфейсе различаем «готов к диалогу», «занят» и «только подсказки». Не показываем игроку личные данные оператора.
+1. Filter by region, authorization, profile version, warm-up, fresh connection, local availability, free slot and absence of blocks. Exclude the previous installation entirely on retry.
+2. Reserve independent shares for live chat and answer review. Background work uses spare capacity. Guarantees apply at the next slot release. Long background jobs need a dedicated group.
+3. Take the oldest compatible job in the pilot. Before adding organizations, introduce per-organization and creator quotas, then weighted queuing by expected execution seconds. Allow one outstanding turn per guest and character.
+4. Estimate completion using observed network latency, generation time for the profile and validation margin. With sparse measurements use conservative benchmark estimates. Avoid adding network time twice to end-to-end measurements.
+5. Among workers that can finish, shortlist estimates within 110% of the fastest. Choose the least recently used and break ties randomly. Cap each operator's public pool share to prevent virtual device counts from crowding others out.
+6. Reject overload early. If no worker fits, publish a prepared hint. Distinguish ready, busy and hints-only in the UI. Keep operator details private.
 
-Владелец персонажа может закрепить конкретную машину, доверенную группу или пул с предварительным согласием. Предпочтение своей GPU действует только внутри допустимого набора. Один и тот же автор может выпустить тысячу редко используемых персонажей. Ёмкость определяет число одновременных запросов к модели и их длительность.
+Creators can pin a machine, trusted group or preapproved pool. Prefer an owner's GPU only among eligible candidates. A creator may publish thousands of rarely used characters. Concurrent model requests and their duration determine capacity.
 
-## 6. Масштабирование по регионам
+## 6. Regional scaling
 
-| Этап | Устройство системы | Условие перехода |
+| Stage | Design | Transition condition |
 |---|---|---|
-| Один регион | Одна активная копия диспетчера, один пишущий PostgreSQL, несколько исходящих агентов, один Guide | Сначала доказать отсутствие двойных ответов и утечки контекста на двух машинах |
-| Несколько групп в регионе | Отдельные группы по профилю и уровню доверия. Шлюзы соединений масштабируются отдельно. У каждой группы один активный владелец выдачи | Диспетчер или шлюз перестал проходить нагрузочную проверку при двойном целевом пике после оптимизации |
-| Несколько регионов | Региональные API, диспетчер, БД и мощности. Глобальный каталог хранит состояние регионов, разрешённые маршруты и агрегаты | Появился устойчивый спрос из региона, измеримое нарушение бюджета сети либо требование локальности. Есть резерв доверенных мощностей и команда поддержки |
-| Открытый пул | Подтверждение установки через Hub, явный выбор режима, независимая проверка и лимиты | Готовы отзыв доступа, модерация, защита от накруток и проверка региональных условий |
+| One region | One active scheduler, one PostgreSQL writer, several outbound agents and one Guide | Demonstrate no duplicate replies or context leaks on two machines |
+| Multiple regional groups | Partition by profile and trust. Scale gateways independently. One active dispatcher per group | Optimized scheduler or gateway fails at twice target peak load |
+| Multiple regions | Regional APIs, scheduler, database and capacity. Global directory holds region status, permitted routes and aggregates | Sustained regional demand, measured latency overrun or locality requirement, plus trusted spare capacity and support |
+| Open pool | Hub installation verification, explicit mode choice, independent checks and limits | Revocation, moderation, abuse controls and regional review in place |
 
-**Домашний регион выбирается на границе нового диалога.** Сначала учитываются разрешённые территории обработки, затем измеряемая задержка и резерв мощности. Если общая комната обслуживается одним Room, весь её общий чат остаётся у этого владельца до контролируемой миграции. Наличие ближайшего сетевого узла не означает переноса чата туда. Публичный чат может быть виден посетителям из других стран независимо от места обработки.
+**Choose the home region when a conversation starts.** Consider permitted processing locations, then measured latency and spare capacity. Shared chat stays with its Room owner until controlled migration. A nearby node does not move the chat. Visitors abroad may see public messages regardless of processing location.
 
-Установка получает одну региональную регистрацию и одну эпоху владения. В пилоте она статична. Позже перенос выполняется через остановку новых выдач, завершение или истечение назначений, отзыв старой эпохи и повторную регистрацию. При сетевом разделении новый регион не перехватывает активные задания. Невозможность подтвердить актуальное разрешение блокирует выдачу. География добровольной машины по сети или самоотчёту недостаточна для строго региональной обработки. Для таких нагрузок нужны проверенные площадки.
+Each installation has one regional registration and ownership epoch, static in the pilot. To migrate later, stop dispatch, drain or expire assignments, revoke the old epoch and register again. During a partition the new region cannot take active jobs. Block dispatch if current permissions cannot be verified. Strict locality requires verified facilities because volunteer network location and self-report are insufficient.
 
-**При потере региона** временно остаются локальные подсказки, если Room и Guide доступны. Если недоступен сам зал, клиент показывает статус переподключения. Не переносим активный диалог на случайный компьютер. Новый сеанс в другом регионе допустим только по политике и без скрытого копирования памяти. До допуска автоматического переключения обязательны испытания потери лидера и восстановления из резервной копии.
+**During a regional outage**, offer local hints if Room and Guide remain available. Show reconnection status if the hall goes down. Never move an active conversation to an arbitrary host. A new session elsewhere requires policy approval and no silent memory copy. Test leader loss and backup restoration before automatic failover.
 
-### Где разместить очередь
+### Queue placement
 
-В первом выпуске короткая очередь хранится в памяти одного регионального процесса. PostgreSQL хранит назначения и сведения, необходимые для отклонения повторов и сверки. Текст исчезает при перезапуске. Это приемлемо для реплики с коротким сроком жизни. У фоновой работы с требованием восстановления будет другой тип задач и собственная политика хранения.
+Initially a short queue lives in one regional process. PostgreSQL holds assignments, deduplication and reconciliation data. In-memory text disappears on restart, appropriate for short-lived replies. Recoverable background work needs a separate job type and retention policy.
 
-- При нескольких владельцах выдачи в регионе сначала оцениваем разделение групп. Для конкурентной выборки из таблицы очереди пригоден [PostgreSQL SKIP LOCKED](https://www.postgresql.org/docs/17/sql-select.html#SQL-FOR-UPDATE-SHARE). Целостность обеспечивают транзакции и ограничения, пропуск заблокированных строк сам по себе её не гарантирует.
-- RabbitMQ стоит вводить для независимых очередей фоновой работы, когда требуется сохранять задания между перезапусками или разнести приём и обработку. В сообщение попадает ссылка с ограниченным сроком действия. Назначение, допуск, дедупликация и срок остаются в Compute. [Повторная доставка RabbitMQ](https://www.rabbitmq.com/docs/reliability) требует идемпотентной обработки.
-- [Kafka](https://kafka.apache.org/41/getting-started/introduction/) имеет смысл для длительного воспроизведения потока событий несколькими независимыми потребителями, например для аналитики и сверки. До такого требования достаточно журнала событий в PostgreSQL. Отправка текста диалогов в общий поток запрещена.
+- With multiple dispatchers, consider partitioning first. [PostgreSQL SKIP LOCKED](https://www.postgresql.org/docs/17/sql-select.html#SQL-FOR-UPDATE-SHARE) supports concurrent queue reads. Transactions and constraints enforce integrity independently of row skipping.
+- Consider RabbitMQ for independent durable background queues or decoupled intake and processing. Messages carry expiring references. Compute retains assignment, authorization, deduplication and deadline control. [RabbitMQ redelivery](https://www.rabbitmq.com/docs/reliability) requires idempotent handlers.
+- [Kafka](https://kafka.apache.org/41/getting-started/introduction/) fits long-term event replay by independent consumers such as analytics and reconciliation. Use a PostgreSQL event log until needed. Never put dialogue text on a shared stream.
 
-## 7. Что считаем успехом
+## 7. Success criteria
 
-У пользователя есть быстрый предсказуемый ответ, у автора — понятный выбор доверенных исполнителей, у оператора — пауза и достоверно разделённые показатели выполненной работы и доставки. Рабочая проверка первой версии — один котик, два компьютера, две параллельные беседы, отключение одного исполнителя и повтор запроса без второй реплики.
+Visitors get prompt predictable replies, creators select trusted workers and operators can pause and distinguish execution from delivery. Test one Kitten, two machines, two concurrent conversations and worker loss with a retry that produces no duplicate reply.
 
-Массовое подключение добровольцев, денежные выплаты, распределённый запуск одной модели по домашнему интернету и произвольный код авторов в этот выпуск не входят. Порядок реализации и условия открытия сети приведены в [плане](rollout.md).
+Mass volunteer enrollment, cash payments, splitting a single model across home networks and arbitrary creator code are outside this release. See the [plan](rollout.md) for sequencing and opening criteria.
+
+## Localized web resources
+
+The GitHub documents and API examples are in English. Use the language links above for the in-app guide. The downloadable scripts are the same in every language.
+
+| Provider page | Russian | Simplified Chinese |
+| --- | --- | --- |
+| [Google Play payments](https://support.google.com/googleplay/android-developer/answer/9858738?hl=en) | [Open](https://support.google.com/googleplay/android-developer/answer/9858738?hl=ru) | [Open](https://support.google.com/googleplay/android-developer/answer/9858738?hl=zh-Hans) |
+| [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) | Unverified | [Open](https://developer.apple.com/cn/app-store/review/guidelines/) |
+| [AWS transactional outbox](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) | Unverified | [Open](https://docs.aws.amazon.com/zh_cn/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) |
+| [Solana fees](https://solana.com/developers/docs/core/fees) | [Open](https://solana.com/ru/docs/core/fees) | [Open](https://solana.com/zh/docs/core/fees) |
+| [Solana program derived addresses](https://solana.com/developers/docs/core/pda) | [Open](https://solana.com/ru/docs/core/pda) | [Open](https://solana.com/zh/docs/core/pda) |
+| [Solana transactions](https://solana.com/developers/docs/core/transactions) | [Open](https://solana.com/ru/docs/core/transactions) | [Open](https://solana.com/zh/docs/core/transactions) |
+| [Solana token minting](https://solana.com/developers/docs/tokens/basics/mint-tokens) | [Open](https://solana.com/ru/docs/tokens/basics/mint-tokens) | [Open](https://solana.com/zh/docs/tokens/basics/mint-tokens) |
+
+The linked Circle, Runpod, Kafka, PostgreSQL and RabbitMQ references are in English. Equivalent Russian and Chinese pages were not verified. The optional personal GPU flow also links to Kepos, whose sign-in page currently opens in Russian even when Space uses Chinese.

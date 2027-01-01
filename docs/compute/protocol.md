@@ -1,134 +1,134 @@
-# Контракт Compute v1 и инварианты хранения
+# Compute v1 contract and storage invariants
 
-[Архитектура](README.md) · [Схемы OpenAPI 3.1](openapi.yaml) · [Приёмка](rollout.md)
+[Architecture](README.md) · [OpenAPI 3.1 schemas](openapi.yaml) · [Acceptance tests](rollout.md)
 
-Это предложение для первого вертикального среза. Все пути `/v1` относятся к новому сервису и ещё не развёрнуты. Старый `/api/characters/guide/worker` остаётся отдельным протоколом. Первые клиенты — серверный адаптер Guide и доверенный агент владельца. Браузер никогда не обращается к Compute напрямую.
+This proposal covers the first end-to-end implementation. The new service's `/v1` routes are pending deployment. The existing `/api/characters/guide/worker` remains a separate protocol. The first clients are the server-side Guide adapter and a trusted owner agent. Browsers never contact Compute directly.
 
-## 1. Два контура доступа
+## 1. Two access boundaries
 
-| Контур | Кто подключается | Права |
+| Interface | Client | Permissions |
 |---|---|---|
-| Внутренний | Сервис Guide по закрытому каналу с отдельным удостоверением приложения | Создать задание своего приложения, получить его состояние, отменить и подтвердить результат |
-| Узловой | Агент с отдельным отзываемым ключом установки через исходящий HTTPS | Открыть свою сессию, сообщить состояние, запросить предложение, получить и завершить свою попытку |
+| Internal | Guide over a private channel with its own application identity | Create, inspect, cancel and confirm jobs for its application |
+| Worker | Agent using a revocable per-installation key over outbound HTTPS | Open its own session, report status, request offers, accept and finish its own attempts |
 
-Разнести контуры разными слушателями или строгими правилами на входе. У обоих закрыть браузерный доступ, не принимать cookie и не следовать перенаправлениям. Проверять право на объект при каждом запросе. Чужой идентификатор возвращает `404`. Допустимые профили, регион, владелец, приложение и уровень доверия определяются сервером. Заявленные устройством возможности могут только сузить список.
+Use separate listeners or strict ingress rules. Block browsers, cookies and redirects on both. Authorize every object on every request. Return `404` for another client's ID. The server determines permitted profiles, region, owner, application and trust. Device claims can only narrow eligibility.
 
-На старте администратор создаёт `installation`, `resource_group` и разрешение `grant` для `guide.v1`. Один ключ на установку в пилоте. Регистрация хранит ссылку на владельца, текущую версию разрешения и срок. Установка не получает постоянных ключей Hub или БД. Для сетевого запуска потребуется управляемая выдача короткоживущих сессий, отзыв и ротация ключей. Общий ключ работающего котика в этот API не принимается.
+An administrator provisions an `installation`, `resource_group` and `grant` for `guide.v1`. The pilot uses one key per installation. Store owner reference, current grant version and expiry. Never give installations permanent Hub or database keys. Network launch requires managed short-lived sessions, revocation and key rotation. Reject the shared production Kitten key.
 
-Пилот поддерживает один профиль `guide.gemma4.v1`. Манифест задаёт точный digest модели, версию Kepos, шаблон, допустимые языки, JSON-схему действия, ограничения контекста и генерации. Для исходного профиля — 4 096 токенов контекста, максимум 192 новых токена, 240 символов речи, без инструментов и вызовов по ссылкам. Сервис сверяет подтверждённую ревизию манифеста. Изменение требует новой ревизии и теста совместимости. Доверие к установке не следует из сообщённого digest.
+The pilot supports `guide.gemma4.v1`. Its manifest pins the model digest, Kepos version, template, languages, action JSON schema, context and generation limits. Allow 4,096 context tokens, at most 192 new tokens and 240 speech characters. Disable tools and link access. Verify the approved manifest revision. Changes require a new revision and compatibility test. A reported digest alone establishes no trust.
 
-## 2. Жизненный цикл узла
+## 2. Node lifecycle
 
-1. `POST /sessions`. Ключ определяет установку и единственную группу ресурсов пилота. Успешный ответ содержит случайный `session_id` и возрастающий `epoch`. Повтор с тем же `boot_id` идемпотентен в рамках активной сессии. Параллельный запуск с другим `boot_id` при живой сессии получает `409`. После её закрытия старый `boot_id` нельзя использовать для перехвата новой сессии.
-2. Сервер начинает с `warming`. Агент проверяет локальную модель, необлачный режим, профиль и контрольный ответ. Сердцебиение каждые 5 секунд и при изменении состояния. Через 15 секунд без сигнала сессия становится недействительной. Сервер закрывает её, увеличивает эпоху и снимает только её собственные назначения. Следующий `boot_id` может открыть новую сессию. При закрытии процесса без активной задачи можно дождаться этого же срока. Холодная загрузка не входит в бюджет игрока. Агент остаётся в `warming` до завершения.
-3. Только готовый агент с доступным локальным слотом держит один длинный запрос `POST /sessions/{session_id}/offers` до 10 секунд. Пустой ответ `204`. При обрыве повтор с задержкой и случайным разбросом. Агент не удерживает транзакцию БД во время ожидания.
-4. Предложение содержит профиль, `attempt_id`, номер поколения `fence`, относительный срок подтверждения и оставшийся бюджет. Текста нет. После локального захвата устройства агент вызывает `POST /attempts/{attempt_id}/accept`. Сервер заново проверяет права, состояние задачи, версию политики, сессию, срок и слот. Агент получает только `system` и `prompt` для разрешённого профиля. Никаких ID гостей, адресов назначения, произвольных настроек или доступа к файлам.
-5. Агент вызывает `POST /attempts/{attempt_id}/finish` с ответом либо типизированной ошибкой. Сохраняет в памяти ровно один результат до подтверждения или истечения срока. Если подтверждение потеряно, повторяет отправку того же пакета. Повтор `accept` не запускает вторую генерацию. Обработчик по `attempt_id` единственный на локальной машине.
-6. В ответ на heartbeat может прийти команда отмены текущей попытки. Агент прерывает запрос по локальному таймеру даже без сети. Сигнал `ready` и следующий опрос допустимы только после фактического завершения процесса генерации. Запоздалый отчёт `ready` не снимает активное назначение на сервере.
+1. `POST /sessions`. The key identifies one installation and its sole pilot resource group. Return a random `session_id` and increasing `epoch`. Reusing the active `boot_id` is idempotent. A concurrent different `boot_id` receives `409`. A closed session's boot ID cannot take over a new session.
+2. Start in `warming`. Check local model, cloud-disabled mode, profile and test response. Heartbeat every 5 seconds and on state change. After 15 seconds of silence close the session, increment its epoch and release only its own assignments. A new `boot_id` may connect. Idle shutdown can wait for the same timeout. Stay in `warming` throughout cold loading, outside the player's budget.
+3. Only a ready agent with a free local slot holds one long poll on `POST /sessions/{session_id}/offers` for up to 10 seconds. Return `204` if empty. Retry disconnects with backoff and jitter. Hold no database transaction while waiting.
+4. Offer a profile, `attempt_id`, generation counter `fence`, relative acceptance deadline and remaining budget without text. After local acquisition call `POST /attempts/{attempt_id}/accept`. Recheck permissions, job state, policy version, session, deadline and slot. Provide only `system` and `prompt` for the allowed profile. Exclude guest IDs, destinations, arbitrary settings and file access.
+5. Call `POST /attempts/{attempt_id}/finish` with output or a typed error. Retain one result in memory until acknowledgment or expiry. Resend the identical packet if acknowledgment is lost. Repeated `accept` must never start another generation. Use a single local handler per `attempt_id`.
+6. A heartbeat response can cancel the current attempt. Enforce a local timeout even offline. Report `ready` and poll again only after generation actually stops. A delayed `ready` cannot clear an active server assignment.
 
-Каждый пакет агента после открытия сессии содержит `epoch`. Heartbeat имеет возрастающий `seq`. Старые сигналы не изменяют состояние. `draining` прекращает приём новой работы и даёт закончить текущую. `paused` прекращает приём и запрашивает отмену. Внешняя занятость личным Kepos сообщается как `busy` без текста или причины личной активности. После потери сессии узел подключается заново. Отзыв разрешения закрывает выдачу, инвалидирует незавершённые попытки и блокирует повторную регистрацию по отозванному ключу.
+Include `epoch` in every subsequent packet and increasing `seq` on heartbeats. Ignore stale signals. Both `draining` and `paused` stop intake. The former lets work finish and the latter requests cancellation. Report personal Kepos usage as `busy` without content or reason. Reconnect after session loss. Revocation stops dispatch, invalidates pending attempts and blocks registration with the revoked key.
 
-## 3. Жизненный цикл реплики
+## 3. Turn lifecycle
 
 ```mermaid
 sequenceDiagram
     participant G as Guide
     participant C as Compute
-    participant A as Агент
+    participant A as Agent
     participant R as Room
-    A->>C: Длинный опрос свободного слота
-    G->>C: POST /jobs с ключом повтора
+    A->>C: Long poll for a free slot
+    G->>C: POST /jobs with idempotency key
     C-->>G: job_id
-    C-->>A: Предложение без текста
-    A->>C: accept с epoch и fence
-    C-->>A: Разрешённый контекст
-    G->>C: GET /jobs/{job_id} с ограниченным ожиданием
-    A->>C: finish с вариантом ответа
-    C-->>G: Один вариант, его attempt_id и срок
-    G->>G: Проверка Kepos, запись реплики и outbox
+    C-->>A: Offer without text
+    A->>C: accept with epoch and fence
+    C-->>A: Permitted context
+    G->>C: GET /jobs/{job_id} with bounded wait
+    A->>C: finish with candidate reply
+    C-->>G: One candidate, its attempt_id and expiry
+    G->>G: Validate with Kepos, save reply and outbox
     G->>C: committed
-    G->>R: Публикация с постоянным reply_id
-    R-->>G: published, затем подтверждение инициатора
-    G->>C: published и acknowledged
+    G->>R: Publish with stable reply_id
+    R-->>G: published, then requester acknowledgment
+    G->>C: published and acknowledged
 ```
 
-**Идентификаторы.** `turn_id` выдаёт приложение однократно при принятии вопроса, привязывая его к серверному `messageId`. Для текущего Room этот ID — 32 символа lowercase hex. Два одинаковых текста с разными ID считаются разными запросами. Повтор отправки с клиента до получения первого подтверждения требует отдельного `client_message_id` и таблицы соответствий у Room, ограниченной проверенной сессией. До введения этой защиты клиент автоматически не повторяет неподтверждённый вопрос.
+**Identifiers.** Assign `turn_id` once when accepting a question and bind it to the server's `messageId`. Room currently uses 32 lowercase hex characters. Identical texts with distinct IDs are separate requests. Client retries before initial acknowledgment require a separate `client_message_id` and Room mapping scoped to a verified session. Disable automatic retries of unconfirmed questions until then.
 
-`Idempotency-Key` равен `turn_id`. Ключ уникален внутри пары «приложение, тип операции». Сервис сохраняет отпечаток нормализованного пакета с ключом сервера. Повтор с другим телом возвращает `409`. Новый `job_id` создаётся лишь при первом приёме. Остаток времени при повторе не переносится вперёд. Для `guide.v1` один ход имеет одно задание. Дочерняя проверка Education в будущем получит отдельный тип операции и ссылку на родителя.
+Set `Idempotency-Key` to `turn_id`, unique per application and operation. Store a server-keyed fingerprint of the normalized packet. Changed bodies return `409`. Create `job_id` only on first acceptance. Retries never extend deadlines. Each `guide.v1` turn has one job. A future Education review child gets its own operation type and parent reference.
 
-| Состояние Compute | Как переходим | Ограничение |
+| Compute state | Transition | Constraint |
 |---|---|---|
-| `queued` | Приём после проверки квоты либо единственный допустимый повтор | Текст только в памяти текущего владельца. Нет слота в пределах бюджета — `expired` |
-| `offered` | Зарезервированы слот и попытка с новым `fence` | Только метаданные. Потеря или отказ расходует одну попытку |
-| `running` | Принято предложение, открыт доступ к данным | Назначение ограничено сроком задания и версией установки |
-| `candidate` | Первая действительная попытка вернула структурированный ответ | Выбор исполнителя завершён. Повторное назначение запрещено. Приложение может отклонить содержимое |
-| `cancelled`, `expired`, `failed` | Отмена, исчерпание бюджета, потеря владельца или отказ без разрешённого повтора | Терминальные состояния. На такой ответ нельзя оформить вклад |
+| `queued` | Quota check passed or sole permitted retry | Text only in current owner's memory. Mark `expired` if no slot fits |
+| `offered` | Reserve slot and attempt with new `fence` | Metadata only. Loss or refusal consumes an attempt |
+| `running` | Offer accepted and data released | Limited by job deadline and installation version |
+| `candidate` | First valid attempt returns structured output | Selection final. No reassignment. Application can reject content |
+| `cancelled`, `expired`, `failed` | Cancellation, budget exhaustion, owner loss or failure with no retry | Terminal, ineligible for credit |
 
-`candidate` фиксирует выбор одной попытки. Приложение отдельно фиксирует `committed` либо `discarded`. Если истёк срок выдачи тела или потеряна оперативная память, тело недоступно и API возвращает `410`. Метаданные сохраняются для сверки. Если Guide уже успел записать ответ, он восстанавливает публикацию из своей БД. Иначе выбирает подсказку. Новая генерация для этого хода запрещена.
+`candidate` fixes the winning attempt. The application separately records `committed` or `discarded`. Expired or lost in-memory bodies return `410`. Keep metadata for reconciliation. Guide recovers publication from its database if already recorded, otherwise uses a hint. Never regenerate this turn.
 
-### Временной бюджет
+### Time budget
 
-Сегодня предельные интервалы составляют 15 секунд для вызова модели, 18 для процесса Kepos, 22 для моста Rust и 25 в клиенте. Эти интервалы вложены. Для первого пилота предлагаем следующие более жёсткие бюджеты, проверяемые нагрузочным тестом.
+Current nested limits are 15 seconds for the model, 18 for Kepos, 22 for the Rust bridge and 25 for the client. Load-test these tighter pilot targets.
 
-| Этап | Лимит от момента приёма в Compute |
+| Stage | Limit from Compute intake |
 |---|---|
-| Ожидание первой выдачи | До 1 200 мс, при заведомом отсутствии мощности — сразу подсказка |
-| Подтверждение предложения | До 800 мс с момента выдачи, в пределах общего срока |
-| Возврат кандидата в Compute | До 14 500 мс суммарно, включая все попытки |
-| Передача кандидата в Guide | До 15 000 мс. Guide оставляет время на проверку, запись или подсказку внутри 18 с |
+| First dispatch | Up to 1,200 ms. Use a hint immediately if capacity is known to be unavailable |
+| Offer acknowledgment | Within 800 ms of dispatch and within the overall deadline |
+| Candidate returned to Compute | 14,500 ms total across all attempts |
+| Candidate delivered to Guide | 15,000 ms. Reserve time for validation, persistence or a hint within 18 s |
 
-До первой отправки Guide однократно вычисляет `budget_ms = min(15000, остаток времени Kepos − 2500)`. При бюджете меньше 1 000 мс не обращается к Compute. В том же пакете фиксирует `expires_at = текущее время UTC + budget_ms`. Повторяет тело и ключ без изменений. Compute использует меньший срок из `expires_at` и локального времени приёма плюс бюджет, отклоняет уже истёкший запрос с `410` и никогда не продлевает первоначальный срок. Часы серверов синхронизируются, при расхождении больше 250 мс выдачу останавливаем. Локальный таймер Guide дополнительно ограничивает ожидание. Все лимиты сокращаются с учётом этого бюджета. Координатор использует время своей БД для сохранённых сроков, локальный монотонный таймер для ожидания. Клиенту и агенту передаёт оставшиеся миллисекунды. Агент вычитает запас на передачу, использует меньший из остатка и своего предела. Heartbeat не продлевает срок.
+Before first submission Guide computes `budget_ms = min(15000, remaining_kepos_ms − 2500)` once. Skip Compute below 1,000 ms. Set `expires_at = current UTC time + budget_ms`. Retry with unchanged body and key. Compute takes the earlier of `expires_at` and local receipt time plus budget. Reject expired requests with `410`. Never extend the original deadline. Synchronize server clocks and stop dispatch if skew exceeds 250 ms. Guide also enforces a local timer. Shorten every limit to fit. Use database time for persisted deadlines and monotonic time for waits. Send remaining milliseconds to client and agent. The agent deducts transfer margin and uses the smaller of remaining budget and local limit. Heartbeats never extend deadlines.
 
-Пример сбоя при 15 с бюджета. A принимает работу, на второй секунде сообщает об отказе модели. Диспетчер закрывает попытку, временно исключает A и проверяет B. При прогнозе 6 с и достаточном запасе B получает новую попытку с большим `fence`. Ответ A приходит после этого и не проходит проверку. Если о сбое стало известно лишь на 13-й секунде, повтор уже бесполезен. Внезапно замолчавший агент может занять весь бюджет. Не обещаем бесшовного переключения при любой потере соединения.
+With a 15 s budget, A accepts and reports model failure at 2 s. Close the attempt, temporarily exclude A and evaluate B. With a 6 s estimate and enough margin, B receives a higher `fence`. Reject any late reply from A. At 13 s the same retry would be futile. A silent worker can exhaust the deadline, so failover is conditional.
 
-## 4. Схема хранения
+## 4. Storage schema
 
-Имена ниже задают контракт для будущей миграции. Все отметки времени хранятся в UTC. В PostgreSQL используется закрытая схема Compute без прямого клиентского доступа. Память диалога в первом релизе сохраняет один экземпляр Guide в своём SQLite.
+These names define a future migration contract. Store UTC timestamps in a private Compute PostgreSQL schema without direct client access. One Guide instance keeps conversation memory in its own SQLite database initially.
 
-| Сущность | Минимальные поля | Инвариант |
+| Entity | Minimum fields | Invariant |
 |---|---|---|
-| `installations` и `grants` | installation_id, operator_ref, region, resource_group, scope, profile, grant_version, expires_at, revoked_at | Право имеет срок и версию. При отзыве версия растёт |
-| `sessions` | session_id, installation_id, group_id, boot_id, epoch, last_seq, last_seen_at, status, closed_at | UNIQUE(installation_id, boot_id). Не более одной открытой сессии на группу, устаревшие сигналы игнорируются |
-| `regional_owners` | partition_id, owner_id, epoch, valid_until | Один активный владелец назначения в группе. Обновление по сравнению версии в БД |
-| `resource_slots` | group_id, slot_no, installation_id, session_id, epoch, current_attempt, revision | Уникальная пара (group_id, slot_no). У пилота slot_no = 0. Новый владелец получает новую эпоху |
-| `jobs` | job_id, app_id, operation, turn_id, fingerprint, subject_ref, author_ref, region, partition_id, owner_epoch, profile, policy_version, state, fence, created_at, deadline, winner_attempt_id | UNIQUE(app_id, operation, turn_id). Один победитель. Отдельный индекс по состоянию и сроку |
-| `attempts` | attempt_id, job_id, installation_id, group_id, slot_no, session_id, epoch, grant_version, fence, phase, offered_at, started_at, expires_at, ended_at, reason, finish_digest | UNIQUE(job_id, fence). По одному открытому назначению на задание и на физический слот |
-| `usage_attempts` | attempt_id, operator_ref, profile, reported_input, reported_output, measured_ms, result, provenance | Одна строка на попытку. Неизвестный расход хранится как NULL. Просроченный отчёт не меняет победителя |
-| `receipts` | app_id, job_id, attempt_id, reply_id, subject_ref, author_ref, committed_at, published_at, ack_at, eligible | UNIQUE(app_id, job_id) и UNIQUE(app_id, reply_id). Ссылки берутся из доверенного приложения и реестра |
-| `inbox` | app_id, event_id, digest, processed_at | UNIQUE(app_id, event_id). Повтор с другим содержимым отклоняется |
-| Guide · `memory_heads` | owner, memory_version, changed_at | Версия живёт отдельно от текста. Удаление последней реплики не сбрасывает её. Для восстановления из копии отдельно применяются все более новые отметки удаления |
-| Guide · `turns` и `outbox` | messageId, reply_id, owner, visit, memory_version, profile_version, final_kind, job_id, attempt_id, operator_ref, event_id, event_type, next_send | Уникальные messageId и reply_id. Текст в turns. Outbox хранит только ссылку на него и метаданные |
+| `installations` and `grants` | installation_id, operator_ref, region, resource_group, scope, profile, grant_version, expires_at, revoked_at | Grants expire and carry a version. Revocation increments it |
+| `sessions` | session_id, installation_id, group_id, boot_id, epoch, last_seq, last_seen_at, status, closed_at | UNIQUE(installation_id, boot_id). One open session per group. Ignore stale signals |
+| `regional_owners` | partition_id, owner_id, epoch, valid_until | One active dispatcher per group. Compare database version on update |
+| `resource_slots` | group_id, slot_no, installation_id, session_id, epoch, current_attempt, revision | Unique (group_id, slot_no). Pilot slot_no = 0. New owners receive a new epoch |
+| `jobs` | job_id, app_id, operation, turn_id, fingerprint, subject_ref, author_ref, region, partition_id, owner_epoch, profile, policy_version, state, fence, created_at, deadline, winner_attempt_id | UNIQUE(app_id, operation, turn_id). One winner. Separate index on state and deadline |
+| `attempts` | attempt_id, job_id, installation_id, group_id, slot_no, session_id, epoch, grant_version, fence, phase, offered_at, started_at, expires_at, ended_at, reason, finish_digest | UNIQUE(job_id, fence). One open assignment per job and per physical slot |
+| `usage_attempts` | attempt_id, operator_ref, profile, reported_input, reported_output, measured_ms, result, provenance | One row per attempt. Unknown usage is NULL. Late reports cannot change the winner |
+| `receipts` | app_id, job_id, attempt_id, reply_id, subject_ref, author_ref, committed_at, published_at, ack_at, eligible | UNIQUE(app_id, job_id) and UNIQUE(app_id, reply_id). References come from the trusted app and registry |
+| `inbox` | app_id, event_id, digest, processed_at | UNIQUE(app_id, event_id). Reject changed content on replay |
+| Guide · `memory_heads` | owner, memory_version, changed_at | Version survives text deletion, even for the last turn. Reapply newer deletion markers after restore |
+| Guide · `turns` and `outbox` | messageId, reply_id, owner, visit, memory_version, profile_version, final_kind, job_id, attempt_id, operator_ref, event_id, event_type, next_send | Unique messageId and reply_id. Text in turns. Store only references and metadata in the outbox |
 
-Для открытых попыток (`offered`, `running`) применяем два [частичных уникальных индекса PostgreSQL](https://www.postgresql.org/docs/17/indexes-partial.html) по `job_id` и по `(group_id, slot_no)`. Порядок блокировки для связанных операций — владелец группы, разрешение, сессия, слот, задание, попытка. Для нескольких строк одного типа — по возрастанию ключа. Устаревший процесс не может фиксировать выдачи, если эпоха в regional_owners изменилась или истекла. Конфликт означает повторный выбор после перечитывания состояния.
+For open attempts (`offered`, `running`) use two [PostgreSQL partial unique indexes](https://www.postgresql.org/docs/17/indexes-partial.html) on `job_id` and `(group_id, slot_no)`. Lock group owner, grant, session, slot, job and attempt in that order, sorting rows of each type by ascending key. Stale processes cannot commit after regional_owners epoch change or expiry. On conflict reread state and select again.
 
-**Транзакция выдачи.** Проверить текущую эпоху владельца группы, разрешение, состояние задания и свободный слот. Увеличить `fence`, вставить попытку, изменить задание и слот. Зафиксировать. Только затем вернуть предложение. Вызовы сети и модели выполняются вне транзакции. При подтверждении повторить проверку непосредственно перед выдачей контекста.
+**Dispatch transaction.** Check group ownership epoch, grant, job state and slot availability. Increment `fence`, insert the attempt, update job and slot, then commit before returning the offer. Keep network and model calls outside the transaction. Recheck on acceptance immediately before sharing context.
 
-**Транзакция завершения.** Сопоставить идентификатор задания, текущую попытку и `fence`, сессию, установку, действующие разрешения, региональную эпоху и сроки. При успехе атомарно закрыть попытку, записать расход, освободить соответствующий слот и зафиксировать одного кандидата. При отказе разрешить максимум одну попытку на другой подходящей установке в исходном бюджете. Идентичный повтор уже принятого пакета получает прежний ответ без побочных эффектов. Иное тело под тем же номером — конфликт. Поздний результат не освобождает чужой слот.
+**Completion transaction.** Match job ID, current attempt and `fence`, session, installation, active grants, regional epoch and deadlines. Atomically close the attempt, record usage, release its slot and select one candidate. On failure allow at most one retry on another eligible installation within the original budget. Identical accepted packets return the previous response without side effects. Changed bodies conflict. Late results cannot release another assignment's slot.
 
-**Транзакция Guide.** Сравнить текущие версии памяти, профиля и согласия гостя с сохранёнными перед запуском. Повторно проверить разрешение на использование кандидата. В одной локальной транзакции записать выбранный ответ вместе с `reply_id` и событиями для Room и Compute. При недоступности подтверждения разрешения публикуется только допустимая подсказка. Очистка истории увеличивает версию памяти, сбрасывает действующие билеты и отменяет ожидающие публикации и задачи. Сервер проверяет версию перед выдачей и перед фиксацией. Уже опубликованное сообщение остаётся видимым участникам зала.
+**Guide transaction.** Compare current memory, profile and guest consent versions against the initial snapshot. Recheck permission to use the candidate. Save the selected reply, `reply_id` and events for Room and Compute atomically. If permission cannot be confirmed, publish only an allowed hint. Clearing history increments memory version, invalidates tickets and cancels pending jobs and publications. Check versions before dispatch and commit. Already published messages remain visible to participants.
 
-**Сверка без текста.** `GET /turns/{turn_id}` доступен только своему приложению и возвращает `job_id`, состояние, итог, разрешение на использование и при наличии победителя `winner_attempt_id` и `operator_ref`. Работает и после `410` на получение тела. Пустой результат до истечения исходного срока допускает повтор того же запроса. До фиксации в Guide сверяем победителя и `use_allowed`. При потере права отклоняем кандидата, при потере тела и отсутствии локального решения фиксируем `discarded` после сверки. Отзыв, произошедший после передачи данных, не может отменить уже совершённую передачу. Отложенные отчёты о ранее зафиксированных событиях не требуют повторного получения тела.
+**Reconciliation without text.** Application-scoped `GET /turns/{turn_id}` returns `job_id`, state, outcome, usage permission and, for a winner, `winner_attempt_id` and `operator_ref`, even after a body returns `410`. An empty result before expiry permits identical resubmission. Verify winner and `use_allowed` before Guide commits. Reject revoked candidates. If the body is lost without a local decision, reconcile then record `discarded`. Revocation cannot undo previous disclosure. Delayed reports for committed events need no body retrieval.
 
-### Публикация в комнате
+### Room publication
 
-Сейчас `src/realtime/guide.rs` ждёт синхронный ответ на `/reply` и создаёт случайный ID. Для совместимого перехода первым обновляется Room. Для каждого нового вопроса он регистрирует ожидаемый `turn_id`, комнату, соединение инициатора, срок и вариант протокола. В режиме `legacy` сохраняется прежний путь. В режиме v1 Room отправляет `POST /v1/guide/turns` в Guide через частный канал с `turn_id, reply_id, ticket, lang, message`. Оба ID выдаёт Room до первого вызова. Guide атомарно принимает билет и резервирует ход. Возвращает `202` без текста либо прежнее подтверждение принятого идентичного хода. На `202` Room сам ничего не публикует.
+Currently `src/realtime/guide.rs` waits synchronously on `/reply` and generates a random ID. Upgrade Room first. Register expected `turn_id`, room, requesting connection, deadline and protocol for each question. Keep the existing path in `legacy` mode. In v1, Room issues both IDs before privately sending `POST /v1/guide/turns` with `turn_id, reply_id, ticket, lang, message`. Guide atomically redeems the ticket and reserves the turn. Return an empty `202` or the original acknowledgment for identical retries. Room publishes nothing on `202`.
 
-- Guide → Room, `POST /internal/guide/replies`. Тело `turn_id, reply_id, message, action?`. Отдельный аутентифицированный внутренний слушатель без публичного маршрута. Room сверяет ожидаемую пару, срок, разрешённую длину и действие. Адресат определяется сохранённой записью Room. После успешного emit возвращает `published`. Аналогичный повтор даёт прежнее подтверждение. Неизвестный или истёкший вопрос получает `410`. После перезапуска Room без восстановленной привязки запрещено воссоздавать адресата по данным Guide.
-- Клиент → Room, событие `guide received {reply_id}` после добавления реплики. Room → Guide, частный `POST /v1/guide/acks` с `turn_id, reply_id` после проверки связи с инициатором. Повтор безопасен. Если подтверждение опережает фиксацию `published`, Guide сохраняет его до завершения предыдущего шага. Сервис Guide передаёт в Compute только события о варианте модели.
-- Только один путь обработки закрепляется до начала хода, включая ответы по шаблону и ошибки. После тайм-аута `/v1/guide/turns` повторяем идентичное сообщение либо показываем отсутствие ответа. Одновременный запуск `/reply` запрещён. Текущий внутрипроцессный кеш билетов остаётся у одного Guide до введения общей транзакционной таблицы.
+- Guide → Room, `POST /internal/guide/replies` with `turn_id, reply_id, message, action?`. Use a separate authenticated internal listener with no public route. Room verifies the expected pair, deadline, length and action. Its stored record determines the recipient. Return `published` after successful emit and the same confirmation on identical retries. Unknown or expired questions receive `410`. After restart without a restored binding, never infer recipients from Guide data.
+- Client → Room, `guide received {reply_id}` after inserting the message. Room verifies the initiator and privately sends Guide `POST /v1/guide/acks` with `turn_id, reply_id`. Retries are safe. Guide holds early acknowledgments until `published` is recorded. Forward only model events to Compute.
+- Pin one path before starting, including template replies and errors. On `/v1/guide/turns` timeout retry identically or show no response. Never invoke `/reply` concurrently. Keep the in-process ticket cache on one Guide until a shared transactional table exists.
 
-### Согласованность между процессами
+### Cross-process consistency
 
-- Нет общей транзакции между SQLite, PostgreSQL и Socket.IO. Используем [transactional outbox](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) и идемпотентные получатели. Повторять можно передачу события. Генерировать второй текст после выбора победителя нельзя.
-- Room использует стабильное `messageId = reply_id`, проверяет связь с исходным вопросом и принимает сообщения только от Guide. Клиент отбрасывает уже обработанный `reply_id` до добавления в чат. При потере подтверждения может повторно подтвердить тот же ID. Через 25 секунд после вопроса не воспроизводим запоздавшую реплику на весь зал.
-- `committed` означает запись принятой генерации, `published` — успешную отправку в комнату, `acknowledged` — подтверждение клиентом автора вопроса. Проверяем его исходный канал, вопрос и реплику. Это не доказательство прочтения. Другие слушатели не влияют на вклад. Для старого клиента остаётся `published` без подтверждения.
-- События принимаются в порядке `committed → published → acknowledged`. Преждевременное событие получает `409`, отправитель повторяет после предшественника. `discarded` завершает путь непринятого кандидата. Повторные события с тем же ID безопасны. При потере исходящего события сверяем журнал по `turn_id`. Готовые подсказки не образуют квитанцию за генерацию.
-- После перезапуска пилота новый владелец получает новую эпоху. Задания старой эпохи без тела закрывает как потерянные. Отдельно освобождает слоты только по совпадению текущего назначения. Старые кандидаты сверяются по журналу Guide. Недоступность хранилища останавливает новые выдачи. Работа обычного чата не зависит от Compute.
+- SQLite, PostgreSQL and Socket.IO share no transaction. Use a [transactional outbox](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) and idempotent consumers. Retry event delivery without regenerating after winner selection.
+- Room sets stable `messageId = reply_id`, verifies the question binding and accepts only Guide messages on this path. Clients deduplicate before insertion and may acknowledge the same ID again. Suppress late room-wide replay after 25 seconds.
+- `committed` records accepted generation, `published` confirms room emission and `acknowledged` confirms requester client receipt. Verify original channel, question and reply. Receipt proves no human reading. Other listeners earn no extra credit. Legacy clients stop at `published`.
+- Accept `committed → published → acknowledged` in order. Return `409` for premature events and retry after predecessors. `discarded` ends a rejected candidate. Repeated event IDs are safe. Reconcile missing outbound events by `turn_id`. Preset hints generate no inference receipt.
+- After pilot restart give the new owner a fresh epoch. Close old jobs missing their bodies as lost. Release slots only on an exact assignment match. Reconcile previous candidates with Guide's ledger. Storage outages stop dispatch while ordinary chat remains independent.
 
-## 5. Хранение и отчётность
+## 5. Retention and reporting
 
-Рекомендуемые начальные сроки для проверки перед запуском. Тексты в Compute живут в оперативной памяти только до отмены или конца бюджета, максимум 15 с. Дамп памяти, запись HTTP-тел и логирование секретов отключены. Ключи идемпотентности и метаданные попыток храним 30 дней. Срок повторной передачи служебных событий — 24 часа с последующей сверкой. Браузерная история Guide сохраняется до 30 дней либо до удаления. Публичный интерфейс не получает записи других игроков. Для резервных копий отдельно задаются сроки уничтожения и повторное применение удалений при восстановлении.
+Validate initial limits before launch. Keep text in Compute memory until cancellation or deadline, at most 15 s. Disable memory dumps, HTTP body recording and secret logging. Keep idempotency keys and attempt metadata for 30 days. Retry service events for 24 hours before reconciliation. Keep Guide browser history up to 30 days or until deletion. Never expose other players' records. Define backup expiry and reapply deletions on restore.
 
-Считаем отдельно время занятости, известные входные и выходные токены всех попыток, принятые ответы, подтверждённые ответы и уникальные профили за период. Для оценки аудитории Guide сопоставляет `operator_ref` из сверки с приложением, персонажем и суточным псевдонимом своего посетителя. Сводка остаётся в приложении. В Compute передаются только агрегаты без идентификатора посетителя. Сумма уникальных профилей разных операторов не равна числу людей в сети.
+Measure busy time, known input and output tokens across attempts, accepted replies, acknowledged replies and unique profiles per period separately. Guide joins reconciled `operator_ref` with application, character and a daily visitor pseudonym. Keep the breakdown in the application. Send only aggregates without visitor IDs to Compute. Summing operators' unique profiles overcounts overlapping audiences.
 
-Числа, сообщённые чужой машиной, помечаем `reported`. Время приёма и выдачи измеряет сервер. Установки, профили, авторы, проверяющие и операторы учитываются раздельно. Отклонённые ответы, дубли и собственные запросы исключаются из показателя вклада. Для гостевой сессии нельзя надёжно исключить самообслуживание, поэтому это только телеметрия. Никаких автоматических выплат или выпуска активов в v1.
+Mark external measurements `reported`. The server measures intake and dispatch times. Track installations, profiles, creators, reviewers and operators separately. Exclude rejected replies, duplicates and self-requests from contribution. Guest sessions cannot reliably exclude self-service, so use telemetry only. No automatic payouts or asset issuance in v1.

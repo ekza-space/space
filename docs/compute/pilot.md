@@ -1,18 +1,18 @@
-# Локальная проверка Ekza Compute
+# Run the Ekza Compute pilot locally
 
-Срез от 31 декабря 2026 года. [Архитектура](README.md) · [Протокол](protocol.md) · [Этапы и критерии](rollout.md)
+Snapshot as of December 31, 2026. [Architecture](README.md) · [Protocol](protocol.md) · [Milestones and acceptance criteria](rollout.md)
 
-Один Orbit Kitten отвечает двум гостям через разные установки. В тесте настоящие Room, Guide, SQLite, kepos-npc, Compute и PostgreSQL. Две функции с предсказуемыми ответами заменяют только локальную генерацию. Состояние блокчейна для входа в комнату также подменено локально. Клиенты используют Socket.IO без графического интерфейса. Тест проверяет логику назначения, памяти и доставки. Измерять производительность GPU по нему нельзя.
+One Orbit Kitten responds to two visitors through different installations. This test runs Room, Guide, SQLite, kepos-npc, Compute and PostgreSQL. Two deterministic functions stand in for local generation. A local fixture supplies the blockchain state for room admission. Headless Socket.IO clients exercise routing, conversation memory and delivery. The results cannot measure GPU performance.
 
-[Тестовый бюджет Orbit Kitten и экспорт расчёта](kitten-billing.md)
+[Orbit Kitten test budget and settlement export](kitten-billing.md)
 
-[Проверка переключения Orbit Kitten на резерв Runpod и обратно](cloud.md#как-повторить-проверку) использует ту же временную комнату и отдельные тестовые назначения.
+[Switch Orbit Kitten to the Runpod fallback and back](cloud.md#reproduce-the-test) uses the same temporary room and separate test assignments.
 
-## Запуск
+## Run the tests
 
-Рядом с клиентом нужен [сервер комнат](https://github.com/ekza-space/ekza-rust-server/tree/007662682766d02cff8f2d0ad6ddc0d2e53a26b6) в каталоге `ekza-rust-server`. Для этого теста используется его ветка `feature/compute-pilot` с ревизией `0076626`. Понадобятся установленные зависимости Space, Node с `node:sqlite` (проверено на 25.6.1), Rust 1.89, Docker с локальным образом `postgres:17-alpine` и исполняемый файл Kepos NPC с протоколом `kepos.npc/1`. Если бинарник находится вне соседнего `Kepos` или `dev-os`, передайте абсолютный путь в `EKZA_NPC_BINARY`.
+Check out the [room server](https://github.com/ekza-space/ekza-rust-server/tree/007662682766d02cff8f2d0ad6ddc0d2e53a26b6) next to the client as `ekza-rust-server`. The test uses revision `0076626` on `feature/compute-pilot`. Install the Space dependencies, Node with `node:sqlite` (tested on 25.6.1), Rust 1.89, Docker with a local `postgres:17-alpine` image and the Kepos NPC executable supporting `kepos.npc/1`. Set `EKZA_NPC_BINARY` to its absolute path if it lives outside the sibling `Kepos` or `dev-os` checkout.
 
-Из корня клиента выполните команды ниже. Если сервера ещё нет, сначала выполните `git clone --branch feature/compute-pilot https://github.com/ekza-space/ekza-rust-server.git ../ekza-rust-server`.
+Run these commands from the client root. For a fresh server checkout, first run `git clone --branch feature/compute-pilot https://github.com/ekza-space/ekza-rust-server.git ../ekza-rust-server`.
 
 ```sh
 (
@@ -27,37 +27,37 @@ node --test scripts/testing/*guide*.test.mjs scripts/testing/compute-agent.test.
 npm run ts:check
 ```
 
-Два интеграционных теста отдельно поднимают временный PostgreSQL на случайном порту IPv4 loopback. У каждой БД собственные одноразовые реквизиты. Серверный тест применяет схему, проверяет 10 операций API, гонки, потерю исполнителя, повторный запуск диспетчера и выгрузку БД. Второй тест подключает два клиента к комнате 1. По завершении останавливаются процессы и удаляются только данные тестового запуска. Сервисам пользователя и Supabase стенд не нужен.
+Each integration test starts its own temporary PostgreSQL instance on a random IPv4 loopback port with disposable credentials. The server test applies the schema and checks ten API operations, races, worker loss, scheduler restart and database export. The second test connects two clients to room 1. Cleanup stops the test processes and removes only their data. The harness runs independently of user services and Supabase.
 
-## Наблюдаемые результаты
+## Observed results
 
-| Условие | Что проверяет автоматический сценарий |
+| Condition | Automated check |
 |---|---|
-| Два одновременных обращения | Первый имитатор ждёт старта второго. Оба получают разные задания. Смешивания предыдущих сообщений нет |
-| Исполнитель Алисы отозван | Следующий вопрос принимает другая установка. В задании есть первая реплика Алисы и отсутствует реплика Боба |
-| Потеря подтверждения | Тот же ID даёт прежний результат. Изменённый текст с тем же ID получает конфликт. Публикация остаётся единственной |
-| Боб подтверждает чужой ответ | Число подтверждений не меняется. При подтверждении автора с двух доставок учитывается одна |
-| Очистка истории до завершения | Запрос отменяется. Второй клиент не получает поздний ответ. Повторное чтение собственной истории возвращает пустой список |
-| Отключение Compute | Вопрос о грибах открывает подсказку леса, свободный вопрос получает локальную подсказку. Вклад не начисляется |
+| Concurrent requests | The first simulated worker waits for the second to start. They get different jobs with separate histories. |
+| Alice’s worker loses access | Another installation handles her next question. Its context includes Alice’s first message and excludes Bob’s. |
+| Lost acknowledgement | The same ID returns the same result. Different text under that ID produces a conflict. Only one reply appears. |
+| Bob acknowledges someone else’s reply | The count stays unchanged. Two deliveries acknowledged by the author count once. |
+| History cleared before completion | The request is cancelled. The second client receives no late reply. Reading the original user’s history again returns an empty list. |
+| Compute disabled | A mushroom question opens the forest hint. An open-ended question gets a local hint. Neither earns credit. |
 
-## Что реализовано
+## Implementation
 
-1. Диспетчер в Rust выбирает из готовых установок по прогнозу времени и давности использования, ограничивает число ожидающих запросов, повторяет работу максимум один раз на другом узле. У пилота одна доверенная группа на установку, один слот и до шести незавершённых запросов на весь регион. Прогноз задаёт оператор.
-2. Агент получает предложение без текста. Текст доступен после подтверждения. Локальный режим закрепляет модель, digest весов, параметры и схему ответа. До реальной выдачи CLI проверяет Ollama и тестовую генерацию. Нельзя запускать второй агент под тем же пользователем на той же группе. Если Ollama могла продолжить вычисления после разрыва, блокировка `~/.ekza/compute/slot-0.lock` остаётся до проверки оператором. Файл `~/.ekza/compute/pause` ставит приём новых заданий на паузу.
-3. Бинарник Compute доступен только с флагом сборки `compute`. Диспетчер привязан к одному соединению PostgreSQL и удерживает блокировку владельца. Тексты живут в оперативной памяти в пределах бюджета. После потери владельца незавершённые задания закрываются. Состояния, токены и принятый исполнитель доступны для сверки.
-4. Новый маршрут включается в Guide и Room одновременно через `EKZA_GUIDE_COMPUTE=1` и приватный порт `EKZA_GUIDE_CALLBACK_PORT`. Без флага остаётся прежний маршрут. Браузер не получает служебных ключей. Guide хранит решение и события в общей транзакции SQLite. После фиксации записи в чате клиент автора подтверждает получение. При потере подтверждения Guide повторяет отправку с тем же ID. Навигация работает без генерации.
-5. Локальная проверка покрывает двух имитаторов. Открытие сети и переход на два независимых GPU потребуют отдельного испытания.
+1. The Rust scheduler ranks ready installations by predicted latency and recency of use. It bounds pending requests and retries at most once on another node. Each installation has one trusted group and one slot. The region allows six outstanding requests. The operator supplies timing estimates.
+2. Agents receive text only after accepting the offer. Local mode pins the model, weights digest, parameters and response schema. Before taking live work, the CLI checks Ollama and runs a test generation. A second agent under the same user cannot share the group. If Ollama may still be running after a disconnect, keep `~/.ekza/compute/slot-0.lock` until an operator checks. The `~/.ekza/compute/pause` file suspends new assignments.
+3. Build the Compute binary with the `compute` feature. The scheduler holds an ownership lock on a single PostgreSQL connection. Text lives in memory within the time budget. Losing the owner closes outstanding jobs. State, token counts and the selected worker remain available for reconciliation.
+4. Enable the route in Guide and Room together with `EKZA_GUIDE_COMPUTE=1` and a private `EKZA_GUIDE_CALLBACK_PORT`. Without the flag, routing stays unchanged. The browser receives no service keys. Guide commits the decision and events in one SQLite transaction. The author’s client acknowledges receipt after the chat record commits. Guide retries a lost acknowledgement with the same ID. Navigation works without generation.
+5. This local test uses two simulated workers. Opening the network and using independent GPUs require a separate drill.
 
-### Исключение одновременного запуска двух обработчиков Guide
+### Prevent two Guide workers from running together
 
-В автономном режиме [старый обработчик](../../scripts/characters/guide-worker.mjs) и [агент Compute](../../scripts/characters/compute-agent.mjs) используют [одну блокировку](../../scripts/gpu/slot.mjs) на весь срок работы. Она действует только для обновлённых процессов с общим домашним каталогом. Вторая программа завершится до регистрации, опроса или прогрева. Смена порта Ollama не создаёт ещё одну карту. Признак `pause` относится только к Compute.
+In standalone mode the [legacy worker](../../scripts/characters/guide-worker.mjs) and [Compute agent](../../scripts/characters/compute-agent.mjs) hold [the same lock](../../scripts/gpu/slot.mjs) for their lifetime. This protects updated processes sharing a home directory. A second process exits before registration, polling or warm-up. A different Ollama port adds no capacity. Only Compute observes `pause`.
 
-При переключении сначала остановите выдачу на старом маршруте, затем дайте процессу завершить запрос и выйти по SIGTERM. Проверьте отсутствие старого процесса и незавершённых вычислений в локальном сервисе перед запуском нового. После принудительной остановки каталог блокировки может сохраниться. Не удаляйте его автоматически по таймеру. При откате действуйте в обратном порядке. Не запускайте обе версии для сравнения на реальных сообщениях.
+To switch, stop dispatch on the old route, then let the process finish its request and exit on SIGTERM. Verify that both the process and local computation have stopped before starting the replacement. A forced stop can leave a lock directory behind. Never delete it automatically on a timer. Reverse the sequence to roll back. Never compare both versions on live messages.
 
-Для совместной работы обновлённых клиентов включите [локальный менеджер](shared-gpu.md). Тогда он удерживает блокировку группы, а агент Compute резервирует карту перед получением текста и отдельно защищает свою регистрацию. Разные домашние каталоги, старые версии и сторонние клиенты Ollama остаются за пределами этой защиты. Действующий сервер Guide и его рабочая видеокарта не переключаются при выпуске веб-клиента.
+Enable the [local manager](shared-gpu.md) to share capacity across updated clients. It holds the group lock. The Compute agent reserves the GPU before receiving text and protects its registration separately. Other home directories, older versions and third-party Ollama clients remain outside this protection. A web release leaves the active Guide server and GPU untouched.
 
-## Учёт и ограничения
+## Accounting and limits
 
-Временный сервер предоставляет представление `compute.operator_totals` для сверки вычислений. В Guide команда `node scripts/characters/guide-report.mjs --compute` читает `hall.sqlite` из `EKZA_STUDIO_DATA` и группирует данные по дню UTC и оператору. Она показывает уникальные браузерные профили, подтверждения и токены. После удаления истории профилем его вклад исчезает из этой локальной сводки. Счётчики попыток в Compute сохраняются. Они не идентифицируют людей и не предназначены для выплат.
+The temporary server exposes `compute.operator_totals` for reconciliation. In Guide, `node scripts/characters/guide-report.mjs --compute` reads `hall.sqlite` under `EKZA_STUDIO_DATA` and groups unique browser profiles, acknowledgements and tokens by UTC day and operator. Deleting a profile’s history removes its contribution from this local report. Compute retains attempt counters. They neither identify people nor determine payouts.
 
-[Отдельная проверка на двух физических GPU](hardware.md#2026-12-31-drill) использует два доверенных компьютера, защищённый канал и временную БД. Сквозная проверка с Room выше по-прежнему работает на localhost с имитаторами генерации. Услуги общего хоста для личного Kepos и Education, автоматическое подключение через Hub, регулярное удаление устаревших метаданных PostgreSQL, выплаты и межрегиональное переключение в пилот не входят. Не включайте на рабочем GPU-1 параллельный агент с действующим котиком.
+A [separate drill on two physical GPUs](hardware.md#2026-12-31-drill) uses two trusted computers, a protected channel and a temporary database. The Room integration test above still runs on localhost with simulated generation. Shared hosting for personal Kepos and Education, automatic Hub enrollment, scheduled PostgreSQL metadata cleanup, payouts and cross-region failover are outside this pilot. Never run a second agent alongside the live kitten on GPU-1.

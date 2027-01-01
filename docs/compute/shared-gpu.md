@@ -1,6 +1,8 @@
 # Share one local GPU across Ekza apps
 
-[Configure in Space](https://space.ekza.io/space/1#compute-guide) · [Compute pilot](pilot.md) · [Roadmap](rollout.md#shared-gpu)
+[Configure in Space](https://space.ekza.io/space/1#compute-guide) · [English](https://space.ekza.io/space/1?lang=en#compute-guide) · [Russian](https://space.ekza.io/space/1?lang=ru#compute-guide) · [Simplified Chinese](https://space.ekza.io/space/1?lang=zh#compute-guide)
+
+[Compute pilot](pilot.md) · [Roadmap](rollout.md#shared-gpu)
 
 The optional manager coordinates one local Ollama resource group on macOS or Linux under a single OS account. It allows one model operation at a time. A personal Kepos request takes the next available slot. Running work finishes first.
 

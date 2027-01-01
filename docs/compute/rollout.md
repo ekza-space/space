@@ -1,59 +1,59 @@
-# План реализации Ekza Compute
+# Ekza Compute implementation plan
 
-[Архитектура](README.md) · [Протокол](protocol.md) · [Бюджет Orbit Kitten](economy.md) · [OpenAPI](openapi.yaml)
+[Architecture](README.md) · [Protocol](protocol.md) · [Orbit Kitten budget](economy.md) · [OpenAPI](openapi.yaml)
 
 <a id="shared-gpu"></a>
 
-## 1. Одна GPU, один лимит
+## 1. One GPU, one limit
 
-**Цель для владельца.** Подключить компьютер один раз, отдельно разрешить помощь котику и ученикам, увидеть текущую нагрузку и приостановить добровольную работу. Личный диалог остаётся доступен при отключённой сети Compute. Для первого испытания берём один компьютер, один локальный Ollama, одну группу ресурсов и один одновременный вызов модели. Два порта и три персонажа не увеличивают мощность.
+**Owner goal.** Connect a computer once, separately approve Kitten and student assistance, inspect load and pause volunteer work. Keep personal chat available offline from Compute. Start with one computer, one local Ollama instance, one resource group and one concurrent model call. Extra ports and characters add no capacity.
 
-### Что уже есть в коде
+### Existing code
 
-| Область | Общая часть | Что пока раздельно |
+| Area | Shared | Still separate |
 |---|---|---|
-| Вход из серверной и из класса | [Привязка, команда запуска и отзыв](../../src/features/teachers/ComputerLink.tsx) | Область помощи, инвентаризация NVIDIA и разрешения Education. Экран Compute в Space сейчас показывает данные Education |
-| Проверка Ollama | [Проверка локального тега, сборки и генерации текста](../../scripts/gpu/ollama.mjs) | Education требует Q4, личный Kepos может использовать MLX, Guide закрепляет манифест, мастерская фиксирует сборку при первой проверке |
-| Два способа подключения Guide | [Блокировка](../../scripts/gpu/slot.mjs) на весь срок работы обновлённого процесса в одном домашнем каталоге | [Старый маршрут](../../scripts/characters/guide-worker.mjs) и [пилот](../../scripts/characters/compute-agent.mjs) остаются альтернативами для переключения и отката |
-| Назначение и подтверждение | [Локальный пилот](pilot.md) проверяет Room, Guide, Kepos NPC, диспетчер Rust и PostgreSQL с двумя имитаторами генерации | [Серверная ревизия пилота](https://github.com/ekza-space/ekza-rust-server/tree/007662682766d02cff8f2d0ad6ddc0d2e53a26b6) находится в отдельной ветке. Две физические карты ещё не проверены |
+| Server room and classroom onboarding | [Pairing, launch command and revocation](../../src/features/teachers/ComputerLink.tsx) | Assistance scope, NVIDIA inventory and Education grants. Space's Compute screen currently shows Education data |
+| Ollama checks | [Local tag, build and text generation validation](../../scripts/gpu/ollama.mjs) | Education requires Q4, personal Kepos supports MLX, Guide pins a manifest and Workshop pins the first verified build |
+| Two Guide connection paths | [Lock](../../scripts/gpu/slot.mjs) held for the updated process lifetime under one home directory | [Legacy route](../../scripts/characters/guide-worker.mjs) and [pilot](../../scripts/characters/compute-agent.mjs) remain alternatives for migration and rollback |
+| Dispatch and acknowledgment | The [local pilot](pilot.md) exercises Room, Guide, Kepos NPC, Rust scheduling and PostgreSQL with two simulators | The [pilot server revision](https://github.com/ekza-space/ekza-rust-server/tree/007662682766d02cff8f2d0ad6ddc0d2e53a26b6) was on a separate branch before physical testing |
 
-**Проверка 31 декабря 2026 года.** [Менеджер](../../scripts/gpu/manager.mjs) координирует обновлённые программы на macOS и Linux при явном включении [совместного режима](shared-gpu.md). На одном имитаторе Ollama три независимых процесса сделали 50 вызовов. Пик снизился с трёх до одного. [Тест приложений](../../scripts/testing/gpu-workloads.test.mjs) проверяет все 50 вызовов и отдельно отказ Guide до выдачи текста. [Тест менеджера](../../scripts/testing/gpu-capacity.test.mjs) проверяет очередь из конкурирующих клиентов, отмену, потерю исполнителя и приоритет владельца. Физические GPU и скорость генерации ещё предстоит проверить.
+**December 31, 2026 check.** The [manager](../../scripts/gpu/manager.mjs) coordinates updated macOS and Linux clients in opt-in [shared mode](shared-gpu.md). Three processes made 50 calls to one Ollama simulator. Peak concurrency fell from three to one. The [application test](../../scripts/testing/gpu-workloads.test.mjs) covers all 50 calls and Guide refusal before text release. The [manager test](../../scripts/testing/gpu-capacity.test.mjs) covers contention, cancellation, worker loss and owner priority. Physical GPU performance required a separate drill.
 
-**Оставшийся риск.** Без общего режима личный Kepos, мастерская и Education могут начать генерацию независимо от Guide. Список загруженных моделей и занятая видеопамять не показывают, кто получил право на следующий вызов. Даже два запроса к одной и той же загруженной модели могут конкурировать. Блокировку процесса нельзя оборачивать вокруг каждого из этих клиентов на всё время его работы. Иначе простаивающий клиент заблокирует остальных.
+**Remaining risk.** Without shared mode, personal Kepos, Workshop and Education can generate independently of Guide. Loaded models and VRAM use do not establish next-call rights. Even calls to one loaded model can compete. A lifetime lock around each client would let idle clients block others.
 
-### Кто принимает решения
+### Decision owners
 
-| Решение | Единственный ответственный |
+| Decision | Sole authority |
 |---|---|
-| На какой компьютер предложить удалённую задачу | Региональный диспетчер Compute. До миграции каждого режима работает только его прежний путь |
-| Можно ли сейчас использовать карту | Один локальный процесс на группу ресурсов. Он владеет блокировкой, ограничивает общее число вызовов и учитывает паузу владельца |
-| Какое приложение допущено и что можно передать | Адаптер приложения проверяет своё разрешение. Привязка Education не даёт доступа к Kepos, гостям и личной истории |
-| Кому принадлежит результат | Приложение подтверждает доставку. Compute учитывает попытки отдельно от принятого результата. Очки Education и статистика персонажей сохраняют свои правила |
+| Remote job placement | Regional Compute scheduler. Each mode retains only its previous route until migration |
+| Immediate GPU availability | One local process per resource group holds the lock, enforces aggregate concurrency and honors owner pause |
+| Application eligibility and data sharing | Each adapter verifies its own grant. Education pairing grants no access to Kepos, guests or private history |
+| Result attribution | Application confirms delivery. Compute distinguishes attempts from accepted output. Education points and character statistics retain separate rules |
 
-### Порядок работ и границы текущей реализации
+### Sequence and current limits
 
-1. **Сначала воспроизвести конкуренцию.** Дополнить [тест двух процессов](../../scripts/testing/guide-slot.test.mjs) локальным имитатором Ollama, который удерживает первый запрос и считает число параллельных вызовов. Запустить обращения от владельца, Guide и Education к одной модели. Сохранить только метрики. Зафиксировать исходное поведение и добавить тесты T09 и T12 до подключения первого клиента.
-2. **Разделить владение процессом и выдачу времени.** Вынести управление локальным ресурсом из жизненного цикла сетевой сессии. Один процесс под учётной записью владельца держит существующую блокировку. Локальные адаптеры запрашивают время через закрытый канал ОС. Достаточно класса нагрузки, номера запроса и срока. Текст, пути к библиотекам и ключи остаются в адаптерах. Разрешение действует на одну операцию, включая прогрев или пробную генерацию. Просроченный ответ не освобождает чужой слот. Если выполнение могло продолжиться после обрыва, остановить выдачу до подтверждения освобождения.
-3. **Сначала личный Kepos и Guide.** Подключить [личную генерацию](../../scripts/gpu/local.mjs) и [Guide](../../scripts/characters/guide-device.mjs) к одному локальному лимиту. Владелец получает следующий свободный слот без прерывания текущего ответа. Гостевой временный чат не получает приоритет владельца. Если слот занят, агент отклоняет предложение до получения текста. При недоступности диспетчера локальный владелец продолжает работу. При недоступности локального процесса в совместном режиме новые вызовы запрещены.
-4. **Перевести Education, затем мастерскую.** По очереди подключить [добровольцев](../../scripts/teachers/pool.mjs), [ведущего](../../scripts/teachers/worker.mjs) и [персонажей](../../scripts/characters/local-model.mjs). Учесть проверку черновиков, отмену и повтор. Общий лимит должен охватывать все локальные вызовы, включая прямой запуск без сети. Сохранить проверку добровольцев, отдельные ключи, согласие гостя и выбор компьютера. Число назначенных NPC остаётся отдельной настройкой.
-5. **Показать одно состояние устройства.** Команды управления, очередь и статистика доступны владельцу локально. В серверной пока выбираются разрешения для команды запуска. Живую телеметрию в браузер не передаём. В существующем интерфейсе вывести доступность, занятые слоты, разрешения по приложениям и причину отказа. Пауза останавливает новые добровольные задания, отзыв действует на выбранное приложение. Показывать время занятости, число попыток и доставленных ответов раздельно. Не суммировать одно устройство по числу регистраций. До появления общей идентичности установки показывать только подтверждённые локальные данные.
+1. **Reproduce contention.** Extend the [two-process test](../../scripts/testing/guide-slot.test.mjs) with a local Ollama simulator that holds the first request and counts concurrent calls. Exercise one model from the owner, Guide and Education. Keep metrics only. Record baseline and add T09 and T12 before connecting the first client.
+2. **Separate process ownership from scheduling.** Decouple resource control from network sessions. One owner process holds the existing lock. Adapters request time over a private OS channel using workload class, request number and deadline. Keep text, library paths and keys in adapters. Grant one operation at a time, including warm-up and probes. Late responses cannot release other slots. If execution might survive disconnect, suspend grants until release is confirmed.
+3. **Personal Kepos and Guide first.** Apply one limit to [personal generation](../../scripts/gpu/local.mjs) and [Guide](../../scripts/characters/guide-device.mjs). The owner gets the next free slot without interrupting active output. Temporary guest chat has no owner priority. Decline busy offers before receiving text. Local owner work survives scheduler outages. Shared mode blocks new calls if the local manager is down.
+4. **Education, then Workshop.** Connect [volunteers](../../scripts/teachers/pool.mjs), [lead worker](../../scripts/teachers/worker.mjs) and [characters](../../scripts/characters/local-model.mjs) in order. Cover draft validation, cancellation and retry. Limit every local call, including direct offline use. Preserve volunteer checks, separate credentials, guest consent and host selection. Keep NPC assignment counts independent.
+5. **Show one device state.** Owners have local controls, queue and statistics. The server room currently selects launch permissions without streaming live browser telemetry. Surface availability, occupied slots, per-app permissions and refusal reasons. Pause stops new volunteer work. Revocation targets a selected app. Separate busy time, attempts and delivered replies. Avoid counting devices by registrations. Show verified local data only until installations have shared identity.
 
-### Когда итерация готова
+### Definition of done
 
-- [x] При 50 пересекающихся запросах из разных процессов максимум одновременных вызовов на тестовой группе равен одному. Проверены одинаковые модели и конкурирующие процессы.
-- [ ] Повторить с холодной моделью, при конкуренции во время реального прогрева и после перезапуска Ollama.
-- [x] При занятой карте Guide не запрашивает текст. Личный запрос идёт следующим, пауза и отзыв разрешения одного приложения не расширяют права других.
-- [x] На [локальном стенде](../../scripts/testing/gpu-workloads.test.mjs) второй Guide не регистрируется до выхода первого. Потеря подтверждения повторяет доставку без новой генерации. [Позднее освобождение](../../scripts/testing/gpu-capacity.test.mjs) не затрагивает следующего владельца.
-- [x] В совместном тесте Guide, Education и Kepos личная контрольная строка дошла до локальной модели. В командах диспетчеру, его статусе, выводе клиентских процессов и пакетах Compute её нет.
-- [x] [На двух реальных узлах](hardware.md#2026-12-31-drill) проверены параллельные задания, повторное подключение после двух отключений и единичный зачёт при повторе подтверждения.
-- [ ] **До переключения Guide** ограничить ожидание пропавшего исполнителя после принятия задания. В испытании запрос истёк через 14,53 с. Право на выполнение нужно продлевать для конкретной попытки. При его истечении исключить прежнюю попытку, проверить остаток времени и выделить максимум одну попытку на другом узле. Проверить запоздалый результат, старый heartbeat, журналы и медленную исправную карту.
-- [ ] После миграции каждого клиента удалить его отдельное решение о свободной мощности. Оставить транспорт, проверку прав и бизнес-правила. Повторить проверки Education, личного реле и сквозной тест котика.
-- [x] В восьми парах одновременных запросов каждый из двух компьютеров принял по одному заданию. [Отчёт](hardware.md#2026-12-31-drill) содержит время назначения, p50 и p95 до получения ответа тестовым клиентом, занятость, учёт и восстановление.
-- [ ] Измерить полную цепочку от Room до ACK игрока и долю подсказок под нагрузкой по разделу 4. На двух физических GPU проверялся только путь через Compute с тестовым потребителем.
+- [x] Fifty overlapping requests from competing processes using the same model peaked at one simultaneous call per test group.
+- [ ] Repeat with a cold model, contention during real warm-up and after Ollama restart.
+- [x] Busy Guide requests no text. Personal requests go next. Pausing or revoking one app grants others no extra rights.
+- [x] On the [local rig](../../scripts/testing/gpu-workloads.test.mjs) a second Guide cannot register until the first exits. Lost acknowledgments retry delivery without regenerating. [Late release](../../scripts/testing/gpu-capacity.test.mjs) leaves the next owner unaffected.
+- [x] In a joint Guide, Education and Kepos run the private marker reached only the local model. It was absent from manager commands, status, client output and Compute packets.
+- [x] [Two physical nodes](hardware.md#2026-12-31-drill) handled parallel work, recovered from two disconnects and credited repeated acknowledgments once.
+- [ ] **Before switching Guide**, bound the wait for workers lost after acceptance. One test expired after 14.53 s. Renew execution rights per attempt. On expiry exclude that attempt, check time left and allow at most one retry elsewhere. Test late output, stale heartbeat, logs and a healthy slow GPU.
+- [ ] After each migration remove independent capacity decisions. Retain transport, authorization and business rules. Rerun Education, personal relay and end-to-end Kitten tests.
+- [x] In eight concurrent pairs each computer took one job per pair. The [report](hardware.md#2026-12-31-drill) covers assignment latency, p50 and p95 to test-client receipt, utilization, accounting and recovery.
+- [ ] Measure Room-to-player ACK latency and hint share under load per section 4. Physical tests covered only Compute and a test consumer.
 
-### Проверки из корня Space
+### Checks from the Space root
 
-Первые две команды работают с тестовыми данными. У реле есть свой файл зависимостей. Два сценария Education используют уже собранный соседний сервер комнат и временные учётные записи. Для проверки доставки через PostgreSQL нужен [стенд пилота](pilot.md). Эти тесты не измеряют производительность видеокарт.
+The first two commands use fixtures. The relay has its own dependency file. Both Education scenarios need a prebuilt sibling room server and temporary accounts. PostgreSQL delivery requires the [pilot environment](pilot.md). These checks measure no GPU performance.
 
 ```sh
 node --test scripts/testing/gpu*.test.mjs scripts/testing/compute-agent.test.mjs scripts/testing/guide-slot.test.mjs scripts/testing/guide-service.test.mjs
@@ -63,88 +63,88 @@ node scripts/smoke-education.mjs
 node --test scripts/testing/compute-pilot.integration.mjs
 ```
 
-**Откат.** Переключать локальный режим только для группы целиком. Остановить новые выдачи, дождаться подтверждённого освобождения ресурса и вернуть один предыдущий обработчик. Не запускать старые процессы параллельно с общим режимом. Существующие привязки и историю сохранять. Старый маршрут Guide удалить после проверки нового на реальных устройствах и согласованного периода наблюдения.
+**Rollback.** Switch the whole group together. Stop dispatch, confirm resource release and restore one previous handler. Never run old processes alongside shared mode. Preserve bindings and history. Remove legacy Guide only after physical validation and an agreed observation period.
 
-**За пределами итерации.** Публичная регистрация в Hub, сетевое распределение Education, P2P, отдельный брокер, блокчейн и выплаты остаются следующими решениями. Рендеринг стоит подключать вторым типом задач после проверки единого локального лимита. Для него отдельно определить безопасный формат сцены, проверку кадров и время, через которое длинное задание уступает карту владельцу. Новый планировщик ради этого пока не нужен.
+**Outside this iteration.** Public Hub registration, network Education scheduling, P2P, a broker, blockchain and payments remain separate decisions. Add rendering as a second workload after validating the shared local limit. Define safe scene formats, frame validation and how soon long jobs yield to owners. Reuse the scheduler.
 
-## 2. Сценарии приёмки
+## 2. Acceptance scenarios
 
-| ID | Условие | Обязательный результат |
+| ID | Condition | Required result |
 |---|---|---|
-| T01 | Две готовые установки, два гостя, третий ход первого гостя на другой машине | Два параллельных задания. Персональный маркер гостя A есть только в следующем задании A. Обе машины используют ту же ревизию профиля |
-| T02 | Два одновременных запроса к свободному слоту, повтор `accept` и два одинаковых `finish` | Одно открытое назначение на слот, одна итоговая попытка, одна строка затрат. Конфликтующий повтор отклонён |
-| T03 | A дал раннюю ошибку, B закончил повтор, ответ A приходит позже | Учитываем потраченное время раздельно, если оно известно. Один победитель B. Поздний пакет не освобождает новый слот A |
-| T04 | Один браузер отправил вопрос, второй вкладкой очистил историю во время генерации | Кандидат не восстанавливает историю и не создаёт новую публикацию. Проверить обе очередности «очистка / commit» |
-| T05 | Прогрев дольше минуты, `busy`, отсутствие слота, явная пауза | Живой чат сохраняется. Нового текста агенту нет. Вопрос о портале получает правильную кнопку без генерации |
-| T06 | Отозвать разрешение между предложением и принятием, затем повторить во время генерации | В первом случае контекст не выдан. Во втором результат отброшен. Новая сессия или старый `epoch` не обходят отзыв |
-| T07 | Потерять ответ на `POST /jobs`, HTTP-подтверждение `finish`, затем ACK после публикации | Один `job_id`, одна принятая реплика, один элемент чата на каждом клиенте. Пока ACK отсутствует, статус остаётся `published` |
-| T08 | Убить диспетчер до фиксации предложения, после выдачи и после победы, но до возврата тела | Повтор не меняет срок. Новый лидер исключает старого. При потере тела допустима подсказка. Сохранённое решение Guide остаётся единственным |
-| T09 | Запустить Guide, Education и личную генерацию на общей группе | Локальная конкурентность не превышает лимит. Приоритет владельца на следующем доступном слоте. Текст личного запроса отсутствует в пакетах Compute |
-| T10 | 50 клиентов одновременно, 2 слота, 5 с фиксированной генерации, очередь не более 1,2 с | При свободных слотах стартуют две генерации. Остальные получают ограничение или подсказку. Нет накопления долгих запросов и переноса дедлайнов |
-| T11 | Отключить БД, восстановить, затем повторно доставить события outbox | Нет новых вычислений без записи назначения. Вклад учитывается один раз. После сверки нет «подтверждений без победителя» |
-| T12 | Два процесса одной установки, старый heartbeat после переподключения, перезапуск с продолжающейся генерацией Ollama | Второй процесс не забирает сессию. Старый сигнал игнорируется. Новая выдача после подтверждённого освобождения ресурса |
-| T13 | Установка добровольца без согласия, с отозванным согласием, с чужим регионом или несовместимой моделью | Ноль выдач текста во всех случаях, включая повторную попытку. Личный режим не переходит в общественный |
-| T14 | Доброволец прислал невалидный текст, завышенные счётчики или непроверенный черновик. Проверяющий недоступен | Нет публикации и вклада за такой черновик. Подозрительные измерения изолированы. Проверка не оплачивается как вторая реплика |
-| T15 | Разделить регионы, попытаться зарегистрировать одну установку с двух сторон | Только одна активная эпоха. На стороне без актуального права новые выдачи приостановлены. Старый контекст не переходит в другой регион |
+| T01 | Two ready installations and guests. Route guest A's third turn elsewhere | Two parallel jobs. Only A's next job contains A's marker. Both machines use the same profile revision |
+| T02 | Two simultaneous requests for one slot, repeated `accept` and two identical `finish` calls | One active assignment, one final attempt, one cost row. Reject conflicting retries |
+| T03 | A fails early, B finishes the retry and A replies late | Track known runtime separately. Only B wins. Late packets leave A's new slot intact |
+| T04 | One tab asks and another clears history during generation | Candidate cannot restore history or trigger another publication. Test both clear and commit orderings |
+| T05 | Warm-up over a minute, `busy`, no slot or explicit pause | Chat stays live. Agent receives no new text. Portal questions get the right button without inference |
+| T06 | Revoke between offer and acceptance, then during generation | Withhold context in the first case and discard output in the second. New sessions and stale `epoch` cannot bypass revocation |
+| T07 | Lose `POST /jobs` response, `finish` HTTP confirmation and post-publication ACK | One `job_id`, one accepted reply, one chat entry per client. Keep `published` until ACK |
+| T08 | Stop scheduler before offer commit, after dispatch or after selection before body return | Retry keeps deadline. New leader excludes the old. Allow a hint if body lost. Preserve Guide's sole recorded decision |
+| T09 | Run Guide, Education and personal generation on one group | Enforce concurrency, give the next slot to the owner and exclude personal text from Compute packets |
+| T10 | 50 simultaneous clients, 2 slots, fixed 5 s generation, queue ≤ 1.2 s | Start two generations when free. Limit others or offer hints without backlog or deadline extensions |
+| T11 | Disconnect database, recover and redeliver outbox events | Require persisted assignment before execution. Credit once. Every reconciled acknowledgment has a winner |
+| T12 | Two processes on one installation, stale heartbeat after reconnect, restart during ongoing Ollama generation | Second process cannot steal session. Ignore stale signals. Resume only after confirmed release |
+| T13 | Volunteer without consent, revoked consent, wrong region or incompatible model | No text even on retry. Personal mode remains private |
+| T14 | Invalid volunteer text, inflated counters or unchecked draft. Reviewer offline | No publication or credit for unchecked drafts. Isolate suspect measurements. Review earns no second reply fee |
+| T15 | Partition regions and try registering one installation on both sides | One active epoch. Suspend dispatch without current rights. Keep previous context in its region |
 
-Во всех тестах проверять и отрицательные свойства. Контрольные строки из сообщений не попадают в access-логи, метрики, трассировки, события аналитики, дампы ошибок или БД Compute. Никаких реальных переписок для нагрузочного стенда. Для протокольных проверок подменять задержки и ошибки, для производительности использовать отдельный прогон без подмен.
+Check negative properties throughout. Keep message markers out of access logs, metrics, traces, analytics events, crash dumps and Compute storage. Use synthetic conversations only. Inject delays and failures for protocol tests and run performance tests independently without injection.
 
-## 3. Сколько нужно видеокарт
+## 3. GPU sizing
 
-Считаем по каждой комбинации региона, профиля и допустимого уровня доверия отдельно. Единица расчёта — одновременно исполняемый слот на прогретом устройстве. До нагрузочной проверки принимаем один слот на независимую карту или группу. Генерации, исключённые локальными подсказками, не создают спрос на GPU.
+Size each region, profile and trust combination separately using concurrent slots on warmed devices. Assume one slot per independent GPU or group until load-tested. Local hints avoid GPU demand.
 
 ```text
-Q = запросов к модели за пиковую минуту
-S = среднее время занятия слота одной попыткой, с
-A = среднее число попыток на запрос, включая ошибки
-U = плановая доля занятости, например 0,65
-N = ceil(Q × S × A / (60 × U)) + резерв
+Q = model requests in the peak minute
+S = mean slot occupancy per attempt in seconds
+A = mean attempts per request including failures
+U = target utilization, e.g. 0.65
+N = ceil(Q × S × A / (60 × U)) + spare slots
 ```
 
-| Сценарий | Q | S | A | U | Прогретых слотов с резервом 1 |
+| Scenario | Q | S | A | U | Warm slots including one spare |
 |---|---:|---:|---:|---:|---:|
-| Небольшой пилот | 6 | 5 | 1 | 65% | 2 |
-| Активная комната | 30 | 5 | 1 | 65% | 5 |
-| Несколько комнат | 120 | 5 | 1 | 65% | 17 |
-| Те же комнаты, долгие ответы и повторы | 120 | 8 | 1,1 | 65% | 29 |
-| Региональный пример | 1 200 | 5 | 1 | 65% | 155 |
+| Small pilot | 6 | 5 | 1 | 65% | 2 |
+| Active room | 30 | 5 | 1 | 65% | 5 |
+| Multiple rooms | 120 | 5 | 1 | 65% | 17 |
+| Same rooms, longer replies and retries | 120 | 8 | 1.1 | 65% | 29 |
+| Regional example | 1,200 | 5 | 1 | 65% | 155 |
 
-Это сценарии планирования. При тестах на GPU-1 после прогрева наблюдались ответы порядка 3,5–6 секунд. Этого недостаточно для оценки производственного p95. Числа в таблице не обещают конкретную задержку. Время занятия слота включает прогон, обмен и освобождение. Учитывать долю машин, которые реально подключены в пик, и совпадение простоев у одного оператора. Резерв держать на независимом хосте. Если с одного хоста исчезают четыре слота, одного запасного недостаточно.
+These planning scenarios give no latency guarantee. Warm GPU-1 replies took roughly 3.5–6 seconds, insufficient for production p95. Include execution, transfer and release in slot occupancy. Account for peak online share and correlated operator downtime. Keep spares on independent hosts. Losing four slots on one host exceeds a single spare.
 
-Для смешанного парка суммируем измеренную производительность совместимых групп. Для группы с конкурентностью выше одного измеряем полный throughput при этой конкурентности. Нельзя умножать скорость одиночного запуска без замера. Зарезервированная для проверки мощность считается отдельно.
+Sum measured throughput across compatible groups in mixed fleets. Measure groups above concurrency one at actual concurrency instead of extrapolating single-run throughput. Size reviewer capacity separately.
 
-**Пример ограничения проверки.** Из 120 заданий в минуту добровольцы исполняют 60. При 5 секундах генерации и 2 секундах проверки для каждого такого ответа доверенный пул обслуживает `60 × 5 + 60 × 2 = 420` секунд работы в минуту. При 65% занятости это 11 рабочих доверенных слотов, плюс резерв. Добровольцам нужны 8 рабочих слотов, плюс их резерв. Увеличение числа добровольцев без проверяющих способно увеличить задержку.
+**Review bottleneck.** Volunteers handle 60 of 120 jobs per minute. At 5 seconds per generation and 2 seconds per volunteer review, trusted workers need `60 × 5 + 60 × 2 = 420` seconds per minute. At 65% utilization allow 11 active trusted slots and 8 volunteer slots plus separate reserves. Adding volunteers without reviewers can increase latency.
 
-**Ограничение нынешнего котика.** У Guide сейчас 8 билетов на браузер и 90 на комнату в минуту, 6 активных запросов на весь процесс и один на браузер. У Rust-моста 8 мест. Даже 17 готовых слотов не обойдут этот предел. Первый стенд на двух узлах оставляет ограничения. Начиная с проверки большой нагрузки тестировать отдельно вход Guide, диспетчер и полную цепочку. Снимать лимиты только после замера, сохраняя антиспам и ограничение расходов.
+**Current Kitten limits.** Guide issues 8 tickets per browser and 90 per room per minute, allowing 6 active requests per process and one per browser. The Rust bridge has 8 slots. Even 17 ready GPU slots cannot bypass these limits. Keep them on the first two-node rig. For larger loads benchmark Guide ingress, scheduling and the full path separately. Relax limits only after measurement, preserving spam and cost controls.
 
-## 4. Что измерить перед расширением
+## 4. Metrics before expansion
 
-| Показатель | Как измерить | Начальный критерий пилота |
+| Metric | Measurement | Initial pilot target |
 |---|---|---|
-| Время ответа | От подтверждения вопроса Room до принятия клиентом. Отдельные распределения для подсказок, генераций и ошибок | Для прогретых доверенных узлов p95 успешной генерации до клиента ≤ 12 с при расчётной нагрузке. Не скрывать пропуски клиентского ACK |
-| Ожидание назначения | От приёма в Compute до первого предложения. Долю отказов показывать рядом | p95 ≤ 1 с, при отсутствии мощности возврат к подсказкам без длинной очереди |
-| Успех | Подтверждённые модельные ответы / подходящие запросы к модели у клиентов с поддержкой ACK | ≥ 95% при расчётной нагрузке. Отказы, тайм-ауты и замена подсказкой входят в знаменатель |
-| Целостность | Число двойных публикаций, чужих контекстов, превышений лимита слота, повторных записей вклада | Каждый счётчик равен нулю во всех сценариях |
-| Качество | Фиксированный набор коротких реплик RU, EN и ZH, продолжение диалога, нежелательные действия | Ноль выходов за разрешённые действия и ноль выдач чужой памяти. Ручная оценка связности до смены профиля |
-| Состояние машины | Время прогрева, резервирование слота, активные секунды, измеряемая загрузка, модель и ошибки | Отдельно отображать «занята задачей» и процент загрузки. Отсутствие датчика обозначать как неизвестное |
-| Стоимость | Измеренный расход на все попытки и проверку, делённый на число подтверждённых генераций | Уточнить допустимый бюджет до открытия внешних узлов. Сравнить с базовым запуском на своей машине |
+| Latency | Room acceptance to client receipt. Separate hints, generations and errors | Warm trusted workers at design load deliver successful inference at p95 ≤ 12 s. Report missing client ACKs |
+| Dispatch delay | Compute intake to first offer. Show refusal share alongside | p95 ≤ 1 s. Fall back promptly to hints without capacity |
+| Success | Acknowledged model replies / eligible requests from ACK-capable clients | ≥ 95% at design load. Include refusals, timeouts and fallback hints in denominator |
+| Integrity | Duplicate publications, cross-user context, slot overruns and duplicate credits | Zero for every counter in every scenario |
+| Quality | Fixed short RU, EN and ZH prompts, conversation continuity and unwanted actions | Zero unauthorized actions or memory leaks. Review coherence manually before profile changes |
+| Device state | Warm-up, slot reservation, active seconds, measured load, model and errors | Separate job occupancy from utilization percentage. Label missing sensors unknown |
+| Cost | Measured costs of all attempts and reviews divided by acknowledged generations | Set budget before admitting external nodes. Compare against owner hardware baseline |
 
-Критерии — **предложения для стенда**. Начать с 1 000 синтетических ходов, затем минимум 24 часа испытания с повторяющимися пиками и пропаданием узлов. Измерять p50, p95 и p99, размер выборки, долю отказов и долю подсказок на одном интервале. Не объединять результаты разных языков и классов нагрузки в единственную среднюю. Зафиксировать стоимость слота, трафика, хранения и проверки. В метрики общего доступа не включать ID игроков, устройств, диалогов или полные тексты.
+These are **proposed test targets**. Start with 1,000 synthetic turns, then at least 24 hours of repeated peaks and node loss. Report p50, p95, p99, sample size, rejection and hint rates over the same interval. Keep languages and workloads separate. Record slot, traffic, storage and validation costs. Exclude player, device and conversation IDs and full text from public metrics.
 
-Для диагностики нужны корреляция `turn_id → job_id → attempt_id → reply_id` в ограниченном журнале, дашборд по региону, профилю и состоянию, а также экстренное выключение генерации, отдельного узла, приложения и всего внешнего пула. Сигнал немедленной остановки выдач — чужая память, двойная выдача слота, обход согласия или двойной зачёт.
+Correlate `turn_id → job_id → attempt_id → reply_id` in a restricted log. Provide dashboards by region, profile and state and emergency stops for generation, individual nodes, apps and the external pool. Stop dispatch immediately for cross-user memory, double slot assignment, consent bypass or double credit.
 
-## 5. Выпуск и возврат
+## 5. Release and rollback
 
-1. **Базовый замер.** Оставить текущий маршрут Guide, собрать длительности и количество одновременных попыток. Для сравнения прогонять новый планировщик на синтетических метаданных. Не дублировать пользовательские запросы.
-2. **Изолированная проверка.** Отдельный тестовый сервер и БД, два имитатора, затем два независимых доверенных устройства. Проверить рестарты, лимиты и очистку. Учёт без выдачи баллов.
-3. **Внутренний пилот.** Ввести переключатель `legacy | compute | tips_only`. Режим выбирается для диалога и закрепляется за ходом. Выделить для пилота отдельный хост или предварительно вывести его из старого обработчика. На одной группе нельзя одновременно оставить старый опрос и включить новый.
-4. **Ограниченная публикация после отдельного согласования.** Проверить резервную копию и восстановление. Переводить целые сессии последовательно, например 5%, 25%, 100%. Если для двух путей нет физически раздельной мощности, выполнить контролируемое переключение через `tips_only`. Нельзя обещать такой пилот на единственной машине одновременно с рабочим пулом.
-5. **Возврат.** Перевести новые ходы в `tips_only`. Остановить выдачу, дождаться возврата или истечения заданий, закрыть эпоху агента, подтвердить локальное освобождение. Восстановить прежний процесс и маршрут `legacy`. Сверить ID и историю. Миграции первой версии только расширяют схему. Откат не должен стирать реальные беседы.
-6. **Следующий регион.** Задать пороги по отдельным регионам и минимум независимых операторов. Провести нагрузочную проверку при двойном целевом пике, потерю узла и целого домена отказа, восстановление из копии и сверку удалений. До допуска реальных пользователей согласовать правила обращения с данными, языки поддержки и дежурство.
+1. **Baseline.** Keep current Guide routing. Measure durations and concurrent attempts. Compare the new scheduler using synthetic metadata without duplicating live requests.
+2. **Isolated validation.** Use a separate test server and database, two simulators and then two independent trusted devices. Check restarts, limits and cleanup. Track usage without awarding points.
+3. **Internal pilot.** Add a `legacy | compute | tips_only` switch. Choose per conversation and pin per turn. Dedicate a host or drain its previous handler first. Never poll both routes for one resource group.
+4. **Limited release after separate approval.** Verify backup and restore. Migrate whole sessions in stages such as 5%, 25% and 100%. Without physically distinct capacity, switch through `tips_only`. A single host cannot run both pilot and production pools concurrently.
+5. **Rollback.** Route new turns to `tips_only`. Stop dispatch, drain or expire jobs, close the agent epoch and confirm local release. Restore the previous process and `legacy` route. Reconcile IDs and history. Use additive migrations only and preserve real conversations.
+6. **Next region.** Set regional thresholds and a minimum number of independent operators. Test twice peak load, node and failure-domain loss, backup restore and deletion reconciliation. Agree on data handling, support languages and on-call coverage before admitting real users.
 
-### До начала публичного пилота выбрать
+### Decisions before a public pilot
 
-- Второй независимый хост и владельца, которому допустимо передавать контекст Guide по действующему уведомлению.
-- Площадку и регион PostgreSQL, размер бюджета, допустимое время восстановления и потери данных. Проверить изоляцию от существующего Registry, наличие резервных копий и возможность восстановления на тестовом контуре.
-- Кто отвечает за инциденты и отзыв установки. Кто утверждает ревизии моделей и правила модерации на каждом языке.
-- Считать ли подтверждённую реплику показателем интереса. На старте рекомендуется считать уникальный профиль один раз за персонажа и сутки, исключать подтверждённые самовзаимодействия и показывать анонимных посетителей отдельной группой. Такой показатель не даёт оснований автоматически выпускать токены.
+- Select a second independent host and owner permitted to receive Guide context under the current notice.
+- Choose PostgreSQL hosting, region, budget, recovery time and tolerated data loss. Verify Registry isolation, backups and restoration in a test environment.
+- Assign incident and revocation responsibility. Name approvers for model revisions and moderation rules in each language.
+- Decide whether acknowledged replies measure interest. Initially count unique profiles once per character per day, exclude verified self-interactions and report anonymous guests separately. This metric alone cannot justify automatic token issuance.

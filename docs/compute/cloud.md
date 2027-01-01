@@ -1,71 +1,71 @@
-# Ekza Compute · резервные мощности
+# Ekza Compute · Cloud fallback
 
-[Общая архитектура](README.md) · [Протокол](protocol.md) · [Экономика](economy.md) · [Две физические машины](hardware.md)
+[Architecture](README.md) · [Protocol](protocol.md) · [Economy](economy.md) · [Two physical machines](hardware.md)
 
-Первый сценарий — разговор с Orbit Kitten. Автор разрешает резервное исполнение в облаке, задаёт лимит и выбирает допустимую модель. Если основной исполнитель потерян, следующую допустимую попытку получает облако. После восстановления основной машины следующие реплики снова обслуживаются локально. Память остаётся в Guide. При отсутствии разрешения или бюджета остаётся обычная локальная подсказка.
+Orbit Kitten chat is the first use case. The creator opts into cloud fallback, sets a limit and selects an allowed model. If the primary worker drops out, the cloud takes the next eligible attempt. Subsequent turns return to the primary when it recovers. Guide retains memory. Without permission or budget, guests get a local hint.
 
-## Этапы
+## Roadmap
 
-1. **Runpod в изолированном пилоте.** Подключить очередь Serverless как второй исполнитель существующего Rust Compute. Сохранить профиль модели, проверку ответа, один срок задания, один резерв за реплику и одного победителя. Тестировать через локальную имитацию HTTP, без ключей и аренды.
-2. **Проверка на котике.** В одной временной комнате проверить обычную реплику, потерю основной машины перед приёмом работы и восстановление. Подтвердить по событиям Room, истории Kepos и проводкам PostgreSQL, что гостю виден один ответ и повторная попытка не оплачена дважды. Отдельно проверить отмену, задержки и исчерпание бюджета.
-3. **Контрольный облачный запуск.** После отдельного согласия проверить условия использования и обработки данных, цену, модель и образ обработчика. Создать изолированный endpoint с минимумом ноль и максимумом один исполнитель, коротким простоем и внешним ограничением расходов. Использовать только синтетический диалог. Сверить фактическую стоимость и удаление ресурсов с API. Измерить отдельно холодный и прогретый запуск.
-4. **Управление ресурсами.** Ввести записи аренды с владельцем в Hub, провайдером, внешним ID, сроком и лимитом. Хранить операции создания, остановки, удаления и сверки в журнале. Повторять сверку после перезапуска, проверять оставшиеся диски. Сомнительный результат создания блокирует повторную покупку до выяснения состояния.
-5. **Панель Hub.** Дать владельцу выбор личных, общественных и управляемых мощностей, разрешение на резерв, список персонажей и отдельный выключатель. Показать фактического исполнителя, доступность, время до ответа, принятые реплики, затраты на повторы и остаток бюджета.
-6. **Внешний API.** После ограниченного пилота открыть те же операции для сторонних приложений с отдельными правами проекта, квотами, ключами идемпотентности и журналом действий. Рендеринг добавляется отдельным профилем со своим критерием приёмки.
+1. **Isolated Runpod pilot.** Add a Serverless queue as a second worker in Rust Compute. Keep the model profile, response validation, one deadline, one reservation per turn and a single winner. Test with a local HTTP simulator without credentials or rentals.
+2. **Kitten drill.** In a temporary room, test a normal turn, primary failure before acceptance and recovery. Verify a single visible reply and a single charge across retries using Room events, Kepos history and PostgreSQL entries. Test cancellation, delays and exhausted budgets separately.
+3. **Controlled cloud run.** With separate approval, check service and data terms, pricing, model and handler image. Use an isolated endpoint with zero to one worker, a short idle timeout and an external spending cap. Send only synthetic dialogue. Verify costs and resource deletion through the API. Measure cold and warm starts separately.
+4. **Resource management.** Record the Hub owner, provider, external ID, expiry and limit for each rental. Log creation, stop, deletion and reconciliation. Reconcile after restart and check for leftover disks. An uncertain creation outcome blocks another purchase until resolved.
+5. **Hub dashboard.** Let owners choose personal, community or managed capacity, enable fallback, review characters and disable service independently. Show the actual worker, availability, latency, accepted turns, retry costs and remaining budget.
+6. **External API.** After a limited pilot, expose the same operations with project permissions, quotas, idempotency keys and an audit log. Rendering gets its own profile and acceptance criteria.
 
-## Границы
+## Boundaries
 
-- Поставщик вычислений и способ оплаты выбираются раздельно. Подключение кошелька не разрешает передачу диалогов в облако. Личные задания и история из других диалогов туда не уходят. Для реальных гостей нужны явное разрешение на обработку и проверка политики хранения.
-- Один заказ может породить несколько попыток. Бюджет клиента списывается один раз по факту публикации. Реальные затраты провайдера учитываются отдельно, включая незавершённые попытки, загрузку модели, простой и хранение. Отмена HTTP-запроса не доказывает остановку начислений. Неясная стоимость остаётся в резерве до сверки.
-- Аренда под учётной записью Ekza принадлежит Ekza у провайдера. Hub хранит право использования в проекте. Для аренды на собственном аккаунте клиента нужен отдельный разрешённый способ подключения. Прямую перепродажу и передачу управления проверяем с поставщиком до запуска.
-- У сервиса нет права подменять согласованный профиль другой моделью. Готовность подтверждается проверкой конкретной сборки. Истечение срока после фактического начала генерации может оставить гостю только подсказку. Результат с просроченным назначением не публикуется.
-- Метрики пилота разделяются по источникам. Имитатор, локальный GPU и арендованный GPU учитываются отдельно. Успех теста на имитаторе не подтверждает доступность, скорость или цену Runpod.
+- Select compute providers and payment methods independently. Connecting a wallet grants no permission to share conversations. Exclude private jobs and history from other conversations. Real guests require explicit processing consent and a retention policy review.
+- A request can have multiple attempts. Charge the client once on publication. Track provider costs separately, including incomplete attempts, model loading, idle time and storage. Cancelling HTTP may leave charges running. Hold uncertain costs until reconciliation.
+- Ekza owns provider rentals under its account. Hub records project usage rights. Rentals under a customer's account require a separate authorized connection. Confirm resale and control transfer terms with the provider before launch.
+- Keep the agreed model profile and verify the exact build before marking a worker ready. If time runs out after generation starts, the guest may only get a hint. Never publish results from an expired assignment.
+- Report simulator, local GPU and rental metrics separately. Simulator results give no evidence of real Runpod availability, performance or price.
 
-## Критерии первого запуска
+## First-run acceptance criteria
 
-Три доставленные реплики по порядку, без дублей. Публикация через резерв только при недоступности основной машины. Локальная подсказка не расходует бюджет. Проверки на тестовых данных не затрагивают рабочие очереди и не требуют изменения Rust-протокола. До проверки на инфраструктуре провайдера доступен только локальный сценарий.
+Deliver three replies in order without duplicates. Publish via fallback only when the primary is unavailable. Local hints are free. Synthetic tests leave production queues untouched and require no Rust protocol changes. Only the local scenario is available pending provider validation.
 
-[Очередь Runpod](https://docs.runpod.io/serverless/endpoints/send-requests) · [Стоимость Serverless](https://docs.runpod.io/serverless/pricing) · [Управление endpoint](https://docs.runpod.io/api-reference-v2/serverless/create-a-serverless-endpoint)
+[Runpod queue](https://docs.runpod.io/serverless/endpoints/send-requests) · [Serverless pricing](https://docs.runpod.io/serverless/pricing) · [Endpoint management](https://docs.runpod.io/api-reference-v2/serverless/create-a-serverless-endpoint)
 
-## Как повторить проверку
+## Reproduce the test
 
-Из корня Space с Node.js 24 и [предварительно собранными зависимостями пилота](pilot.md) запустите следующие команды. Для проверки адаптера достаточно Node.js. Для комнаты нужны также готовые бинарники Room, Compute, Kepos и Docker с локальным образом PostgreSQL 17.
+Run from the Space root with Node.js 24 and [prebuilt pilot dependencies](pilot.md). The adapter test needs only Node.js. The room also requires Room, Compute and Kepos binaries, Docker and a local PostgreSQL 17 image.
 
 ```sh
 node --test scripts/testing/runpod.test.mjs
 npm run gpu:failover
 ```
 
-По умолчанию обе генерации имитируются. Чтобы проверить реальную основную карту, выберите согласованный порт Ollama на 127.0.0.1. Для удалённой машины можно использовать временный SSH-туннель с проверенным ключом хоста и привязкой порта только к loopback. Укажите свободный локальный порт вместо 11434. Проверьте доступность устройства и соответствие [закреплённой сборке Gemma](../../scripts/teachers/model.mjs). Не запускайте тест одновременно с несовместимыми нагрузками.
+Both workers are simulated by default. To use a physical primary, select an approved Ollama port on 127.0.0.1. For a remote machine, use a temporary loopback-only SSH tunnel with a verified host key. Substitute a free local port for 11434. Verify device availability and the [pinned Gemma build](../../scripts/teachers/model.mjs). Avoid conflicting workloads.
 
 ```sh
 npm run gpu:failover -- --primary-port 11434
 ```
 
-Порт относится только к основному исполнителю. [Имитатор Runpod](../../scripts/testing/compute-pair/runpod.mjs) работает в обоих вариантах на 127.0.0.1 с одноразовым тестовым ключом. У команды нет переключателя на платный режим, она не читает ключ Runpod. Не задавайте параметры других пилотов, включая экспорт отчёта, общий менеджер и донорский режим. Тест использует отдельные временные слоты, синтетического гостя, настоящие Room, Guide, Kepos, Compute и одноразовую БД. Никаких публичных выплат и экспорта тестового оператора в блокчейн.
+The port applies only to the primary. The [Runpod simulator](../../scripts/testing/compute-pair/runpod.mjs) runs on 127.0.0.1 with a disposable test key in both cases. The command has no paid mode and reads no Runpod key. Leave other pilot settings unset, including report export, shared manager and donation mode. The test uses isolated temporary slots, a synthetic guest, real Room, Guide, Kepos and Compute services and a disposable database. It makes no public payouts or on-chain exports of the test operator.
 
-### Что именно переключается
+### What switches
 
-[Сценарий](../../scripts/testing/compute-pair/kitten-cloud.mjs) задаёт в тестовой БД два прогноза длительности, 3500 и 6500 мс. Это параметры сценария. Диспетчер выбирает более быстрого готового исполнителя. После первой реплики сценарий прерывает тестового агента при получении второго предложения до его подтверждения. Через окно в 800 мс Compute передаёт это же задание резерву. Отдельная попытка получает новый номер в рамках прежнего срока и прежнего резерва. Назначение выбирает Rust, тест не переписывает победителя в БД.
+The [scenario](../../scripts/testing/compute-pair/kitten-cloud.mjs) sets two estimated durations in the test database, 3500 and 6500 ms. The scheduler selects the faster ready worker. After turn one the test interrupts the primary upon receiving the second offer, before acknowledgment. After 800 ms Compute offers the same job to the fallback with a new attempt number, the original deadline and the same reservation. Rust selects the winner without database overrides.
 
-После истечения старой сессии (15 секунд с последнего сигнала) сценарий вновь регистрирует основного агента и дожидается готовности. Облако по-прежнему может принять ещё одно задание. Третья реплика проверяет выбор основной карты и наличие ответа резерва в контексте. Время переподключения не входит во время третьей реплики. Сценарий не отключает питание или рабочие службы. Потеря связи после начала генерации остаётся отдельным [ограничением диспетчера](hardware.md#2026-12-31-drill).
+Once the old session expires (15 seconds after the last heartbeat), the scenario registers the primary again and waits for readiness. The cloud still has capacity for one job. Turn three verifies primary selection and inclusion of the fallback reply in context. Reconnection time is excluded from turn three. Power and production services remain on. Disconnection after generation starts is a separate [scheduler limitation](hardware.md#2026-12-31-drill).
 
-### Граница адаптера
+### Adapter boundary
 
-[Клиент очереди](../../scripts/gpu/cloud/runpod.mjs) использует один POST `/run`, запросы `/status/{id}` и попытку `/cancel/{id}` при прерывании. Если ID неизвестен, повторное создание задания запрещено. Запрос содержит только профиль, идентификатор сборки и синтетический контекст. Используется [контракт обработчика Guide](../../scripts/gpu/cloud/guide.mjs) для собственного endpoint, с теми же правилами ответа и лимитами токенов. Готовая публичная модель с другим форматом ответа сюда не подключается.
+The [queue client](../../scripts/gpu/cloud/runpod.mjs) sends one POST to `/run`, polls `/status/{id}` and tries `/cancel/{id}` on interruption. Never resubmit if the ID is unknown. The request carries only the profile, build ID and synthetic context. A custom endpoint must implement the [Guide handler contract](../../scripts/gpu/cloud/guide.mjs) with the same reply rules and token limits. Public models with a different response format are incompatible.
 
-Пилот разрешает одну одновременную генерацию и до двух обращений за процесс. Доступный лимит уменьшается до отправки и не восстанавливается после неоднозначного сбоя. Это локальная защита от лишних запросов. Денежный бюджет провайдера и постоянный журнал расходов относятся к следующему этапу.
+The pilot permits one concurrent generation and up to two requests per process. Deduct capacity before sending and keep it deducted after ambiguous failures. This local guard limits requests. A provider spending cap and persistent expense ledger are future work.
 
-## Результат 1 января 2027
+## Results on January 1, 2027
 
-Один запуск с реальной RTX 4070, локальной Gemma 4 Q4 и имитатором Runpod. Показаны измерения одного синтетического диалога. Время чата считается от запроса гостя с получением билета до получения ответа в Room.
+One synthetic conversation using a physical RTX 4070, local Gemma 4 Q4 and simulated Runpod. Chat latency runs from the guest request, including ticket acquisition, to receipt in Room.
 
-| Реплика | Исполнитель | Выполнение адаптера | До ответа в чате | Вход / выход, токены |
+| Turn | Worker | Adapter time | Chat latency | Input / output tokens |
 | --- | --- | ---: | ---: | ---: |
-| 1 | RTX 4070 | 4542 мс | 4887 мс | 490 / 54 |
-| 2 | Локальный имитатор Runpod | 128 мс | 1121 мс | Заданы тестом |
-| 3 | RTX 4070 | 5240 мс | 5597 мс | 563 / 49 |
+| 1 | RTX 4070 | 4542 ms | 4887 ms | 490 / 54 |
+| 2 | Local Runpod simulator | 128 ms | 1121 ms | Test fixture |
+| 3 | RTX 4070 | 5240 ms | 5597 ms | 563 / 49 |
 
-Память модели на видеокарте составила 7223 МиБ. Наблюдаемый пик загрузки всей карты составил 96%. Эти данные не измеряют производительность реального облака.
+The model occupied 7223 MiB of GPU memory. Peak whole-device utilization reached 96%. These figures describe the local test only.
 
-В журнале четыре попытки, три уникальные доставки и три списания даже при повторных подтверждениях. Тестовые начисления составили 1800 основной машине, 900 имитатору и 300 протоколу. Подсказка про лес прошла бесплатно. Внешних вызовов Runpod и затрат на аренду не было.
+The ledger recorded four attempts, three unique deliveries and three charges despite repeated acknowledgments. Test credits totaled 1800 for the primary, 900 for the simulator and 300 for the protocol. The forest hint was free. There were no external Runpod calls or rental costs.

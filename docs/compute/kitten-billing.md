@@ -1,12 +1,12 @@
-# Orbit Kitten · пробный расчёт
+# Orbit Kitten · Trial settlement
 
-[План экономики](economy.md) · [Запуск Compute](pilot.md) · [Программа Devnet и кранк](https://github.com/ekza-space/solana-ekza-compute)
+[Economy plan](economy.md) · [Run Compute](pilot.md) · [Devnet program and crank](https://github.com/ekza-space/solana-ekza-compute)
 
-Эксперимент использует одну временную базу PostgreSQL на запуск. Гость отправляет сообщение в локальную комнату. Guide обрабатывает запрос через Kepos и Compute. Котик отвечает в общий чат. После события публикации журнал начисляет тестовые единицы оператору победившей попытки и Ekza. Чат на сайте, рабочие балансы и мобильные клиенты не затрагиваются.
+Each run uses a temporary PostgreSQL database. A guest writes to a local room. Guide processes the request through Kepos and Compute, and Kitten replies in public chat. On publication, the ledger credits test units to the winning operator and Ekza. Live chat, production balances and mobile clients remain untouched.
 
-## Запуск
+## Run
 
-Нужны зависимости Space, Node 24, локальный Docker с образом `postgres:17-alpine`, бинарник Kepos NPC и два собранных бинарника из соседнего репозитория сервера. Точные версии и подготовка описаны в [инструкции пилота](pilot.md). При нестандартном размещении Kepos задай `EKZA_NPC_BINARY` абсолютным путём к доверенному локальному бинарнику.
+Install Space dependencies, Node 24, local Docker with `postgres:17-alpine`, Kepos NPC and two binaries built from the sibling server repository. See the [pilot instructions](pilot.md) for exact versions and setup. For a custom Kepos location, set `EKZA_NPC_BINARY` to the absolute path of a trusted local binary.
 
 ```sh
 node --test scripts/testing/kitten-billing.integration.mjs
@@ -15,66 +15,66 @@ EKZA_KITTEN_REPORT="$dir/kitten.json" node --test scripts/testing/compute-pilot.
 cat "$dir/kitten.json"
 ```
 
-Первая проверка воспроизводит исчерпание бюджета, повтор назначения, перезапуск, отзыв, истечение срока и защиту журнала. Во второй участвуют две сессии, настоящий сервер комнат, Kepos и два детерминированных исполнителя. Ожидается три оплаченных тестовых публикации и возврат одного резерва. Назначение операторов может меняться.
+The first check exercises budget exhaustion, reassignment, restart, revocation, expiry and ledger protection. The second uses two sessions, the real room server, Kepos and two deterministic workers. Expect three billed test publications and one released reservation. Operator assignments can vary.
 
-Для живой проверки на **одной** GPU с уже установленной локальной моделью Ollama можно запустить отдельный эксперимент. Сервис работает на 127.0.0.1:11434. Временный профиль пилота не подтверждает совместимость этой модели с рабочим профилем. Используется стандартный захват слота Guide.
+For a live check on **one** GPU with a locally installed Ollama model, run a separate experiment. The service listens at 127.0.0.1:11434. The temporary profile establishes no production compatibility. Standard Guide slot acquisition applies.
 
 ```sh
 EKZA_KITTEN_LOCAL_MODEL=gemma3:4b EKZA_KITTEN_REPORT="$dir/local.json" \
   node --test scripts/testing/compute-pilot.integration.mjs
 ```
 
-Тест ждёт публикацию одного ответа модели, дважды подтверждает получение и спрашивает дорогу в лес. Подсказка бесплатна. Файл результата создаётся только по указанному пути, с правами 0600 и без перезаписи. Данные и тестовые служебные ключи удаляются вместе с временным окружением.
+The test waits for one published model reply, acknowledges delivery twice and asks for directions to the forest. The hint is free. The result file is created only at the requested path with mode 0600 and no overwrite. Temporary data and service keys disappear with the test environment.
 
-## Сверка
+## Reconciliation
 
-[SQL](../../scripts/characters/billing/kitten.sql) принимает только явно помеченную пустую базу `ekza_compute_pilot`. Триггеры находятся в транзакции соответствующего события. Схема предназначена только для тестов. При ошибке триггера откатится и событие Compute.
+The [SQL](../../scripts/characters/billing/kitten.sql) accepts only an explicitly marked empty `ekza_compute_pilot` database. Each trigger runs in its event transaction. Trigger failure rolls back the Compute event too. This schema is for tests only.
 
-- Тестовый бюджет — 5 000 000 целых единиц. Один ответ резервирует 1 000 на задание, независимо от количества попыток. Единица равна одной миллионной демонстрационного актива. Денежной стоимости у актива нет.
-- В теневом режиме без средств задание помечается `unfunded` без списания. Настоящее платное исполнение потребует проверки доступного остатка до выдачи работы.
-- `committed` связывает ответ с победителем. Только `published` переводит 900 в пользу оператора и 100 в пользу Ekza. Повторный ACK не влияет на деньги. Коэффициенты зафиксированы на весь эксперимент.
-- Отмена, отклонение и отказ освобождают резерв. В спорных случаях `reconcile()` освобождает его по истечении суток после дедлайна. До этого `seal()` откажется закрывать незавершённый период.
-- При закрытии сумма выплат, комиссии и остатка должна равняться исходному бюджету. Финансовые записи не содержат переписки и не удаляются каскадно при очистке временных заданий. Сам тестовый контейнер после проверки уничтожается.
+- The budget starts at 5,000,000 integer units. Each reply reserves 1,000 per job across all attempts. One unit represents one millionth of a demo asset with no monetary value.
+- In shadow mode insufficient funds mark the job `unfunded` without a debit. Paid execution requires a balance check before dispatch.
+- `committed` binds the reply to its winner. Only `published` credits 900 to the operator and 100 to Ekza. Repeat ACKs have no financial effect. Rates stay fixed throughout the experiment.
+- Cancellation, rejection and failure release reservations. In ambiguous cases `reconcile()` releases the hold one day after the deadline. Until then `seal()` refuses to close an incomplete period.
+- At close, payouts plus fees and remaining funds must equal the initial budget. Ledger records exclude conversations and survive cascading cleanup of temporary jobs. The test container is destroyed after verification.
 
-## Проверка с Solana
+## Solana verification
 
-Кранк — отдельная команда, которую можно запускать по расписанию. Она сверяет идентификатор периода, бюджет и накопленные счётчики с программой. Кошельки плательщика и кранка не нужны Space. В сводке только период, фиксированное имя агента, суммы и два условных идентификатора операторов. Сводка сама по себе не даёт прав списания.
+The crank is a separate schedulable command. It reconciles the period ID, budget and cumulative counters with the program. Space needs neither wallet. The summary contains only the period, a fixed agent name, amounts and two placeholder operator IDs. It grants no debit authority.
 
-Воспроизвести закрытый период на тестовом активе можно по [инструкции контракта](https://github.com/ekza-space/solana-ekza-compute#readme). Сейчас депозит создаётся при воспроизведении уже закрытого эксперимента. Для полноценной предоплаты нужны подтверждённое открытие периода до запуска задач, привязка получателей к Hub, сохранение итога сверки в рабочем журнале и механизм оспаривания. Кранк пока доверенный. В коммерческом режиме эмиссия вознаграждений и конвертация кредитов отключены.
+Follow the [contract instructions](https://github.com/ekza-space/solana-ekza-compute#readme) to replay a closed period with test assets. Today the replay creates the deposit after the experiment closes. Prepayment requires confirmed opening before dispatch, Hub recipient binding, a persistent reconciliation record and a dispute process. The crank remains trusted. Commercial mode disables reward issuance and credit conversion.
 
-## Результат Devnet 31 декабря 2026 года
+## Devnet results on December 31, 2026
 
-Оба тестовых периода закрыты. Один ответ локальной Gemma обошёлся в 1 000 минимальных тестовых единиц, из них 900 зачислено оператору и 100 в пользу Ekza. На двух имитаторах три публикации дали 1 800 первому, 900 второму и 300 в пользу Ekza. Из двух депозитов по 5 000 000 вернулось 4 999 000 и 4 997 000. Повтор транзакции не поменял баланс.
+Both periods closed. A local Gemma reply cost 1,000 base test units, with 900 for the operator and 100 for Ekza. Three simulated publications paid 1,800 and 900 to the two operators and 300 to Ekza. Two deposits of 5,000,000 returned 4,999,000 and 4,997,000. Transaction replay left balances unchanged.
 
-[Подписи и результаты](https://github.com/ekza-space/solana-ekza-compute/blob/main/deployments/devnet.json) можно проверить в репозитории программы командой `npm run verify:devnet` после `npm ci --ignore-scripts`. Для сверки достаточно чтения сети без кошелька. Сеть не подтверждает происхождение ответа. Выполнение проверяет Compute, а кранк отвечает за достоверность счётчиков.
+Verify [signatures and results](https://github.com/ekza-space/solana-ekza-compute/blob/main/deployments/devnet.json) in the program repository with `npm ci --ignore-scripts` followed by `npm run verify:devnet`. Read-only network access suffices without a wallet. Compute verifies execution and the crank vouches for counters. The network cannot attest to reply provenance.
 
-Тестовый расчёт обоих периодов обошёлся в 5 000 лампортов за транзакцию расчёта. Каждый закрытый бюджет оставляет 952 750 лампортов на отдельном счёте для защиты от повторов. Перед расширением стоит проверить повторное использование счёта спонсора и агента с монотонным номером периода и архивом закрытых квитанций.
+Each settlement transaction cost 5,000 lamports. Each closed budget leaves 952,750 lamports in a separate replay protection account. Before scaling, evaluate reusing a sponsor-agent account with a monotonic period number and an archive of closed receipts.
 
 
-## Режимы подключения в эксперименте
+## Experimental connection modes
 
-Выберите один режим на запуск. Без аргументов `npm run gpu:pilot` включает личный режим. Команда не меняет настройки работающих узлов. Для двух общих режимов используются одноразовая база, локальный сервер комнат и тестовые участники из описания выше.
+Choose one mode per run. Bare `npm run gpu:pilot` selects personal mode. Running node settings stay unchanged. Both shared modes use the disposable database, local room server and test participants above.
 
-| Команда | Какие задания принимает | Расчёт |
+| Command | Accepted jobs | Settlement |
 | --- | --- | --- |
-| `npm run gpu:pilot -- personal` | Только локальные запросы владельца через менеджер GPU | Без регистрации в Compute, денег и наград |
-| `npm run gpu:pilot -- commercial` | Тестовый пул Orbit Kitten | 900 оператору, 100 комиссии за публикацию, без минтинга |
-| `npm run gpu:pilot -- donation` | Тестовый пул Orbit Kitten | Нулевой расход спонсора, после подтверждения гостем учитывается вклад |
+| `npm run gpu:pilot -- personal` | Owner's local requests through GPU Manager only | No Compute registration, charges or rewards |
+| `npm run gpu:pilot -- commercial` | Orbit Kitten test pool | 900 to the operator and 100 in fees per publication, no minting |
+| `npm run gpu:pilot -- donation` | Orbit Kitten test pool | Zero sponsor spend, contribution counted after guest acknowledgment |
 
-Личный режим держит локальный слот до остановки через Ctrl+C. В другом терминале запустите клиент владельца с `EKZA_GPU_SHARED=1`. Менеджер ограничивает клиентов Ekza, использующих этот слот. Он не меняет системные настройки Ollama.
+Personal mode holds a local slot until Ctrl+C. Start the owner client with `EKZA_GPU_SHARED=1` in another terminal. The manager limits Ekza clients sharing that slot and leaves system Ollama settings unchanged.
 
-В общих режимах команда выполняет проверку и выходит. По умолчанию работают два имитатора. Укажите установленную модель Ollama для одного реального локального исполнителя.
+Shared modes run a check and exit. The default uses two simulators. Specify an installed Ollama model to use one physical local worker.
 
 ```sh
 dir=$(mktemp -d)
 EKZA_KITTEN_LOCAL_MODEL=gemma3:4b EKZA_KITTEN_REPORT="$dir/donation.json"   npm run gpu:pilot -- donation
 ```
 
-Коммерческий и донорский журналы взаимоисключающие. Режим зафиксирован для всего изолированного пула до подключения первого исполнителя. Смешанные пулы и смена тарифа посреди задания не поддерживаются. Для рабочего планировщика потребуется связывать режим с разрешением каждой установки до выдачи запроса и требовать согласия на переход к платному исполнению.
+Commercial and donation ledgers are mutually exclusive. The isolated pool fixes its mode before the first worker joins. Mixed pools and mid-job rate changes are unsupported. Production scheduling must bind each installation's permission to the mode before dispatch and require consent for paid execution.
 
-Донорский отчёт `ekza.kitten.donation/v1` содержит только период, тестовые обозначения героя, автора и счётчики операторов. В него попадают ответы победившей попытки после публикации и подтверждения от инициатора до закрытия периода. Повторные и запоздавшие подтверждения ничего не добавляют. Авторизация посетителей и защита от сговора в пилоте отсутствуют. Отчёт не даёт прав выпуска, Git-репозиторий Space не получает ключей. Запуск теста не отправляет транзакции.
+The `ekza.kitten.donation/v1` report contains only the period, test character and creator identifiers and operator counters. It counts winning replies published and acknowledged by the requester before close. Duplicate and late acknowledgments add nothing. The pilot lacks visitor authentication and collusion protection. Reports grant no mint authority. Space receives no keys and the test sends no transactions.
 
 
-## Сверка донорского минта
+## Verify the donation mint
 
-Два запуска с локальной Gemma дали две публикации с подтверждением. В [отдельном эксперименте Devnet](https://github.com/ekza-space/solana-ekza-compute/blob/main/deployments/donation.json) доверенный клиент зафиксировал именно эти отчёты и за каждый начислил 0,50 оператору и 0,50 автору котика. Гости и оба адреса получателей тестовые. После второго начисления право минта отозвано. Новые отчёты не вызывают автоматическую эмиссию. Для проверки запустите в репозитории программы `npm run rewards -- --devnet --verify` без ключей.
+Two local Gemma runs produced two acknowledged publications. In a [separate Devnet experiment](https://github.com/ekza-space/solana-ekza-compute/blob/main/deployments/donation.json), a trusted client recorded these exact reports and credited 0.50 each to the operator and Kitten creator per report. Guests and both recipient addresses were test fixtures. Mint authority was revoked after the second credit. Further reports trigger no automatic issuance. Run `npm run rewards -- --devnet --verify` without keys in the program repository.
