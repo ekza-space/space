@@ -12,7 +12,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { gates, overhead, type HallSession } from "./navigation";
 import { islandCollider, openBridges } from "./islands";
 import { LightCycle } from "./lightCycle";
-import { clearOfDisplay, firZ, stableZ, type Season } from "./season";
+import { Theatre } from "../nativity/Theatre";
+import { clearOfDisplay, stageCenter, stageDepth, stageX, type Season } from "./season";
 import { MeadowScene } from "./MeadowScene";
 import { IslandScenery } from "./IslandScenery";
 import GateSurfaces from "./GateSurfaces";
@@ -236,9 +237,9 @@ function DisplayBarriers({ session, season }: { session: HallSession; season: Se
   });
   if (!active) return null;
   return <RigidBody type="fixed" colliders={false}>
-    <CylinderCollider args={[3, 2.48]} position={[0, 3.8, firZ(season)]} friction={0} />
-    {season === "christmas" &&
-      <CuboidCollider args={[2.5, 1.56, 1.32]} position={[0, 2.36, stableZ]} friction={0} />}
+    {season === "christmas"
+      ? <CuboidCollider args={[stageX, 1.56, stageDepth]} position={[0, 2.36, stageCenter]} friction={0} />
+      : <CylinderCollider args={[3, 2.48]} position={[0, 3.8, 0]} friction={0} />}
   </RigidBody>;
 }
 
@@ -249,7 +250,7 @@ export default function HallScene({
 }: HallSceneProps) {
   const [model, physics] = useLoader(GLTFLoader, [modelUrl, collisionUrl], loader => loader.setMeshoptDecoder(MeshoptDecoder));
   const { rapier } = useRapier();
-  const { season } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { season, story } = useSyncExternalStore(session.subscribe, session.snapshot);
   const colliders = useMemo(() => [
     collider(physics.nodes.Walkable as Mesh, false),
     collider(physics.nodes.Barriers as Mesh, true),
@@ -278,7 +279,7 @@ export default function HallScene({
     {HallResidents && guide && <Suspense fallback={null}>
       <HallResidents session={session} cycle={cycle} enabled={enabled && !guide.hidden} mobile={mobile} />
     </Suspense>}
-    <MeadowScene cycle={cycle} session={session} mobile={mobile} grassInstances={grassInstances} visibleGrass={visibleGrass} />
+    <MeadowScene interactive={enabled} cycle={cycle} session={session} mobile={mobile} grassInstances={grassInstances} visibleGrass={visibleGrass} />
     <GateSurfaces daylight={cycle.daylight} session={session} enabled={enabled} mobile={mobile} />
     <RigidBody type="fixed" colliders={false}>
       {colliders.map((args, i) => <TrimeshCollider key={i} args={args} friction={0}
@@ -286,5 +287,6 @@ export default function HallScene({
     </RigidBody>
     {season !== "meadow" && <DisplayBarriers key={season} session={session} season={season} />}
     <Shadow followTarget={followTarget} />
+    {story && <Theatre story={story} mobile={mobile} />}
   </>;
 }

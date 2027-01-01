@@ -1,5 +1,6 @@
 import { readLightMode, saveLightMode, type LightMode } from "./lightCycle";
-import { readStyle, saveStyle, seasonFor, type HallStyle } from "./season";
+import { Screening, type Speaker } from "../nativity/model";
+import { readStyle, saveStyle, themeAt, type HallStyle } from "./season";
 import { tr } from "../../i18n";
 import layout from "./layout.json";
 import type { Vector3Tuple } from "../../engine/types";
@@ -93,7 +94,7 @@ function discovered(): Gate[] {
   return [];
 }
 
-type View = ReturnType<typeof readStyle> & { lightMode: LightMode; explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
+type View = ReturnType<typeof readStyle> & { story?: Screening; lightMode: LightMode; explored: Gate[]; map: boolean; first: boolean; near: Gate | null; preview: Gate | null; revision: number };
 export class HallSession {
   private state: View = { ...readStyle(), lightMode: readLightMode(), explored: discovered(), map: false, first: false, near: null, preview: null, revision: 0 };
   private listeners = new Set<() => void>();
@@ -127,13 +128,20 @@ export class HallSession {
     saveLightMode(lightMode);
   }
   setStyle(style: HallStyle, snow = this.state.snow) {
-    this.patch({ style, snow, season: seasonFor(style) });
+    this.patch({ style, snow, ...themeAt(style, new Date()), story: undefined });
     saveStyle(style, snow);
   }
   refreshSeason(date: Date) {
-    const season = seasonFor(this.state.style, date);
-    if (season !== this.state.season) this.patch({ season });
+    const { season, born } = themeAt(this.state.style, date);
+    if (season === this.state.season && born === this.state.born) return;
+    this.state.story?.setBorn(born);
+    this.patch({ season, born });
   }
+  openStory(speaker?: Speaker) {
+    if (this.state.season !== "christmas" || this.state.map || this.state.story) return;
+    this.patch({ story: new Screening(this.state.born, speaker) });
+  }
+  closeStory = () => this.patch({ story: undefined });
   map(map: boolean) { this.patch({ map }); }
   camera() { this.patch({ first: !this.state.first }); }
   discover(id: Gate) {

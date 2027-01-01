@@ -9,15 +9,15 @@ import { HallSky } from "./HallSky";
 import type { LightCycle } from "./lightCycle";
 import { growMeadow } from "./meadow";
 import { FestiveFir } from "./FestiveFir";
-import { Nativity } from "./Nativity";
+import { Tableau } from "../nativity/Tableau";
 import { Snowfall } from "./Snowfall";
-import { firZ, stableZ } from "./season";
+import { stableZ, stageCenter, stageDepth, stageX } from "./season";
 
 const grass = { width: 0.096, height: 0.245, joints: 3 };
 const compactGrass = { width: 0.132, height: 0.242, joints: 2 };
-type Props = { cycle: LightCycle; session: HallSession; mobile: boolean; grassInstances: number; visibleGrass: number; touring?: boolean };
-export function MeadowScene({ cycle, session, mobile, grassInstances, visibleGrass, touring = false }: Props) {
-  const { map, season, style, snow } = useSyncExternalStore(session.subscribe, session.snapshot);
+type Props = { cycle: LightCycle; session: HallSession; mobile: boolean; grassInstances: number; visibleGrass: number; interactive: boolean | "tour" };
+export function MeadowScene({ cycle, session, mobile, grassInstances, visibleGrass, interactive }: Props) {
+  const { map, season, born, snow, story } = useSyncExternalStore(session.subscribe, session.snapshot);
   const winter = season !== "meadow";
   const meadow = useMemo(() => growMeadow(mobile, winter), [mobile, winter]);
   const gl = useThree(s => s.gl);
@@ -27,15 +27,20 @@ export function MeadowScene({ cycle, session, mobile, grassInstances, visibleGra
     gl.shadowMap.needsUpdate = true;
   }, [gl, season, meadow]);
   useEffect(() => {
-    if (style !== "auto") return;
-    const check = () => session.refreshSeason(new Date());
-    const timer = window.setInterval(check, 60_000);
+    // Align with midnight in UTC and UTC+3, including tabs woken from sleep.
+    let timer: number;
+    const check = () => {
+      window.clearTimeout(timer);
+      session.refreshSeason(new Date());
+      timer = window.setTimeout(check, 60_000 - Date.now() % 60_000);
+    };
+    check();
     document.addEventListener("visibilitychange", check);
     return () => {
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [session, style]);
+  }, [session]);
   const reduced = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)"), []);
   useEffect(
     () => () => {
@@ -47,21 +52,20 @@ export function MeadowScene({ cycle, session, mobile, grassInstances, visibleGra
     [meadow],
   );
   useFrame(({ camera }, dt) => {
-    if (winter && !touring) {
+    if (winter && interactive !== "tour") {
       // Cut away decorations between the chase camera and the avatar.
       const [x, , z] = session.position;
       const dx = camera.position.x - x, dz = camera.position.z - z;
       if (fir.current) {
-        const offset = z - firZ(season);
-        const t = Math.max(0, Math.min(1, -(x * dx + offset * dz) / (dx * dx + dz * dz || 1)));
-        fir.current.visible = map || Math.hypot(x + t * dx, offset + t * dz) > 2.54;
+        const t = Math.max(0, Math.min(1, -(x * dx + z * dz) / (dx * dx + dz * dz || 1)));
+        fir.current.visible = map || Math.hypot(x + t * dx, z + t * dz) > 2.54;
       }
       if (stable.current) {
         // Test the camera segment against the rectangular footprint, including the corners.
-        const mx = x + dx / 2, mz = z - stableZ + dz / 2;
-        stable.current.visible = map || Math.abs(mx) > 2.55 + Math.abs(dx) / 2 ||
-          Math.abs(mz) > 1.39 + Math.abs(dz) / 2 ||
-          Math.abs(mx * dz - mz * dx) > 2.55 * Math.abs(dz) + 1.39 * Math.abs(dx);
+        const mx = x + dx / 2, mz = z - stageCenter + dz / 2;
+        stable.current.visible = map || Math.abs(mx) > stageX + Math.abs(dx) / 2 ||
+          Math.abs(mz) > stageDepth + Math.abs(dz) / 2 ||
+          Math.abs(mx * dz - mz * dx) > stageX * Math.abs(dz) + stageDepth * Math.abs(dx);
       }
     }
     if (!meadow.air) return;
@@ -77,11 +81,12 @@ export function MeadowScene({ cycle, session, mobile, grassInstances, visibleGra
       <fog attach="fog" args={["#ffedd4", map ? 300 : 29, map ? 400 : 126]} />
       {!map && <HallSky cycle={cycle} winter={winter} />}
       <primitive object={meadow.root} dispose={null} />
-      {winter && <group ref={fir} position={[0, .81, firZ(season)]}>
+      {season === "new-year" && <group ref={fir} position={[0, .81, 0]}>
         <FestiveFir cycle={cycle} mobile={mobile} />
       </group>}
-      {season === "christmas" && <group ref={stable} position={[0, .81, stableZ]}>
-        <Nativity cycle={cycle} mobile={mobile} />
+      {season === "christmas" && !story && <group ref={stable} position={[0, .81, stableZ]}>
+        <Tableau cycle={cycle} mobile={mobile} born={born}
+          onSelect={interactive !== true || map ? undefined : who => session.openStory(who)} />
       </group>}
       {winter && snow && !map && <Snowfall mobile={mobile} />}
       {meadow.planting && <Suspense fallback={null}>

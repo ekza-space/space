@@ -317,7 +317,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   }, [hall, arrivalPeers, inHall, game?.arrive]);
   const hallView = useSyncExternalStore(hall.subscribe, hall.snapshot);
   const gamesOpen = inHall && hash === "#games";
-  const mapOpen = inHall && (hallView.map || gamesOpen);
+  const mapOpen = inHall && (hallView.map || gamesOpen || !!hallView.story);
   const controlsEnabled =
     showRoom && !mapOpen && !gameplayBlocked && !chatTyping && !roomDesignerOpen;
 

@@ -1,3 +1,4 @@
+import { Invitation, Story } from "../nativity/Story";
 import { HallAccount } from "./HallAccount";
 import { LightPicker } from "./LightPicker";
 import { LanguagePicker } from "../../i18n/LanguagePicker";
@@ -159,7 +160,7 @@ function MapView({ session, enter, library, facility }: { facility: () => void; 
 }
 
 export default function HallHud({ session, go, enabled, mobile, games, avatarPicker, studio, openProfile }: Props) {
-  const { map, first, near } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { map, first, near, season, story, born } = useSyncExternalStore(session.subscribe, session.snapshot);
   const store = useEngineInputStore();
   const { openStandalone } = useExperience();
   const [panel, setPanel] = useState<"servers">();
@@ -179,7 +180,7 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
     go(gameLink(gamesByGate[id]));
   };
   const enter = (id: Gate) => {
-    if (!enabled || game || panel || (games && id !== "Nightshift" && id !== "Omoba")) return;
+    if (story || !enabled || game || panel || (games && id !== "Nightshift" && id !== "Omoba")) return;
     releaseMovementInput(store);
     const { target } = routes[id];
     if (target.kind === "release") { setGame(id); return; }
@@ -209,10 +210,10 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
   useLayoutEffect(() => {
     releaseMovementInput(store);
     return () => releaseMovementInput(store);
-  }, [map, games, panel, store]);
+  }, [map, games, panel, store, story]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.repeat || e.altKey || e.metaKey || e.ctrlKey || !enabled || panel ||
+      if (story || e.defaultPrevented || e.repeat || e.altKey || e.metaKey || e.ctrlKey || !enabled || panel ||
         (e.target as HTMLElement)?.closest?.("input,textarea,[contenteditable=true]")) return;
       if (games) { if (e.key === "Escape") go(""); return; }
       if (e.code === "KeyG" && !map && near) play(near);
@@ -225,6 +226,7 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+  if (story) return <Story story={story} close={session.closeStory} />;
   if (games) return (
     <GameShelf
       play={play}
@@ -254,6 +256,8 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
         onClick={() => { releaseMovementInput(store); go("#planets"); }}>
         <Symbol name="Stellar"/> {tr("Planets")} <small>{tr("Rent free")}</small>
       </button>
+      {season === "christmas" && !near &&
+        <Invitation born={born} open={() => session.openStory()} />}
       {!mobile && <span className="hall-pill hall-sprint"><kbd>Shift</kbd> {tr("Sprint")}</span>}
       {near && <div className="hall-pill hall-enter" data-gate={near}>
       <button className="hall-main" onClick={() => enter(near)}

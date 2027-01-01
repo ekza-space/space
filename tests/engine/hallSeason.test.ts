@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HallSession } from "../../src/features/portal-hall/navigation";
-import { clearOfDisplay, firZ, readStyle, seasonFor, stableZ } from "../../src/features/portal-hall/season";
+import { clearOfDisplay, readStyle, seasonFor, stableZ } from "../../src/features/portal-hall/season";
 
-test("the holiday calendar includes both Christmas windows on the same UTC day worldwide", () => {
+test("each Christmas window opens simultaneously across devices", () => {
   for (const [date, expected] of [
     ["2026-12-14T23:59:59Z", "meadow"],
     ["2026-12-15T00:00:00Z", "new-year"],
@@ -11,9 +11,11 @@ test("the holiday calendar includes both Christmas windows on the same UTC day w
     ["2026-12-26T23:59:59Z", "christmas"],
     ["2026-12-27T00:00:00Z", "new-year"],
     ["2027-01-01T04:30:00+05:00", "new-year"],
-    ["2027-01-06T01:00:00+03:00", "new-year"],
+    ["2027-01-05T23:59:59+03:00", "new-year"],
+    ["2027-01-06T00:00:00+03:00", "christmas"],
     ["2027-01-06T00:00:00Z", "christmas"],
-    ["2027-01-08T23:59:59Z", "christmas"],
+    ["2027-01-08T23:59:59+03:00", "christmas"],
+    ["2027-01-09T00:00:00+03:00", "new-year"],
     ["2027-01-09T00:00:00Z", "new-year"],
     ["2027-01-14T23:59:59Z", "new-year"],
     ["2027-01-15T00:00:00Z", "meadow"],
@@ -76,8 +78,8 @@ test("theme and snowfall survive reload locally, tolerate bad storage and stay i
 });
 
 test("wait to enable solid scenery while someone is standing inside the new display", () => {
-  assert.equal(clearOfDisplay("new-year", 0, firZ("new-year")), false);
-  assert.equal(clearOfDisplay("christmas", 0, firZ("christmas")), false);
+  assert.equal(clearOfDisplay("new-year", 0, 0), false);
+  assert.equal(clearOfDisplay("christmas", 0, stableZ), false);
   assert.equal(clearOfDisplay("christmas", 2.5, stableZ + 1.3), false);
   assert.equal(clearOfDisplay("christmas", 0, 6), true);
   assert.equal(clearOfDisplay("new-year", 5, 0), true);

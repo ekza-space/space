@@ -80,7 +80,7 @@ export function Arrival({ progress: p }: { progress: number }) {
       <primitive object={hall.scene} dispose={null} />
       <IslandScenery />
       <MeadowScene
-        touring
+        interactive="tour"
         session={session}
         cycle={cycle}
         mobile={mobile}

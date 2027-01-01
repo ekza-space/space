@@ -1,0 +1,104 @@
+.noel-invite {
+  position:fixed; z-index:8949; bottom:calc(env(safe-area-inset-bottom) + 22px);
+  left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:13px;
+  min-height:58px; padding:8px 20px; border-radius:36px; border:1px solid #ffd47c94;
+  color:#ffe09f; background:linear-gradient(110deg,#161428f5,#24223bf5);
+  box-shadow:0 6px 26px #12112c55,inset 0 1px 14px #ffcf7720;
+  white-space:nowrap; text-align:left; font:650 15px/1.26 system-ui,sans-serif;
+  pointer-events:auto; touch-action:manipulation; cursor:pointer;
+}
+.noel-invite small {display:block; color:#efedf8; font:500 12px/1.4 system-ui,sans-serif}
+.noel-invite svg:first-child,.noel header svg {filter:drop-shadow(0 0 8px #ffc14f98)}
+.noel-invite:hover {border-color:#ffe19c; background:#28253d}
+@media (max-width:760px) and (orientation:portrait) {
+  .noel-invite {top:calc(env(safe-area-inset-top) + 137px); bottom:auto; min-height:46px; gap:9px; font-size:14px; padding:6px 14px}
+}
+@media (max-height:510px) and (orientation:landscape) {
+  .noel-invite {bottom:calc(env(safe-area-inset-bottom) + 9px); font-size:14px; min-height:44px; padding:5px 16px}
+}
+dialog.noel {
+  position:fixed; inset:0; width:100%; height:100dvh; margin:0; padding:0; max-width:none; max-height:none;
+  border:0; outline:0; color:#fff9ed; overflow:auto; overscroll-behavior:contain;
+  background:linear-gradient(180deg,#07091ce6,transparent 19%,transparent 42%,#06091cb5 76%,#06091cf7);
+  font:500 15px/1.4 system-ui,sans-serif; text-align:center; -webkit-tap-highlight-color:transparent;
+}
+.noel::backdrop {background:transparent}
+.noel[open] {display:flex; flex-direction:column; justify-content:space-between}
+.noel header,.noel header div,.noel nav,.noel-transport,.noel-choices,.noel-people,.noel-questions {
+  display:flex; align-items:center; gap:10px;
+}
+.noel header {
+  text-align:left; justify-content:space-between; color:#ffe1a0; font-size:17px;
+  padding:max(15px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 0 max(22px,env(safe-area-inset-left));
+}
+.noel header svg {flex:none}
+.noel small {font-size:12px; color:#d5cfe2; font-weight:450}
+.noel header small {display:block; margin-top:1px}
+.noel button {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:43px; padding:8px 17px; border:1px solid #ffefce55; border-radius:25px;
+  background:#16152deb; color:#fff6e2; cursor:pointer; font:550 14px/1.3 system-ui,sans-serif;
+  touch-action:manipulation; transition:background .15s;
+}
+.noel button:hover,.noel button[aria-pressed=true] {border-color:#ffdc91; color:#ffdc91; background:#342942}
+.noel button:focus-visible,.noel-invite:focus-visible {outline:3px solid #fff2a1; outline-offset:2px}
+.noel button:disabled {opacity:.36;cursor:default}
+.noel button.noel-circle {padding:0; width:44px; height:44px; flex:none; font:400 28px/1 system-ui,sans-serif}
+.noel button.noel-gold {background:#ffe0a2; color:#1e1634; border-color:#ffe8b6}
+.noel button.noel-gold:hover {background:#ffefcd}
+.noel section {
+  width:min(920px,100%); margin:0 auto; padding:14px max(16px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  text-shadow:0 1px 7px #090a1c;
+}
+.noel h2,.noel p {font:400 clamp(21px,2.1vw,30px)/1.27 Georgia,"Times New Roman",serif; text-wrap:balance; margin:0 auto}
+.noel h2 {font-size:clamp(23px,3vw,37px); color:#ffe2ae}
+.noel h2+p {font:500 15px/1.6 system-ui,sans-serif; margin-top:9px}
+.noel-by {font:650 14px/1.4 system-ui,sans-serif; letter-spacing:.04em; color:#ffdc98; margin-bottom:7px}
+.noel em {font:450 13px/1.4 system-ui,sans-serif; margin-left:12px; color:#f0e2d5}
+.noel-transport {max-width:715px; margin:22px auto 0}
+.noel-transport output {font-size:13px; font-variant-numeric:tabular-nums; min-width:50px}
+.noel-reel {display:flex; flex:1; margin:0 6px}
+.noel .noel-reel button,.noel .noel-reel button:hover {flex:1; padding:0 2px; min-width:0; background:none; border:none; border-radius:0}
+.noel-reel button::before {content:""; display:block; width:100%; background:#fff5; height:4px; border-radius:5px}
+.noel-reel button[data-seen=true]::before {background:#ffdf9a99}
+.noel-reel button[aria-current]::before,.noel-reel button:hover::before {background:#ffdf9a; height:6px}
+.noel-choices,.noel-people,.noel-questions {justify-content:center; flex-wrap:wrap; margin:14px auto 10px}
+.noel-people {max-width:645px}
+.noel-conversation p {max-width:735px; font-size:clamp(19px,2vw,26px)}
+.noel-questions button {max-width:340px}
+.noel button.noel-link {background:none; border:none; padding:5px 12px; color:#ffdd91}
+@media (max-width:660px) {
+  .noel header {font-size:14px; padding-inline:12px; gap:5px}
+  .noel nav {flex:none}
+  .noel nav,.noel header div,.noel-transport,.noel-people,.noel-questions {gap:6px}
+  .noel button {padding:7px 12px; font-size:13px}
+  .noel header small {font-size:10px; line-height:1.15}
+  .noel header svg {width:19px}
+  .noel p,.noel-conversation p {font-size:clamp(17px,4.7vw,21px)}
+  .noel section {padding-inline:12px; padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .noel-transport {margin-top:12px; flex-wrap:wrap; justify-content:center}
+  .noel-transport output {min-width:42px}
+  .noel-reel {margin:0; flex-basis:100%; order:-1}
+  .noel .noel-reel button {min-height:34px}
+  .noel-questions {margin-bottom:2px}
+  .noel-people {margin:9px auto 5px}
+  .noel-people button {min-height:39px}
+}
+@media (max-height:510px) and (orientation:landscape) {
+  .noel-reel {flex-basis:auto; order:0}
+  .noel header {padding-top:max(6px,env(safe-area-inset-top)); font-size:14px}
+  .noel header small {display:none}
+  .noel section {padding-block:5px max(6px,env(safe-area-inset-bottom))}
+  .noel p,.noel-conversation p {font-size:17px}
+  .noel-transport {margin-top:6px}
+  .noel-by {margin-bottom:3px;font-size:12px}
+  .noel button {min-height:36px; padding:6px 11px; font-size:12px}
+  .noel button.noel-circle {min-height:39px; width:39px; height:39px}
+  .noel:not([data-panel=film]) {background:linear-gradient(90deg,transparent 22%,#080b21d9 53%,#09091bed)}
+  .noel:not([data-panel=film]) section {width:49%; margin:auto 0 auto auto; padding-left:0}
+  .noel-questions,.noel-people,.noel-choices {gap:5px; margin:7px auto 0}
+  .noel h2 {font-size:21px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .noel button {transition:none}
+}

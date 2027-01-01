@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Web · Visit the Nativity in Portal Hall on January 6–8 (UTC+3) or December 24–26 (UTC). On the eve, meet the family, shepherds and Magi by the empty manger. The birth and the rest of the film open at midnight.
+- Web · Select a figure to ask questions or watch the twelve scenes with captions and Gospel references in English, Russian or Chinese. Pause, replay, or return to the same spot in the hall. Choose Christmas in the sun or moon menu to visit outside the holiday dates.
+
 ## 1.7.0 · Web · space.ekza.io · 2027-01-01 · [a90e70c](https://github.com/ekza-space/space/commit/a90e70cedea2db7f21fad5b7598a1243fc7052e4)
 
 - Web · A snow-covered fir, glowing garlands, gifts and a bright night star welcome you to Portal Hall and the 3D tour from December 15 to January 14. The Nativity joins the tree on December 24–26 and January 6–8 (UTC).
