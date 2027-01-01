@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.10.0 · Web · space.ekza.io · 2027-01-01 · [0f4112f](https://github.com/ekza-space/space/commit/0f4112fc6e0c1c9dd3871acc088ae052c954d393)
+
 - Web · Map → Games now lists reviewed community games. Open a game by its stable link, see its author and build in the Space menu, and return to the shelf. Creators can submit an independent HTML or React Three Fiber release through the game catalog.
 - Web · Nightshift moves into its own game repository. The Pier 09 gate, solo mission, Orbit Kitten, 2v2 and existing invitations use the same verified release in an isolated frame.
 
