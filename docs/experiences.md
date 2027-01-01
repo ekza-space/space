@@ -6,6 +6,8 @@ The local Vite server lets you edit a room draft. To sync a placement to a share
 
 ![Computronium running in the standalone R3F player](computronium.jpg)
 
+For a reviewed listing in **Map → Games**, follow the [community game submission guide](game-portals.md). Listings use an isolated frame even when an approved native component also exists for room placements.
+
 ## Build a game in your own repository
 
 The public SDK includes a CLI for local development and release builds, the source for Computronium, and a published manifest you can paste into Room Builder. Start with the [Game SDK quickstart](https://github.com/ekza-space/space-game-sdk#build-your-own-game) or follow the [Computronium walkthrough](https://github.com/ekza-space/space-game-sdk/tree/main/examples/computronium).

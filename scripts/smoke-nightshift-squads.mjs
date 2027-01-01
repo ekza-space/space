@@ -6,9 +6,11 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { build } from "esbuild";
 import { withRoomServer, until } from "./testing/room-server.mjs";
+const nightshift = process.env.EKZA_NIGHTSHIFT_DIR || join(import.meta.dirname, "../../nightshift");
+const rooms = process.env.EKZA_ROOM_SERVER_DIR || join(import.meta.dirname, "../../ekza-rust-server");
 const game = { game: "nightshift", program: "nightshift-v1" };
 const layout = await build({
-  entryPoints: ["src/features/nightshift/layout.ts"],
+  entryPoints: [join(nightshift, "src/features/nightshift/layout.ts")],
   bundle: true,
   format: "esm",
   write: false,
@@ -16,7 +18,7 @@ const layout = await build({
 const { blocks } = await import(
   "data:text/javascript;base64," + Buffer.from(layout.outputFiles[0].contents).toString("base64")
 );
-const geometry = JSON.parse(await readFile("../ekza-rust-server/src/arena/programs/nightshift/pier.json", "utf8"));
+const geometry = JSON.parse(await readFile(join(rooms, "src/arena/programs/nightshift/pier.json"), "utf8"));
 assert.deepEqual(
   geometry,
   blocks.map(({ x, z, w, d, h }) => [x, z, w, d, h]),
@@ -150,5 +152,5 @@ await withRoomServer(
       all.forEach(({ socket }) => socket.disconnect());
     }
   },
-  { solo: true },
+  { solo: true, executable: join(rooms, "target/debug/server") },
 );

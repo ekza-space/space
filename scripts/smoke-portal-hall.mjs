@@ -2,18 +2,19 @@
 // disposable client and room server. No public player data or external network.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { join } from "node:path";
-import { build } from "vite";
 import { io } from "socket.io-client";
-import { until, withRoomServer } from "./testing/room-server.mjs";
+import { until } from "./testing/room-server.mjs";
+import { withPortalServer } from "./testing/portal-server.mjs";
 
 const { webkit } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 
-await withRoomServer(async ({ dir, url }) => {
-  process.env.VITE_SOCKET_URL = url;
-  await build({ build: { outDir: join(dir, "static") }, logLevel: "error" });
+await withPortalServer(async ({ url }) => {
   const browser = await webkit.launch({ executablePath: process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE });
   const page = await browser.newPage({ locale: "en-US", viewport: { width: 992, height: 665 }, hasTouch: true, isMobile: true });
+  // This route crosses the centre of the plaza, which has scenery at Christmas.
+  await page.addInitScript(() => {
+    if (window === window.top) localStorage.setItem("ekza.hall.season.v1", JSON.stringify({ style: "meadow" }));
+  });
   let playerZ;
   const errors = [], writes = [], hallAssets = [], guests = [];
   page.setDefaultTimeout(25_000);
@@ -53,10 +54,17 @@ await withRoomServer(async ({ dir, url }) => {
   const walk = async (name, exit, hash) => {
     await visit(name);
     await page.keyboard.down("w");
-    try { await button(exit).waitFor(); }
+    try { await button(hash === "#nightshift" ? "Game menu" : exit).waitFor(); }
     finally { await page.keyboard.up("w"); }
     assert.equal(new URL(page.url()).hash, hash);
+    if (hash === "#nightshift") {
+      const game = page.frameLocator(".published-game iframe");
+      await game.getByRole("button", { name: "Deploy", exact: true }).waitFor();
+      await game.locator("canvas").waitFor();
+      await tap("Game menu");
+    }
     await tap(exit);
+    if (hash === "#nightshift") await page.locator(".published-game iframe").waitFor({ state: "detached" });
     await button("Portal map").waitFor();
     assert.equal(new URL(page.url()).hash, "");
     console.log("PASS walk through", name, "to", hash);

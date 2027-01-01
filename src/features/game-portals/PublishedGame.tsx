@@ -1,0 +1,114 @@
+import { useEffect, useRef, useState } from "react";
+import { getSocketUrl } from "../../config/appConfig";
+import { frameDocument } from "../../experiences/loader";
+import { SandboxGame } from "../../experiences/sandbox";
+import { language, tr } from "../../i18n";
+import { arenaSession } from "./arena";
+import { fetchGame } from "./registry";
+import type { GameRoute } from "./route";
+import { gameFetch, localMirror } from "./source";
+import "./published.css";
+
+type Props = {
+  route: GameRoute;
+  nickname: string;
+  report: (phase: "ready" | "loading") => void;
+  leave: () => void;
+};
+
+function saveSlot(releaseId: string) {
+  const key = "ekza.portal.v1:" + releaseId;
+  let saved: unknown = null;
+  try { saved = JSON.parse(localStorage.getItem(key) || "null"); }
+  catch { /* Optional storage. */ }
+  return { saved, save: (snapshot: unknown) => localStorage.setItem(key, JSON.stringify(snapshot)) };
+}
+
+async function prepare(id: string, signal: AbortSignal) {
+  const { entry, bytes } = await fetchGame(id, signal, gameFetch);
+  signal.throwIfAborted();
+  const arena = import.meta.env.MODE !== "guest" && entry.id === "nightshift" && entry.source === "ekza-space/nightshift";
+  return { ...frameDocument(bytes), entry, arena, slot: saveSlot(entry.releaseId) };
+}
+
+export default function PublishedGame({ route, nickname, report, leave }: Props) {
+  const info = useRef<HTMLDialogElement>(null);
+  const [game, setGame] = useState<Awaited<ReturnType<typeof prepare>>>();
+  const [phase, setPhase] = useState<"opening" | "ready" | "error">("opening");
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    report("ready");
+    return () => report("loading");
+  }, [report]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+      setPhase("error");
+    }, 60_000);
+    void prepare(route.id, signal).then(result => {
+      if (!signal.aborted) setGame(result);
+    }).catch(() => {
+      if (!signal.aborted) setPhase("error");
+    }).finally(() => window.clearTimeout(timeout));
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeout);
+    };
+  }, [route.id, attempt]);
+
+  const back = game?.arena || route.id === "nightshift" ? tr("Back to Portal Hall") : tr("К списку игр");
+  return <section className="published-game" data-phase={phase} aria-label={game?.entry.title || route.id}>
+    {game && phase !== "error" && <SandboxGame
+      html={game.html} {...game.slot} onExit={leave} onStatus={setPhase}
+      context={{
+        language,
+        arena: game.arena ? { name: nickname, invite: route.invite ?? "", shareUrl: location.origin + "/space/1" } : undefined,
+      }}
+      connectBridge={game.arena ? send => arenaSession(getSocketUrl(), send) : undefined}
+      pointerLock={game.arena}
+    />}
+    {phase !== "ready" && <div className="published-status" role="status">
+      <small>EKZA SPACE</small>
+      <strong>{game?.entry.title ?? route.id}</strong>
+      {phase === "error" ? <>
+        <p>{tr("Игра недоступна или проверка сборки не пройдена.")}</p>
+        <button onClick={() => { setGame(undefined); setPhase("opening"); retry(n => n + 1); }}>
+          {tr("Повторить")}
+        </button>
+      </> : <p>{game ? tr("Подключаем игру…") : tr("Проверяем сборку игры…")}</p>}
+    </div>}
+    {phase === "ready" && game ? <>
+      <button className="published-control" aria-label={tr("Меню игры")} title={tr("Меню игры")}
+        aria-haspopup="dialog" onClick={() => info.current?.showModal()}>
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+        </svg>
+      </button>
+      <dialog className="published-info" ref={info} aria-label={tr("Меню игры")}
+        onClick={e => { if (e.target === e.currentTarget) info.current?.close(); }}
+        onClose={() => info.current?.parentElement?.querySelector("iframe")?.focus({ preventScroll: true })}>
+        <article>
+          <small>EKZA SPACE</small>
+          <button type="button" className="published-dismiss" aria-label={tr("Close menu overlay")}
+            onClick={() => info.current?.close()}>×</button>
+          <h2>{game.entry.title}</h2>
+          <p>{game.entry.source}</p>
+          <code title={game.entry.releaseId}>{tr("Сборка игры")} · {game.entry.releaseId.slice(0, 12)}</code>
+          {!localMirror && <a target="_blank" rel="noopener noreferrer"
+            href={"https://github.com/" + game.entry.source + "/tree/" + new URL(game.entry.manifest).pathname.split("/")[3]}>
+            {tr("Репозиторий игры")} ↗
+          </a>}
+          <button className="published-exit" onClick={leave}>{back}</button>
+        </article>
+      </dialog>
+    </> : <button className="published-control published-exit" onClick={leave} aria-label={back} title={back}>
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M20 12H4m7-7-7 7 7 7" />
+      </svg>
+    </button>}
+  </section>;
+}

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Web · Map → Games now lists reviewed community games. Open a game by its stable link, see its author and build in the Space menu, and return to the shelf. Creators can submit an independent HTML or React Three Fiber release through the game catalog.
+- Web · Nightshift moves into its own game repository. The Pier 09 gate, solo mission, Orbit Kitten, 2v2 and existing invitations use the same verified release in an isolated frame.
+
 ## 1.8.0 · Web · space.ekza.io · 2027-01-01 · [51dd171](https://github.com/ekza-space/space/commit/51dd17109793fde0adf1b5617cade45947b8c666)
 
 - Web · The New Year welcome now brings a decorated fir, small snowdrifts and gentle flakes to the green meadow in Portal Hall and the 3D tour. Switch between Meadow, Festive meadow, Winter fir and Christmas in the sun or moon menu. Existing theme, light and snowfall choices are preserved.

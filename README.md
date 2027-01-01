@@ -201,7 +201,14 @@ hall, the duel menu and Games. Take two radar readings,
 solve for the flight curve and place a catcher at a future intersection.
 The five missions and the free-flight generator also run offline.
 
-[Nightshift](https://space.ekza.io/space/1#nightshift) is a solo first-person game.
+**[Community games](https://space.ekza.io/space/1#games)** appear in **Map → Games**.
+A creator publishes a game with the [Game SDK](https://github.com/ekza-space/space-game-sdk).
+A maintainer reviews that exact build in the [catalog](https://github.com/ekza-space/space-games).
+An approved listing gets a stable link at `/space/1#game/<id>`.
+See [how to add a game](docs/game-portals.md) for a local walkthrough.
+
+[Nightshift](https://space.ekza.io/space/1#nightshift) is an independently released
+first-person game with solo and [2v2](docs/nightshift.md) modes.
 Select **Map → Nightshift** or walk down the straight bridge behind the starting
 point to its amber portal. **Map → Visit gate → Nightshift** puts you on the
 approach, facing the gate. Leaving a round returns you to the same approach.
@@ -230,8 +237,8 @@ Use left click to fire, right click to aim, **1 / 2** to switch between the
 AK-47 and AWP, **R** to reload and **G** to throw a grenade. On touch screens
 use the left stick, swipe to look and drag the fire button to track a target.
 **Esc** or the pause button opens **Portal Hall** and sound controls.
-Run `npm test` for simulation checks and `node scripts/smoke-nightshift.mjs`
-with the local room server binary and Playwright Chromium and WebKit to
+Run `npm test` in the [Nightshift repository](https://github.com/ekza-space/nightshift)
+for simulation checks. The [integration tests](docs/nightshift.md) in Space
 exercise both input paths on a temporary server.
 
 **Fablewood** opens at `/space/1#forest`. Walk over three Rosecaps, three
