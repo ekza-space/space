@@ -4,8 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const PROTOCOL = "ekza.experience/v1";
 const TIMEOUT_MS = 12_000;
 
+type SessionBridge = { receive: (payload: unknown) => void; close: () => void };
 type SandboxGameProps = {
-  url: string;
+  context?: object;
+  pointerLock?: boolean;
+  connectBridge?: (send: (payload: object) => void) => SessionBridge;
+  onStatus?: (status: "ready" | "error") => void;
+  html: string;
   saved: unknown;
   save: (data: unknown) => void;
   onExit: () => void;
@@ -24,11 +29,8 @@ function validSave(value: unknown): boolean {
 
 // The parent host keeps its close button outside the document, even if it never boots.
 export function SandboxGame(props: SandboxGameProps) {
-  return <FrameSession key={props.url} {...props} />;
-}
-
-function FrameSession(props: SandboxGameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const bridge = useRef<SessionBridge | null>(null);
   const port = useRef<MessagePort | null>(null);
   const pendingPaint = useRef(0);
   const started = useRef(false);
@@ -38,10 +40,16 @@ function FrameSession(props: SandboxGameProps) {
 
   const disconnect = useCallback(() => {
     cancelAnimationFrame(pendingPaint.current);
+    bridge.current?.close();
+    bridge.current = null;
     port.current?.close();
     port.current = null;
   }, []);
   useEffect(() => disconnect, [disconnect]);
+
+  useEffect(() => {
+    if (status !== "loading") callbacks.current.onStatus?.(status);
+  }, [status]);
 
   useEffect(() => {
     if (status !== "loading") return;
@@ -79,9 +87,18 @@ function FrameSession(props: SandboxGameProps) {
             frame.current?.focus({ preventScroll: true });
             phase = "playing";
             setStatus("ready");
-            channel.port1.postMessage({ protocol: PROTOCOL, type: "start", saved: callbacks.current.saved ?? null });
+            bridge.current = callbacks.current.connectBridge?.(payload => {
+              if (port.current === channel.port1)
+                channel.port1.postMessage({ protocol: PROTOCOL, type: "host", payload });
+            }) ?? null;
+            channel.port1.postMessage({
+              protocol: PROTOCOL, type: "start", saved: callbacks.current.saved ?? null,
+              context: callbacks.current.context,
+            });
           });
         });
+      } else if (phase === "playing" && data.type === "game") {
+        bridge.current?.receive(data.payload);
       } else if (phase === "playing" && data.type === "exit") {
         callbacks.current.onExit();
       } else if (phase === "playing" && data.type === "save" && validSave(data.value)) {
@@ -99,11 +116,13 @@ function FrameSession(props: SandboxGameProps) {
 
   return <section aria-label={tr("Игровое окно")} style={{ position: "absolute", inset: 0, background: "#080b0d", color: "white", pointerEvents: "auto" }}>
     {status !== "error" && <iframe
-      ref={frame} src={props.url} onLoad={connect} sandbox="allow-scripts"
+      ref={frame} srcDoc={props.html} onLoad={connect}
+      allow="camera 'none'; microphone 'none'; geolocation 'none'"
+      sandbox={props.pointerLock ? "allow-scripts allow-pointer-lock" : "allow-scripts"}
       referrerPolicy="no-referrer" title={tr("Игра пространства")}
       style={{ display: "block", width: "100%", height: "100%", border: 0 }}
     />}
-    {status !== "ready" && <p role="status" style={{ position: "absolute", left: "1rem", top: "1rem" }}>
+    {!props.onStatus && status !== "ready" && <p role="status" style={{ position: "absolute", left: "1rem", top: "1rem" }}>
       {status === "loading" ? tr("Подключаем игру…") : tr("Игра не смогла запуститься.")}
     </p>}
   </section>;

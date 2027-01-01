@@ -14,7 +14,7 @@ type Run =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "ready"; mode: "scene"; game: ExperienceDefinition; session: ExperienceSession }
-  | { status: "ready"; mode: "frame"; url: string; saved: unknown; save: (data: unknown) => void };
+  | { status: "ready"; mode: "frame"; html: string; saved: unknown; save: (data: unknown) => void };
 
 type Host = {
   active: boolean;
@@ -104,13 +104,9 @@ export function ExperienceProvider({ scope, children }: ProviderProps) {
     const { releaseId, manifestUrl } = target;
     async function start() {
       const release = await loadExperience(releaseId, controller.signal, manifestUrl);
-      if (controller.signal.aborted) {
-        if (release.mode === "frame") release.dispose();
-        return;
-      }
+      if (controller.signal.aborted) return;
       if (release.mode === "frame") {
-        destroy = () => release.dispose();
-        setRun({ status: "ready", mode: "frame", url: release.url, saved, save });
+        setRun({ status: "ready", mode: "frame", html: release.html, saved, save });
       } else {
         const game = release.factory(runtime);
         if (!game || typeof game.createSession !== "function" || !game.Scene || !game.Hud) {
@@ -159,7 +155,7 @@ export function ExperienceProvider({ scope, children }: ProviderProps) {
       {run.status === "ready" && <GameBoundary fail={fail}>
         {run.mode === "scene"
           ? <run.game.Hud session={run.session} onExit={close} />
-          : <SandboxGame url={run.url} saved={run.saved} save={run.save} onExit={close} />}
+          : <SandboxGame key={target.releaseId} html={run.html} saved={run.saved} save={run.save} onExit={close} />}
       </GameBoundary>}
       {(run.status === "loading" || run.status === "error") && <div className="ex-status">
         <p role="status">{run.status === "error" ? run.message : tr("Загружаем игру…")}</p>
