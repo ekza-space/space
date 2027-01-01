@@ -99,6 +99,10 @@ svg {
 .scene:active {
   cursor: grabbing;
 }
+.arriving .scene {
+  /* The parent crossfades the live frame over a matching meadow poster. */
+  transition: none;
+}
 .visible .scene {
   opacity: 1;
 }
@@ -822,5 +826,144 @@ footer {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+.overlay,
+.shade {
+  opacity: var(--reveal, 1);
+}
+.arriving .overlay {
+  pointer-events: none;
+}
+.arriving .overlay * {
+  pointer-events: none;
+}
+.walking .shade {
+  background: linear-gradient(180deg, #05092390, transparent 23%, transparent 70%, #0608278c);
+}
+.walking .scene {
+  cursor: grab;
+}
+.pill.walk {
+  color: var(--mint);
+  border-color: #72ffde65;
+}
+.read {
+  margin-top: 9px;
+  font-size: 14px;
+  color: var(--mint);
+  min-height: 32px;
+  gap: 6px;
+}
+.read:hover {
+  text-decoration: underline;
+}
+.overlay .actions {
+  margin-top: clamp(16px, 2.4vh, 30px);
+}
+@media (max-aspect-ratio: 1/1) {
+  .overlay .actions {
+    margin-top: auto;
+  }
+  .read {
+    margin-top: 2px;
+    min-height: 29px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 930px) {
+  .classic span {
+    max-width: 138px;
+    white-space: normal;
+    line-height: 1.13;
+    font-size: 12px;
+  }
+  .languages {
+    right: calc(var(--edge) + 188px);
+  }
+  header {
+    gap: 8px;
+  }
+  .pill.walk {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 600px) {
+  header {
+    gap: 7px;
+    top: var(--top);
+  }
+  .brand svg {
+    width: 80px;
+  }
+  header .classic {
+    padding: 0 9px;
+  }
+  .classic span {
+    max-width: 103px;
+    font-size: 11px;
+  }
+  .classic svg,
+  .language svg,
+  .walk svg {
+    display: none;
+  }
+  .pill.walk {
+    padding: 0 10px;
+    min-height: 38px;
+    font-size: 12px;
+  }
+  .languages {
+    right: calc(var(--edge) + 125px);
+  }
+  .steps {
+    gap: 6px;
+  }
+  .track button {
+    width: clamp(10px, 2.8vw, 15px);
+  }
+  .track button.mapStop {
+    width: 22px;
+  }
+}
+@media (max-width: 380px) {
+  header {
+    gap: 4px;
+  }
+  .brand svg {
+    width: 64px;
+  }
+  .pill.walk {
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+  header .circle {
+    width: 33px;
+    height: 33px;
+  }
+  .classic span {
+    max-width: 94px;
+    font-size: 10px;
+  }
+  .steps,
+  .track button {
+    gap: 3px;
+  }
+  .track button {
+    width: 9px;
+  }
+  .ask {
+    padding-right: 7px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .read {
+    font-size: 12px;
+    min-height: 24px;
+    margin-top: 3px;
+  }
+  .overlay .actions {
+    margin-top: 9px;
   }
 }

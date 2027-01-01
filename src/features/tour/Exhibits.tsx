@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { batch, useShape, useMotion } from "./exhibitGeometry";
+import { ids } from "./content";
+import { CommunityOrbit } from "./CommunityOrbit";
+import { OmobaArena } from "./OmobaArena";
 import { useHallAvatar } from "../portal-hall/useHallAvatar";
 
 const tau = Math.PI * 2;
@@ -10,35 +12,6 @@ const mint = "#71ffe1";
 const gold = "#ffc46b";
 const violet = "#a684ff";
 type Motion = { reduced: boolean };
-
-function useMotion(reduced: boolean, update: (seconds: number, dt: number) => void) {
-  const age = useRef(0);
-  useFrame((_, delta) => {
-    if (reduced) return;
-    const dt = Math.min(delta, 0.06);
-    age.current += dt;
-    update(age.current, dt);
-  });
-}
-
-// Collapse small machined details into a single draw for each material.
-function batch(parts: [T.BufferGeometry, string][]) {
-  const meshes = parts.map(([source, tint]) => {
-    const geometry = source.index ? source.toNonIndexed() : source;
-    const color = new T.Color(tint);
-    const colors = new Float32Array(geometry.getAttribute("position").count * 3);
-    for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i);
-    geometry.setAttribute("color", new T.BufferAttribute(colors, 3));
-    return geometry;
-  });
-  return mergeGeometries(meshes);
-}
-
-function useShape(create: () => T.BufferGeometry) {
-  const geometry = useMemo(create, []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return geometry;
-}
 
 function dial() {
   const parts: [T.BufferGeometry, string][] = [];
@@ -446,15 +419,19 @@ function Compute({ reduced }: Motion) {
 }
 
 export function Exhibit({ index, reduced = false }: { index: number; reduced?: boolean }) {
-  switch (index) {
-    case 1:
+  switch (ids[index]) {
+    case "identity":
       return <Identity reduced={reduced} />;
-    case 2:
+    case "studio":
       return <Studio reduced={reduced} />;
-    case 3:
+    case "protocol":
       return <Protocol reduced={reduced} />;
-    case 4:
+    case "compute":
       return <Compute reduced={reduced} />;
+    case "omoba":
+      return <OmobaArena reduced={reduced} />;
+    case "community":
+      return <CommunityOrbit reduced={reduced} />;
     default:
       return null;
   }

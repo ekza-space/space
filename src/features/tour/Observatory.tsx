@@ -53,7 +53,7 @@ function Rim({
   );
 }
 
-type StopProps = { index: number; reduced: boolean; enter: () => void; active: boolean };
+type StopProps = { onRead: () => void; index: number; reduced: boolean; enter: () => void; active: boolean };
 function Portal({ reduced, enter, index, active }: StopProps) {
   const github = index === githubStop;
   const canvas = useThree((s) => s.gl.domElement);
@@ -253,7 +253,16 @@ function Stop(props: StopProps) {
             {gate ? (
               <Portal {...props} />
             ) : (
-              <group position={[2.05, 0.1, -3.1]} scale={1.23}>
+              <group
+                position={[2.05, 0.1, -3.1]}
+                scale={1.23}
+                onClick={(event) => {
+                  if (props.active && event.delta < 6) {
+                    event.stopPropagation();
+                    props.onRead();
+                  }
+                }}
+              >
                 <Suspense fallback={null}>
                   <Exhibit index={index} reduced={reduced} />
                 </Suspense>
@@ -273,12 +282,16 @@ function Stop(props: StopProps) {
 const length = SPAN * (ids.length - 1);
 
 export function Observatory({
+  walking,
+  onRead,
   index,
   destination,
   reduced,
   enter,
 }: {
   index: number;
+  walking: boolean;
+  onRead: () => void;
   destination: number;
   reduced: boolean;
   enter: () => void;
@@ -298,8 +311,15 @@ export function Observatory({
       {Array.from(
         { length: ids.length },
         (_, i) =>
-          Math.abs(i - index) < 2 && (
-            <Stop key={i} index={i} active={i === destination} reduced={reduced} enter={enter} />
+          Math.abs(i - index) < (walking ? 3 : 2) && (
+            <Stop
+              onRead={onRead}
+              key={i}
+              index={i}
+              active={i === destination}
+              reduced={reduced}
+              enter={enter}
+            />
           )
       )}
     </>

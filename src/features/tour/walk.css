@@ -1,0 +1,142 @@
+.walkHud {
+  position: absolute;
+  inset: auto var(--edge) var(--base);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.walkHud .walkActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.walkHud button,
+.walkHud .walkStick {
+  pointer-events: auto;
+  background: #070f25d4;
+  border: 1px solid #fff4;
+  border-radius: 100px;
+  box-shadow: 0 6px 24px #02061c44;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.walkHud button {
+  min-height: 47px;
+  padding-inline: 18px;
+  white-space: nowrap;
+}
+.walkHud .walkAlign {
+  width: 47px;
+  padding: 0;
+}
+.walkHud .walkRead {
+  background: var(--mint);
+  color: var(--ink);
+  gap: 12px;
+}
+.walkRead span {
+  font:
+    700 14px Space,
+    Manrope,
+    sans-serif;
+  color: #155662;
+  border-right: 1px solid #13546166;
+  padding-right: 11px;
+}
+.walkKeys {
+  padding: 8px 0;
+  color: #eff7ff;
+  font-weight: 550;
+  font-size: 13px;
+  text-shadow:
+    0 1px 5px #02091e,
+    0 1px 12px #02091e;
+}
+.walkHud .walkStick {
+  width: clamp(98px, 28vw, 130px);
+  aspect-ratio: 1;
+  position: relative;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+  background: #080f243d;
+  border: 2px solid #d5faff80;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.walkStick:before {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border-radius: 100%;
+  border: 1px dashed #ffffff47;
+}
+.walkStick > div {
+  width: 39%;
+  aspect-ratio: 1;
+  background: var(--mint);
+  transform: var(--knob, none);
+  border-radius: 50%;
+  box-shadow: 0 0 20px #81fff778;
+}
+@media (hover: hover) {
+  .walkHud button:hover {
+    border-color: var(--mint);
+    color: var(--mint);
+  }
+  .walkHud .walkRead:hover {
+    background: #bcfff2;
+    color: var(--ink);
+  }
+}
+@media (any-pointer: coarse), (max-width: 740px) {
+  .walkHud {
+    align-items: flex-end;
+    bottom: max(24px, var(--base));
+  }
+  .walkKeys {
+    display: none;
+  }
+  .walkHud .walkStick {
+    display: flex;
+  }
+}
+@media (max-width: 640px) {
+  .walkHud {
+    font-size: 14px;
+  }
+  .walkHud .walkActions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .walkHud button {
+    min-height: 44px;
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .walkHud .walkAlign {
+    grid-area: 1/2;
+    width: 44px;
+  }
+  .walkHud .walkRead {
+    grid-column: 1/3;
+    gap: 8px;
+  }
+}
+@media (max-width: 365px) {
+  .walkHud {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .walkHud .walkRead span {
+    padding-right: 7px;
+  }
+}

@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { ids, githubStop, isLang, site, words, type Lang } from "./content";
+import { ids, isLang, site, words, type Lang } from "./content";
 import { allowedHost } from "./embed";
 
 const params = new URLSearchParams(location.search);
 const requested = params.get("lang");
-export const initialStop = params.get("tour") === "github" ? githubStop : 0;
+export const initialStop = Math.max(
+  0,
+  ids.findIndex((id) => id === params.get("tour"))
+);
 export const initialLanguage = isLang(requested) ? requested : "en";
 
 function hostOrigin() {
@@ -12,6 +15,29 @@ function hostOrigin() {
   return allowedHost(document.referrer, location.hostname, import.meta.env.DEV);
 }
 const origin = hostOrigin();
+export const embedded = !!origin;
+const entry = embedded && params.get("arrival") === "scroll" ? 0 : 1;
+export function useArrival() {
+  const [progress, set] = useState(entry);
+  const [reading, read] = useState(false);
+  useEffect(() => {
+    function receive(e: MessageEvent) {
+      if (!origin || e.source !== parent || e.origin !== origin) return;
+      if (e.data?.type === "ekza:resume") read(false);
+      if (e.data?.type === "ekza:cross" && Number.isFinite(e.data.progress))
+        set((old) => (old === 1 ? old : Math.max(0, Math.min(1, e.data.progress))));
+    }
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, []);
+  function story(index: number) {
+    if (!origin) return window.open(site + "/?view=2d", "_top");
+    read(true);
+    post({ type: "ekza:story", station: ids[index] });
+  }
+  return { progress, reading, story };
+}
+
 export function post(data: object) {
   if (origin) parent.postMessage(data, origin);
 }

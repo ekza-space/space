@@ -1,6 +1,6 @@
 # Ekza guest tour
 
-The homepage at ekza.io embeds `/tour.html?embed=1&lang=en` from Space. Open
+The homepage at ekza.io embeds `/tour.html?embed=1&arrival=scroll&lang=en` from Space. Open
 `/tour.html` on its own to inspect the room. A standalone visit has station
 notes only. The site host supplies interactive questions and the return to 2D.
 
@@ -13,11 +13,21 @@ the multiplayer server, provision a wallet or start an account service.
 
 The tour uses WorldViewport, the portal hall avatar loader, the real Orbit
 Kitten skeleton and motion clips, and the shared movement and gateway helpers.
-The seven stops live in `src/features/tour`. Keep the station IDs synchronized
+The scroll intro renders the same hall.glb, MeadowScene, IslandScenery
+and gate surfaces as Portal Hall. Its central steps are open. The distant
+orange gate leads to Agora. The landing camera animates Orbit into the
+plaza and climbs into the guest tour. No room is joined during the flight.
+
+The nine stops live in `src/features/tour`. Keep the station IDs synchronized
 with the homepage notes. Drag to turn the camera. Arrow keys, W/A/S/D, the
 progress markers and the menu move between exhibits. Click Kitten to ask a
 question. The final portal leaves the frame for the shared hall in the top
 window. Avatar selection and registration happen outside the guest tour.
+
+Choose Walk around to switch to first person. Move with WASD or the
+touch stick, drag to turn, and select the station name to read its chapter.
+Escape returns to the guide. The OMOBA exhibit links to the existing
+`#omoba` game in Space. It never starts the game inside the tour.
 
 Use `/?tour=github` on the homepage or `/tour.html?tour=github` on Space
 to start at the GitHub gate. It opens the public organization’s System map
@@ -33,6 +43,10 @@ policy set to `origin`. An untrusted embedding site cannot receive chat.
 
 - Space reports `ekza:ready` after the avatar is rendered or `ekza:error` on
   scene failure. The parent returns `ekza:host` with language and availability.
+- `ekza:cross` carries a finite progress value from zero to one. The final
+  value completes the entrance once. Direct links skip the hall flythrough.
+- `ekza:story` opens a known chapter in the host, pausing movement.
+  `ekza:resume` returns the visitor to the same position.
 - `ekza:language` synchronizes the interface. `ekza:2d` switches to the
   standard home. The host chooses the actual link.
 - `ekza:guide` contains an ID, station, language, question and up to four

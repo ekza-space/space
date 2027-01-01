@@ -16,9 +16,18 @@ import { EMPTY_INPUT_FRAME } from "../../engine/types";
 import { useHallAvatar } from "../portal-hall/useHallAvatar";
 import { Observatory, SPAN } from "./Observatory";
 import { Sky } from "./Sky";
-import { isExhibit, githubStop } from "./content";
+import { ids, isExhibit, githubStop } from "./content";
+
+import { Arrival, Flight, handoff } from "./Arrival";
+import { WalkCamera, type WalkControl } from "./Walk";
 
 type View = {
+  progress: number;
+  walk: WalkControl | null;
+  paused: boolean;
+  reading: boolean;
+  onReach: (index: number) => void;
+  onRead: () => void;
   index: number;
   look: MutableRefObject<{ x: number; y: number }>;
   reduced: boolean;
@@ -30,18 +39,23 @@ type View = {
 };
 
 function Kitten({
+  walk: walking,
+  progress,
   reduced,
   talking,
   onTalk,
   ready,
   position,
-}: Pick<View, "reduced" | "talking" | "onTalk" | "ready"> & { position: MutableRefObject<number> }) {
+}: Pick<View, "walk" | "progress" | "reduced" | "talking" | "onTalk" | "ready"> & {
+  position: MutableRefObject<number>;
+}) {
   const { model, action, mixer, idle, head, light } = useHallAvatar("/avatars/defaults/orbit-kitten.glb");
   const walk = action("walk"),
     run = action("run"),
     hello = action("Hop and Hello");
   const body = useRef<Group>(null!);
   const last = useRef(position.current);
+  const companion = useRef(position.current);
   const clock = useRef(0);
   const signaled = useRef(false);
   useLayoutEffect(() => {
@@ -53,11 +67,17 @@ function Kitten({
     }
     light(0.89);
   }, [reduced, hello, run, walk, light]);
-  useFrame((_, d) => {
-    const dt = Math.min(0.09, d);
+  useFrame(({ camera }, d) => {
+    const dt = progress < 0.78 ? 0 : Math.min(0.09, d);
     const t = (clock.current += dt);
-    const dx = position.current - last.current;
-    last.current = position.current;
+    // Pace the visitor along the bridge, keeping the route clear on their right.
+    const dest = walking
+      ? MathUtils.clamp(camera.position.x + 2.74, 0.9, (ids.length - 1) * SPAN + 0.9)
+      : position.current;
+    const px = (companion.current =
+      walking && !reduced ? MathUtils.damp(companion.current, dest, 8, dt) : dest);
+    const dx = px - last.current;
+    last.current = px;
     const speed = Math.abs(dx) / Math.max(dt, 0.00001);
     const state = animationStateForInput({
       ...EMPTY_INPUT_FRAME,
@@ -68,9 +88,16 @@ function Kitten({
     const moving = state !== "idle" && !reduced;
     if (moving && hello.isRunning()) hello.stop();
     const wave = hello.isRunning() ? 1 - MathUtils.smoothstep(hello.time, 3.54, 3.93) : 0;
-    const yaw = moving ? (Math.sign(dx) * Math.PI) / 2 : -0.18;
     const actor = body.current;
-    actor.position.x = position.current;
+    actor.scale.setScalar(walking ? 0.56 : 1);
+    const fromPad = Math.abs(px - Math.round(px / SPAN) * SPAN);
+    const side = walking ? MathUtils.lerp(-1.05, -0.56, MathUtils.smoothstep(fromPad, 1, 1.96)) : 0;
+    actor.position.set(px, 0, side);
+    const yaw = moving
+      ? (Math.sign(dx) * Math.PI) / 2
+      : walking
+        ? Math.atan2(camera.position.x - actor.position.x, camera.position.z - actor.position.z)
+        : -0.18;
     actor.rotation.y += normalizeAngle(yaw - actor.rotation.y) * (reduced ? 1 : 1 - Math.exp(-dt * 12));
     const fast = MathUtils.damp(run.weight, moving && state === "run" ? 1 : 0, 14, dt);
     const slow = MathUtils.damp(walk.weight, moving && state === "walk" ? 1 : 0, 14, dt);
@@ -119,7 +146,7 @@ function cameraOffset(index: number) {
 }
 
 function Stage(props: View) {
-  const { index, look, reduced, enter, error } = props;
+  const { index, look, reduced, enter, error, progress, walk, paused, onReach } = props;
   const cam = useThree((state) => state.camera) as PerspectiveCamera;
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
@@ -142,6 +169,12 @@ function Stage(props: View) {
     const aspect = size.width / size.height;
     const portrait = aspect <= 1;
     const desired = index * SPAN;
+    if (walk) {
+      x.current = desired;
+      if (near !== index) stage(index);
+      light.current.position.x = desired;
+      return;
+    }
     const dx = desired - x.current;
     if (reduced || Math.abs(dx) < 0.001) x.current = desired;
     else
@@ -161,6 +194,13 @@ function Stage(props: View) {
     a.y = MathUtils.damp(a.y, reduced ? 0 : look.current.y, 6, dt);
     // Keep the kitten below the copy and above the actions on narrow screens.
     const short = portrait ? 1 - MathUtils.smoothstep(size.height, 550, 775) : 0;
+    if (progress < handoff) return;
+    const descent = 1 - MathUtils.smoothstep(progress, handoff, 1);
+    if (cam.view?.enabled || cam.fov !== 39) {
+      cam.clearViewOffset();
+      cam.fov = 39;
+      cam.updateProjectionMatrix();
+    }
     const z = portrait
       ? 11.6 + 0.55 * mid + short * 1.65
       : 6.9 + mid * 0.9 + 1.1 * (1 - MathUtils.smoothstep(aspect, 1, 1.48));
@@ -168,12 +208,19 @@ function Stage(props: View) {
     const framing = portrait ? -0.155 : 0.18 - 0.076 * mid;
     const center = x.current - width * framing;
     const y = portrait ? 2.37 - 0.13 * short : 1.48;
-    cam.position.set(center + a.x * 1.7, (portrait ? 2.65 : 2.24) + a.y * 0.91, z + 0.09 * a.x);
-    cam.lookAt(target.set(center + a.x * 0.27, y + a.y * 0.14, 0));
+    cam.position.set(
+      center + a.x * 1.7,
+      (portrait ? 2.65 : 2.24) + a.y * 0.91 + descent * 3,
+      z + 0.09 * a.x + descent * 6
+    );
+    cam.lookAt(target.set(center + a.x * 0.27, y + a.y * 0.14 + descent * 5.5, 0));
     light.current.position.x = x.current;
   }, -2);
   return (
     <>
+      {walk && (
+        <WalkCamera control={walk} start={index} onReach={onReach} paused={paused} reduced={reduced} />
+      )}
       <Sky reduced={reduced} />
       <hemisphereLight args={["#d7e3ff", "#cfa6d6", 1.24]} />
       <directionalLight position={[3, 6, 4]} color="#fff4e3" intensity={2.02} />
@@ -183,7 +230,14 @@ function Stage(props: View) {
         <pointLight position={[-2, 2, -1.7]} color="#cb8dff" intensity={11} distance={7} />
         <pointLight position={[1.8, 2.8, -2.5]} color="#4efae5" intensity={18} distance={7} />
       </group>
-      <Observatory index={near} destination={index} reduced={reduced} enter={enter} />
+      <Observatory
+        index={near}
+        destination={index}
+        reduced={reduced}
+        enter={enter}
+        walking={!!walk}
+        onRead={props.onRead}
+      />
       <Suspense fallback={null}>
         <Kitten {...props} position={x} />
       </Suspense>
@@ -210,10 +264,20 @@ export function World(props: View) {
         gl: { alpha: false, antialias: true, powerPreference: "high-performance" },
         dpr: [1, 1.55],
         flat: true,
-        frameloop: !visible ? "never" : props.reduced ? "demand" : "always",
+        frameloop: !visible
+          ? "never"
+          : props.reading || props.reduced || props.progress === 0
+            ? "demand"
+            : "always",
       }}
     >
-      <Stage {...props} />
+      <Suspense fallback={null}>
+        {props.progress < handoff && <Arrival progress={props.progress} />}
+        <group visible={props.progress >= handoff}>
+          <Stage {...props} />
+        </group>
+        {props.progress > 0 && props.progress < 1 && <Flight progress={props.progress} />}
+      </Suspense>
     </WorldViewport>
   );
 }

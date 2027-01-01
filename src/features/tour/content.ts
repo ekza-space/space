@@ -1,9 +1,26 @@
-export const ids = ["welcome", "identity", "studio", "protocol", "compute", "github", "space"] as const;
+export const ids = [
+  "welcome",
+  "identity",
+  "studio",
+  "protocol",
+  "compute",
+  "omoba",
+  "community",
+  "github",
+  "space",
+] as const;
 export const githubMap = "https://github.com/ekza-space#system-map";
 export const githubStop = ids.indexOf("github");
 export function isExhibit(index: number) {
   const stop = ids[index];
-  return stop === "identity" || stop === "studio" || stop === "protocol" || stop === "compute";
+  return (
+    stop === "identity" ||
+    stop === "studio" ||
+    stop === "protocol" ||
+    stop === "compute" ||
+    stop === "omoba" ||
+    stop === "community"
+  );
 }
 export const githubTab = { target: "_blank", rel: "noopener noreferrer" } as const;
 export function resourceTarget(href: string) {
@@ -17,7 +34,9 @@ export const words = {
     intro: "Start tour",
     next: "Next",
     enter: "Enter Space",
-    classic: "2D site",
+    classic: "Take me back to 2D — I’m scared",
+    walk: "Walk around",
+    read: "Discover more",
     signin: "Create account",
     ask: "Ask Orbit Kitten",
     input: "Ask me anything about Ekza…",
@@ -35,7 +54,7 @@ export const words = {
     tip: "Choose a stop or ask me about it.",
     retry: "Try again",
     help: "Help",
-    nav: ["Welcome", "Avatar", "Studio", "Protocol", "Compute", "GitHub", "Portal"],
+    nav: ["Welcome", "Avatar", "Studio", "Protocol", "Compute", "OMOBA", "Community", "GitHub", "Portal"],
     steps: [
       [
         "Welcome to",
@@ -68,6 +87,18 @@ export const words = {
         "How do GPUs help you talk?",
       ],
       [
+        "Into the",
+        "OMOBA arena",
+        "Enter a 5v5 practice match with bots. Space passes your compatible avatar to the web game, so you can meet the same character in a different world.",
+        "Can I play OMOBA with my avatar?",
+      ],
+      [
+        "Build it",
+        "together",
+        "Meet the people behind Ekza, follow the roadmap and join the community. What would you like to build here?",
+        "Who builds Ekza?",
+      ],
+      [
         "Explore",
         "the code",
         "See how the Space client, room server and GPUs work together. The purple portal opens our GitHub system map in a new tab.",
@@ -85,6 +116,8 @@ export const words = {
       "Open Studio",
       "Read the protocol",
       "Explore Compute",
+      "Play OMOBA",
+      "Join Discord",
       "Open GitHub",
       "Create account",
     ],
@@ -96,7 +129,9 @@ export const words = {
     intro: "Начать тур",
     next: "Дальше",
     enter: "Войти в Space",
-    classic: "2D-сайт",
+    classic: "Верните меня в 2D — мне страшно",
+    walk: "Гулять",
+    read: "Подробнее",
     signin: "Создать аккаунт",
     ask: "Спросить котика",
     input: "Что хочешь узнать об Ekza?",
@@ -114,7 +149,7 @@ export const words = {
     tip: "Выбери остановку или задай мне вопрос.",
     retry: "Повторить",
     help: "Помощь",
-    nav: ["Начало", "Аватар", "Студия", "Протокол", "Вычисления", "GitHub", "Портал"],
+    nav: ["Начало", "Аватар", "Студия", "Протокол", "Вычисления", "OMOBA", "Сообщество", "GitHub", "Портал"],
     steps: [
       [
         "Привет из",
@@ -147,6 +182,18 @@ export const words = {
         "Зачем тебе видеокарта?",
       ],
       [
+        "На арену",
+        "OMOBA",
+        "В Space можно сыграть 5 на 5 с ботами. Если твой аватар совместим с OMOBA, он перейдёт с тобой в игру прямо в браузере.",
+        "Как перенести героя в OMOBA?",
+      ],
+      [
+        "Строим",
+        "вместе",
+        "Познакомься с командой Ekza, посмотри планы и присоединяйся к сообществу. Какой мир ты хочешь создать?",
+        "Кто создаёт Ekza?",
+      ],
+      [
         "Как устроена",
         "Ekza?",
         "Как связаны клиент, сервер комнат и видеокарты? Нажми на фиолетовый портал. Карта сервисов откроется на GitHub в новой вкладке.",
@@ -164,6 +211,8 @@ export const words = {
       "Открыть Studio",
       "Читать о протоколе",
       "Изучить Compute",
+      "Играть в OMOBA",
+      "В Discord",
       "Открыть GitHub",
       "Создать аккаунт",
     ],
@@ -175,7 +224,9 @@ export const words = {
     intro: "开始导览",
     next: "下一站",
     enter: "进入 Space",
-    classic: "2D 网站",
+    classic: "带我回 2D 吧，我有点怕",
+    walk: "自由漫步",
+    read: "了解更多",
     signin: "创建账号",
     ask: "问问 Orbit 小猫",
     input: "想了解 Ekza 的什么？",
@@ -193,7 +244,7 @@ export const words = {
     tip: "选择一个站点或向我提问。",
     retry: "重试",
     help: "帮助",
-    nav: ["欢迎", "虚拟形象", "工作室", "协议", "算力", "GitHub", "传送门"],
+    nav: ["欢迎", "虚拟形象", "工作室", "协议", "算力", "OMOBA", "社区", "GitHub", "传送门"],
     steps: [
       [
         "欢迎来到",
@@ -226,6 +277,18 @@ export const words = {
         "显卡如何帮你对话？",
       ],
       [
+        "走进",
+        "OMOBA",
+        "在 Space 中进入 5 对 5 的人机练习。如果你的虚拟形象兼容 OMOBA，就能在浏览器游戏里继续使用它。",
+        "怎样把我的角色带进 OMOBA？",
+      ],
+      [
+        "一起",
+        "建设 Ekza",
+        "认识 Ekza 的团队，了解发展计划并加入社区。你想在这里创造怎样的世界？",
+        "谁在开发 Ekza？",
+      ],
+      [
         "探索 Ekza",
         "源代码",
         "看看客户端、房间服务器和 GPU 如何协作。点按紫色传送门，在新标签页中打开 GitHub 上的系统架构图。",
@@ -238,7 +301,16 @@ export const words = {
         "先玩什么好？",
       ],
     ],
-    resources: ["浏览 Hub", "打开 Studio", "阅读协议", "了解 Compute", "打开 GitHub", "创建账号"],
+    resources: [
+      "浏览 Hub",
+      "打开 Studio",
+      "阅读协议",
+      "了解 Compute",
+      "进入 OMOBA",
+      "加入 Discord",
+      "打开 GitHub",
+      "创建账号",
+    ],
     links: ["Space 更新", "开发者", "愿景介绍", "GitHub", "Kepos", "投资者"],
     chatIntro: "你好！我是 Orbit 小猫。可以问我关于角色、世界或 Ekza 协议的问题。",
   },
@@ -251,6 +323,8 @@ export const extra = (lang: Lang) => [
   site + "/studio?lang=" + lang,
   site + "/protocol?lang=" + lang,
   "https://github.com/ekza-space/space/tree/main/docs/compute",
+  spaceLink(lang) + "#omoba",
+  "https://discord.gg/DMhvaVpj7Q",
   githubMap,
   signup(lang),
 ];

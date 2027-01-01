@@ -57,6 +57,9 @@ describe("solo tour", () => {
   it("keeps every station translated with a valid destination and optional signup", () => {
     for (const lang of ["en", "ru", "zh"] as const) {
       const t = words[lang];
+      assert.equal(ids.length, 9);
+      assert.equal(extra(lang)[ids.indexOf("omoba") - 1], spaceLink(lang) + "#omoba");
+      assert.ok(t.walk && t.read && t.classic);
       assert.equal(t.steps.length, ids.length);
       assert.equal(t.nav.length, ids.length);
       for (const row of t.steps) {
