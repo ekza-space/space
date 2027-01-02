@@ -67,22 +67,55 @@ for (const engine of [chromium, webkit]) {
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("ekza.kids.local.v1/piano"))?.stars === 1);
     await back();
     await visit("songs");
-    await page.locator("[data-song]").first().tap();
-    const goal = page.locator('[data-midi][aria-current="step"]');
-    const note = Number(await goal.getAttribute("data-midi"));
-    await send("on", note - 12);
-    await send("off", note - 12, 0);
-    await page.locator('[role="progressbar"][aria-valuenow="1"]').waitFor();
-    await page.getByRole("button", {name:"Послушать",exact:true}).tap();
-    await page.getByRole("button", {name:"Стоп",exact:true}).tap();
+    const seen = new Set();
+    const button = name => page.getByRole("button", { name, exact: true });
+    for (const range of ["1 октава", "2 октавы"]) {
+      const wide = range === "2 октавы";
+      await button(range).tap();
+      while (true) {
+        const ids = await page.locator("[data-song]").evaluateAll(cards => cards.map(c => c.dataset.song));
+        assert.ok(ids.length, "each page contains lessons");
+        for (const id of ids) {
+          assert.ok(!seen.has(id), "unique lesson and working pagination");
+          seen.add(id);
+          await page.locator('[data-song="' + id + '"]').tap();
+          if (wide && page.viewportSize().width < 600) {
+            await page.getByText("Поверни телефон", {exact: true}).waitFor();
+            await page.setViewportSize({width: 844, height: 390});
+            await page.locator("[data-midi]").nth(23).waitFor();
+            if (process.env.KIDS_QA) await page.screenshot({path: process.env.KIDS_QA + "/" + engine.name() + "-lesson.png"});
+          }
+          const goal = page.locator('[data-midi][aria-current="step"]');
+          await goal.waitFor();
+          if (seen.size === 1) {
+            const note = Number(await goal.getAttribute("data-midi"));
+            await send("on", note - 12);
+            await send("off", note - 12, 0);
+            await page.locator('[role="progressbar"][aria-valuenow="1"]').waitFor();
+          }
+          await button("Послушать").tap();
+          await button("Стоп").tap();
+          await back();
+        }
+        const next = button("Следующая страница");
+        if (!await next.count() || !await next.isEnabled()) break;
+        await next.tap();
+      }
+    }
+    assert.equal(seen.size, await page.evaluate(() => window.ForestPiano.songs));
     await back();
-    await page.setViewportSize({width: 844, height: 390});
-    await page.getByRole("button", {name:"2 октавы",exact:true}).tap();
-    await page.locator("[data-song]").first().tap();
-    await page.locator("[data-midi]").nth(23).waitFor();
-    if (process.env.KIDS_QA) await page.screenshot({path: process.env.KIDS_QA + "/" + engine.name() + "-lesson.png"});
-    await back();
-    await back();
+    for (const [section, games] of [
+      ["hearing", ["guess", "higher"]], ["memory", ["repeat", "pairs"]],
+      ["rhythm", ["jump", "length", "strength"]], ["home", ["alphabet"]],
+    ]) {
+      if (section !== "home") await visit(section);
+      for (const game of games) {
+        await visit(game);
+        await page.locator('[data-game="' + game + '"]').waitFor();
+        await back();
+      }
+      if (section !== "home") await back();
+    }
     await visit("rhythm");
     await visit("echo");
     await page.locator('[data-pad="echo"]').tap();
@@ -100,8 +133,23 @@ for (const engine of [chromium, webkit]) {
     await back();
     await back();
     assert.equal((await page.locator("#progress").innerText()).trim(), "1");
+    // Replace the test session with a v1.0 checkpoint, as if updating in place.
+    const previous = {version: 1, stars: 2, steps: [3, 3, 1]};
+    await page.evaluate(value => localStorage.setItem("ekza.kids.local.v1/piano", JSON.stringify(value)), previous);
+    await page.reload();
+    await open();
+    await visit("free");
+    for (const n of [60, 62, 64, 65, 67, 69, 71]) await page.locator('[data-midi="' + n + '"]').tap();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("ekza.kids.local.v1/piano"))?.forest?.earned.length === 1);
+    await back();
+    await back();
+    await page.reload();
+    const updated = await page.evaluate(() => JSON.parse(localStorage.getItem("ekza.kids.local.v1/piano")));
+    assert.equal(updated.stars, previous.stars);
+    assert.deepEqual(updated.steps, previous.steps);
+    assert.deepEqual(updated.forest.earned, ["free"]);
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "PASS offline Forest, MIDI, two octaves, echo, playlist, saves, lifecycle");
+    console.log(engine.name(), "PASS offline Forest, MIDI, all lessons and games, rotation, v1.0 progress, lifecycle");
   } finally {
     if (errors.length) console.log(errors.slice(0,6));
     await b.close();
