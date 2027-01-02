@@ -1,0 +1,42 @@
+# My Space and the ecosystem roadmap
+
+January 2027 · Product plan. Check the [change log](../CHANGELOG.md) for what has shipped.
+
+Can a player make a place worth coming back to, invite someone, and find the same place together tomorrow? Start with that loop before expanding the economy.
+
+## First milestone · A home and a visit
+
+- **One permanent home per Ekza profile.** From Portal Hall choose My Space. Sign in through Hub and resolve the home on first visit. A returning owner on another device gets the same address. No rental timer, wallet or purchase.
+- **Make it yours.** Use the existing Hub prop catalog, furniture editor and wall painter. Save explicitly. A server-confirmed revision is authoritative. Concurrent edits must never silently overwrite one another.
+- **Invite a friend.** Copy the unlisted visit link. Anyone with the link can enter as a guest, see the current layout and meet others in the same instance, including when the owner is away. Only the authenticated owner can change the home. A link can be forwarded. Keep sensitive content out of the room.
+- **Keep the worlds separate.** A home is independent of the twelve one-hour demo rentals, public building worlds, temporary drafts and numbered on-chain spaces. It must not consume a rental, overwrite a draft or inherit another room’s roster.
+
+The web client opens the personal entrance at `/space/1#my-space`. A visit has a random opaque identifier in the fragment. The room server owns the lookup, validates the Registry session and stores furniture and drawing data in its own durable store. The client never puts the account identifier, credentials or a furniture snapshot in the link. Treat visitor addresses as unlisted, including in analytics and logs.
+
+### Release checks
+
+1. Use two different profiles. Confirm different homes, then reconnect from another device as the first owner.
+2. Place and rotate a prop, draw a mural, save, leave and return. Repeat after a server restart.
+3. Invite an unsigned visitor. Check presence, movement and saved edits in both clients. Try editing through the wire as the visitor and as an unrelated signed-in account. Both must fail.
+4. Save from two tabs at the same revision. Only one update should succeed. Simulate an interrupted save, an invalid link and a revoked session.
+5. Exercise the hall, old rentals and the invitation flow on small portrait, landscape and desktop screens. Verify no real profiles or invites appear in fixtures.
+
+## Next milestones
+
+| Priority | Direction | First useful outcome |
+| --- | --- | --- |
+| P0 | Social presence | Find a friend by handle, request a connection and join a visit with consent. Add invitation rotation, block/report and private-by-default presence before public discovery. |
+| P0 | Creation | Let owners place portals to reviewed games. Store a catalog ID, recheck approval on launch and return to the same home. Explore environment presets and an opt-in directory of worlds. |
+| P0 | Reliability and insights | Track successful visits, save conflicts, reconnects, crashes, frame time and returns with minimal aggregated data. Exclude room links and message content. Keep children’s experiences and their data separate. |
+| P1 | Independent developers | Test onboarding with an outside author. Add review previews, release history, feedback and aggregate discovery metrics. Extend the SDK with narrowly approved services such as leaderboards. |
+| P1 | Residents and Compute | Let a creator combine a Studio avatar with a Kepos character and invite it into a home. Specify owner controls, visitor consent and fallback behavior. Verify capacity and single accounting on worker loss. |
+| P2 | Economics | Keep settlement in test environments until there is sustained demand, reliable metering and an explicit dispute process. Evaluate creator attribution and paid compute separately. |
+| P2 | Federation | Test a second catalog operator and worker pool only after defining trust, revocation and failure handling across operators. |
+
+A public listing, a social graph, a new agent, payments and an open GPU marketplace each need independent review. None is required for a first home visit.
+
+## How to evaluate the first release
+
+Observe a small group of consenting testers through the full journey. Measure how many first-time owners save a change, how many links lead to a successful shared visit, and how many owners and guests return after a day and a week. Keep failure reasons separate from drop-off. Integrating a new analytics collector is a later task.
+
+See [architecture direction](https://docs.ekza.io/core-concepts/direction), [game publishing](https://docs.ekza.io/infrastructure/games) and [ownership boundaries](https://docs.ekza.io/core-concepts/ecosystem-map).

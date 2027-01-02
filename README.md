@@ -4,6 +4,8 @@ Ekza Space is a shared 3D world for browsers, iOS and Android. Build a room, pub
 
 [Play Space](https://space.ekza.io/space/1) · [Publish a game](https://github.com/ekza-space/space-games/blob/main/docs/first-game.md) · [Project history](docs/history.md) · [Service map](https://github.com/ekza-space) · [Room server](https://github.com/ekza-space/ekza-rust-server) · [Contributing](CONTRIBUTING.md) · [Asset notices](ASSETS.md)
 
+[My Space and the ecosystem roadmap](docs/my-space.md) covers permanent homes, visits, developer tools, characters and shared compute.
+
 ## Run the client
 
 Use Node.js 24 or later, Git and npm. Start a local development server with
