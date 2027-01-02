@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { locale, tr } from "../../i18n";
-import { birdIds, readBirdJournal, type BirdId } from "./birdJournal";
+import { expeditionBirds, readBirdJournal, type BirdId } from "./birdJournal";
 import type { ApprovedGame } from "./registry";
 import "./birds.css";
 
@@ -26,6 +26,26 @@ const guide: Record<BirdId, { title: string; latin: string; mark: string; outlin
     mark: tr("Find the pointed wings and the dark band near the tip of the tail."),
     outline: "M56 26Q60 11 65 26L85 9Q90 5 118 4L94 18Q88 28 68 33L77 50Q61 60 45 50L54 33Q35 28 28 18L3 4Q30 5 36 9Z",
   },
+  "grus-grus": {
+    title: tr("Common crane"), latin: "Grus grus",
+    mark: tr("Look for a red patch on the crown and a long neck held straight in flight."),
+    outline: "M1 34L34 31 27 26 37 26 47 23Q44 16 24 11L16 6 27 9 21 3 35 8 31 2 44 8Q55 10 69 25L75 28 97 25Q101 19 108 24L120 25 108 27Q105 30 99 29L76 33Q72 37 63 38Q55 50 30 59L34 54 22 58 28 52 15 55 25 48 17 48Q40 42 46 37L37 35 10 39 5 38 32 34Z",
+  },
+  "ardea-cinerea": {
+    title: tr("Grey heron"), latin: "Ardea cinerea",
+    mark: tr("In flight, the neck folds into an S and long legs trail behind."),
+    outline: "M0 39L39 33 32 28 43 27Q35 16 16 9L29 10 20 4 35 8 32 2Q58 5 70 27L78 28Q93 32 85 25L77 22 86 21 80 17 91 19Q96 14 103 20L120 23 103 24Q97 27 92 25Q103 36 83 39L68 38Q54 54 26 60L34 54 21 56 30 50 17 52 27 45Q39 44 47 39L40 37 9 46 5 45 34 36Z",
+  },
+  "anas-platyrhynchos": {
+    title: tr("Mallard"), latin: "Anas platyrhynchos",
+    mark: tr("Look for the drake’s emerald green head and yellow bill."),
+    outline: "M7 25L27 31Q43 25 61 29Q79 33 79 23Q73 12 82 7Q94 1 101 14L114 19Q116 23 99 22Q95 25 92 24Q91 29 99 34Q111 46 89 53Q62 60 33 53Q19 50 13 39L3 35 15 35Z",
+  },
+  "hirundo-rustica": {
+    title: tr("Barn swallow"), latin: "Hirundo rustica",
+    mark: tr("Watch for pointed wings and a deeply forked tail with long outer feathers."),
+    outline: "M55 20Q55 11 60 10L63 7 64 11Q69 13 67 21L83 11Q97 10 119 23Q96 18 86 23L67 32 63 38 77 61 60 46 42 61 56 38 52 32 33 22Q24 18 0 23Q19 10 36 11Z",
+  },
 };
 
 function Binoculars() {
@@ -46,13 +66,14 @@ export function BirdExpedition({ entry, open, library }: Props) {
     window.addEventListener("storage", refresh);
     return () => window.removeEventListener("storage", refresh);
   }, [entry]);
+  const birdIds = expeditionBirds(entry);
   const count = birdIds.filter(id => journal[id]).length;
   const complete = count === birdIds.length;
   const progress = count + " / " + birdIds.length;
 
   return <div className="bird-expedition">
     <div className="bird-postcard">
-      <small>{tr("Altai Mountains")} · {tr("Birdwatching")}</small>
+      <small>{tr("Russian Altai")} · {tr("Birdwatching")}</small>
       <h2>{library ? complete ? tr("All birds identified") : tr("Birds of the Altai") : "BirdVerse"}</h2>
       {library && <p>{complete ? tr("Return to the valley to take new photos.") :
         tr("Photograph a bird and identify it by its markings to add it here.")}</p>}
@@ -74,7 +95,7 @@ export function BirdExpedition({ entry, open, library }: Props) {
       <div className="bird-cards">
         {birdIds.map((id, i) => {
           const image = journal[id], bird = guide[id];
-          return <article key={id} data-found={!!image}>
+          return <article key={id} data-bird={id} data-found={!!image}>
             {image ? <img src={image.photo} alt={bird.title} /> :
               <div className="bird-mystery">
                 <svg viewBox="0 0 120 62" fill="currentColor" aria-hidden="true"><path d={bird.outline} /></svg>

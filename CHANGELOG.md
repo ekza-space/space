@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.27.0 · Web · Unreleased
+
+- Web · Watch for common cranes, grey herons, mallards and barn swallows in the Russian Altai. The BirdVerse 0.6 library now has eight birds to identify. Earlier photos and eagle progress carry over in the same browser.
+
 ## 1.26.1 · Web · space.ekza.io · 2027-01-02 · [2e418d9](https://github.com/ekza-space/space/commit/2e418d9dffa4210db37a9e3c78774bcbb1da5978)
 
 - Web · Keep your eagle's story and bird photos when you open BirdVerse 0.5.1 in the same browser. The expedition follows your Space language.

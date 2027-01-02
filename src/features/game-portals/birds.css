@@ -68,8 +68,9 @@
   color: #0d2232;
 }
 .bird-mystery svg { width: 74%; transform: rotate(-12deg); }
+.bird-cards [data-bird="anas-platyrhynchos"] svg { transform: none; }
 .bird-cards article > div:last-child { padding: clamp(13px, 1.6vw, 19px); }
-.bird-cards h3 { margin-top: 4px; font-size: 19px; line-height: 1.23; }
+.bird-cards h3 { overflow-wrap: anywhere; margin-top: 4px; font-size: 19px; line-height: 1.23; }
 .bird-cards em { display: block; margin-top: 2px; font: italic 16px Georgia, serif; color: #ffde9e; }
 .bird-cards p, .bird-storage { font-size: 14px; line-height: 1.5; color: #c4d6db; margin-top: 8px; font-weight: 500; }
 .bird-storage { margin: 20px 0 0; font-size: 13px; }

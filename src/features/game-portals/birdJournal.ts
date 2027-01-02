@@ -1,20 +1,32 @@
 import type { ApprovedGame } from "./registry";
 
 // During catalog rollout Space may still receive an earlier reviewed build.
-export const birdRelease = "20ba6aa9c7ea3b2599bbd926ce4ee0997dfd2c272c6b85aacd6c6238afa2a79b";
+export const birdRelease = "4c32ccf962e68738223b2e94ff02ff79c4e1f4575d900d3930d4b487f87eb975";
+const regionalRelease = "20ba6aa9c7ea3b2599bbd926ce4ee0997dfd2c272c6b85aacd6c6238afa2a79b";
 const multilingualRelease = "5d5586e02666ce8dfeec42dccf7c251f7cd29fa8b2d843f8f978f6d2d8ff19b7";
 const altaiRelease = "096baa7507c438542d01869a44d5f0ef5a8f105272e38b3727ff51fe80471552";
 const originalRelease = "d459df14fa8c37d1fc60d193cd60227d0893d4a36f3cfe17fb7b9d2698397851";
-// Newest first. The original two-species slot is only a migration source.
-const reviewedReleases = [birdRelease, multilingualRelease, altaiRelease];
-export const birdIds = ["aquila-chrysaetos", "corvus-corax", "pica-pica", "falco-tinnunculus"] as const;
+const originalIds = ["aquila-chrysaetos", "corvus-corax"] as const;
+const altaiIds = [...originalIds, "pica-pica", "falco-tinnunculus"] as const;
+export const birdIds = [...altaiIds, "grus-grus", "ardea-cinerea", "anas-platyrhynchos", "hirundo-rustica"] as const;
 export type BirdId = typeof birdIds[number];
+// Newest first. The original two-species slot is only a migration source.
+const reviewedReleases = new Map<string, readonly BirdId[]>([
+  [birdRelease, birdIds],
+  [regionalRelease, altaiIds],
+  [multilingualRelease, altaiIds],
+  [altaiRelease, altaiIds],
+]);
 type Journal = Partial<Record<BirdId, { at: number; photo: string }>>;
 type Entry = Pick<ApprovedGame, "id" | "source" | "releaseId" | "app">;
 
+export function expeditionBirds(entry: Entry): readonly BirdId[] {
+  if (entry.id !== "birdverse" || entry.source !== "bird-verse/birdverse" || entry.app) return [];
+  return reviewedReleases.get(entry.releaseId) ?? [];
+}
+
 export function isBirdVerse(entry: Entry) {
-  return entry.id === "birdverse" && entry.source === "bird-verse/birdverse" &&
-    reviewedReleases.includes(entry.releaseId) && !entry.app;
+  return expeditionBirds(entry).length > 0;
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -96,14 +108,16 @@ export function readBirdSave(entry: Entry, read = readLocal): unknown {
   if (!isBirdVerse(entry)) return null;
   try {
     // Never let an older build read a later checkpoint.
-    const releases = reviewedReleases.slice(reviewedReleases.indexOf(entry.releaseId));
-    for (const release of [...releases, originalRelease]) {
+    const releases = [...reviewedReleases.keys(), originalRelease];
+    for (const release of releases.slice(releases.indexOf(entry.releaseId))) {
       const raw = read("ekza.portal.v1:" + release);
       if (raw === null) continue;
       if (!raw || raw.length > 65_536 || new TextEncoder().encode(raw).length > 65_536) return null;
       const data: unknown = JSON.parse(raw);
       if (release === entry.releaseId) return data;
-      return importPrevious(data, release === originalRelease ? ["aquila-chrysaetos", "corvus-corax"] : birdIds);
+      // Restrict field notes to the source build's species, even if the new
+      // expedition knows more birds.
+      return importPrevious(data, reviewedReleases.get(release) ?? originalIds);
     }
     return null;
   } catch {
@@ -113,5 +127,5 @@ export function readBirdSave(entry: Entry, read = readLocal): unknown {
 
 export function readBirdJournal(entry: Entry, read = readLocal): Journal {
   const data = readBirdSave(entry, read);
-  return snapshot(data) ? observations(data.journal, birdIds) : {};
+  return snapshot(data) ? observations(data.journal, expeditionBirds(entry)) : {};
 }
