@@ -113,7 +113,14 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   // lasts for this session and never contains an account or device ID.
   const [guest] = useState(() => "Guest " + (1000 + Math.floor(Math.random() * 9000)));
   const nickname = charName.trim() || guest;
-  const game = useSpaceGame({ accountId: ekzaState.account?.account.id, room: inSpace ? spaceId : undefined, hash, go: goGame, avatar: charPath, nickname,
+  // Keep the pairing key out of URLs, history, analytics and saved settings.
+  const [duel, setDuel] = useState<{ owner: string; key: string }>();
+  useEffect(() => {
+    if (hash !== "#duel" || !inSpace || spaceId !== "1" || duel?.owner !== ekzaState.account?.account.id) setDuel(undefined);
+  }, [duel, hash, spaceId, inSpace, ekzaState.account]);
+  const game = useSpaceGame({
+    duelKey: duel?.owner === ekzaState.account?.account.id ? duel?.key : undefined,
+    accountId: ekzaState.account?.account.id, room: inSpace ? spaceId : undefined, hash, go: goGame, avatar: charPath, nickname,
     strictAvatar, avatarHeightScale, enabled: !gameplayBlocked });
   const showRoom = !experience.active && !game;
   const scene = useScenePhase(activeScene === "space" ? spaceId : undefined);
@@ -510,7 +517,12 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     <EngineInputProvider>
       <PlayerLinks.Provider value={presenceActive ? showProfile : null}>
         <FriendsProvider socket={socketClient} active={inHall || !!planet?.invite || !!profile}
-          location={pathname + hash} visit={to => navigate({ pathname: "/space/1", hash: to, search: spaceId === "1" ? search : "" }, { replace: true })}>
+          notices={inSpace && ((inHall && !mapOpen && !chatTyping) || !!planet?.invite)}
+          playing={game?.key === "nightshift" || !!terrace || hash === "#duel"}
+          location={pathname + hash} visit={(to, key) => {
+            if (key && ekzaState.account) setDuel({ owner: ekzaState.account.account.id, key });
+            navigate({ pathname: "/space/1", hash: to, search: spaceId === "1" ? search : "" }, { replace: true });
+          }}>
         {profile && <Suspense fallback={null}>
           <PlayerCard key={profile} target={profile} self={self}
             online={presenceActive && (self || !!peer)}

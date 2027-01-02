@@ -29,6 +29,7 @@ export const REALTIME_EVENTS = {
   roomProgramState: "room program state",
   friendsRequest: "friends request",
   friendsChanged: "friends changed",
+  gameDeclined: "game declined",
   homeRequest: "home request",
   homeChanged: "home changed",
   planetRequest: "planet request",
@@ -184,6 +185,7 @@ export type RoomProgramSyncPayload = {
 export type ServerToClientEvents = {
   "life frame": (payload: import("../features/life/shared").Frame) => void;
   [REALTIME_EVENTS.profileDeferred]: (retryAfterMs: number) => void;
+  [REALTIME_EVENTS.gameDeclined]: (invitation: string) => void;
   [REALTIME_EVENTS.friendsChanged]: (changed: boolean) => void;
   [REALTIME_EVENTS.homeChanged]: (invite: string) => void;
   [REALTIME_EVENTS.planetChanged]: (id: number) => void;

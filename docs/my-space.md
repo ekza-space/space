@@ -22,6 +22,20 @@ Guests can try the editor through **Planets**. Its one-hour demo studios have se
 3. The other player can **Accept** or **Decline** under **Requests**. You can cancel outgoing requests there. A pending request gives no access to online status or a personal island.
 4. After acceptance, open **Friends** and choose **Visit**. To meet there, the owner opens **My Space**. Friends can explore even when the owner is away. Only the owner can edit.
 
+### Play together
+
+Choose **Friends** in Portal Hall or on a personal island. Select **Play together** next to an online friend. Pick a game to send an invitation and enter. Your friend can tap the invitation or open **Friends → Requests**, then choose **Join game** or **Decline**. Closing the notification leaves the invitation in Requests.
+
+| Game | Where you meet | How to start |
+| --- | --- | --- |
+| Tower Duel | A two-player arena hidden from the public lobby | Accept to join the same duel and take turns. Leaving ends the duel. |
+| Game of Life | One public field shared with other visitors | Place patterns together. Use **Friends** on the field to invite more people. |
+| Nightshift | A private 2v2 lobby | Open **••• → Invite friends** to fill the remaining seats. All four players must be ready. |
+
+Invitations last two minutes and can be accepted once. Only friends who share their online status and are currently connected can receive one. Pending invitations end when the sender leaves the game, disconnects, signs out or removes the friendship. A restart also clears them. Allow 15 seconds before inviting the same person again. Switching off online visibility stops new invitations and clears incoming ones. A visit link and a game invitation are independent.
+
+Nightshift loads a separately reviewed game. It can take longer to open on a slow connection. Keep its private room link inside your group. Invitations do not grant editing access to an island.
+
 ### Who can see me or visit?
 
 Under **Privacy**, you can hide your online status and close your island to friends independently. Both options for sharing with accepted friends start enabled. The open list refreshes about every ten seconds. One connected device is enough to count as online. Your friends list does not show which room a friend is in.
@@ -51,6 +65,7 @@ The web client opens the personal entrance at `/space/1#my-space`. A visit has a
 
 | Priority | Direction | First useful outcome |
 | --- | --- | --- |
+| P0 | Group play | Measure successful joins with consenting testers. Review reconnection, invitation controls and session support for additional games. |
 | P0 | Visitor controls | Let owners rotate a guest link, block a visitor and report abuse. Review visibility defaults before opening a public directory of worlds. |
 | P0 | Creation | Let owners place portals to reviewed games. Store a catalog ID, recheck approval on launch and return to the same home. Explore environment presets and an opt-in directory of worlds. |
 | P0 | First visit on a slow connection | Measure cold starts on mobile and desktop. Render the sign-in and invitation screens while downloading the 3D engine. Load world assets in parallel with sign-in and show progress until the scene is playable. |

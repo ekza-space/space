@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Invite online friends to a private Tower Duel, the shared Game of Life field or a Nightshift squad. Invitations last two minutes. Join from the hall or your island. Nightshift still needs four players.
+
 ## 1.16.0 · Web · space.ekza.io · 2027-01-02 · [370badf](https://github.com/ekza-space/space/commit/370badf09065fc485c672dbec60e59e228c47cf6)
 
 - Web · Find friends by name, @handle or number, exchange requests and visit each other's islands from Portal Hall or My Space. Control online visibility and friend visits independently. Removing a friend ends their current friend visit. Guest links remain separate.

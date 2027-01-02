@@ -137,6 +137,18 @@
 .published-info a { color: #87ffe7; padding: 6px 0; }
 .published-info button { cursor: pointer; }
 .published-dismiss { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; font-size: 24px; }
+.published-invite {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  background: #19374b;
+  color: #87ffe7;
+  border: 1px solid #87ffe770;
+  border-radius: 25px;
+  padding: 12px;
+}
+.published-invite:hover { background: #21475e; }
 .published-info .published-exit { margin-top: 12px; padding: 12px; background: #87ffe7; color: #091224; border-radius: 25px; }
 
 .lesson-choice { z-index: 1; overflow: auto; align-content: safe center; }

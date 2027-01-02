@@ -55,6 +55,18 @@ function Welcome({ game, s }: Props) {
     </div>
   );
 }
+function PartyLobby({ s, game }: Props) {
+  return (
+    <div className="tw-lobby" data-party>
+      <div>
+        <small>{tr("Арена / Один на один")}</small>
+        <h2>{s.error ? tr("Сетевая дуэль") : s.connected ? tr("Ждём соперника…") : tr("Связываемся с ареной…")}</h2>
+      </div>
+      <button onClick={() => game.session.go("")}>{s.error ? tr("Back to Portal Hall") : tr("Закрыть арену")}</button>
+    </div>
+  );
+}
+
 function Lobby({ s, game }: Props) {
   const available = s.games.filter((g) => g.pilots.length === 1);
   const waiting = s.game.id > 0 && s.game.pilots.length === 1 && s.connected;
@@ -204,8 +216,8 @@ function Controls({ game, s }: Props) {
             {tr("↻ Повтор")}
           </button>
           {done ? (
-            <button className="tw-primary" onClick={game.home}>
-              {tr("К режимам")}
+            <button className="tw-primary" onClick={game.session.partyKey ? () => game.session.go("") : game.home}>
+              {game.session.partyKey ? tr("Back to Portal Hall") : tr("К режимам")}
             </button>
           ) : (
             <button className="tw-primary" disabled={ready || s.busy} onClick={() => game.ready()}>
@@ -315,6 +327,12 @@ export default function BattleHud({
       audio.close();
     };
   }, [game, audio]);
+  useEffect(() => {
+    if (!session.partyKey) return;
+    // Let the parent bind the shared Socket.IO transport before claiming a seat.
+    const start = window.setTimeout(() => game.network(), 0);
+    return () => window.clearTimeout(start);
+  }, [game, session.partyKey]);
   useLayoutEffect(() => {
     game.enabled = enabled;
   }, [game, enabled]);
@@ -345,7 +363,7 @@ export default function BattleHud({
         <button
           className="tw-back"
           aria-label={inGame ? tr("Покинуть бой") : tr("Выйти из арены")}
-          onClick={inGame ? game.home : (leave ?? (() => session.go("#radar")))}
+          onClick={inGame && !session.partyKey ? game.home : (leave ?? (() => session.go("#radar")))}
         >
           ←
         </button>
@@ -412,7 +430,9 @@ export default function BattleHud({
       </div>
       <div className="tw-dock">
         {s.error && <p role="alert">{s.error}</p>}
-        {s.page === "home" ? (
+        {session.partyKey && !inGame ? (
+          <PartyLobby game={game} s={s} />
+        ) : s.page === "home" ? (
           <Welcome game={game} s={s} />
         ) : s.page === "lobby" ? (
           <Lobby s={s} game={game} />

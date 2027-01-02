@@ -56,6 +56,13 @@
   right: max(var(--edge), env(safe-area-inset-right));
   text-align: right;
 }
+.lt-invite button + button {margin-left:6px;}
+.lt-invite .lt-copy svg {display:none;}
+@media (max-width:480px) {
+  .lt-invite:has(button + button) .lt-copy {width:40px;padding:0;vertical-align:middle;}
+  .lt-invite:has(button + button) .lt-copy span {display:none;}
+  .lt-invite:has(button + button) .lt-copy svg {display:block;margin:auto;}
+}
 .lt-invite input {
   display: block;
   width: min(78vw, 320px);
@@ -196,4 +203,12 @@
   .terrace-chat .world-chat {
     max-height: calc(100dvh - 100px);
   }
+}
+@media (max-width:375px) and (min-height:541px) {
+  .lf.lt > header {gap:6px;}
+  .lf.lt > header h1 {font-size:20px;}
+  .lf.lt > header .lt-solo {padding:0 7px;}
+  .lf.lt .lf-stats {gap:6px;}
+  .lf.lt .lf-stats small {font-size:8px;}
+  .lf.lt .lf-stats b {font-size:13px;}
 }

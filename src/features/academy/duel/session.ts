@@ -214,13 +214,26 @@ export class Duel {
     this.set({ mode: "online", page: "lobby", games: [], connected: false, error: "", busy: false });
     const socket = (this.socket = this.session.connectDuel?.());
     if (!socket) return this.offline(tr("В этом режиме доступны бои с ботом и на одном устройстве."));
-    const fail = () => this.offline(tr("Связь с ареной потеряна. Можно подключиться снова."));
+    const key = this.session.partyKey;
+    // A disconnected private seat is retired. Never replay the key on a new socket.
+    const endParty = (message: string) => {
+      this.closeSocket();
+      this.offline(message);
+    };
+    const fail = () => key
+      ? endParty(tr("Connection lost. Try again."))
+      : this.offline(tr("Связь с ареной потеряна. Можно подключиться снова."));
     socket.on("disconnect", fail);
     socket.on("connect_error", fail);
     socket.on("connect", () => {
       this.rev = -1;
+      if (key) socket.emit("act", { kind: "party", name: this.session.nickname || tr("Пилот"), key });
     });
     socket.on("reject", (reason: string) => {
+      if (key && !this.state.game.id) {
+        endParty(reason === "full" ? tr("Арена уже занята.") : tr("This invitation expired. Ask for a new one."));
+        return;
+      }
       this.clear();
       this.set({
         busy: false,
@@ -232,6 +245,8 @@ export class Duel {
       this.rev = rev;
       const g = games.find((v) => v.pilots.some((p) => p.id === socket.id));
       const s = this.state;
+      // The public lobby snapshot can arrive before our party join is processed.
+      if (key && !g && !s.game.id) return;
       const changed = !g || JSON.stringify(g) !== JSON.stringify(s.game);
       if (changed) this.clear();
       const gone = !g && s.game.id > 0;
@@ -241,8 +256,12 @@ export class Duel {
         this.set({ games: [], connected: false, busy: false });
         return;
       }
+      if (key && gone) {
+        endParty(s.page === "battle" ? tr("Соперник вышел из боя.") : tr("This invitation expired. Ask for a new one."));
+        return;
+      }
       this.set({
-        games,
+        games: key ? [] : games,
         connected: true,
         me: g?.pilots.findIndex((p) => p.id === socket.id) ?? 0,
         ...(changed

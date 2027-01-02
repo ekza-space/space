@@ -52,6 +52,7 @@ type Props = {
   accountId?:string;
   room?: string;
   hash: string;
+  duelKey?: string;
   go: (hash: string) => void;
   avatar: string;
   nickname: string;
@@ -64,7 +65,7 @@ export type GamePresence = { status: RoomStatus; players: number; retry: () => v
 
 // The host mounts one HUD and one world from the same session. A game
 // never needs to import another game's rules or control the room socket.
-export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }: Props) {
+export function useSpaceGame({ accountId, room, hash, go, duelKey, nickname, ...player }: Props) {
   const planetId = room === "1" ? parsePlanet(hash) : undefined;
   const home = room === "1" && import.meta.env.MODE !== "guest" ? homeRoute(hash) : undefined;
   const friend = home?.kind === "friend";
@@ -113,7 +114,12 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
   const topic = room === "1" && hash === "#agora" ? "agora" : studio === "math" || studio === "piano" ? studio : null;
   const teacher = useMemo(() => topic ? new Classroom(topic) : null, [topic]);
   const inAcademy = !!studio;
-  const academy = useMemo(() => inAcademy ? new Academy() : null, [inAcademy]);
+  const academy = useMemo(() => {
+    if (!inAcademy) return null;
+    const instance = new Academy();
+    instance.partyKey = duelKey;
+    return instance;
+  }, [inAcademy, duelKey]);
   useLayoutEffect(() => {
     if (academy) {
       academy.go = go;

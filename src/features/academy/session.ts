@@ -184,6 +184,7 @@ export class Academy {
   academySocket?: import("../../realtime/protocol").RealtimeSocket;
   chess?: Study;
   match?: import("./chess/match").Match;
+  partyKey?: string;
   connectDuel?: () => import("socket.io-client").Socket;
   ChessLogin?: import("react").ComponentType;
   connectClub?: () => import("socket.io-client").Socket;

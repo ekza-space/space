@@ -1,4 +1,6 @@
 import test from "node:test";
+import { EventEmitter } from "node:events";
+import type { Socket } from "socket.io-client";
 import assert from "node:assert/strict";
 import { Academy, academyRoom } from "../../src/features/academy/session";
 import { controlling, duel, type Duel } from "../../src/features/academy/duel/session";
@@ -106,4 +108,50 @@ test("A pilot can defend first against a bot and pause indefinitely before answe
   assert.deepEqual(game.snapshot().game.score, [0, 1]);
   game.home();
   assert.equal(game.snapshot().page, "home");
+});
+
+function inviteFixture() {
+  const session = new Academy();
+  session.nickname = "Player";
+  session.partyKey = "ab".repeat(16);
+  const socket = Object.assign(new EventEmitter(), {
+    connected: true,
+    id: "guest",
+    connect() { socket.emit("connect"); },
+    disconnect() { this.connected = false; },
+  });
+  const commands: object[] = [];
+  socket.on("act", command => commands.push(command));
+  session.connectDuel = () => socket as unknown as Socket;
+  const game = duel(session);
+  game.network();
+  return { game, socket, commands, session };
+}
+
+test("A private duel joins once by key and never falls back to public games", () => {
+  const { game, socket, commands, session } = inviteFixture();
+  assert.deepEqual(commands, [{ kind: "party", name: "Player", key: session.partyKey }]);
+  const publicGame = { ...arena(1, 0), id: 1, pilots: [{ id: "stranger", name: "Stranger" }] };
+  socket.emit("arenas", { rev: 1, games: [publicGame] });
+  assert.equal(game.snapshot().page, "lobby");
+  assert.deepEqual(game.snapshot().games, []);
+  const own = { ...arena(1, 1), id: 2, pilots: [{ id: "host", name: "Host" }, { id: socket.id, name: "Player" }] };
+  socket.emit("arenas", { rev: 2, games: [publicGame, own] });
+  assert.equal(game.snapshot().page, "battle");
+  assert.equal(game.snapshot().me, 1);
+  socket.emit("arenas", { rev: 3, games: [publicGame] });
+  assert.equal(game.snapshot().page, "lobby");
+  assert.ok(game.snapshot().error);
+  assert.equal(socket.connected, false);
+  assert.deepEqual(game.snapshot().games, []);
+  game.home();
+});
+
+test("An interrupted private seat never resends its invitation on reconnect", () => {
+  const { game, socket } = inviteFixture();
+  socket.emit("disconnect");
+  assert.ok(game.snapshot().error);
+  assert.equal(socket.listenerCount("connect"), 0);
+  assert.equal(socket.connected, false);
+  game.home();
 });

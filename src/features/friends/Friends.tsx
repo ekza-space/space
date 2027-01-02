@@ -1,14 +1,17 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, lazy, Suspense, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { tr } from "../../i18n";
 import type { RealtimeSocket } from "../../realtime/protocol";
 import { useEkza } from "../ekza/store";
 import { FriendSession, relation, type Person } from "./session";
+import { gameHash, type Destination } from "./invitations";
 
+const GameNotice = lazy(() => import("./GameInvites").then(m => ({ default: m.GameNotice })));
 const FriendsDialog = lazy(() => import("./FriendsDialog"));
-export type Section = "list" | "requests" | "find" | "privacy";
-type Start = { tab: Section; person?: Person };
+export type Section = "list" | "requests" | "find" | "privacy" | "squad" | "play";
+type Start = { tab: Section; person?: Person; arena?: string };
 type Social = {
-  start: (tab: Section, person?: Person) => void;
+  start: (tab: Section, person?: Person, arena?: string) => void;
+  closeSquad: () => void;
   session?: FriendSession;
 };
 const SocialContext = createContext<Social | null>(null);
@@ -26,22 +29,32 @@ type Props = {
   socket: RealtimeSocket | null;
   active: boolean;
   location: string;
-  visit: (hash: string) => void;
+  playing: boolean;
+  notices: boolean;
+  visit: (hash: string, duelKey?: string) => void;
   children: ReactNode;
 };
-export function FriendsProvider({ socket, active, location, visit, children }: Props) {
+export function FriendsProvider({ socket, active, location, playing, notices, visit, children }: Props) {
   const { account } = useEkza();
   const id = account?.account.id;
   const [dialog, show] = useState<Start>();
-  const visible = active || !!dialog;
+  const visible = active || playing || !!dialog;
   const session = useMemo(() => socket && id && visible && import.meta.env.MODE !== "guest"
     ? new FriendSession(socket, id) : undefined, [socket, id, visible]);
+  const closeSquad = useCallback(() => show(prev => prev?.tab === "squad" ? undefined : prev), []);
   const context = useMemo<Social>(() => ({
-    session,
-    start(tab, person) { session?.clearError(); show({ tab, person }); },
-  }), [session]);
+    session, closeSquad,
+    start(tab, person, arena) { session?.clearError(); show({ tab, person, arena }); },
+  }), [session, closeSquad]);
   useEffect(() => session?.bind(), [session]);
   useEffect(() => { show(undefined); }, [location]);
+  useEffect(() => {
+    if (playing && session) return () => session.leaveGame();
+  }, [playing, location, session]);
+  const enter = (target: Destination) => {
+    show(undefined);
+    visit(gameHash(target), target.game === "duel" ? target.arena : undefined);
+  };
   useEffect(() => {
     if (!session || !dialog) return;
     const update = () => { if (!document.hidden) session.refresh(); };
@@ -56,11 +69,30 @@ export function FriendsProvider({ socket, active, location, visit, children }: P
 
   return <SocialContext.Provider value={context}>
     {children}
+    {session && <Notices session={session} available={!dialog && notices} playing={playing}/>}
     {dialog && <Suspense fallback={null}>
-      <FriendsDialog key={id ?? "guest"} initial={dialog.tab} person={dialog.person}
+      <FriendsDialog key={id ?? "guest"} initial={dialog.tab} person={dialog.person} arena={dialog.arena} enter={enter}
         close={() => show(undefined)} visit={code => { show(undefined); visit("#visit=" + code); }} />
     </Suspense>}
   </SocialContext.Provider>;
+}
+
+function Notices({ session, available, playing }: { session: FriendSession; available: boolean; playing: boolean }) {
+  const { data, declined, refreshedAt, stale } = useFriends();
+  const next = data?.games?.find(i => !i.sent);
+  const [dismissed, dismiss] = useState("");
+  useEffect(() => {
+    if (!data?.games?.length || !refreshedAt || stale) return;
+    const end = refreshedAt + Math.min(...data.games.map(i => i.ttl)) * 1000;
+    const timeout = window.setTimeout(session.refresh, Math.max(100, end - Date.now() + 50));
+    return () => window.clearTimeout(timeout);
+  }, [data, refreshedAt, session, stale]);
+  const clear = useCallback(() => {
+    if (declined) session.clearDecline();
+    else dismiss(next?.id || "");
+  }, [declined, session, next?.id]);
+  if (stale || !(declined ? playing : available && next && dismissed !== next.id)) return null;
+  return <Suspense fallback={null}><GameNotice clear={clear}/></Suspense>;
 }
 
 export function FriendsIcon() {
@@ -73,12 +105,12 @@ export function FriendsIcon() {
 export function FriendsButton({ hall = false }: { hall?: boolean }) {
   const { data, start } = useFriends();
   if (!start || import.meta.env.MODE === "guest") return null;
-  const count = data?.incoming.length ?? 0;
+  const count = (data?.incoming.length ?? 0) + (data?.games?.filter(i => !i.sent).length ?? 0);
   return <button type="button" className={hall ? "hall-pill hall-social" : "pr-social"}
     aria-haspopup="dialog" aria-label={tr("Friends")} title={tr("Friends")}
     onClick={() => start(count ? "requests" : "list")}>
     <FriendsIcon/>{hall && <span>{tr("Friends")}</span>}
-    {!!count && <strong aria-label={tr("{0} friend requests", count)}>{count}</strong>}
+    {!!count && <strong aria-label={tr("{0} requests and invitations", count)}>{count}</strong>}
   </button>;
 }
 

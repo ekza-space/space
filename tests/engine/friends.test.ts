@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { destination, gameHash, newDuel, type Destination } from "../../src/features/friends/invitations";
 import { test } from "node:test";
 import { worldFor } from "../../src/analytics/first-party/session";
 import { FriendSession, onlineFirst, relation, type Directory, type Reply } from "../../src/features/friends/session";
@@ -76,5 +77,61 @@ test("a timed out write is read back once and a signed-out visit cannot navigate
   socket.emit("disconnect");
   calls[3].reply({ visit });
   assert.equal(session.snapshot().data, undefined);
+  stop();
+});
+
+test("play routes are fixed and a private duel never puts the pairing key in a URL", () => {
+  const match = newDuel();
+  assert.match(match.arena!, /^[0-9a-f]{32}$/);
+  assert.deepEqual(destination("duel", match.arena), match);
+  assert.equal(gameHash(match), "#duel");
+  assert.equal(gameHash({ game: "life" }), "#life");
+  assert.equal(gameHash(destination("nightshift", "eu-2.ABCDEFGHJK23")!), "#nightshift=eu-2.ABCDEFGHJK23");
+  for (const [game, arena] of [
+    ["life", "external"], ["duel", "#duel"], ["nightshift", "https://example.org"],
+    ["nightshift", "eu.123"], ["nightshift", "eu.ABCDEFGHJK23#"], ["#kids"], ["https://example.org"]
+  ]) assert.equal(destination(game, arena), undefined);
+});
+
+test("only the tab that issued the game invitation cancels it on leaving", () => {
+  const { session, calls, socket, stop } = fixture();
+  const offer = { id: visit, tag: friend.tag, sent: true, game: "life" as const, ttl: 120 };
+  calls[0].reply({ ...directory, games: [offer] });
+  session.leaveGame();
+  assert.equal(calls.length, 1);
+  session.act({ op: "play", tag: friend.tag, game: "life" });
+  calls[1].reply({ ...directory, games: [offer] });
+  socket.emit(events.gameDeclined, "other");
+  assert.equal(session.snapshot().declined, undefined);
+  socket.emit(events.gameDeclined, offer.id);
+  assert.equal(session.snapshot().declined, friend.tag);
+  session.leaveGame();
+  session.leaveGame();
+  assert.equal(calls.length, 3);
+  assert.deepEqual(calls[2].action, { accountId: "verified", op: "leave_game" });
+  stop();
+});
+
+test("only a valid join acknowledgment can open a game, once, on the accepting device", () => {
+  const { session, calls, socket, stop } = fixture();
+  const action = { op: "join_game", invitation: visit } as const;
+  const accepted: Destination[] = [];
+  const join = () => session.act(action, (_, target) => { if (target) accepted.push(target); });
+  calls[0].reply(directory);
+  join();
+  join();
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1].action, { accountId: "verified", ...action });
+  calls[1].reply({ game: "duel", arena: "#home=" + visit });
+  assert.equal(accepted.length, 0);
+  calls[2].reply(directory);
+  join();
+  calls[3].reply({ game: "duel", arena: visit });
+  assert.deepEqual(accepted, [{ game: "duel", arena: visit }]);
+  calls[4].reply(directory);
+  join();
+  socket.emit("disconnect");
+  calls[5].reply({ game: "life" });
+  assert.equal(accepted.length, 1);
   stop();
 });

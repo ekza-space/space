@@ -5,9 +5,15 @@ import { saveIdentity, useEkza } from "../ekza/store";
 import { PlayerSearch } from "../profile/PlayerSearch";
 import { FriendsIcon, useFriends, type Section } from "./Friends";
 import { onlineFirst, relation, type Person } from "./session";
+import { PlayPicker, InviteCard } from "./GameInvites";
+import type { Destination } from "./invitations";
 import "./friends.css";
 
 const errors: Record<string, string> = {
+  play_cooldown: tr("You can invite the same friend once every 15 seconds."),
+  invite_expired: tr("This invitation expired. Ask for a new one."),
+  game_unavailable: tr("Your friend is unavailable. Try again later."),
+  game_limit: tr("You already have a game invitation pending. Check Requests."),
   conflict: tr("This request changed. Check the updated list."),
   login_required: tr("Sign in again to see your friends."),
   rate_limited: tr("Please wait a moment and try again."),
@@ -63,13 +69,17 @@ function Row({ player, online, children }: { player: Person; online?: boolean; c
   </li>;
 }
 
-type Props = { initial: Section; person?: Person; close: () => void; visit: (code: string) => void };
-export default function FriendsDialog({ initial, person, close, visit }: Props) {
+type Props = { arena?: string; enter: (target: Destination) => void; initial: Section; person?: Person; close: () => void; visit: (code: string) => void };
+export default function FriendsDialog({ initial, person, arena, enter, close, visit }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { account } = useEkza();
   const profile = account?.account;
-  const { session, data, error, pending, stale } = useFriends();
+  const { session, data, error, pending, stale, refreshedAt } = useFriends();
   const [section, setSection] = useState(initial);
+  const [chosen, choose] = useState<Person>();
+  const squad = initial === "squad";
+  const invites = data?.games ?? [];
+  const received = invites.filter(i => !i.sent);
   const [remove, confirm] = useState("");
   const [feedback, notify] = useState("");
   const people = onlineFirst(data?.friends ?? []);
@@ -115,7 +125,7 @@ export default function FriendsDialog({ initial, person, close, visit }: Props) 
           <h2 id="sf-title">{tr("Friends")}</h2>
           {profile?.tag && <small dir="ltr">@{profile.handle} · #{profile.tag}</small>}
         </div>
-        {account && <button className="sf-tool" aria-pressed={section === "privacy"}
+        {account && !squad && <button className="sf-tool" aria-pressed={section === "privacy"}
           aria-label={tr("Privacy")} title={tr("Privacy")} onClick={() => select(section === "privacy" ? "list" : "privacy")}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0110 0v3M12 14v3"/>
@@ -123,9 +133,9 @@ export default function FriendsDialog({ initial, person, close, visit }: Props) 
         </button>}
         <button className="sf-tool" type="button" aria-label={tr("Close")} onClick={close}>×</button>
       </header>
-      {account && <nav>
+      {account && !squad && <nav>
         {nav("list", tr("Friends"), people.length)}
-        {nav("requests", tr("Requests"), data?.incoming.length)}
+        {nav("requests", tr("Requests"), (data?.incoming.length ?? 0) + received.length)}
         {nav("find", tr("Find people"))}
       </nav>}
       <div className="sf-body">
@@ -137,6 +147,25 @@ export default function FriendsDialog({ initial, person, close, visit }: Props) 
             <button type="button" onClick={() => { session?.clearError(); session?.refresh(); }}>{tr("Retry")}</button></div>}
           {feedback && !error && <p role="status" className="sf-feedback">{feedback}</p>}
           {!data && !error && <p role="status">{tr("Loading friends…")}</p>}
+          {session && data && section === "play" && chosen &&
+            <PlayPicker session={session} nickname={profile?.displayName || profile?.handle || tr("Guest")}
+              player={chosen} disabled={disabled || !people.some(p => p.tag === chosen.tag && p.online)}
+              enter={enter} back={() => select("list")}/>}
+          {session && data && squad && <>
+            <h3>{arena ? "Nightshift · 2×2" : tr("Game of Life")}</h3>
+            {!onlineCount && <p className="sf-note">{tr("None of your friends are online right now.")}</p>}
+            <ul>{people.filter(p => p.online).map(p => {
+              const invitation = invites.find(i => i.tag === p.tag);
+              return <Row player={p} key={p.tag} online>
+                {invitation && !invitation.sent ? <small>{tr("You already have an invitation with this friend. Check Requests.")}</small> :
+                  invitation ? <button disabled={disabled} onClick={() =>
+                  session.act({ op: "cancel_game", invitation: invitation.id }, () => notify(""))}>{tr("Cancel")}</button> :
+                  <button className="sf-primary" disabled={disabled} onClick={() => session.act(
+                    { op: "play", tag: p.tag, ...(arena ? { game: "nightshift", arena } : { game: "life" }) },
+                    () => notify(tr("Invitation sent to @{0}", p.handle)))}>{tr("Invite")}</button>}
+              </Row>;
+            })}</ul>
+          </>}
           {session && data && section === "list" && (
             people.length ? <>
               <div className="sf-summary">
@@ -151,6 +180,14 @@ export default function FriendsDialog({ initial, person, close, visit }: Props) 
                       session.act({ op: "remove", tag: p.tag }, () => { confirm(""); notify(tr("Friend removed")); })}>{tr("Remove")}</button>
                     <button onClick={() => confirm("")}>{tr("Cancel")}</button>
                   </> : <>
+                    {p.online && <button className="sf-play" disabled={disabled}
+                      onClick={() => {
+                        if (invites.some(i => i.tag === p.tag)) select("requests");
+                        else { choose(p); select("play"); }
+                      }}>
+                      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 12 12" fill="currentColor"><path d="M2 1L11 6 2 11Z"/></svg>
+                      {tr("Play together")}
+                    </button>}
                     {p.canVisit ? <button className="sf-primary" disabled={disabled}
                       onClick={() => session.act({ op: "visit", tag: p.tag }, code => { if (code && dialog.current?.open) visit(code); })}>
                       {pending?.op === "visit" && pending.tag === p.tag ? "…" : tr("Visit")} ↗
@@ -170,7 +207,15 @@ export default function FriendsDialog({ initial, person, close, visit }: Props) 
             </div>
           )}
           {session && data && section === "requests" && <>
-            {!data.incoming.length && !data.outgoing.length && <div className="sf-empty">
+            {!!invites.length && <>
+              <h3>{tr("Game invitations")}</h3>
+              {[...received, ...invites.filter(i => i.sent)].map(i => {
+                const player = people.find(p => p.tag === i.tag);
+                return player && <InviteCard key={i.id} invite={i} player={player}
+                  until={(refreshedAt ?? 0) + i.ttl * 1000} enter={enter}/>;
+              })}
+            </>}
+            {!invites.length && !data.incoming.length && !data.outgoing.length && <div className="sf-empty">
               <h3>{tr("No pending requests")}</h3>
               <button onClick={() => select("find")}>{tr("Find people")}</button>
             </div>}
@@ -178,7 +223,7 @@ export default function FriendsDialog({ initial, person, close, visit }: Props) 
               <ul>{data.incoming.map(p => <Row player={p} key={p.tag}>{request(p)}</Row>)}</ul></>}
             {!!data.outgoing.length && <><h3>{tr("Sent")}</h3>
               <ul>{data.outgoing.map(p => <Row player={p} key={p.tag}>{request(p)}</Row>)}</ul></>}
-            {policy}
+            {!!(data.incoming.length + data.outgoing.length) && policy}
           </>}
           {section === "find" && data && <>
             <PlayerSearch accountId={account.account.id} initial={person} close={close}

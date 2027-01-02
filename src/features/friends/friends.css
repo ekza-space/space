@@ -116,3 +116,19 @@
   .sf-dialog .sf-body {padding-block:10px;}
   .sf-constellation {display:none;}
 }
+.sf-actions button.sf-play {
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:40px;padding:8px 11px;border:1px solid #b2a1ff47;border-radius:13px;
+  color:#e4dcff;background:#4a3978;font-size:13px;font-weight:690;
+}
+.sf-person:has(.sf-play) .sf-actions {gap:5px;}
+@media (max-width:490px) {
+  .sf-person:has(.sf-play) .sf-actions {flex:1 0 100%;justify-content:start;}
+  .sf-person:has(.sf-play) .sf-actions button:not(.sf-tool) {flex:1;padding-inline:5px;}
+  .sf-person:has(.sf-play) .sf-tool {margin-left:auto;}
+}
+@media (max-width:357px) {
+  .sf-person:has(.sf-play) .sf-actions .sf-play {flex:1.28;}
+  .sf-actions .sf-play svg {display:none;}
+  .sf-person:has(.sf-play) .sf-actions button {font-size:12px;}
+}

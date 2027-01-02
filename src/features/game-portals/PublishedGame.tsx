@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { getSocketUrl } from "../../config/appConfig";
+import { FriendsIcon, useFriends } from "../friends/Friends";
 import { frameDocument } from "../../experiences/loader";
 import { SandboxGame } from "../../experiences/sandbox";
 import { language, tr } from "../../i18n";
 import { LearningGame } from "./LearningGame";
-import { arenaSession } from "./arena";
+import { discardNightshift, enterNightshift } from "./partyArena";
 import { fetchGame } from "./registry";
 import type { GameRoute } from "./route";
 import { gameFetch, localMirror } from "./source";
@@ -37,6 +37,19 @@ async function prepare(id: string, signal: AbortSignal, kids: boolean) {
 export default function PublishedGame({ route, nickname, report, leave, childPortal }: Props) {
   const kids = !!childPortal;
   const info = useRef<HTMLDialogElement>(null);
+  const { start, session, closeSquad } = useFriends();
+  const friends = useRef(session);
+  friends.current = session;
+  const [lobby, setLobby] = useState("");
+  const arena = useRef<ReturnType<typeof enterNightshift> | undefined>(undefined);
+  useEffect(() => () => {
+    arena.current?.close();
+    arena.current = undefined;
+  }, []);
+  const exit = () => {
+    if (route.invite) discardNightshift(route.invite);
+    leave();
+  };
   const [game, setGame] = useState<Awaited<ReturnType<typeof prepare>>>();
   const [phase, setPhase] = useState<"opening" | "ready" | "error">("opening");
   const [attempt, retry] = useState(0);
@@ -63,17 +76,37 @@ export default function PublishedGame({ route, nickname, report, leave, childPor
     };
   }, [route.id, attempt, kids]);
 
+  // The last place can be taken while the friends picker is already open.
+  useEffect(() => {
+    if (game?.arena && !lobby) closeSquad?.();
+  }, [game?.arena, lobby, closeSquad]);
+
+  // The host owns the seat across iframe retries. If nobody retries, release it.
+  useEffect(() => {
+    if (phase !== "error" || !arena.current) return;
+    setLobby("");
+    const timer = window.setTimeout(() => {
+      arena.current?.close();
+      arena.current = undefined;
+      friends.current?.leaveGame();
+    }, 90_000);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
   const back = childPortal?.back ?? (game?.arena || route.id === "nightshift" ? tr("Back to Portal Hall") : tr("К списку игр"));
   return <section className="published-game" data-phase={phase} aria-label={game?.entry.title || route.id}>
     {game?.course && phase !== "error" && <LearningGame html={game.html}
       entry={game.course} onExit={leave} onStatus={setPhase} />}
     {game?.slot && phase !== "error" && <SandboxGame
-      html={game.html} {...game.slot} onExit={leave} onStatus={setPhase}
+      html={game.html} {...game.slot} onExit={exit} onStatus={setPhase}
       context={{
         language,
-        arena: game.arena ? { name: nickname, invite: route.invite ?? "", shareUrl: location.origin + "/space/1" } : undefined,
+        arena: game.arena ? { name: nickname, invite: arena.current?.invite || route.invite || "", shareUrl: location.origin + "/space/1" } : undefined,
       }}
-      connectBridge={game.arena ? send => arenaSession(getSocketUrl(), send) : undefined}
+      connectBridge={game.arena ? send => {
+        arena.current ??= enterNightshift(route.invite);
+        return arena.current.attach({ send, invite: setLobby, leave: () => friends.current?.leaveGame() });
+      } : undefined}
       pointerLock={game.arena}
     />}
     {phase !== "ready" && (!game?.entry.app || phase === "error") && <div className="published-status" role="status">
@@ -107,10 +140,17 @@ export default function PublishedGame({ route, nickname, report, leave, childPor
             href={"https://github.com/" + game.entry.source + "/tree/" + new URL(game.entry.manifest).pathname.split("/")[3]}>
             {tr("Репозиторий игры")} ↗
           </a>}
-          <button className="published-exit" onClick={leave}>{back}</button>
+          {game.arena && lobby && start && <button className="published-invite" type="button" aria-haspopup="dialog"
+            onClick={() => {
+              info.current?.close();
+              start("squad", undefined, lobby);
+            }}>
+            <FriendsIcon/>{tr("Invite friends")}
+          </button>}
+          <button className="published-exit" onClick={exit}>{back}</button>
         </article>
       </dialog>
-    </> : <button className="published-control published-exit" onClick={leave} aria-label={back} title={back}>
+    </> : <button className="published-control published-exit" onClick={exit} aria-label={back} title={back}>
       <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
         strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M20 12H4m7-7-7 7 7 7" />

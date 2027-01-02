@@ -5,10 +5,13 @@ import { tr } from "../../i18n";
 import type { GamePresence } from "../scenes/useSpaceGame";
 import { seeds, type Terrace } from "./shared";
 import { IconButton, labels, Stamp } from "./Hud";
+import { useFriends } from "../friends/Friends";
 import "./terrace.css";
 
 function Invite() {
+  const { session, start } = useFriends();
   const [result, set] = useState<"copied" | "manual">();
+  const label = result === "copied" ? tr("Ссылка скопирована") : session ? tr("Copy link") : tr("Пригласить друга");
   const url = location.origin + "/space/1#life";
   useEffect(() => {
     if (!result) return;
@@ -17,7 +20,8 @@ function Invite() {
   }, [result]);
   return (
     <div className="lt-invite">
-      <button
+      {session && <button onClick={() => start?.("squad")}>{tr("Friends")}</button>}
+      <button className="lt-copy" aria-label={label} title={label}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(url);
@@ -27,7 +31,12 @@ function Invite() {
           }
         }}
       >
-        {result === "copied" ? tr("Ссылка скопирована") : tr("Пригласить друга")}
+        <span>{label}</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {result === "copied" ? <path d="M4 13l5 5L20 6"/> :
+            <path d="M10 14l4-4M7 11 5 13a4.25 4.25 0 006 6l3-3M17 13l2-2a4.25 4.25 0 00-6-6l-3 3"/>}
+        </svg>
       </button>
       {result === "manual" && (
         <input readOnly aria-label={tr("Copy link")} value={url} onFocus={(e) => e.currentTarget.select()} />
