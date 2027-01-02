@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
+  mkdirSync,
+  copyFileSync,
   existsSync,
   lstatSync,
   linkSync,
@@ -24,6 +26,8 @@ import { withSlot } from "../gpu/slot.mjs";
 import { MODEL } from "../teachers/model.mjs";
 
 const windows = process.platform === "win32";
+// The native Windows matrix uses this entry point for the public download.
+if (windows) await import("./compute-screen.test.mjs");
 const digest = "d".repeat(64);
 const now = 1800000000;
 const title = "NGC27";
@@ -417,4 +421,25 @@ test("the public bundle starts without operator credentials; the older operator 
       assert.ok(!existsSync(record));
     }
   }
+});
+
+test("Windows archive launcher uses the installed Node and passes the GUI command", { skip: !windows }, async (t) => {
+  const { unzipSync, strToU8 } = await import("fflate");
+  const { computePackage } = await import("../gpu/compute-package.mjs");
+  const directory = temp(t);
+  const programFiles = join(directory, "Program Files");
+  const runtime = join(programFiles, "nodejs");
+  const folder = join(directory, "Ekza Compute");
+  mkdirSync(runtime, { recursive: true });
+  mkdirSync(folder);
+  copyFileSync(process.execPath, join(runtime, "node.exe"));
+  const files = unzipSync(computePackage(strToU8("console.log(JSON.stringify(process.argv.slice(1)));")));
+  for (const name of ["Windows.cmd", "ekza-compute.mjs"])
+    writeFileSync(join(folder, name), files["Ekza Compute/" + name]);
+  const output = execFileSync(join(process.env.SystemRoot, "System32", "cmd.exe"), ["/d", "/c", "Windows.cmd"], {
+    cwd: folder,
+    env: { SystemRoot: process.env.SystemRoot, ProgramFiles: programFiles },
+    encoding: "utf8", timeout: 15000,
+  });
+  assert.deepEqual(JSON.parse(output), [join(folder, "ekza-compute.mjs"), "gui"]);
 });

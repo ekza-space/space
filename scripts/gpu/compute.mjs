@@ -3,12 +3,14 @@ import { pathToFileURL } from "node:url";
 import { ComputeError, deviceClient, website } from "./compute-client.mjs";
 import { config, validSettings } from "./compute-config.mjs";
 import { benchmark, inspect, start } from "./compute-run.mjs";
+import { launchGui } from "./compute-gui.mjs";
 import { gpuIndex } from "../characters/nvidia-load.mjs";
 import { slotDirectory } from "./slot.mjs";
 
 const command = "node ekza-compute.mjs ";
 const help = [
   "Ekza Compute · Orbit Kitten · Windows, macOS or Linux · Node.js 22.13+",
+  command + "gui  ·  Open the local GPU dashboard",
   command + 'connect [--port 11434] [--gpu 0] [--name "My GPU"]',
   command + "status | test | start | pause | resume | disconnect",
   "Press Ctrl+C once and wait for the worker to stop before closing the terminal.",
@@ -92,6 +94,7 @@ export async function compute(
   } = {}
 ) {
   const [action, ...args] = argv;
+  if (action === "gui" && !args.length) return launchGui({ directory, request, log, signal, now, read });
   if (!action || ["help", "--help", "-h"].includes(action)) return log(help);
   if (
     !["connect", "status", "test", "start", "pause", "resume", "disconnect"].includes(action) ||

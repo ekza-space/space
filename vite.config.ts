@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { installPractice } from './scripts/omoba-package.mjs';
+import { computePackage } from './scripts/gpu/compute-package.mjs';
 import { build as bundleNode } from 'esbuild';
 import { build, defineConfig, loadEnv } from 'vite';
 import { DEFAULT_AVATARS } from './src/features/avatar/defaultAvatars';
@@ -51,8 +52,16 @@ export default defineConfig(({ mode, command }) => ({
                         entryPoints: [`scripts/gpu/${entry}.mjs`],
                         platform: 'node', target: 'node22', format: 'esm',
                         bundle: true, write: false, legalComments: 'eof',
+                        define: entry === 'compute' ? {
+                            __COMPUTE_KITTEN__: JSON.stringify('data:image/webp;base64,' +
+                                await readFile('public/avatars/defaults/thumbs/orbit-kitten.webp', 'base64')),
+                        } : undefined,
                     });
-                    this.emitFile({ type: 'asset', fileName, source: gpu.outputFiles[0].text });
+                    const source = gpu.outputFiles[0].contents;
+                    this.emitFile({ type: 'asset', fileName, source });
+                    if (entry === 'compute') {
+                        this.emitFile({ type: 'asset', fileName: 'ekza-compute.zip', source: computePackage(source) });
+                    }
                 }
             },
         },
