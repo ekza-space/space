@@ -1,6 +1,8 @@
 # Ekza Compute · Distributed inference for characters
 
-**Connect a GPU in Space** · [English](https://space.ekza.io/space/1?lang=en#compute-guide) · [Russian](https://space.ekza.io/space/1?lang=ru#compute-guide) · [Simplified Chinese](https://space.ekza.io/space/1?lang=zh#compute-guide)
+**[Connect a GPU on Windows, macOS or Linux](connect.md)** · [Open Compute](https://compute.ekza.io)
+
+**Open the server room in Space** · [English](https://space.ekza.io/space/1?lang=en#compute-guide) · [Russian](https://space.ekza.io/space/1?lang=ru#compute-guide) · [Simplified Chinese](https://space.ekza.io/space/1?lang=zh#compute-guide)
 
 [Public device onboarding and rollout](connect.md) · [Local GPU sharing](shared-gpu.md)
 

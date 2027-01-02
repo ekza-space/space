@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pairingCode, claimRequest, phase, upsert, type Device } from "../../src/compute/connect";
+import { pairingCode, claimRequest, phase, prefersPowerShell, upsert, type Device } from "../../src/compute/connect";
+
+test("setup suggests PowerShell on Windows and leaves other browsers on terminal instructions", () => {
+  assert.ok(prefersPowerShell("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"));
+  for (const ua of ["", "Mozilla/5.0 (Macintosh; Intel Mac OS X)", "X11; Linux x86_64", "Android 14", "iPhone"])
+    assert.equal(prefersPowerShell(ua), false);
+});
 
 const pending: Device = {
   id: "c".repeat(32),

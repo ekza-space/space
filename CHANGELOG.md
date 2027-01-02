@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Web · Connect a Windows GPU to Orbit Kitten with the same Ekza Compute download. Choose PowerShell instructions and optionally show NVIDIA utilization in your dashboard.
+- Web · Connect a Windows GPU to Orbit Kitten with the same Ekza Compute download. Follow the Windows PowerShell instructions and optionally show NVIDIA utilization in your dashboard.
 
 ## 1.19.1 · Web · space.ekza.io · 2027-01-02 · [e7582e8](https://github.com/ekza-space/space/commit/e7582e88d62216d84abe099a6206d1fdd9f08885)
 

@@ -3,7 +3,7 @@ import { gpu } from "../characters/guide-device.mjs";
 import { serve } from "../characters/guide-runtime.mjs";
 import { MODEL } from "../teachers/model.mjs";
 import { sharedGpu } from "./capacity.mjs";
-import { ComputeError } from "./compute-client.mjs";
+import { ComputeError, website } from "./compute-client.mjs";
 import { inspectLocalModel } from "./ollama.mjs";
 import { withSlot } from "./slot.mjs";
 
@@ -147,7 +147,7 @@ export async function start(settings, client, context) {
       }
       d = await client.device("heartbeat");
     } else if (d.state === "pending") {
-      throw new ComputeError("Enter your pairing code at https://space.ekza.io/compute first.");
+      throw new ComputeError("Enter your pairing code at " + website + " first.");
     } else if (d.state === "paired" || d.testMs === null) {
       throw new ComputeError("Run node ekza-compute.mjs test before starting.");
     } else {

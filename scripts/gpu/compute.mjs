@@ -1,13 +1,12 @@
 import { existsSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { ComputeError, deviceClient } from "./compute-client.mjs";
+import { ComputeError, deviceClient, website } from "./compute-client.mjs";
 import { config, validSettings } from "./compute-config.mjs";
 import { benchmark, inspect, start } from "./compute-run.mjs";
 import { gpuIndex } from "../characters/nvidia-load.mjs";
 import { slotDirectory } from "./slot.mjs";
 
 const command = "node ekza-compute.mjs ";
-const website = "https://space.ekza.io/compute";
 const help = [
   "Ekza Compute · Orbit Kitten · Windows, macOS or Linux · Node.js 22.13+",
   command + 'connect [--port 11434] [--gpu 0] [--name "My GPU"]',
@@ -72,7 +71,7 @@ async function pair(store, current, args, { log, request, now }) {
   try {
     const { code, expiresAt } = await client.pair(record);
     log("Device " + record.name + " · model digest " + record.digest);
-    log("Open " + website + " and enter " + code);
+    log("In your open Compute tab or at " + website + " enter " + code);
     log("Expires " + new Date(expiresAt * 1000).toISOString() + ". Do not share this code.");
     log("After linking, run " + command + "test");
   } catch (error) {

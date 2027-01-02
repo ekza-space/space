@@ -151,7 +151,7 @@ test("connect pins the installed model, resends the same pending key and display
     assert.ok(!file.includes(key) && !file.includes(digest));
   }
   assert.equal(f.logs.join(" ").includes(key), false);
-  assert.match(f.logs.join(" "), /NGC27 .*https:\/\/space\.ekza\.io\/compute .*ABCD-EF12-3456/);
+  assert.match(f.logs.join(" "), /NGC27 .*https:\/\/compute\.ekza\.io .*ABCD-EF12-3456/);
   assert.ok(f.logs.join(" ").includes(digest));
   assert.deepEqual(f.remote, [{ action: "pair", name: title, digest }]);
   assert.deepEqual(
@@ -399,11 +399,22 @@ test("the public bundle starts without operator credentials; the older operator 
       const home = temp(t);
       const file = join(home, "Ekza Тест GPU.mjs");
       writeFileSync(file, code);
-      const output = execFileSync(process.execPath, [file, "--help"], {
+      const preload = new URL("./compute-windows-fixture.mjs", import.meta.url).href;
+      const run = (...args) => execFileSync(process.execPath, ["--import", preload, file, ...args], {
+        cwd: home,
         env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, SystemRoot: process.env.SystemRoot },
+        encoding: "utf8",
+        timeout: 45000,
       });
-      assert.match(String(output), /connect .*--port/);
-      assert.match(String(output), /Windows/);
+      const output = run("--help");
+      assert.match(output, /connect .*--port/);
+      assert.match(output, /Windows/);
+      assert.match(run("connect", "--name", "Desktop"), /ABCD-EF12-3456/);
+      const record = join(home, ".ekza", "compute", "device.json");
+      assert.ok(existsSync(record));
+      assert.match(run("status"), /Desktop .*paired/);
+      assert.match(run("disconnect"), /disconnected/);
+      assert.ok(!existsSync(record));
     }
   }
 });

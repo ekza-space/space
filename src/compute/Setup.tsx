@@ -1,4 +1,5 @@
-import { cli, model, phase, type Device } from "./connect";
+import { useState } from "react";
+import { cli, model, phase, prefersPowerShell, type Device } from "./connect";
 import { Pair } from "./Pair";
 import { Copy, Icon, now, t } from "./ui";
 
@@ -9,7 +10,11 @@ const labels = [
   t("Запуск", "Start", "启动"),
 ];
 
-function Prepare({ next }: { next: () => void }) {
+function Prepare({ windows, choose, next }: {
+  windows: boolean;
+  choose: (windows: boolean) => void;
+  next: () => void;
+}) {
   return (
     <>
       <div className="line">
@@ -19,21 +24,37 @@ function Prepare({ next }: { next: () => void }) {
           {t("Скачать", "Download", "下载")} ekza-compute.mjs
         </a>
       </div>
+      <div className="platform" role="group" aria-label={t("Система компьютера", "Operating system", "操作系统")}>
+        <button type="button" aria-pressed={windows} onClick={() => choose(true)}>Windows</button>
+        <button type="button" aria-pressed={!windows} onClick={() => choose(false)}>macOS / Linux</button>
+      </div>
       <p>
-        {t("На macOS или Linux установите ", "On macOS or Linux, install ", "在 macOS 或 Linux 上安装 ")}
-        <a href="https://nodejs.org/" target="_blank" rel="noreferrer">
+        {windows
+          ? t(
+              "На Windows 10 22H2 или Windows 11 (x64) установите ",
+              "On Windows 10 22H2 or Windows 11 (x64), install ",
+              "在 Windows 10 22H2 或 Windows 11（x64）上安装 ",
+            )
+          : t("На macOS или Linux установите ", "On macOS or Linux, install ", "在 macOS 或 Linux 上安装 ")}
+        <a href="https://nodejs.org/en/download" target="_blank" rel="noreferrer">
           Node.js 22.13+
         </a>
         {t(" и запустите ", " and start ", " 并启动 ")}
-        <a href="https://ollama.com/" target="_blank" rel="noreferrer">
+        <a href={windows ? "https://ollama.com/download/windows" : "https://ollama.com/download"} target="_blank" rel="noreferrer">
           Ollama
         </a>
         .{" "}
-        {t(
-          "Откройте терминал в папке со скачанным файлом.",
-          "Open a terminal in the folder containing the download.",
-          "在下载文件所在目录打开终端。",
-        )}
+        {windows
+          ? t(
+              "В Проводнике откройте папку со скачанным файлом. Зажмите Shift и нажмите правой кнопкой по пустому месту. Выберите «Открыть в терминале» или «Открыть окно PowerShell здесь». Права администратора не нужны.",
+              "In File Explorer, open the download folder. Shift + right-click empty space and choose “Open in Terminal” or “Open PowerShell window here”. Run the commands as a standard user.",
+              "在文件资源管理器中打开下载文件所在的文件夹。按住 Shift 并右键单击空白处，选择“在终端中打开”或“在此处打开 PowerShell 窗口”。使用普通用户身份运行命令。",
+            )
+          : t(
+              "Откройте терминал в папке со скачанным файлом.",
+              "Open a terminal in the folder containing the download.",
+              "在下载文件所在目录打开终端。",
+            )}
       </p>
       <h3>{t("Загрузите модель", "Download the model", "下载模型")}</h3>
       <Copy value={"ollama pull " + model} />
@@ -157,6 +178,7 @@ export function Setup({
   paired: (device: Device) => void;
   refresh: () => void;
 }) {
+  const [windows, choose] = useState(() => prefersPowerShell(navigator.userAgent));
   const step = device ? (phase(device, now()) === "test" ? 2 : 3) : pair ? 1 : 0;
   return (
     <section className="setup panel" id="setup" tabIndex={-1}>
@@ -179,7 +201,7 @@ export function Setup({
             </button>
           </>
         ) : (
-          <Prepare next={() => change(true)} />
+          <Prepare windows={windows} choose={choose} next={() => change(true)} />
         )}
       </div>
     </section>
