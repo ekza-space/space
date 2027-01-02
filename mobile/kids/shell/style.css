@@ -93,6 +93,7 @@ button:focus-visible { outline:3px solid #5533ce; outline-offset:3px }
 .choices {display:grid;gap:8px}
 .choices button {border-radius:16px;justify-content:space-between;padding:12px 16px;min-height:49px; font-size:18px;background:#edf5ff;font-weight:900}
 .choices button[aria-pressed=true] {color:white;background:#6551cc}
+#privacy {min-height:44px;font-size:15px;text-align:left;text-decoration:underline;color:#4437a1}
 #sheet p {font-size:15px;line-height:1.35;color:#465b8e;margin-top:16px}
 #lesson {height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);background:#dff4ff;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)}
 .lesson-bar {padding:6px 12px;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;min-width:0}

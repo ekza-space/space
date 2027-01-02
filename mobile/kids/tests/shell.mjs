@@ -32,6 +32,13 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await page.locator("html").getAttribute("lang"), "ru");
     await page.locator(".course").first().waitFor();
     assert.equal(await page.locator(".course").count(), 6);
+    for (const button of ["#progress","#language"]) {
+      await tap(button);
+      await tap("#privacy");
+      assert.match(await page.locator("#sheet").innerText(),/Конфиденциальность/);
+      assert.equal(await page.locator("#sheet a").count(),0);
+      await tap("#close");
+    }
     for (const id of courses.keys()) {
       await open(id);
       const frame = page.frameLocator("iframe");

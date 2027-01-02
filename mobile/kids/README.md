@@ -21,6 +21,10 @@ The host stores the language, most recently opened lesson and a checkpoint per a
 
 The three stars on an island tile reward its first three completed units. More detailed results stay inside the lesson. Piano awards a star per completed exercise. Its interactive beginner exercises adapt the introductory teaching mechanics from Vibe Piano. It synthesizes individual key sounds on the device and does not import the Vibe Piano account, sheet music or recordings.
 
+## Parent information
+
+Open the globe or stars menu and select Privacy to read the bundled policy offline. The store listing uses [parent support](https://space.ekza.io/kids-support.html) and the [privacy policy](https://space.ekza.io/kids-privacy.html). Keep the text in `shell/privacy.js` in sync with the public pages when changing storage or network behavior.
+
 ## Reuse a lesson
 
 `kit.mjs` owns the lifecycle. `catalog.mjs` binds stable IDs to titles and lesson implementations. The shelf and 3D entrances open a single host. The five reviewed games use the [island adapter](modules/islands/README.md) and the existing Space Game SDK protocol. The 3D scene, Three.js and the local rig load only on first entering 3D. The animation loop pauses while a lesson is open.

@@ -126,6 +126,7 @@ const buddy = `<svg class="piano-buddy" viewBox="0 0 170 100" aria-hidden="true"
   <path d="M71 68q5 7 9-1" fill="none" stroke="#21294f" stroke-width="2.6" stroke-linecap="round"/>
 </svg>`;
 
+const notes = '<svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4 22 1v15a4.5 3.6 0 1 1-3-3.4V7l-9 2v10a4.5 3.6 0 1 1-3-3.4Z"/></svg>';
 const speaker = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path class="piano-waves" d="M17 8q3 4 0 8M20 5q5 7 0 14"/><path class="piano-off" d="M17 10l5 5m0-5-5 5"/></svg>';
 
 export function mount(root, { lang = "ru", progress, save, exit }) {
@@ -138,7 +139,7 @@ export function mount(root, { lang = "ru", progress, save, exit }) {
   panel.innerHTML = `
     <div class="piano-tools">
       <div class="piano-tabs">${t.tabs.map((name, i) =>
-        `<button type="button" class="piano-tab"><span aria-hidden="true">${i < 3 ? "★" : "♫"}</span>${name}</button>`).join("")}</div>
+        `<button type="button" class="piano-tab"><span aria-hidden="true">${i < 3 ? "★" : notes}</span>${name}</button>`).join("")}</div>
       <button type="button" class="piano-sound">${speaker}</button>
     </div>
     <div class="piano-stage">
@@ -201,7 +202,7 @@ export function mount(root, { lang = "ru", progress, save, exit }) {
     again.hidden = !win;
     $(".piano-actions").hidden = action.hidden;
     action.textContent = win ? (result.stars === 3 ? t.home : t.next) :
-      phase === "listen" ? "▶ " + t.start : "↻ " + t.repeat;
+      phase === "listen" ? t.start : t.repeat;
     action.disabled = phase === "demo";
     panel.dataset.mode = String(mode);
     panel.dataset.phase = phase;

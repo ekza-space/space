@@ -1,6 +1,7 @@
 import { catalog } from "../catalog.mjs";
 import { createKit, languages, progressStore, stars } from "../kit.mjs";
 import { icon, picture, sky, mascot } from "./art";
+import { policy } from "./privacy";
 import "./style.css";
 import "../world/world.css";
 import "../modules/piano/piano.css";
@@ -47,7 +48,21 @@ function showSheet(kind) {
       <button id="close" class="round" aria-label="${pick("Закрыть","Close","关闭")}">${icon("exit")}</button></div>
     <div class="choices">${list}</div>
     <p>${language ? pick("В азбуке можно выбрать русский или английский алфавит.", "Choose Russian or English inside Letters.", "在字母游戏中可以选择俄语或英语字母。")
-       : pick("Звёзды остаются на этом устройстве.", "Stars stay on this device.", "星星仅保存在本设备上。")}</p>`;
+       : pick("Звёзды остаются на этом устройстве.", "Stars stay on this device.", "星星仅保存在本设备上。")}</p>
+    <button id="privacy">${policy[lang].title}</button>`;
+  get("privacy").onclick = () => {
+    get("sheet-title").textContent = policy[lang].title;
+    sheet.querySelector(".choices").remove();
+    sheet.querySelector("p").remove();
+    get("privacy").remove();
+    for (const text of [...policy[lang].body, "Ekza · wotorimovako@gmail.com"]) {
+      const row = document.createElement("p");
+      row.textContent = text;
+      sheet.append(row);
+    }
+    get("close").focus();
+    sheet.scrollTop = 0;
+  };
   get("close").onclick = () => sheet.close();
   sheet.querySelectorAll("[data-lang]").forEach(button => {
     button.onclick = () => {
