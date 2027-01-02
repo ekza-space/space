@@ -10,7 +10,7 @@
   "Clue {0}": {"ru": "Подсказка {0}", "zh": "线索 {0}"},
   "Return to the valley to take new photos.": {"ru": "Вернитесь в долину за новыми снимками.", "zh": "返回山谷拍摄新照片。"},
   "Photograph a bird and identify it by its markings to add it here.": {"ru": "Сфотографируйте птицу и определите её по приметам. Снимок появится здесь.", "zh": "拍下鸟的照片并根据特征辨认鸟种，即可收录到图鉴中。"},
-  "Virtual photos and progress are stored in this browser. The expedition is in Russian.": {"ru": "Снимки из игры и прогресс хранятся в этом браузере. Язык экспедиции — русский.", "zh": "游戏中的照片和进度保存在当前浏览器。观鸟游戏使用俄语。"},
+  "Virtual photos and progress are stored in this browser.": {"ru": "Снимки из игры и прогресс хранятся в этом браузере.", "zh": "游戏中的照片和进度保存在当前浏览器中。"},
   "The BirdVerse expedition is currently unavailable.": {"ru": "Экспедиция BirdVerse сейчас недоступна.", "zh": "BirdVerse 观鸟之旅暂时不可用。"},
   "Golden eagle": {"ru": "Беркут", "zh": "金雕"},
   "Common raven": {"ru": "Ворон", "zh": "渡鸦"},

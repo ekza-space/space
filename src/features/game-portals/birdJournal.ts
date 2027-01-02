@@ -1,9 +1,10 @@
 import type { ApprovedGame } from "./registry";
 
-// Only this reviewed update can import the two-species journal from BirdVerse 0.3.
-// All writes still go to the sandbox's own release slot.
-export const birdRelease = "096baa7507c438542d01869a44d5f0ef5a8f105272e38b3727ff51fe80471552";
-const previous = "d459df14fa8c37d1fc60d193cd60227d0893d4a36f3cfe17fb7b9d2698397851";
+// During catalog rollout Space may still receive 0.4. Each reviewed release
+// reads its own slot first, and can only import from earlier releases.
+export const birdRelease = "5d5586e02666ce8dfeec42dccf7c251f7cd29fa8b2d843f8f978f6d2d8ff19b7";
+const altaiRelease = "096baa7507c438542d01869a44d5f0ef5a8f105272e38b3727ff51fe80471552";
+const originalRelease = "d459df14fa8c37d1fc60d193cd60227d0893d4a36f3cfe17fb7b9d2698397851";
 export const birdIds = ["aquila-chrysaetos", "corvus-corax", "pica-pica", "falco-tinnunculus"] as const;
 export type BirdId = typeof birdIds[number];
 type Journal = Partial<Record<BirdId, { at: number; photo: string }>>;
@@ -11,7 +12,7 @@ type Entry = Pick<ApprovedGame, "id" | "source" | "releaseId" | "app">;
 
 export function isBirdVerse(entry: Entry) {
   return entry.id === "birdverse" && entry.source === "bird-verse/birdverse" &&
-    entry.releaseId === birdRelease && !entry.app;
+    (entry.releaseId === birdRelease || entry.releaseId === altaiRelease) && !entry.app;
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -49,12 +50,17 @@ function thumbnail(value: unknown): value is string {
 function observations(journal: unknown, ids: readonly BirdId[]): Journal {
   const valid: Journal = {};
   if (!record(journal)) return valid;
+  // Match BirdVerse's shared budget, leaving room for story data in 64 KiB.
+  let remaining = 63_000;
   for (const id of ids) {
     const row = journal[id];
     if (!record(row)) continue;
     const { at, photo } = row;
-    if (typeof at === "number" && Number.isSafeInteger(at) && at > 0 && at < 8e15 && thumbnail(photo))
+    if (typeof at === "number" && Number.isSafeInteger(at) && at > 0 && at < 8e15 &&
+        thumbnail(photo) && photo.length <= remaining) {
       valid[id] = { at, photo };
+      remaining -= photo.length;
+    }
   }
   return valid;
 }
@@ -62,7 +68,7 @@ function observations(journal: unknown, ids: readonly BirdId[]): Journal {
 const stages = ["chick", "ledge", "lesson", "hunt", "pair", "dance", "home", "eggs",
   "hatch", "brood", "forage", "carry", "feed", "legacy", "free"];
 
-function importPrevious(data: unknown) {
+function importPrevious(data: unknown, ids: readonly BirdId[]) {
   if (!snapshot(data)) return null;
   const life: Record<string, unknown> = {};
   const old = data.life;
@@ -75,11 +81,10 @@ function importPrevious(data: unknown) {
       if (typeof old[key] === "boolean") life[key] = old[key];
     }
   }
-  // The simulator applies its own stage and flight limits on restore. Two
-  // thumbnails and the fixed scalar fields fit within the 64 KiB bridge.
+  // The simulator applies its own stage and flight limits on restore.
   return {
     version: 1, species: "aquila-chrysaetos", started: data.started === true, life,
-    journal: observations(data.journal, ["aquila-chrysaetos", "corvus-corax"]),
+    journal: observations(data.journal, ids),
   };
 }
 
@@ -88,11 +93,18 @@ const readLocal = (key: string) => localStorage.getItem(key);
 export function readBirdSave(entry: Entry, read = readLocal): unknown {
   if (!isBirdVerse(entry)) return null;
   try {
-    const current = read("ekza.portal.v1:" + birdRelease);
-    const raw = current ?? read("ekza.portal.v1:" + previous);
-    if (!raw || raw.length > 65_536 || new TextEncoder().encode(raw).length > 65_536) return null;
-    const data: unknown = JSON.parse(raw);
-    return current === null ? importPrevious(data) : data;
+    const releases = entry.releaseId === birdRelease
+      ? [birdRelease, altaiRelease, originalRelease]
+      : [altaiRelease, originalRelease];
+    for (const release of releases) {
+      const raw = read("ekza.portal.v1:" + release);
+      if (raw === null) continue;
+      if (!raw || raw.length > 65_536 || new TextEncoder().encode(raw).length > 65_536) return null;
+      const data: unknown = JSON.parse(raw);
+      if (release === entry.releaseId) return data;
+      return importPrevious(data, release === altaiRelease ? birdIds : ["aquila-chrysaetos", "corvus-corax"]);
+    }
+    return null;
   } catch {
     return null;
   }

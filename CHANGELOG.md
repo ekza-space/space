@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.26.0 · Web · Unreleased
+
+- Web · BirdVerse 0.5 opens in your Space language. Watch birds or raise an eagle in English, Russian or Simplified Chinese. Your pictures and story from 0.3 or 0.4 carry over in the same browser.
+
 ## 1.25.0 · Web · space.ekza.io · 2027-01-02 · [f8fe3bb](https://github.com/ekza-space/space/commit/f8fe3bbec88f2e5dc711aa9d2d1e110e49860f7d)
 
 - Web · Download the new Ekza Compute desktop panel to check and install local Ollama models for Orbit Kitten, character demos and personal Kepos on Apple Silicon.

@@ -89,7 +89,7 @@ export function BirdExpedition({ entry, open, library }: Props) {
           </article>;
         })}
       </div>
-      <p className="bird-storage">{tr("Virtual photos and progress are stored in this browser. The expedition is in Russian.")}</p>
+      <p className="bird-storage">{tr("Virtual photos and progress are stored in this browser.")}</p>
     </>}
   </div>;
 }
