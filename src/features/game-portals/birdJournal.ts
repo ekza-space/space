@@ -1,7 +1,8 @@
 import type { ApprovedGame } from "./registry";
 
 // During catalog rollout Space may still receive an earlier reviewed build.
-export const birdRelease = "da73980c131f2c357f7a4b96cd742dce268c31f2614c22bd07eb5446fac44d10";
+export const birdRelease = "4473f78d488c83689cda2097b5e0edc686863a2259c896607cb8338c09b9751e";
+const trailRelease = "da73980c131f2c357f7a4b96cd742dce268c31f2614c22bd07eb5446fac44d10";
 const riverRelease = "4c32ccf962e68738223b2e94ff02ff79c4e1f4575d900d3930d4b487f87eb975";
 const regionalRelease = "20ba6aa9c7ea3b2599bbd926ce4ee0997dfd2c272c6b85aacd6c6238afa2a79b";
 const multilingualRelease = "5d5586e02666ce8dfeec42dccf7c251f7cd29fa8b2d843f8f978f6d2d8ff19b7";
@@ -14,20 +15,21 @@ export type BirdId = typeof birdIds[number];
 // Newest first. The original two-species slot is only a migration source.
 const reviewedReleases = new Map<string, readonly BirdId[]>([
   [birdRelease, birdIds],
+  [trailRelease, birdIds],
   [riverRelease, birdIds],
   [regionalRelease, altaiIds],
   [multilingualRelease, altaiIds],
   [altaiRelease, altaiIds],
 ]);
 type Journal = Partial<Record<BirdId, { at: number; photo: string }>>;
-type Entry = Pick<ApprovedGame, "id" | "source" | "releaseId" | "app">;
+export type BirdEntry = Pick<ApprovedGame, "id" | "source" | "releaseId" | "app">;
 
-export function expeditionBirds(entry: Entry): readonly BirdId[] {
+export function expeditionBirds(entry: BirdEntry): readonly BirdId[] {
   if (entry.id !== "birdverse" || entry.source !== "bird-verse/birdverse" || entry.app) return [];
   return reviewedReleases.get(entry.releaseId) ?? [];
 }
 
-export function isBirdVerse(entry: Entry) {
+export function isBirdVerse(entry: BirdEntry) {
   return expeditionBirds(entry).length > 0;
 }
 
@@ -39,13 +41,17 @@ function snapshot(value: unknown): value is Record<string, unknown> {
   return record(value) && value.version === 1 && value.species === "aquila-chrysaetos";
 }
 
-export function hasBirdTrails(entry: Entry) {
+export function hasBirdTrails(entry: BirdEntry) {
+  return (entry.releaseId === trailRelease || entry.releaseId === birdRelease) && isBirdVerse(entry);
+}
+
+export function hasBirdWorkshop(entry: BirdEntry) {
   return entry.releaseId === birdRelease && isBirdVerse(entry);
 }
 
 // The frame SDK forwards a saved value and only its predefined context fields.
 // Add the launch hint to a copy for this session, never to the browser checkpoint.
-export function birdLaunchData(entry: Entry, data: unknown, trails = false): unknown {
+export function birdLaunchData(entry: BirdEntry, data: unknown, trails = false): unknown {
   if (!hasBirdTrails(entry)) return data;
   if (trails) return { ...(snapshot(data) ? data : {}), birdverseLaunch: "trail" };
   if (!record(data) || !("birdverseLaunch" in data)) return data;
@@ -98,7 +104,11 @@ function observations(journal: unknown, ids: readonly BirdId[]): Journal {
 const stages = ["chick", "ledge", "lesson", "hunt", "pair", "dance", "home", "eggs",
   "hatch", "brood", "forage", "carry", "feed", "legacy", "free"];
 
-function importPrevious(data: unknown, ids: readonly BirdId[]) {
+function trailDistance(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.min(60, Math.max(0, value)) : 0;
+}
+
+function importPrevious(data: unknown, release: string) {
   if (!snapshot(data)) return null;
   const life: Record<string, unknown> = {};
   const old = data.life;
@@ -111,16 +121,23 @@ function importPrevious(data: unknown, ids: readonly BirdId[]) {
       if (typeof old[key] === "boolean") life[key] = old[key];
     }
   }
+  // Only 0.7 had trail checkpoints. Never import motion, launch flags or extra payloads.
+  const trail = release === trailRelease && record(data.trail) ? {
+    habitat: data.trail.habitat === "river" ? "river" : "ridge",
+    river: trailDistance(data.trail.river),
+    ridge: trailDistance(data.trail.ridge),
+  } : null;
   // The simulator applies its own stage and flight limits on restore.
   return {
     version: 1, species: "aquila-chrysaetos", started: data.started === true, life,
-    journal: observations(data.journal, ids),
+    journal: observations(data.journal, reviewedReleases.get(release) ?? originalIds),
+    ...(trail && { trail }),
   };
 }
 
 const readLocal = (key: string) => localStorage.getItem(key);
 
-export function readBirdSave(entry: Entry, read = readLocal): unknown {
+export function readBirdSave(entry: BirdEntry, read = readLocal): unknown {
   if (!isBirdVerse(entry)) return null;
   try {
     // Never let an older build read a later checkpoint.
@@ -133,7 +150,7 @@ export function readBirdSave(entry: Entry, read = readLocal): unknown {
       if (release === entry.releaseId) return data;
       // Restrict field notes to the source build's species, even if the new
       // expedition knows more birds.
-      return importPrevious(data, reviewedReleases.get(release) ?? originalIds);
+      return importPrevious(data, release);
     }
     return null;
   } catch {
@@ -141,7 +158,7 @@ export function readBirdSave(entry: Entry, read = readLocal): unknown {
   }
 }
 
-export function readBirdJournal(entry: Entry, read = readLocal): Journal {
+export function readBirdJournal(entry: BirdEntry, read = readLocal): Journal {
   const data = readBirdSave(entry, read);
   return snapshot(data) ? observations(data.journal, expeditionBirds(entry)) : {};
 }

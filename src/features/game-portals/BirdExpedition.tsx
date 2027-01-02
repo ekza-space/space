@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { locale, tr } from "../../i18n";
-import { expeditionBirds, hasBirdTrails, readBirdJournal, type BirdId } from "./birdJournal";
+import { language, locale, tr } from "../../i18n";
+import { localMirror } from "./source";
+import { expeditionBirds, hasBirdTrails, hasBirdWorkshop, readBirdJournal, type BirdId } from "./birdJournal";
 import type { ApprovedGame } from "./registry";
 import "./birds.css";
 
@@ -91,6 +92,14 @@ export function BirdExpedition({ entry, open, library }: Props) {
         {!library && <button type="button" className="bird-album" onClick={() => open("#birds")}>
           {tr("Bird library")} <b>{progress}</b>
         </button>}
+        {!localMirror && hasBirdWorkshop(entry) && <a className="bird-workshop" target="_blank" rel="noopener noreferrer"
+          href={"https://hub.ekza.io/games/birdverse?lang=" + language}>
+          {tr("Bird workshop")}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 18 18 6M6 6h12v12" />
+          </svg>
+        </a>}
       </div>
     </div>
     {library && <>

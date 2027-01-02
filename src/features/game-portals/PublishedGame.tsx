@@ -6,6 +6,8 @@ import { language, tr } from "../../i18n";
 import { LearningGame } from "./LearningGame";
 import { discardNightshift, enterNightshift } from "./partyArena";
 import { fetchGame, type ApprovedGame } from "./registry";
+import { birdBridge } from "./birdBridge";
+import { streamBirds } from "./birdFlock";
 import { birdLaunchData, isBirdVerse, readBirdSave } from "./birdJournal";
 import type { GameRoute } from "./route";
 import { gameFetch, localMirror } from "./source";
@@ -114,7 +116,7 @@ export default function PublishedGame({ route, nickname, report, leave, childPor
       connectBridge={game.arena ? send => {
         arena.current ??= enterNightshift(route.invite);
         return arena.current.attach({ send, invite: setLobby, leave: () => friends.current?.leaveGame() });
-      } : undefined}
+      } : localMirror ? undefined : birdBridge(game.entry, kids, streamBirds)}
       pointerLock={game.arena}
     />}
     {phase !== "ready" && (!game?.entry.app || phase === "error") && <div className="published-status" role="status">
