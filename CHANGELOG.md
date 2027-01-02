@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Orbit Kitten now acts out each of the nine tour stops on ekza.io. Watch Orbit turn into Kitten, paint in Studio and practise a sword strike in the OMOBA arena.
+
 ## 1.19.1 · Web · space.ekza.io · 2027-01-02 · [e7582e8](https://github.com/ekza-space/space/commit/e7582e88d62216d84abe099a6206d1fdd9f08885)
 
 - Web · Fix the bundled font on the Ekza Compute sign-in and device screens.

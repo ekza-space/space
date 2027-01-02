@@ -24,6 +24,16 @@ progress markers and the menu move between exhibits. Click Kitten to ask a
 question. The final portal leaves the frame for the shared hall in the top
 window. Avatar selection and registration happen outside the guest tour.
 
+Open `/tour.html?tour=identity&lang=en` to see Orbit turn into Kitten. When
+arriving from another stop, Kitten first changes back into Orbit. The two
+avatars share a moving reveal plane on their own material instances.
+`TourGuide.tsx` plays the greeting clip and applies the timed joint offsets
+from `guideMotion.ts` after the animation mixer. `GuideEffects.tsx` follows
+the paw and renders the light patterns in one instanced draw. To add a cue,
+use the existing station ID. Check both direct links and travel along the
+bridge. Props disappear during travel, conversation and free exploration.
+Reduced motion keeps the guide still.
+
 Choose Walk around to switch to first person. Move with WASD or the
 touch stick, drag to turn, and select the station name to read its chapter.
 Escape returns to the guide. The OMOBA exhibit links to the existing
