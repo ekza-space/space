@@ -18,6 +18,7 @@ function command(operation) {
     "$scope = [Security.Cryptography.DataProtectionScope]::CurrentUser",
     "$out = [Security.Cryptography.ProtectedData]::" + operation + "($data, $purpose, $scope)",
     "[Console]::Out.Write([Convert]::ToBase64String($out))",
+    "exit 0",
   ].join("; ");
 }
 
@@ -36,6 +37,15 @@ export function windowsVault(root = process.env.SystemRoot, run = execFileSync) 
   if (!/^[a-z]:\\Windows\\?$/i.test(root)) throw invalid();
   const system = win32.join(root, "System32");
   const powershell = win32.join(system, "WindowsPowerShell", "v1.0", "powershell.exe");
+  // Windows PowerShell resolves the current profile and system assemblies
+  // during startup. Pass only those OS settings, never arbitrary shell state.
+  const env = { SystemRoot: root, WINDIR: root, PATH: system };
+  for (const name of [
+    "SystemDrive", "ProgramData", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432",
+    "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "USERNAME",
+  ]) {
+    if (process.env[name]) env[name] = process.env[name];
+  }
   function transform(operation, input) {
     try {
       return base64(
@@ -49,7 +59,7 @@ export function windowsVault(root = process.env.SystemRoot, run = execFileSync) 
           input: base64(input) + "\r\n",
           stdio: ["pipe", "pipe", "pipe"],
           cwd: system,
-          env: { SystemRoot: root, WINDIR: root, PATH: system },
+          env,
         }).trim()
       );
     } catch {
