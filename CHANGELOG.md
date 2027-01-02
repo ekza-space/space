@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.23.0 · Web · space.ekza.io · 2027-01-02 · [ef3b055](https://github.com/ekza-space/space/commit/ef3b0553dc105c70202a8f5ac4335116273d98d6)
+
 - Web · Check your contributor level and private daily Compute credits, browse the all-time top 100 and choose whether to appear on the board.
 
 ## Ekza Kids 1.1.0 · iOS build 3 and Android build 2 · 2027-01-02
