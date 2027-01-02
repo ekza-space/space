@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.25.0 · Web · space.ekza.io · 2027-01-02 · [f8fe3bb](https://github.com/ekza-space/space/commit/f8fe3bbec88f2e5dc711aa9d2d1e110e49860f7d)
+
 - Web · Download the new Ekza Compute desktop panel to check and install local Ollama models for Orbit Kitten, character demos and personal Kepos on Apple Silicon.
 
 ## 1.24.0 · Web · space.ekza.io · 2027-01-02 · [9c0b5d3](https://github.com/ekza-space/space/commit/9c0b5d3f942a4e19126af0994ba76ae9e0531bf5)
