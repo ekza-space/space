@@ -12,10 +12,37 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="apple-touch-icon" href="./mobile/ios/EkzaSpace/Assets.xcassets/AppIcon.appiconset/Space.png" />
     <link rel="stylesheet" href="./src/index.css" />
-    <title>Ekza Core</title>
+    <title>Play Ekza Space | Multiplayer 3D worlds in your browser</title>
+    <meta
+      name="description"
+      content="Enter Ekza Space as a guest. Meet friends in the Portal Hall, explore 3D worlds, play mini-games and build your own room."
+    />
+    <script>
+      // Only the root and public hall share this URL. Other rooms and legal pages use the same HTML shell.
+      if (["/", "/index.html", "/space/1", "/space/1/"].includes(location.pathname)) {
+        const canonical = document.createElement("link");
+        canonical.rel = "canonical";
+        canonical.href = "https://space.ekza.io/space/1";
+        document.head.appendChild(canonical);
+      }
+    </script>
   </head>
   <body style="margin: 0px">
-    <div id="app"></div>
+    <div id="app">
+      <noscript>
+        <main style="box-sizing: border-box; height: 100%; overflow: auto; padding: 2rem; font: 1rem/1.6 system-ui">
+          <h1>Ekza Space</h1>
+          <p>Meet friends, play games and create your own 3D room in your browser.</p>
+          <p>Enable JavaScript and reload to play. You can explore the guides without JavaScript.</p>
+          <nav aria-label="Ekza guides">
+            <a href="https://www.ekza.io/">Explore Ekza</a> ·
+            <a href="https://docs.ekza.io/infrastructure/games">Games</a> ·
+            <a href="https://docs.ekza.io/infrastructure/rooms">Rooms</a> ·
+            <a href="https://docs.ekza.io/infrastructure/kids">Ekza Kids</a>
+          </nav>
+        </main>
+      </noscript>
+    </div>
     <script type="module" src="./src/index.tsx"></script>
   </body>
 </html>

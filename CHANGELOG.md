@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · The public hall has a descriptive browser title, a sitemap and links to the guides when JavaScript is unavailable.
+
 ## 1.14.1 · Web · space.ekza.io · 2027-01-01 · [9008188](https://github.com/ekza-space/space/commit/9008188933e7e877c3a25d9d9b9ad551add52858)
 
 - Web · Scroll up, swipe down or press Page Up at the first guided stop to return to the Ekza homepage. The tour stays loaded for another visit.
