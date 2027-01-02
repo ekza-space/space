@@ -273,6 +273,8 @@ async function restoreChoice(expected: number) {
   const avatar = state.catalogue.find((a) => a.id === id);
   if (avatar && expected === generation) await equip(avatar, expected);
 }
+let identityOnly = false;
+
 async function resume() {
   const expected = ++generation;
   publish({ connected: true, pairing: null, busy: true, error: "" });
@@ -284,16 +286,19 @@ async function resume() {
       if (expected !== generation) return;
       publish({ account });
     }
-    await refresh(expected);
-    if (expected === generation) await restoreChoice(expected);
+    if (!identityOnly) {
+      await refresh(expected);
+      if (expected === generation) await restoreChoice(expected);
+    }
   } catch (error) {
     if (expected === generation) fail(error);
   } finally {
     if (expected === generation) publish({ busy: false });
   }
 }
-export function attachEkzaSocket(value: Socket, server = window.location.origin): () => void {
-  if (new URLSearchParams(window.location.search).has("studioAvatar"))
+export function attachEkzaSocket(value: Socket, server = window.location.origin, options?: { identityOnly?: boolean }): () => void {
+  identityOnly = options?.identityOnly ?? false;
+  if (!identityOnly && new URLSearchParams(window.location.search).has("studioAvatar"))
     return () => {};
   socket = value;
   // Scope the catalogue and all model leases to this server attachment.
@@ -357,13 +362,14 @@ export function attachEkzaSocket(value: Socket, server = window.location.origin)
         void resume();
         return;
       }
+      if (identityOnly) return;
       const expected = generation;
       void refresh(expected).catch((e) => {
         if (expected === generation) fail(e);
       });
     }
   }, 65_000);
-  const unsubscribe = subscribeAvatarChange(() => {
+  const unsubscribe = identityOnly ? () => {} : subscribeAvatarChange(() => {
     if (applyingChoice || !state.account) return;
     const expected = ++generation;
     const hadSelection = Boolean(state.selected || download);
@@ -493,8 +499,10 @@ export const ekza = {
           storage("localStorage", tokenKey, result.accessToken);
           discardSelection();
           publish({ account, pairing: null, busy: true, library: [] });
-          await refresh(expected);
-          if (expected === generation) await restoreChoice(expected);
+          if (!identityOnly) {
+            await refresh(expected);
+            if (expected === generation) await restoreChoice(expected);
+          }
           if (expected === generation) publish({ busy: false });
         } catch (e) {
           if (expected === generation) {
@@ -612,6 +620,23 @@ export async function requestPropLibrary(): Promise<string[]> {
   const reply = await request<{ owned: string[] }>({ op: "spaceProps" });
   if (!Array.isArray(reply.owned)) throw new Error(tr("Invalid placement library"));
   return reply.owned;
+}
+
+// Only the first-party Compute console sends this request. The installation
+// never sees a Registry session. Keep redirects and response caching disabled.
+export async function computeRequest<T>(accountId: string, body: object, signal?: AbortSignal): Promise<T> {
+  const token = storage("localStorage", tokenKey);
+  const mismatch = () => Object.assign(new Error("Account changed"), { status: 401 });
+  const actor = state.account?.account.id;
+  if (!identityOnly || !token || !actor || accountId !== actor) throw mismatch();
+  const response = await fetch("/api/v1/compute/owner", {
+    method: "POST", cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "origin",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify(body), signal,
+  });
+  if (state.account?.account.id !== actor || storage("localStorage", tokenKey) !== token) throw mismatch();
+  if (!response.ok) throw Object.assign(new Error("Compute unavailable"), { status: response.status });
+  return response.json();
 }
 
 // A verified app never receives an account token or chooses the network destination.

@@ -2,8 +2,17 @@
 
 ## Unreleased
 
-- Ekza Kids · iOS · 1.0.0 (2) uploaded to App Store Connect. Includes an offline privacy policy in three languages, local piano icons and support for iPhone and iPad. Public release remains manual.
-- Ekza Kids · iOS and Android · 0.1.0 (1) local builds. Open six offline activities from the game shelf or guide Orbit Kitten through their 3D portals. Learn letters, counting, memory, patterns, route planning and introductory piano with local progress and Russian, English or Simplified Chinese instructions.
+- Web · Fix the bundled font on the Ekza Compute sign-in and device screens.
+
+## 1.19.0 · Web · space.ekza.io · 2027-01-02 · [ff64425](https://github.com/ekza-space/space/commit/ff644251bd9c6ef09136cdc4c194281a54a95fbd)
+
+- Web · Connect a Mac or Linux GPU in Ekza Compute with a one-time code and your Ekza account. Test Orbit Kitten locally, view device activity and pause or remove access. Serving live conversations requires separate review.
+
+## Ekza Kids 1.0.0 · iOS · TestFlight · 2027-01-02 · build 2 · [85a86cc](https://github.com/ekza-space/space/commit/85a86cc5462e60ac3530d1d81ec660be7e7bc8af)
+
+- Open six offline activities from the shelf or guide Orbit Kitten through their 3D portals on iPhone and iPad. Practise letters, counting, memory, patterns, route planning and introductory piano. Progress stays on the device.
+- Russian, English and Simplified Chinese menus include an offline privacy policy. Letter practice covers both the Russian and English alphabets.
+- Internal TestFlight testing started and the build was submitted for App Review with manual release. Earlier iOS simulator and Android 0.1.0 (1) builds were local only.
 
 ## 1.18.0 · Web · space.ekza.io · 2027-01-02 · [39f26fc](https://github.com/ekza-space/space/commit/39f26fc3c8e90daff55acfb9fe0285e64702715b)
 

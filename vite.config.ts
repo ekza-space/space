@@ -45,6 +45,7 @@ export default defineConfig(({ mode, command }) => ({
                 for (const [entry, fileName] of [
                     ['kepos', 'ekza-gpu.mjs'],
                     ['manager', 'ekza-gpu-manager.mjs'],
+                    ['compute', 'ekza-compute.mjs'],
                 ]) {
                     const gpu = await bundleNode({
                         entryPoints: [`scripts/gpu/${entry}.mjs`],
@@ -147,7 +148,7 @@ export default defineConfig(({ mode, command }) => ({
         copyPublicDir: mode !== 'guest' && mode !== 'tour',
         rollupOptions: {
             input: mode === "tour" ? ["tour.html"] : mode === "guest" ? ["index.html"] : mode === "characters"
-                    ? ["index.html", "play.html", "pulse.html", "characters.html"] : ["index.html", "play.html", "pulse.html"],
+                    ? ["index.html", "play.html", "pulse.html", "characters.html"] : ["index.html", "play.html", "pulse.html", "compute.html"],
             output: {
                 manualChunks(id) {
                     // Let the pilot load a standalone 3D stage without the wallet bundle.
