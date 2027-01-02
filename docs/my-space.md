@@ -4,6 +4,17 @@ January 2027 · Product plan. Check the [change log](../CHANGELOG.md) for what h
 
 Can a player make a place worth coming back to, invite someone, and find the same place together tomorrow? Start with that loop before expanding the economy.
 
+## Visit your island
+
+![A guest and the owner on a furnished island with a hand-drawn heart](./my-space-visit.jpg)
+
+1. Open [My Space](https://space.ekza.io/space/1#my-space), or select the house in Portal Hall. Sign in with your Ekza email. Check that the confirmation code matches in both tabs and return to Space.
+2. Select **Furnish**. Choose a Hub prop, move or rotate it and press **Save room**. You can place up to 18 objects. Select **Paint wall** and **Save to wall** to replace the sailboat with a painting. Changes stay on the server after you leave.
+3. Choose **Invite** and copy the link, or use **Share** where available. Send the link privately. Anyone who receives it can enter and see the island at any time. There is no link rotation or guest list in this version. Never add anything sensitive to the wall.
+4. Sign in to the same Ekza profile on another device and choose **My Space** to return. If you see a conflict, reopen the editor to get the latest saved version before making changes again. If a save times out, check what the island shows after reconnecting.
+
+Guests can try the editor through **Planets**. Its one-hour demo studios have separate storage and their contents expire. The personal island stays with its owner.
+
 ## First milestone · A home and a visit
 
 - **One permanent home per Ekza profile.** From Portal Hall choose My Space. Sign in through Hub and resolve the home on first visit. A returning owner on another device gets the same address. No rental timer, wallet or purchase.
@@ -27,6 +38,7 @@ The web client opens the personal entrance at `/space/1#my-space`. A visit has a
 | --- | --- | --- |
 | P0 | Social presence | Find a friend by handle, request a connection and join a visit with consent. Add invitation rotation, block/report and private-by-default presence before public discovery. |
 | P0 | Creation | Let owners place portals to reviewed games. Store a catalog ID, recheck approval on launch and return to the same home. Explore environment presets and an opt-in directory of worlds. |
+| P0 | First visit on a slow connection | Measure cold starts on mobile and desktop. Render the sign-in and invitation screens while downloading the 3D engine. Load world assets in parallel with sign-in and show progress until the scene is playable. |
 | P0 | Reliability and insights | Track successful visits, save conflicts, reconnects, crashes, frame time and returns with minimal aggregated data. Exclude room links and message content. Keep children’s experiences and their data separate. |
 | P1 | Independent developers | Test onboarding with an outside author. Add review previews, release history, feedback and aggregate discovery metrics. Extend the SDK with narrowly approved services such as leaderboards. |
 | P1 | Residents and Compute | Let a creator combine a Studio avatar with a Kepos character and invite it into a home. Specify owner controls, visitor consent and fallback behavior. Verify capacity and single accounting on worker loss. |
