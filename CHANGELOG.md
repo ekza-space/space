@@ -1,5 +1,9 @@
 # Ekza Space
 
+## Unreleased
+
+- Web · Check your contributor level and private daily Compute credits, browse the all-time top 100 and choose whether to appear on the board.
+
 ## Ekza Kids 1.1.0 · iOS build 3 and Android build 2 · 2027-01-02
 
 - Open Forest Piano from the shelf or the 3D island. Play 24 song lessons on one or two octaves, try ten activities and collect six animal friends. The game and sounds run offline.

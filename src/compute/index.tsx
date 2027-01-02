@@ -12,6 +12,7 @@ import { accountScore, type Score, phase, upsert, type Device, type Control } fr
 import { Icon, issue, now, Scope, t } from "./ui";
 import "@fontsource-variable/manrope";
 import "./compute.css";
+import "./contributions.css";
 
 function reveal(id: string) {
   requestAnimationFrame(() => {
@@ -212,7 +213,9 @@ function Workspace({
             problem && <p role="alert">{problem}</p>
           )}
           {notice && <p role="status">{notice}</p>}
-          {!loading && <Points score={score} stale={!!problem || !connected} />}
+          {!loading && (
+            <Points accountId={accountId} attempt={attempt} score={score} stale={!!problem || !connected} />
+          )}
           {devices.map((d) => (
             <DevicePanel
               key={d.id}

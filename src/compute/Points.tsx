@@ -1,8 +1,32 @@
+import { useState } from "react";
+import { History } from "./History";
+import { Levels, Progress } from "./Levels";
+import { Ranking } from "./Ranking";
 import { locale } from "../i18n";
 import type { Score } from "./connect";
 import { t } from "./ui";
 
-export function Points({ score, stale }: { score: Score | null; stale: boolean }) {
+const sections = [
+  ["history", t("История", "History", "记录")],
+  ["ranking", t("Рейтинг", "Leaderboard", "排行榜")],
+  ["levels", t("Уровни", "Levels", "等级")],
+] as const;
+type Section = (typeof sections)[number][0];
+
+export function Points({
+  accountId,
+  score,
+  stale,
+  attempt,
+}: {
+  accountId: string;
+  score: Score | null;
+  stale: boolean;
+  attempt: number;
+}) {
+  const [section, open] = useState<Section>();
+  const refreshKey = [attempt, score?.total, score?.today].join("/");
+
   return (
     <section className="panel score" aria-label={t("Мой вклад", "My contribution", "我的贡献")}>
       <div className="totals">
@@ -23,7 +47,35 @@ export function Points({ score, stale }: { score: Score | null; stale: boolean }
             <dd>{score ? "+" + score.today.toLocaleString(locale) : "—"}</dd>
           </div>
         </dl>
+        {score && <Progress total={score.total} />}
       </div>
+      {score && (
+        <>
+          <div
+            className="contribution-menu"
+            role="group"
+            aria-label={t("Мой вклад", "My contribution", "我的贡献")}
+          >
+            {sections.map(([key, label]) => (
+              <button
+                type="button"
+                key={key}
+                data-testid={"show-" + key}
+                aria-expanded={section === key}
+                aria-controls="contribution-panel"
+                onClick={() => open(section === key ? undefined : key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="contribution-view" id="contribution-panel" hidden={!section}>
+            {section === "history" && <History accountId={accountId} refreshKey={refreshKey} />}
+            {section === "ranking" && <Ranking accountId={accountId} total={score.total} refreshKey={refreshKey} />}
+            {section === "levels" && <Levels total={score.total} />}
+          </div>
+        </>
+      )}
       {stale && score && <p>{t("Последние доступные данные", "Last known values", "上次获取的数值")}</p>}
       <details>
         <summary>{t("Как заработать очки", "How to earn points", "如何获取积分")}</summary>

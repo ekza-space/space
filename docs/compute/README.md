@@ -1,6 +1,6 @@
 # Ekza Compute · Distributed inference for characters
 
-**[Connect a GPU on Windows, macOS or Linux](connect.md#start-with-the-graphical-panel)** · [Compute points](connect.md#compute-points) · [Open Compute](https://compute.ekza.io)
+**[Connect a GPU on Windows, macOS or Linux](connect.md#start-with-the-graphical-panel)** · [Compute points](connect.md#compute-points) · [History, levels and leaderboard](connect.md#history-levels-and-leaderboard) · [Open Compute](https://compute.ekza.io)
 
 **Open the server room in Space** · [English](https://space.ekza.io/space/1?lang=en#compute-guide) · [Russian](https://space.ekza.io/space/1?lang=ru#compute-guide) · [Simplified Chinese](https://space.ekza.io/space/1?lang=zh#compute-guide)
 

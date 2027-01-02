@@ -24,6 +24,29 @@ Each accepted non-empty Orbit Kitten result earns one point, including operator 
 
 The [room service](https://github.com/ekza-space/ekza-rust-server#ekza-compute-device-pilot) credits the account in the same transaction as the device counter. Revocation, expiry and device cleanup preserve the total. The initial import counts retained replies once. Earlier reply dates are unavailable, so only new results contribute to the daily counter. No message content is needed for scoring.
 
+## History, levels and leaderboard
+
+Sign in to [Ekza Compute](https://compute.ekza.io/compute?lang=en) and use the three controls under your account total. They are also available [through Space](https://space.ekza.io/compute?lang=en). Your local GPU panel only shows the contribution of that installation.
+
+**History** shows private daily credits in UTC. Select 7 or 30 days, then use the arrows to browse previous periods. Select a bar to read the date and credited amount. A zero is a tracked day with no credits. The first page may be shorter when there are fewer tracked days. Older points with no known date are shown separately and still count toward your total and level. The calendar retains credits after you remove a device.
+
+**Levels** shows the thresholds and your progress. Level 1 starts at zero. Your first accepted result unlocks Pilot. Levels are milestones only. They do not change review status, job priority or payments.
+
+| Level | Name | Lifetime points |
+| --- | --- | ---: |
+| 1 | Cadet | 0 |
+| 2 | Pilot | 1 |
+| 3 | Navigator | 10 |
+| 4 | Captain | 50 |
+| 5 | Commander | 250 |
+| 6 | Admiral | 1,000 |
+
+**Leaderboard** shows the first 100 signed-up contributors by lifetime points. All signed-in users can view it. Matching totals share a rank, so two contributors tied for first are followed by third place. If you have joined, your own rank appears even outside the first 100.
+
+Participation starts off. After earning a point, select **Join leaderboard**, review the username from your Ekza account and confirm with **Show my profile**. Other signed-in users can see your username, rank, level and total. They cannot see your daily history, email, devices or GPU measurements. The published username stays the same until you leave. Select **Leave leaderboard** to remove your listing while keeping all points and your level. Other open dashboards update on refresh.
+
+The [server contract](https://github.com/ekza-space/ekza-rust-server#ekza-compute-device-pilot) describes the authenticated history and ranking actions.
+
 ## Windows command line
 
 1. Open [Ekza Compute](https://compute.ekza.io/?lang=en) and select **Windows**. Use the same signed-in console tab throughout setup. You can also use [Compute inside Space](https://space.ekza.io/compute).
