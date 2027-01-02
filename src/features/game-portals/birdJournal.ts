@@ -1,7 +1,8 @@
 import type { ApprovedGame } from "./registry";
 
 // During catalog rollout Space may still receive an earlier reviewed build.
-export const birdRelease = "4c32ccf962e68738223b2e94ff02ff79c4e1f4575d900d3930d4b487f87eb975";
+export const birdRelease = "da73980c131f2c357f7a4b96cd742dce268c31f2614c22bd07eb5446fac44d10";
+const riverRelease = "4c32ccf962e68738223b2e94ff02ff79c4e1f4575d900d3930d4b487f87eb975";
 const regionalRelease = "20ba6aa9c7ea3b2599bbd926ce4ee0997dfd2c272c6b85aacd6c6238afa2a79b";
 const multilingualRelease = "5d5586e02666ce8dfeec42dccf7c251f7cd29fa8b2d843f8f978f6d2d8ff19b7";
 const altaiRelease = "096baa7507c438542d01869a44d5f0ef5a8f105272e38b3727ff51fe80471552";
@@ -13,6 +14,7 @@ export type BirdId = typeof birdIds[number];
 // Newest first. The original two-species slot is only a migration source.
 const reviewedReleases = new Map<string, readonly BirdId[]>([
   [birdRelease, birdIds],
+  [riverRelease, birdIds],
   [regionalRelease, altaiIds],
   [multilingualRelease, altaiIds],
   [altaiRelease, altaiIds],
@@ -35,6 +37,20 @@ function record(value: unknown): value is Record<string, unknown> {
 
 function snapshot(value: unknown): value is Record<string, unknown> {
   return record(value) && value.version === 1 && value.species === "aquila-chrysaetos";
+}
+
+export function hasBirdTrails(entry: Entry) {
+  return entry.releaseId === birdRelease && isBirdVerse(entry);
+}
+
+// The frame SDK forwards a saved value and only its predefined context fields.
+// Add the launch hint to a copy for this session, never to the browser checkpoint.
+export function birdLaunchData(entry: Entry, data: unknown, trails = false): unknown {
+  if (!hasBirdTrails(entry)) return data;
+  if (trails) return { ...(snapshot(data) ? data : {}), birdverseLaunch: "trail" };
+  if (!record(data) || !("birdverseLaunch" in data)) return data;
+  const { birdverseLaunch, ...saved } = data;
+  return saved;
 }
 
 // Only accept bounded, inline JPEG thumbnails from the simulation. Never let a

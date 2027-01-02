@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  birdIds, birdRelease, expeditionBirds, isBirdVerse, readBirdJournal, readBirdSave,
+  birdIds, birdLaunchData, birdRelease, expeditionBirds, hasBirdTrails, isBirdVerse, readBirdJournal, readBirdSave,
 } from "../../src/features/game-portals/birdJournal";
 
 const entry = { id: "birdverse", source: "bird-verse/birdverse", releaseId: birdRelease };
+const river = { ...entry, releaseId: "4c32ccf962e68738223b2e94ff02ff79c4e1f4575d900d3930d4b487f87eb975" };
 const regional = { ...entry, releaseId: "20ba6aa9c7ea3b2599bbd926ce4ee0997dfd2c272c6b85aacd6c6238afa2a79b" };
 const multilingual = { ...entry, releaseId: "5d5586e02666ce8dfeec42dccf7c251f7cd29fa8b2d843f8f978f6d2d8ff19b7" };
 const altai = { ...entry, releaseId: "096baa7507c438542d01869a44d5f0ef5a8f105272e38b3727ff51fe80471552" };
 const slot = (game: typeof entry) => "ekza.portal.v1:" + game.releaseId;
 const key = slot(entry);
-const games = [entry, regional, multilingual, altai];
-const earlier = games.slice(1);
+const earlier = [regional, multilingual, altai];
+const games = [entry, river, ...earlier];
 const fourIds = ["aquila-chrysaetos", "corvus-corax", "pica-pica", "falco-tinnunculus"];
 const oldKey = "ekza.portal.v1:d459df14fa8c37d1fc60d193cd60227d0893d4a36f3cfe17fb7b9d2698397851";
 const [eagle, raven, magpie] = birdIds;
@@ -33,15 +34,46 @@ test("only reviewed BirdVerse releases can read earlier slots", () => {
   ]) {
     const other = { ...game, ...patch };
     assert.deepEqual(expeditionBirds(other), []);
+    assert.equal(hasBirdTrails(other), false);
+    assert.equal(birdLaunchData(other, null, true), null);
     assert.deepEqual(readBirdJournal(other, read), {});
     assert.equal(readBirdSave(other, read), null);
   }
   assert.equal(accesses, 0);
 });
 
-test("the library shows eight birds in 0.6 and four in earlier catalog entries", () => {
+test("the library shows eight birds since 0.6 and four in earlier catalog entries", () => {
+  assert.deepEqual(expeditionBirds(river), birdIds);
   assert.deepEqual(expeditionBirds(entry), [...fourIds, "grus-grus", "ardea-cinerea", "anas-platyrhynchos", "hirundo-rustica"]);
   for (const game of earlier) assert.deepEqual(expeditionBirds(game), fourIds);
+});
+
+test("only the approved trail build gets a one-time launch hint", () => {
+  const hint = { birdverseLaunch: "trail" };
+  assert.ok(hasBirdTrails(entry));
+  for (const data of [null, [], 1, { version: 2 }]) {
+    assert.deepEqual(birdLaunchData(entry, data, true), hint);
+  }
+  for (const game of [river, ...earlier]) {
+    assert.equal(hasBirdTrails(game), false);
+    assert.equal(birdLaunchData(game, base, true), base);
+  }
+  const checkpoint = { ...base, trail: { habitat: "river", river: 23, ridge: 0 } };
+  const launch = birdLaunchData(entry, checkpoint, true);
+  assert.deepEqual(launch, { ...checkpoint, ...hint });
+  assert.equal("birdverseLaunch" in checkpoint, false);
+  assert.deepEqual(birdLaunchData(entry, launch), checkpoint);
+  assert.equal(birdLaunchData(entry, null), null);
+});
+
+test("0.7 opens all eight photos from 0.6 without taking a launch mode from storage", () => {
+  const journal = Object.fromEntries(birdIds.map(id => [id, row]));
+  const stored = JSON.stringify({ ...base, journal, birdverseLaunch: "trail" });
+  const read = (key: string) => key === slot(river) ? stored : null;
+  const saved = readBirdSave(entry, read);
+  assert.deepEqual(saved, { ...base, journal });
+  assert.deepEqual(readBirdJournal(entry, read), journal);
+  assert.deepEqual(birdLaunchData(entry, saved, true), { ...base, journal, birdverseLaunch: "trail" });
 });
 
 test("each build imports the two original 0.3 species and skips newer slots", () => {
@@ -60,7 +92,7 @@ test("each build imports the two original 0.3 species and skips newer slots", ()
   }
 });
 
-test("0.6 imports only four original photos from 0.5.1, 0.5.0 or 0.4 in order", () => {
+test("0.7 imports only four original photos from 0.5.1, 0.5.0 or 0.4 in order", () => {
   const saved = { ...base, language: "old", life: { ...base.life, extra: true },
     journal: { ...fourPhotos, other: row, "grus-grus": row, [magpie]: { ...row, label: "ignored" } } };
   for (const [index, source] of earlier.entries()) {
@@ -72,7 +104,7 @@ test("0.6 imports only four original photos from 0.5.1, 0.5.0 or 0.4 in order", 
         ? JSON.stringify({ ...base, journal: {} }) : null;
     };
     assert.deepEqual(readBirdSave(entry, read), { ...base, journal: fourPhotos });
-    assert.deepEqual(calls, games.slice(0, index + 2).map(slot));
+    assert.deepEqual(calls, games.slice(0, index + 3).map(slot));
     calls.length = 0;
     assert.deepEqual(readBirdSave(source, read), saved);
     assert.deepEqual(calls, [slot(source)]);
@@ -83,7 +115,7 @@ test("0.6 imports only four original photos from 0.5.1, 0.5.0 or 0.4 in order", 
 
 test("an invalid earlier slot does not resurrect older progress", () => {
   const legacy = JSON.stringify({ ...base, journal: { [raven]: row } });
-  for (const source of earlier) {
+  for (const source of [river, ...earlier]) {
     for (const malformed of ["{", "", JSON.stringify({ ...base, version: 2 }), "鸟".repeat(22000)]) {
       const read = (key: string) => key === slot(source) ? malformed : key === oldKey ? legacy : null;
       assert.equal(readBirdSave(entry, read), null);

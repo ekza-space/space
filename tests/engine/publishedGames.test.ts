@@ -81,6 +81,18 @@ test("logical portals coexist with arcade ids and older room links", () => {
     assert.equal(gameRoute(hash), null);
 });
 
+test("the trail link selects only BirdVerse inside Portal Hall", () => {
+  const origin = "https://space.ekza.io";
+  const hash = "#game/birdverse/trails";
+  assert.deepEqual(gameRoute("#game/birdverse"), { id: "birdverse" });
+  assert.deepEqual(gameRoute(hash), { id: "birdverse", trails: true });
+  assert.equal(worldFor("/space/1", hash), "experience");
+  assert.deepEqual(invitation(origin + "/space/1" + hash, origin), { kind: "room", room: "1", hash });
+  assert.equal(invitation(origin + "/space/2" + hash, origin), null);
+  for (const fragment of ["#game/other/trails", "#game/birdverse/other", hash + "/", hash + "?id=other"])
+    assert.equal(gameRoute(fragment), null);
+});
+
 test("only bounded, typed game controls cross the arena channel", () => {
   const ok = { seq: 1, yaw: .3, pitch: 0, weapon: 0, aim: false, sprint: true, walk: 1, strafe: 0,
     fire: false, jump: false, toss: false, load: false };

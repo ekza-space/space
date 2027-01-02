@@ -47,8 +47,9 @@
   transition: filter .2s;
 }
 .bird-links button:hover { filter: brightness(1.13); }
-.bird-play { color: #132625; background: #ffca76; }
-.bird-play svg { width: 21px; height: 21px; }
+.bird-trails, .bird-play { color: #132625; background: #ffca76; }
+.bird-trails + .bird-play { background: #cbf1df; }
+.bird-links svg { width: 21px; height: 21px; flex: none; }
 .bird-album { color: #fff9ec; background: #0a242ede; border: 1px solid #ffffff64; }
 .bird-album b, .bird-total b { color: #ffdb9d; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bird-library { background: radial-gradient(ellipse at 60% 0, #214350, transparent 80%), #0a1927; }
@@ -89,6 +90,7 @@
   .bird-postcard p { max-width: 92%; margin-top: 16px; }
   .bird-links { gap: 8px; margin-top: 20px; }
   .bird-links button { flex: 1 1 auto; padding: 0 10px; font-size: 13px; }
+  .bird-trails ~ .bird-album { flex-basis: 100%; }
   .bird-library .shelf-body { padding-inline: max(16px, env(safe-area-inset-left)); }
   .bird-library .shelf-body header { flex-wrap: wrap; margin-bottom: 14px; }
   .bird-library .shelf-body header > div { width: 100%; }

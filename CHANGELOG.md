@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.28.0 · Web · Unreleased
+
+- Web · Choose Walk trails in Games or the bird library to explore the Altai ridge and river on foot in BirdVerse 0.7. Stop for a closer look through binoculars and add photos to the same eight-species library.
+
 ## 1.27.0 · Web · space.ekza.io · 2027-01-02 · [3b3ac77](https://github.com/ekza-space/space/commit/3b3ac77f7bb9c3759cf9c85b211a2d264eb6aa70)
 
 - Web · Watch for common cranes, grey herons, mallards and barn swallows in the Russian Altai. The BirdVerse 0.6 library now has eight birds to identify. Earlier photos and eagle progress carry over in the same browser.

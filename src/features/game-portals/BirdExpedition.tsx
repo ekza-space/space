@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { locale, tr } from "../../i18n";
-import { expeditionBirds, readBirdJournal, type BirdId } from "./birdJournal";
+import { expeditionBirds, hasBirdTrails, readBirdJournal, type BirdId } from "./birdJournal";
 import type { ApprovedGame } from "./registry";
 import "./birds.css";
 
@@ -78,6 +78,13 @@ export function BirdExpedition({ entry, open, library }: Props) {
       {library && <p>{complete ? tr("Return to the valley to take new photos.") :
         tr("Photograph a bird and identify it by its markings to add it here.")}</p>}
       <div className="bird-links">
+        {hasBirdTrails(entry) && <button type="button" className="bird-trails" onClick={() => open("#game/birdverse/trails")}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M2 12l6-9 5 7 3-5 6 8M6 6l2 2 2-2M12 12c-10 3 12 3 4 7l-6 3M5 22l6-4" />
+          </svg>
+          {tr("Walk trails")}
+        </button>}
         <button type="button" className="bird-play" onClick={() => open("#game/birdverse")}>
           <Binoculars/>{tr("Watch birds")}
         </button>

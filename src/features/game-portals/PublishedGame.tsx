@@ -6,7 +6,7 @@ import { language, tr } from "../../i18n";
 import { LearningGame } from "./LearningGame";
 import { discardNightshift, enterNightshift } from "./partyArena";
 import { fetchGame, type ApprovedGame } from "./registry";
-import { isBirdVerse, readBirdSave } from "./birdJournal";
+import { birdLaunchData, isBirdVerse, readBirdSave } from "./birdJournal";
 import type { GameRoute } from "./route";
 import { gameFetch, localMirror } from "./source";
 import "./published.css";
@@ -21,19 +21,22 @@ type Props = {
   openBirds?: () => void;
 };
 
-function saveSlot(entry: ApprovedGame) {
+function saveSlot(entry: ApprovedGame, trails: boolean) {
   const key = "ekza.portal.v1:" + entry.releaseId;
   let saved: unknown = null;
   try { saved = isBirdVerse(entry) ? readBirdSave(entry) : JSON.parse(localStorage.getItem(key) || "null"); }
   catch { /* Optional local saves. */ }
-  return { saved, save: (snapshot: unknown) => localStorage.setItem(key, JSON.stringify(snapshot)) };
+  return {
+    saved: birdLaunchData(entry, saved, trails),
+    save: (snapshot: unknown) => localStorage.setItem(key, JSON.stringify(birdLaunchData(entry, snapshot))),
+  };
 }
 
-async function prepare(id: string, signal: AbortSignal, kids: boolean) {
+async function prepare(id: string, signal: AbortSignal, kids: boolean, trails = false) {
   const { entry, bytes } = await fetchGame(id, signal, gameFetch, kids);
   signal.throwIfAborted();
   const arena = import.meta.env.MODE !== "guest" && entry.id === "nightshift" && entry.source === "ekza-space/nightshift";
-  return { ...frameDocument(bytes), entry, arena, slot: entry.app ? undefined : saveSlot(entry), course: entry.app ? { ...entry, app: entry.app } : undefined };
+  return { ...frameDocument(bytes), entry, arena, slot: entry.app ? undefined : saveSlot(entry, trails), course: entry.app ? { ...entry, app: entry.app } : undefined };
 }
 
 export default function PublishedGame({ route, nickname, report, leave, childPortal, openBirds }: Props) {
@@ -68,7 +71,7 @@ export default function PublishedGame({ route, nickname, report, leave, childPor
       controller.abort();
       setPhase("error");
     }, 60_000);
-    void prepare(route.id, signal, kids).then(result => {
+    void prepare(route.id, signal, kids, route.trails).then(result => {
       if (!signal.aborted) setGame(result);
     }).catch(() => {
       if (!signal.aborted) setPhase("error");
@@ -77,7 +80,7 @@ export default function PublishedGame({ route, nickname, report, leave, childPor
       controller.abort();
       window.clearTimeout(timeout);
     };
-  }, [route.id, attempt, kids]);
+  }, [route.id, route.trails, attempt, kids]);
 
   // The last place can be taken while the friends picker is already open.
   useEffect(() => {
