@@ -3,13 +3,17 @@ import { useLocation } from "react-router-dom";
 import { language, tr } from "../../i18n";
 import { SessionClock, worldFor } from "./session";
 
+import { daysKey, observeDay, privateCourse } from "./returns";
+
+const host = window as Window & { __ekzaPulseHandoff?: string; doNotTrack?: string };
+let firstLaunch: string | undefined;
 const preference = "ekza.analytics.disabled";
 const change = "ekza-privacy-change";
 const endpoint = "/api/pulse/visit";
 
 function restricted() {
   const hints = navigator as Navigator & { globalPrivacyControl?: boolean };
-  return hints.globalPrivacyControl === true || hints.doNotTrack === "1";
+  return hints.globalPrivacyControl === true || hints.doNotTrack === "1" || host.doNotTrack === "1";
 }
 
 function enabled() {
@@ -45,6 +49,7 @@ export function AnalyticsChoice() {
         onChange={(event) => {
           try {
             localStorage.setItem(preference, event.target.checked ? "0" : "1");
+            if (!event.target.checked) localStorage.removeItem(daysKey);
             window.dispatchEvent(new Event(change));
           } catch {
             setFailed(true);
@@ -68,13 +73,26 @@ function createClock() {
   return new SessionClock(
     () => crypto.randomUUID().replace(/-/g, ""),
     (sample) => {
+      if (!enabled() || privateCourse(location.hash)) return;
+      const space = /^\/space\/[1-9]\d{0,6}\/?$/.test(location.pathname);
+      if (space) firstLaunch ??= sample.id;
+      const launch = space && firstLaunch === sample.id;
+      const phase = document.documentElement.dataset.ekzaScene;
+      const entry = launch && phase === "ready" ? performance.getEntriesByName("ekza:playable")[0] : undefined;
+      const metrics = {
+        launch: launch || undefined,
+        journey: launch ? host.__ekzaPulseHandoff : undefined,
+        day: sample.active && space ? observeDay(localStorage, Date.now()) : undefined,
+        boot: entry ? Math.min(300_000, Math.round(entry.startTime)) : undefined,
+        failed: launch && phase === "error" ? true : undefined,
+      };
       void fetch(endpoint, {
         method: "POST",
         credentials: "omit",
         referrerPolicy: "origin",
         keepalive: true,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...sample, device, lang: language }),
+        body: JSON.stringify({ ...sample, device, lang: language, ...metrics }),
       }).catch(() => {
         /* Never block gameplay or queue a history for later upload. */
       });
@@ -98,14 +116,14 @@ export function useExperienceTracking(active: boolean, game: string | null) {
   }, [active, game]);
 }
 
-export function useUsage(world: string) {
+export function useUsage(world: string, paused = false) {
   useEffect(() => {
     currentWorld = world;
     signal?.();
   }, [world]);
 
   useEffect(() => {
-    if (location.origin !== "https://space.ekza.io" || !crypto.randomUUID) return;
+    if (paused || location.origin !== "https://space.ekza.io" || !crypto.randomUUID) return;
     try {
       localStorage.removeItem("repo_analytics_vid");
     } catch {
@@ -114,7 +132,7 @@ export function useUsage(world: string) {
     let clock: SessionClock | undefined;
     let interval: number | undefined;
     let pending = 0;
-    const send = (why: "tick" | "input" | "resume" | "navigate", visible = !document.hidden) =>
+    const send = (why: "tick" | "input" | "resume" | "navigate" | "scene", visible = !document.hidden) =>
       clock?.update(performance.now(), overlay ?? currentWorld, visible, why);
     const input = () => send("input");
     const focus = () => send("resume");
@@ -131,10 +149,16 @@ export function useUsage(world: string) {
         interval = window.setInterval(() => send("tick"), 5000);
         schedule();
       } else {
+        delete host.__ekzaPulseHandoff;
+        try { localStorage.removeItem(daysKey); } catch { /* Storage blocked */ }
         window.clearInterval(interval);
         clock = undefined;
       }
     }
+    const scene = new MutationObserver(() => {
+      if (document.documentElement.dataset.ekzaScene !== "loading") send("scene");
+    });
+    scene.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ekza-scene"] });
     const unlisten = listen(refresh);
     refresh();
     const events = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "touchmove"];
@@ -143,6 +167,7 @@ export function useUsage(world: string) {
     window.addEventListener("pagehide", hide);
     window.addEventListener("pageshow", focus);
     return () => {
+      scene.disconnect();
       signal = undefined;
       window.clearTimeout(pending);
       window.clearInterval(interval);
@@ -152,11 +177,11 @@ export function useUsage(world: string) {
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", focus);
     };
-  }, []);
+  }, [paused]);
 }
 
 export function FirstPartyAnalyticsTracker() {
   const { pathname, hash } = useLocation();
-  useUsage(worldFor(pathname, hash));
+  useUsage(worldFor(pathname, hash), privateCourse(hash));
   return null;
 }

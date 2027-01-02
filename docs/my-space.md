@@ -69,7 +69,7 @@ The web client opens the personal entrance at `/space/1#my-space`. A visit has a
 | P0 | Visitor controls | Let owners rotate a guest link, block a visitor and report abuse. Review visibility defaults before opening a public directory of worlds. |
 | P0 | Creation | Let owners place portals to reviewed games. Store a catalog ID, recheck approval on launch and return to the same home. Explore environment presets and an opt-in directory of worlds. |
 | P0 | First visit on a slow connection | Measure cold starts on mobile and desktop. Render the sign-in and invitation screens while downloading the 3D engine. Load world assets in parallel with sign-in and show progress until the scene is playable. |
-| P0 | Reliability and insights | Track successful visits, save conflicts, reconnects, crashes, frame time and returns with minimal aggregated data. Exclude room links and message content. Keep children’s experiences and their data separate. |
+| P0 | Reliability and insights | [Pulse](../src/analytics/README.md) covers arrivals, save conflicts, startup, D1/D7 and GPU performance. Next separate reconnects and measure crashes and frame time. Exclude room links and message content. Keep children’s experiences and their data separate. |
 | P1 | Independent developers | Test onboarding with an outside author. Add review previews, release history, feedback and aggregate discovery metrics. Extend the SDK with narrowly approved services such as leaderboards. |
 | P1 | Residents and Compute | Let a creator combine a Studio avatar with a Kepos character and invite it into a home. Specify owner controls, visitor consent and fallback behavior. Verify capacity and single accounting on worker loss. |
 | P2 | Economics | Keep settlement in test environments until there is sustained demand, reliable metering and an explicit dispute process. Evaluate creator attribution and paid compute separately. |
@@ -79,6 +79,6 @@ A public listing of homes, a new agent, payments and an open GPU marketplace eac
 
 ## How to evaluate the first release
 
-Observe a small group of consenting testers through the full journey. Measure how many first-time owners save a change, how many links lead to a successful shared visit, and how many owners and guests return after a day and a week. Keep failure reasons separate from drop-off. Integrating a new analytics collector is a later task.
+Observe a small group of consenting testers through the full journey. Measure how many first-time owners save a change, how many links lead to a successful shared visit, and how many owners and guests return after a day and a week. Keep failure reasons separate from drop-off. Pulse measures overall Space returns. Owner and guest cohorts remain a separate opt-in study.
 
 See [architecture direction](https://docs.ekza.io/core-concepts/direction), [game publishing](https://docs.ekza.io/infrastructure/games) and [ownership boundaries](https://docs.ekza.io/core-concepts/ecosystem-map).

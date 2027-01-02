@@ -22,6 +22,7 @@ export function duration(ms: number) {
 }
 
 const worlds: Record<string, [string, string, string]> = {
+  home: [t("Мой мир", "My Space", "我的空间"), "⌂", "#76e4c2"],
   hall: [t("Зал порталов", "Portal Hall", "传送大厅"), "◎", "#8db8ff"],
   academy: [t("Лекторий", "Lecture hall", "讲堂"), "∫", "#c0a3ff"],
   compute: [t("Серверная","Server room","服务器机房"), "▥", "#ffae58"],

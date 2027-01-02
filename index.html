@@ -18,6 +18,15 @@
       content="Enter Ekza Space as a guest. Meet friends in the Portal Hall, explore 3D worlds, play mini-games and build your own room."
     />
     <script>
+      // Remove the short-lived handoff before the router sees the world fragment.
+      (() => {
+        const match = /~ekzap=([a-f0-9]{32})$/.exec(location.hash);
+        if (!match) return;
+        const hash = location.hash.slice(0, match.index);
+        history.replaceState(history.state, "", location.pathname + location.search + (hash === "#" ? "" : hash));
+        window.__ekzaPulseHandoff = match[1];
+        setTimeout(() => { delete window.__ekzaPulseHandoff; }, 1800000);
+      })();
       // Only the root and public hall share this URL. Other rooms and legal pages use the same HTML shell.
       if (["/", "/index.html", "/space/1", "/space/1/"].includes(location.pathname)) {
         const canonical = document.createElement("link");

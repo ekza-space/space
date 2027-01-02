@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { allowedHost, returnSwipe } from "../../src/features/tour/embed";
+import { allowedHost, entryIntent, productionHost, returnSwipe } from "../../src/features/tour/embed";
 import {
   ids,
   words,
@@ -15,6 +15,16 @@ import {
 } from "../../src/features/tour/content";
 
 describe("solo tour", () => {
+  it("only requests known Space entries without forwarding URLs or credentials", () => {
+    for (const lang of ["en", "ru", "zh"] as const) {
+      const hall = spaceLink(lang);
+      assert.deepEqual(entryIntent(lang, hall), { type: "ekza:enter-space", world: "hall" });
+      assert.deepEqual(entryIntent(lang, hall + "#omoba"), { type: "ekza:enter-space", world: "omoba" });
+      for (const other of [hall + "#kids", hall + "&token=private", signup(lang), githubMap]) {
+        assert.equal(entryIntent(lang, other), undefined);
+      }
+    }
+  });
   it("only returns for a deliberate downward swipe", () => {
     assert.ok(returnSwipe(12, 100));
     for (const [dx, dy] of [[0, 60], [0, -120], [-90, 115], [80, 5]])
@@ -22,17 +32,21 @@ describe("solo tour", () => {
   });
   it("only sends production messages to the Ekza homepage", () => {
     for (const url of ["https://ekza.io", "https://www.ekza.io"]) {
+      assert.equal(productionHost(url), true);
       assert.equal(allowedHost(url + "/?lang=ru", "space.ekza.io", false), url);
     }
     for (const url of [
       "",
       "http://ekza.io",
       "https://ekza.io.invalid",
+      "https://www.ekza.io.invalid",
+      "https://www.ekza.io:3443",
       "https://ekza.io@wrong.invalid/",
       "http://localhost:3416",
       "https://space.ekza.io",
       "https://ekza.io:3443",
     ]) {
+      assert.equal(productionHost(url), false);
       assert.equal(allowedHost(url, "space.ekza.io", false), undefined);
     }
   });

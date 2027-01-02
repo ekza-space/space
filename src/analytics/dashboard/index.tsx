@@ -5,6 +5,9 @@ import { summary, type Report } from "./data";
 import { date, duration, number, pct, t, time, world } from "./labels";
 import "@fontsource-variable/manrope";
 import "./pulse.css";
+import { ActivityPanel } from "./ActivityPanel";
+import { ComputePanel } from "./ComputePanel";
+import { JourneyPanel } from "./JourneyPanel";
 
 type Summary = ReturnType<typeof summary>;
 const words = {
@@ -275,15 +278,6 @@ function Board({ report, hours }: { report: Report; hours: number }) {
   const last = report.latest ? time(report.latest * 1000) : "—";
   return (
     <>
-      {!report.storage && (
-        <div className="alert" role="alert">
-          {t(
-            "Ошибка сохранения статистики на сервере.",
-            "Storage error on the server.",
-            "服务器数据保存失败。",
-          )}
-        </div>
-      )}
       <div className="kpis">
         <Card
           i={0}
@@ -469,7 +463,25 @@ const ranges = [
   [168, t("7 дней", "7 days", "7 天")],
   [720, t("30 дней", "30 days", "30 天")],
 ] as const;
+const views = {
+  overview: t("Обзор", "Overview", "概览"),
+  journey: t("Воронка и возвраты", "Funnel & returns", "转化与留存"),
+  activity: t("Миры и друзья", "Worlds & friends", "世界与好友"),
+  compute: t("GPU и ответы", "GPU & responses", "GPU 与响应"),
+};
+type View = keyof typeof views;
+function selectedView(): View {
+  const name = location.hash.slice(1);
+  return Object.prototype.hasOwnProperty.call(views, name) ? name as View : "overview";
+}
+
 function App() {
+  const [view, setView] = useState<View>(selectedView);
+  useEffect(() => {
+    const change = () => setView(selectedView());
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
   const [hours, range] = useState(24);
   const [key, auth] = useState("");
   const [data, show] = useState<{ hours: number; report: Report } | null>(null);
@@ -644,7 +656,26 @@ function App() {
               {error}
             </div>
           )}
+          {!data.report.storage && (
+            <div className="alert" role="alert">
+              {t(
+                "Ошибка сохранения статистики на сервере.",
+                "Storage error on the server.",
+                "服务器数据保存失败。",
+              )}
+            </div>
+          )}
+          <nav className="pulse-nav" aria-label="Pulse">
+            {(Object.keys(views) as View[]).map((id) => (
+              <a key={id} href={"#" + id} aria-current={id === view ? "page" : undefined}>
+                {views[id]}
+              </a>
+            ))}
+          </nav>
           {data.hours === hours ? (
+            view === "journey" ? <JourneyPanel report={data.report} /> :
+            view === "activity" ? <ActivityPanel report={data.report} /> :
+            view === "compute" ? <ComputePanel report={data.report} /> :
             <Board report={data.report} hours={hours} />
           ) : (
             !error && <div className="empty">···</div>

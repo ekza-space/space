@@ -1,10 +1,10 @@
-import { Component, useState, useRef, useCallback, useEffect, type ReactNode } from "react";
+import { Component, useState, useRef, useCallback, useEffect, type ReactNode, type MouseEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { EkzaLogo } from "./Brand";
 import { words, directory, extra, spaceLink, signup, githubStop, resourceTarget, type Lang } from "./content";
 import mark from "./github.svg";
 import { WalkHud, useWalkControl } from "./Walk";
-import { useGuide, classic, post, initialStop, useArrival, embedded, scrollArrival } from "./bridge";
+import { useGuide, classic, enterFromHost, post, initialStop, useArrival, embedded, scrollArrival } from "./bridge";
 import { returnSwipe } from "./embed";
 import { World } from "./World";
 import { Chat, Icon, Portrait } from "./Controls";
@@ -50,8 +50,12 @@ function Tour() {
   const github = index === githubStop;
   const resource = index ? extra(lang)[index - 1] : spaceLink(lang);
   const [title, highlight, body] = t.steps[index];
+  const onEntry = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (enterFromHost(lang, e.currentTarget.href)) e.preventDefault();
+  };
   const resourceLink = (
-    <a className={github ? "primary" : "secondary"} href={resource} {...resourceTarget(resource)}>
+    <a className={github ? "primary" : "secondary"} href={resource} onClick={onEntry} {...resourceTarget(resource)}>
       {index ? t.resources[index - 1] : t.enter}
       <Icon name="out" size={17} />
     </a>
@@ -81,7 +85,9 @@ function Tour() {
     };
   }, [panel]);
   const talk = () => open("chat");
-  const enter = () => window.open(spaceLink(lang), "_top");
+  const enter = () => {
+    if (!enterFromHost(lang, spaceLink(lang))) window.open(spaceLink(lang), "_top");
+  };
   function go(n: number) {
     exit();
     close();
@@ -269,7 +275,7 @@ function Tour() {
               <div className="actions">
                 {github && resourceLink}
                 {index === last ? (
-                  <a className="primary" href={spaceLink(lang)} target="_top">
+                  <a className="primary" href={spaceLink(lang)} onClick={onEntry} target="_top">
                     {t.enter}
                     <Icon name="out" />
                   </a>

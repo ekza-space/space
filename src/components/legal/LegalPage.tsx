@@ -79,6 +79,7 @@ const DOCS: Record<string, Doc> = {
       {
         h: tr("2. Usage analytics"),
         p: [
+          tr("A temporary code links a landing visit to Space for up to 30 minutes. To estimate returns, this browser saves only the first and latest visit dates and sends a day category. Turning off analytics clears those dates. The landing page has its own setting."),
           tr("Online, we count world visits, transitions, active time, language and device category. A random session code is kept in memory, separate from your account. We store hourly totals for 30 days without names, IP addresses, wallet addresses, links or chat. Offline worlds send nothing."),
         ],
       },

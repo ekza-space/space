@@ -91,3 +91,32 @@ describe("pulse report", () => {
     assert.equal(summary({ ...report, hours: {} }, 24).average, 0);
   });
 });
+
+import { daysKey, observeDay, privateCourse } from "../../src/analytics/first-party/returns";
+describe("private daily counts", () => {
+  it("only keeps UTC dates and emits one class per active day", () => {
+    const values = new Map<string, string>();
+    const store = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+    };
+    const result = [10,10,11,11,15,17,18].map(d => observeDay(store, d * 86400000));
+    assert.deepEqual(result, ["first", undefined, "d1", undefined, "back", "d7", "back"]);
+    assert.deepEqual([...values], [[daysKey, "10,18"]]);
+    assert.equal(observeDay({...store, setItem() { throw new Error("disabled"); }}, 21 * 86400000), undefined);
+  });
+
+  it("excludes the kids hub and courses, keeping public games separate", () => {
+    for (const hash of ["#kids", "#kids/app/example", "#kids/math", "#game/counting-islands"])
+      assert.ok(privateCourse(hash));
+    assert.ok(!privateCourse("#game/nightshift"));
+  });
+
+  it("reports scene readiness before the next heartbeat without increasing active time", () => {
+    const log: Sample[] = [];
+    const clock = new SessionClock(() => "a", sample => log.push(sample));
+    clock.update(0, "hall", true, "navigate");
+    clock.update(500, "hall", true, "scene");
+    assert.deepEqual(log.map(s => s.elapsed), [0,500]);
+  });
+});

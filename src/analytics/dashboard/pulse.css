@@ -890,3 +890,28 @@ footer b {
     font-size: 9px;
   }
 }
+.pulse-nav {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 24px;
+  border-bottom: 1px solid var(--border);
+}
+.pulse-nav a {
+  padding: 11px 16px;
+  color: var(--quiet);
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.pulse-nav a:hover,
+.pulse-nav a[aria-current] {
+  color: var(--mint);
+  background: #76e4c20b;
+}
+.pulse-nav a[aria-current] {
+  border-color: var(--mint);
+}
+@media (max-width: 700px) {
+  .pulse-nav { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; margin-bottom: 16px; }
+  .pulse-nav a { text-align: center; padding: 9px 2px; font-size: 13px; }
+}

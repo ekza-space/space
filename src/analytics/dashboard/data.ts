@@ -1,5 +1,8 @@
 export type Total = { entries: number; ms: number };
 type Bucket = {
+  product?: import("./journey").Product;
+  activity?: import("./activity").ActivityBucket;
+  compute?: import("./compute").ComputeBucket;
   sessions: number;
   engaged: number;
   session_ms: number;
@@ -11,6 +14,8 @@ type Bucket = {
   lengths: number[];
 };
 export type Report = {
+  cohorts?: import("./journey").Cohort[];
+  inventory?: import("./activity").Inventory;
   education?: {
     topic: string;
     asked: number;

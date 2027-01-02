@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ids, isLang, site, words, type Lang } from "./content";
-import { allowedHost } from "./embed";
+import { allowedHost, entryIntent, productionHost } from "./embed";
 
 const params = new URLSearchParams(location.search);
 const requested = params.get("lang");
@@ -42,6 +42,15 @@ export function useArrival() {
 export function post(data: object) {
   if (origin) parent.postMessage(data, origin);
 }
+// Older hosts and standalone tours keep their own native links.
+let hostedEntry = false;
+export function enterFromHost(lang: Lang, href: string) {
+  if (!hostedEntry) return false;
+  const intent = entryIntent(lang, href);
+  if (!intent) return false;
+  post(intent);
+  return true;
+}
 export function classic(lang: Lang) {
   if (origin) post({ type: "ekza:2d" });
   else location.assign(site + "/?view=2d&lang=" + lang);
@@ -74,6 +83,7 @@ export function useGuide(index: number, ready: boolean) {
       if (!origin || event.source !== parent || event.origin !== origin) return;
       const data = event.data;
       if (data?.type === "ekza:host") {
+        hostedEntry = productionHost(origin) && data.enterSpace === true;
         online(data.available === true);
         if (isLang(data.lang) && lang !== data.lang) {
           change(data.lang);

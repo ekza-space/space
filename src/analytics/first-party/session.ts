@@ -66,7 +66,7 @@ export class SessionClock {
     private emit: (sample: Sample) => void,
   ) {}
 
-  update(now: number, world: string, visible: boolean, action: "tick" | "navigate" | "input" | "resume") {
+  update(now: number, world: string, visible: boolean, action: "tick" | "navigate" | "input" | "resume" | "scene") {
     const changed = world !== this.world;
     if (this.active) {
       this.elapsed += Math.max(0, Math.min(this.awakeUntil, now) - this.last);
@@ -80,7 +80,7 @@ export class SessionClock {
       this.id = this.random();
       this.seq = this.elapsed = 0;
     }
-    if (this.seq && !changed && active === this.active && now - this.sent < heartbeat) return;
+    if (action !== "scene" && this.seq && !changed && active === this.active && now - this.sent < heartbeat) return;
     this.sent = now;
     this.world = world;
     this.active = active;

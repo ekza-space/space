@@ -1,0 +1,140 @@
+.pulse-compute {
+  margin-bottom: 16px;
+}
+.compute-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.65fr;
+  gap: 24px;
+  margin-top: 20px;
+}
+.compute-grid > div {
+  min-width: 0;
+  --accent: var(--mint);
+}
+.compute-grid > div + div {
+  border-left: 1px solid var(--border);
+  padding-left: 24px;
+  --accent: #90b8ff;
+}
+.compute-grid :is(dl, dd, h3) {
+  margin: 0;
+}
+.compute-grid h3 {
+  font-size: 14px;
+}
+.compute-grid p,
+.compute-grid dt,
+.compute-grid table,
+.compute-results {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.compute-grid p,
+.compute-grid dl,
+.compute-grid table {
+  margin-top: 10px;
+}
+.compute-reading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  color: var(--quiet);
+  font-size: 13px;
+}
+.compute-reading strong {
+  font-size: 28px;
+  letter-spacing: -0.03em;
+  color: var(--accent);
+}
+.compute-meter {
+  background: var(--border);
+  height: 5px;
+  border-radius: 6px;
+  margin: 6px 0 10px;
+}
+.compute-meter div {
+  border-radius: inherit;
+  background: var(--accent);
+  height: 100%;
+}
+.compute-stale {
+  color: #ffbf78;
+}
+.compute-grid dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 4px;
+}
+.compute-grid dd,
+.compute-results b,
+.compute-results strong {
+  font-weight: 700;
+  color: var(--white);
+}
+/* Pulse stacks long ranking rows on mobile. Keep these four short
+   columns aligned and their percentile headers visible on small screens. */
+.pulse-compute .compute-grid :is(table, thead, tbody, tr, th, td) {
+  display: revert;
+}
+.compute-grid table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.compute-grid :is(th, td) {
+  text-align: right;
+  font-weight: 550;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.compute-grid th:first-child {
+  text-align: left;
+  white-space: normal;
+}
+.compute-grid tbody th {
+  color: var(--white);
+  font-size: inherit;
+}
+.compute-grid tbody {
+  color: var(--white);
+}
+.compute-grid td {
+  white-space: nowrap;
+  padding-left: 4px;
+}
+.compute-results {
+  display: flex;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.compute-results strong {
+  width: 100%;
+}
+@media (max-width: 1000px) {
+  .compute-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .compute-grid > div:last-child {
+    grid-column: 1 / -1;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding: 18px 0 0;
+  }
+}
+@media (max-width: 580px) {
+  .compute-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .compute-grid > div + div {
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding: 18px 0 0;
+  }
+  .compute-grid table {
+    font-size: 12px;
+  }
+}

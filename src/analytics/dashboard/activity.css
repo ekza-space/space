@@ -1,0 +1,78 @@
+.island-pulse {
+  margin-bottom: 16px;
+  --island-accent: var(--mint);
+}
+.island-pulse .line {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.island-pulse :is(dl, dd, h3) {
+  margin: 0;
+}
+.island-pulse p {
+  margin-top: 16px;
+}
+.island-pulse .island-current,
+.island-events {
+  display: grid;
+  gap: 22px;
+  margin-top: 18px;
+}
+.island-current {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+}
+.island-current dt {
+  color: var(--quiet);
+  font-size: 13px;
+}
+.island-current dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: clamp(22px, 2.2vw, 29px);
+  font-weight: 750;
+  letter-spacing: -.03em;
+}
+.island-current dd span {
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--mint);
+  padding: 2px 8px;
+  background: #76e4c215;
+  border-radius: 7px;
+}
+.island-window {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  margin-top: 18px;
+}
+.island-events {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.island-events > div:nth-child(2) { --island-accent: #94afff; }
+.island-events > div:nth-child(3) { --island-accent: #d4a3ff; }
+.island-events h3 {
+  color: var(--island-accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+.island-events dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 9px;
+  font-size: 13px;
+}
+.island-events dt { color: #c6d3e2; }
+.island-pulse dd {
+  overflow-wrap: anywhere;
+  font-weight: 750;
+}
+@media (max-width: 860px) {
+  .island-current { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .island-events { grid-template-columns: 1fr; }
+  .island-pulse .island-current { gap: 14px; }
+}
