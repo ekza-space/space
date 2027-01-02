@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Added the static site ownership file for Yandex Webmaster to monitor search indexing.
+
 ## 1.15.0 · Web · space.ekza.io · 2027-01-02 · [f03aae9](https://github.com/ekza-space/space/commit/f03aae98031da9835ac5b109994c610bcf06723a)
 
 - Web · Open My Space from Portal Hall for a permanent island on your Ekza profile. Place furniture, paint a mural and save changes across devices. A friend with the link can visit without signing in or waiting for you to come online. Only the owner can edit. One-hour planet rentals remain separate.
