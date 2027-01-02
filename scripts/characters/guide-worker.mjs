@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { gpu } from "./guide-device.mjs";
+import { gpuIndex, nvidiaLoad } from "./nvidia-load.mjs";
 import { slotDirectory, withSlot } from "../gpu/slot.mjs";
 
 export { gpu };
@@ -25,10 +26,53 @@ export function relay(key, request = fetch) {
   };
 }
 
+// Do not tie samples to poll or result: either can block during a busy spell.
+// The only reported value is utilization for the selected GPU, all apps combined.
+function monitor(raw, send, read) {
+  if (raw === undefined) return;
+  let index;
+  try {
+    index = gpuIndex(raw);
+  } catch {
+    console.warn("Skipping Guide telemetry: expected EKZA_HALL_GPU_INDEX from 0 to 15.");
+    return;
+  }
+  let pending = false;
+  let stopped = false;
+  async function sample() {
+    if (pending || stopped) return;
+    pending = true;
+    try {
+      const percent = await read(index);
+      if (!stopped && Number.isInteger(percent) && percent >= 0 && percent <= 100) {
+        await send({ action: "gpuLoad", gpuPercent: percent });
+      }
+    } catch {
+      // A missed sample must not interrupt inference or be counted as zero.
+    } finally {
+      pending = false;
+    }
+  }
+  const timer = setInterval(sample, 5000);
+  timer.unref();
+  void sample();
+  return () => {
+    stopped = true;
+    clearInterval(timer);
+  };
+}
+
 // Own the reservation before warming or polling. A normal stop drains the
 // in-flight call and its reply before a different transport can start.
-export function serve(device, send, { directory = slotDirectory(), signal } = {}) {
-  return withSlot(directory, (uncertain) => loop(device, send, signal, uncertain));
+export function serve(device, send, { directory = slotDirectory(), signal, index, read = nvidiaLoad } = {}) {
+  return withSlot(directory, async (uncertain) => {
+    const stop = monitor(index, send, read);
+    try {
+      await loop(device, send, signal, uncertain);
+    } finally {
+      stop?.();
+    }
+  });
 }
 
 async function loop(device, send, signal, uncertain) {
@@ -99,7 +143,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const name of ["SIGINT", "SIGTERM"]) process.once(name, () => stop.abort());
   const send = relay(readFileSync(env.EKZA_HALL_WORKER_KEY_FILE, "utf8").trim());
   try {
-    await serve(device, send, { signal: stop.signal });
+    await serve(device, send, { signal: stop.signal, index: env.EKZA_HALL_GPU_INDEX });
   } catch (error) {
     if (error.code !== "EEXIST") throw error;
     console.error("Guide or Compute already owns the local GPU reservation. Check the host before retrying.");
