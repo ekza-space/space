@@ -253,10 +253,16 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
       {!studio && <HallAccount openProfile={openProfile} />}
     </div>}
     {map ? <MapView session={session} enter={enter} library={() => go("#games")} facility={()=>{session.map(false);go("#compute")}}/> : enabled && <section className="hall-walk" aria-label={tr("Portal Hall")}>
-      <button type="button" className="hall-pill hall-planets" aria-label={tr("Planet rooms")}
-        onClick={() => { releaseMovementInput(store); go("#planets"); }}>
-        <Symbol name="Stellar"/> {tr("Planets")} <small>{tr("Rent free")}</small>
-      </button>
+      <div className="hall-pill hall-planets">
+        {!studio && import.meta.env.MODE !== "guest" &&
+          <button type="button" className="hall-personal" onClick={() => { releaseMovementInput(store); go("#my-space"); }}>
+            <Symbol name="home"/> {tr("My Space")}
+          </button>}
+        <button type="button" aria-label={tr("Planet rooms")} title={tr("Planet rooms")}
+          onClick={() => { releaseMovementInput(store); go("#planets"); }}>
+          <Symbol name="Stellar"/> <span>{tr("Planets")}</span>
+        </button>
+      </div>
       {season === "christmas" && !near &&
         <Invitation born={born} open={() => session.openStory()} />}
       {!mobile && <span className="hall-pill hall-sprint"><kbd>Shift</kbd> {tr("Sprint")}</span>}

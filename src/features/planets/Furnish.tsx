@@ -105,7 +105,7 @@ export default function Furnish({ session, time }: { session: PlanetSession; tim
         <div>
           <b>{tr("Furnish")}</b>
           <small>
-            {draft.objects.length} / {LIMIT} · {time}
+            {draft.objects.length} / {LIMIT}{time && " · " + time}
           </small>
         </div>
         <button disabled={!dirty || busy} onClick={() => session.change("undo")}>

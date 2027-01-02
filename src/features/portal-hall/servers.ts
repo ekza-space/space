@@ -1,5 +1,6 @@
 import { parseGame } from "../arcade/catalog";
 import { resolveLinkUrl } from "../scenes/portal";
+import { homeRoute } from "../my-space/model";
 import { parsePlanet } from "../planets/model";
 import { courses } from "../sky-trail/courses";
 import { gameRoute } from "../game-portals/route";
@@ -8,7 +9,7 @@ import { kidsRoute } from "../kids/session";
 export const invitationLimit = 6600;
 
 function validFragment(hash: string, room: string) {
-  if (room === "1" && parsePlanet(hash) !== undefined) return true;
+  if (room === "1" && (homeRoute(hash)?.kind === "visit" || parsePlanet(hash) !== undefined)) return true;
   if (!hash || parseGame(hash,room) || kidsRoute(hash, room)) return true;
   if (room === "1" && (hash === "#games" || hash === "#life" || hash === "#life-solo" || gameRoute(hash) || hash === "#radar" || hash === "#duel" || hash === "#omoba")) return true;
   if (room === "1" && (hash === "#forest" || courses.some(course => course.hash === hash))) return true;

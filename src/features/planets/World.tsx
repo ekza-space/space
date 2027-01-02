@@ -18,6 +18,8 @@ import type { PlayerPose } from "../../engine/types";
 import { planets, renderArt, type Stroke } from "./model";
 import { orb } from "./orb";
 import Furniture from "./Furniture";
+import HomeIsland from "../my-space/HomeIsland";
+import { paintMural } from "../my-space/homeArt";
 import type { PlanetSession } from "./session";
 
 type Props = {
@@ -36,7 +38,7 @@ function texture(canvas: HTMLCanvasElement) {
   return tex;
 }
 
-function Wall({ strokes, tint, open }: { strokes: Stroke[]; tint: string; open?: () => void }) {
+function Wall({ strokes, tint, home, open }: { strokes: Stroke[]; tint: string; home: boolean; open?: () => void }) {
   const canPaint = !!open && !strokes.length;
   const tex = useMemo(() => {
     const c = document.createElement("canvas");
@@ -46,7 +48,9 @@ function Wall({ strokes, tint, open }: { strokes: Stroke[]; tint: string; open?:
   }, []);
   useLayoutEffect(() => {
     renderArt(tex.image, strokes);
-    if (!strokes.length) {
+    if (home && !strokes.length) {
+      paintMural(tex.image);
+    } else if (!strokes.length) {
       const ctx = tex.image.getContext("2d")!;
       const gradient = ctx.createLinearGradient(0, 0, 960, 540);
       gradient.addColorStop(0, "#f6f4ff");
@@ -61,13 +65,13 @@ function Wall({ strokes, tint, open }: { strokes: Stroke[]; tint: string; open?:
       ctx.fillText(canPaint ? tr("Tap to paint") : tr("A blank canvas"), 480, 290);
     }
     tex.needsUpdate = true;
-  }, [strokes, tex, canPaint]);
+  }, [strokes, tex, canPaint, home]);
   useEffect(() => () => tex.dispose(), [tex]);
   return (
     <group position={[0, 4.33, -6]}>
       <mesh position-z={-0.25}>
         <boxGeometry args={[10.73, 6.32, 0.38]} />
-        <meshStandardMaterial color="#262b53" metalness={0.48} />
+        <meshStandardMaterial color={home ? "#965334" : "#262b53"} metalness={home ? 0 : 0.48} />
       </mesh>
       <mesh position-z={-0.052}>
         <planeGeometry args={[10.44, 5.99]} />
@@ -226,11 +230,12 @@ function Studio({ session, avatar, nickname, avatarHeightScale, strictAvatar, en
   const playing = enabled && !panel;
   return (
     <>
-      <Observatory id={session.id} />
+      {session.invite ? <HomeIsland follow={follow} editing={panel === "furnish"} /> : <Observatory id={session.id} />}
       <Furniture session={session} />
       <Wall
         strokes={strokes}
-        tint={"#" + planets[session.id - 1][3]}
+        home={!!session.invite}
+        tint={session.invite ? "#ffe9ba" : "#" + planets[session.id - 1][3]}
         open={playing && ((room?.mine && connected) || strokes.length) ? session.openWall : undefined}
       />
       <OrbitControls

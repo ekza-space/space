@@ -109,7 +109,7 @@ export default function Painter({ session, time }: { session: PlanetSession; tim
   });
   function download() {
     const file = document.createElement("a");
-    file.download = "ekza-planet-" + session.id + ".png";
+    file.download = session.invite ? "ekza-my-space.png" : "ekza-planet-" + session.id + ".png";
     file.href = canvas.current!.toDataURL("image/png");
     file.click();
   }
@@ -155,7 +155,9 @@ export default function Painter({ session, time }: { session: PlanetSession; tim
       </div>
       <div className="pr-brushes">
         <small className="pr-hint">
-          {tr("Your wall is public until the timer runs out. Download a PNG to keep a copy.")}
+          {session.invite
+            ? tr("Visitors with your link can see your saved painting.")
+            : tr("Your wall is public until the timer runs out. Download a PNG to keep a copy.")}
         </small>
         <div className="pr-colors" role="group" aria-label={tr("Ink colors")}>
           {PALETTE.map((hex, i) => (

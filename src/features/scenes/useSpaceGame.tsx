@@ -12,6 +12,7 @@ import type { RoomStatus } from "../realtime/roomPresence";
 import type { PlayerPoseCallback } from "../realtime/useRealtimeMovementPublisher";
 import { parseGame } from "../arcade/catalog";
 import { ArcadeSession } from "../arcade/session";
+import { homeRoute } from "../my-space/model";
 import { parsePlanet } from "../planets/model";
 import { PlanetSession } from "../planets/session";
 import { gameRoute } from "../game-portals/route";
@@ -34,6 +35,7 @@ const TeacherPanel = lazy(() => import("../teachers/Panel"));
 const Agora = lazy(() => import("../teachers/Agora"));
 const AcademyHud = lazy(() => import("../academy/Hud"));
 const AcademyWorld = lazy(() => import("../academy/OnlineWorld"));
+const HomeEntrance = lazy(() => import("../my-space/HomeEntrance"));
 const PlanetHud = lazy(() => import("../planets/Hud"));
 const PlanetWorld = lazy(() => import("../planets/World"));
 const ArcadeWorld = lazy(() => import("../arcade/ArcadeWorld"));
@@ -64,7 +66,12 @@ export type GamePresence = { status: RoomStatus; players: number; retry: () => v
 // never needs to import another game's rules or control the room socket.
 export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }: Props) {
   const planetId = room === "1" ? parsePlanet(hash) : undefined;
-  const planet = useMemo(() => planetId !== undefined ? new PlanetSession(planetId) : null, [planetId]);
+  const home = room === "1" && import.meta.env.MODE !== "guest" ? homeRoute(hash) : undefined;
+  const invite = home?.kind === "visit" ? home.invite : undefined;
+  const planet = useMemo(() => {
+    if (invite) return new PlanetSession(1, invite);
+    return planetId !== undefined ? new PlanetSession(planetId) : null;
+  }, [planetId, invite]);
   const id = parseGame(hash, room);
   const arcade = useMemo(() => (id ? new ArcadeSession(id) : null), [id]);
   useEffect(() => {
@@ -177,11 +184,17 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
         {teacher && <TeacherPanel key={teacher.topic} teacher={teacher} {...controls}/>}</>,
       world: <AcademyWorld session={academy} room={studio} avatar={player.avatar} club={hash === "#club"} />,
     };
+  if (home && home.kind !== "visit") return {
+    key: "my-space", external: true,
+    hud: (_presence: GamePresence, report: (phase: "ready" | "loading") => void) =>
+      <HomeEntrance invalid={home.kind === "invalid"} go={go} report={report} />,
+    world: null,
+  };
   if (planet) {
     return {
       key: hash,
       planet,
-      presenceId: planet.id ? "1/planet/" + planet.id : undefined,
+      presenceId: invite ? "1/home/" + invite : planet.id ? "1/planet/" + planet.id : undefined,
       arrive: planet.arrive,
       hud: (presence: GamePresence) => (
         <PlanetHud key={hash} session={planet} go={go} presence={presence} enabled={player.enabled} />

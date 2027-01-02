@@ -1,4 +1,6 @@
 import type {Usage} from "../teachers/usage";
+import { validInvite } from "../my-space/model";
+import { REALTIME_EVENTS } from "../../realtime/protocol";
 import { language, tr } from "../../i18n";
 import { useSyncExternalStore } from "react";
 import type { Socket } from "socket.io-client";
@@ -620,6 +622,22 @@ export async function requestLesson(accountId: string, operation: object, signal
     method: "POST", cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
     body: JSON.stringify({ ...operation, accountId }), signal,
+  });
+}
+
+// The room server resolves the authenticated socket. The profile ID is
+// only a local guard against completing a previous user's navigation.
+export function resolveMySpace(accountId: string): Promise<string> {
+  const active = socket;
+  return new Promise((resolve, reject) => {
+    const current = () => active === socket && active?.connected && state.account?.account.id === accountId;
+    if (!active || !current()) return reject(new Error("offline"));
+    active.timeout(8000).emit(REALTIME_EVENTS.homeRequest, { op: "mine" },
+      (error: Error | null, reply?: { invite?: unknown; error?: string }) => {
+        if (error || !current() || !validInvite(reply?.invite)) {
+          reject(new Error(reply?.error || "offline"));
+        } else resolve(reply.invite);
+      });
   });
 }
 

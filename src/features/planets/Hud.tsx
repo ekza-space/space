@@ -1,3 +1,4 @@
+import { homeHash } from "../my-space/model";
 import { tr } from "../../i18n";
 import {
   useEffect,
@@ -206,9 +207,20 @@ function Studio({ session, go, presence, enabled }: Props) {
   const [copied, copy] = useState(false);
   const store = useEngineInputStore();
   const mobile = useIsMobileUi();
-  const link = location.origin + "/space/1" + planetHash(session.id);
+  const home = session.invite;
+  const back = home ? "" : "#planets";
+  const link = location.origin + "/space/1" + (home ? homeHash(home) : planetHash(session.id));
+  const failed = presence.status === "failed" || presence.status === "offline" || presence.status === "superseded";
+  const unavailable = home && presence.status === "failed"
+    ? tr("This invitation is unavailable. Ask your friend for the link again.")
+    : tr("Space is reconnecting. Please retry.");
   const time = room?.until ? clock(room.until, now) : "";
   const canAct = connected && !busy && !!room;
+  const status = !connected ? tr("Connecting…")
+    : home ? (room?.mine ? tr("Saved on server") : tr("View only"))
+    : room?.mine ? tr("Your studio ·") + " " + time
+    : room?.until ? tr("Visiting ·") + " " + time
+    : tr("Free demo");
   useEffect(() => {
     if (!room?.until) return;
     setNow(session.now());
@@ -227,12 +239,25 @@ function Studio({ session, go, presence, enabled }: Props) {
         return;
       }
       if (modal) show(undefined);
-      else go("#planets");
+      else go(back);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [go, panel, busy, modal, session]);
+  }, [go, panel, busy, modal, session, back]);
+  useEffect(() => {
+    if (home && !room?.mine) show(undefined);
+  }, [home, room?.mine]);
   const input = useRef<HTMLInputElement>(null);
+  if (home && !room) return (
+    <div className="pr-ui pr-dialog">
+      <div>
+        <h2>{tr("My Space")}</h2>
+        <p role="status">{notice || (failed ? unavailable : tr("Opening your space…"))}</p>
+        <button onClick={() => go("")}>{tr("Back to Portal Hall")}</button>
+        {(failed || notice) && <button className="pr-primary" onClick={presence.status === "online" ? session.retry : presence.retry}>{tr("Retry")}</button>}
+      </div>
+    </div>
+  );
   return (
     <div className="pr-ui pr-studio" style={tint(session.id)}>
       {panel === "furnish" ? (
@@ -244,32 +269,28 @@ function Studio({ session, go, presence, enabled }: Props) {
       ) : (
         <>
           <header className="pr-top">
-            <button aria-label={tr("Back to planets")} className="pr-back" onClick={() => go("#planets")}>
+            <button aria-label={home ? tr("Back to Portal Hall") : tr("Back to planets")} className="pr-back" onClick={() => go(back)}>
               ←
             </button>
             <div>
-              <strong>{planets[session.id - 1][0]}</strong>
+              <strong>{home ? (room?.mine ? tr("My Space") : tr("Visiting only")) : planets[session.id - 1][0]}</strong>
               <small>
-                {!connected
-                  ? tr("Connecting…")
-                  : room?.mine
-                    ? (tr("Your studio ·") + " ") + time
-                    : room?.until
-                      ? (tr("Visiting ·") + " ") + time
-                      : tr("Free demo")}
+                {status}
                 {presence.status === "online" && " · " + presence.players + (" " + tr("online"))}
               </small>
             </div>
-            <button
+            {home && !room?.mine ? (
+              <button onClick={() => go("#my-space")}>{tr("My Space")}</button>
+            ) : <button
               onClick={() => {
                 copy(false);
                 show("link");
               }}
             >
               {tr("Invite")}
-            </button>
+            </button>}
           </header>
-          <div className="pr-tools">
+          {(!home || room?.mine || !!strokes.length) && <div className="pr-tools">
             {room?.mine ? (
               <>
                 <button disabled={!canAct} className="pr-primary" onClick={session.furnish}>
@@ -278,13 +299,13 @@ function Studio({ session, go, presence, enabled }: Props) {
                 <button disabled={!canAct} onClick={session.openWall}>
                   {tr("Paint wall")}
                 </button>
-                <button disabled={!canAct} onClick={() => show("release")}>
+                {!home && <button disabled={!canAct} onClick={() => show("release")}>
                   {tr("End rental")}
-                </button>
+                </button>}
               </>
-            ) : room?.until ? (
+            ) : home || room?.until ? (
               <>
-                <span>{tr("View only")}</span>
+                {!home && <span>{tr("View only")}</span>}
                 {!!strokes.length && <button onClick={session.openWall}>{tr("View wall")}</button>}
               </>
             ) : (
@@ -296,12 +317,12 @@ function Studio({ session, go, presence, enabled }: Props) {
                 {room ? tr("Rent free · 1h") : tr("Opening studio…")}
               </button>
             )}
-          </div>
+          </div>}
           {mobile && <MobileControls controlsEnabled={enabled && !modal} />}
-          {(notice || presence.status === "failed" || presence.status === "offline") && !modal && (
+          {(notice || failed) && !modal && (
             <div className="pr-note">
-              {notice || tr("Studio offline")}{" "}
-              <button onClick={connected ? session.retry : presence.retry}>{tr("Retry")}</button>
+              {notice || (home ? unavailable : tr("Studio offline"))}{" "}
+              <button onClick={presence.status === "online" ? session.retry : presence.retry}>{tr("Retry")}</button>
             </div>
           )}
           {modal && (
@@ -324,13 +345,15 @@ function Studio({ session, go, presence, enabled }: Props) {
                   </>
                 ) : (
                   <>
-                    <h2>{tr("Visit")} {planets[session.id - 1][0]}</h2>
+                    <h2>{home ? tr("Invite friends") : tr("Visit") + " " + planets[session.id - 1][0]}</h2>
                     <p>
-                      {tr("Visitors can walk around the studio. Only the renter can decorate. This link always opens the current studio, even after a new rental.")}
+                      {home
+                        ? tr("Anyone with the link can visit, even when you’re away. Only you can save changes. Share it with people you trust.")
+                        : tr("Visitors can walk around the studio. Only the renter can decorate. This link always opens the current studio, even after a new rental.")}
                     </p>
                     <input
                       ref={input}
-                      aria-label={tr("Studio link")}
+                      aria-label={home ? tr("Invitation link") : tr("Studio link")}
                       value={link}
                       readOnly
                       onFocus={(e) => e.target.select()}
@@ -350,6 +373,15 @@ function Studio({ session, go, presence, enabled }: Props) {
                     >
                       {copied ? tr("Copied") : tr("Copy link")}
                     </button>
+                    {home && typeof navigator.share === "function" && (
+                      <button className="pr-primary" onClick={async () => {
+                        try {
+                          await navigator.share({ title: "Ekza · My Space", url: link });
+                        } catch (error) {
+                          if (!(error instanceof DOMException && error.name === "AbortError")) input.current?.select();
+                        }
+                      }}>{tr("Share")}</button>
+                    )}
                   </>
                 )}
               </div>

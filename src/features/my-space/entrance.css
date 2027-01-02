@@ -1,0 +1,35 @@
+.home-entrance {
+  position:fixed;
+  inset:0;
+  z-index:9100;
+  display:flex;
+  overflow:auto;
+  color:#f2f7ff;
+  background:radial-gradient(ellipse at 34% 22%, #264a69, transparent 56%),
+    radial-gradient(ellipse at 80% 75%, #4e3e76, transparent 60%), #091429;
+  padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 12px);
+  text-align:center;
+}
+.home-entrance section {
+  margin:auto;
+  width:min(100%, 430px);
+  padding:18px clamp(18px, 5vw, 32px);
+  border:1px solid #d6e7ff29;
+  border-radius:28px;
+  background:#0b1a31ec;
+  box-shadow:0 20px 70px #080f245c;
+}
+.home-entrance h1 {font-size:clamp(28px,5vw,38px);font-weight:750;letter-spacing:-.04em;}
+.home-entrance section > p {color:#cedef1;line-height:1.55;margin:5px auto 22px;max-width:36ch;}
+.home-entrance button {cursor:pointer;min-height:44px;}
+.home-entrance button:disabled {cursor:wait;}
+.home-entrance .home-return {display:block;color:#a8ffe9;font-weight:600;}
+.home-demo {margin-top:8px;font-size:14px;color:#cad9ef;}
+.home-retry {color:#94ffde;font-weight:700;}
+.home-island {width:min(100%,320px);height:min(19dvh,155px);margin:0 auto 6px;}
+@media (max-height:520px) {
+  .home-island {display:none;}
+  .home-entrance section {padding-block:8px;}
+  .home-entrance h1 {font-size:24px;}
+  .home-entrance section > p {font-size:14px;margin-bottom:12px;}
+}

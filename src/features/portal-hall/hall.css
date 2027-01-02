@@ -199,18 +199,27 @@
   top: calc(env(safe-area-inset-top) + 14px);
   left: calc(env(safe-area-inset-left) + 270px);
   min-height:48px;
-  padding:0 14px;
+  padding: 3px;
+  gap: 1px;
+}
+.hall-planets button {
+  display:flex;
+  align-items:center;
   gap:7px;
+  min-height:40px;
+  padding:0 12px;
+  border-radius:999px;
   cursor:pointer;
 }
 .hall-planets svg { color:#c4a8ff; }
-.hall-planets small { color:#92ffdc; font-size:11px; }
+.hall-planets .hall-personal { background:#90ffdc18; color:#98ffdf; }
+.hall-planets .hall-personal svg { color:inherit; }
+.hall-planets button:hover { background:#bed9ff24; }
 @media(max-width:1080px) {
   .hall-planets {
     left:calc(env(safe-area-inset-left) + 10px);
     top:calc(env(safe-area-inset-top) + 72px);
     min-height:44px;
-    padding:0 12px;
   }
 }
 @media(orientation:landscape) and (max-height:540px) {
@@ -281,6 +290,8 @@
   .hall-season > div {margin:5px 0}
 }
 @media (max-width:620px) {
+  .hall-planets span {display:none;}
+  .hall-planets button {padding:0 10px;}
   .hall-bar {gap:7px;}
   .hall-account {padding:0 13px;}
   .hall-account bdi {max-width:86px;}
@@ -290,11 +301,15 @@
   .hall-tools .ek-language svg {display:none;}
 }
 @media (max-width:399px) {
-  .hall-planets small {display:none;}
+  .hall-planets button {padding:0 9px;}
   .hall-account bdi {max-width:67px;}
 }
+@media (max-width:359px) {
+  .hall-planets .hall-personal svg {display:none;}
+  .hall-planets button {padding:0 7px;}
+  .hall-tools button,.hall-tools .hall-action,.hall-tools .ek-language {width:41px; min-width:41px;}
+}
 @media (max-width:346px) {
-  .hall-planets svg {display:none;}
   .hall-account bdi {max-width:52px;}
 }
 

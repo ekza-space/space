@@ -19,7 +19,7 @@ import { EngineInputProvider } from "../engine/input";
 import { useIsMobileUi } from "../utils/useIsMobileUi";
 import { kittenId, useWorldChat } from "../features/chat/useWorldChat";
 import { HubSignIn } from "../features/ekza/HubSignIn";
-import { ekza, useEkza } from "../features/ekza/store";
+import { awaitingProfile, ekza, useEkza } from "../features/ekza/store";
 import { useUserProfile } from "../features/profile/useUserProfile";
 import { StudioAvatarStatus } from "../features/profile/StudioAvatarStatus";
 import AvatarPickerButton from "../features/avatar/AvatarPickerButton";
@@ -191,9 +191,13 @@ function EkzaWorld({ routeContext }: EkzaProps) {
       academy.change({ chessName: ekzaState.account?.account.displayName || ekzaState.account?.account.username, roster: { id: localClientId, peers: clients, online: presenceActive } });
   }, [academy, socketClient, localClientId, clients, presenceActive, ekzaState.account]);
   const planet = game?.planet;
+  // Wait for a saved login before opening a home as a visitor. Rebind the
+  // same editor after reconnect, so a temporary outage preserves its draft.
+  const homeAccount = planet?.invite ? ekzaState.account?.account.id : undefined;
+  const restoring = !!planet?.invite && ekzaState.busy && awaitingProfile();
   useEffect(() => {
-    if (planet && socketClient && (!planet.id || presenceActive)) return planet.bind(socketClient);
-  }, [planet, socketClient, presenceActive, presenceEpoch]);
+    if (!restoring && planet && socketClient && (!planet.id || presenceActive)) return planet.bind(socketClient);
+  }, [planet, socketClient, presenceActive, presenceEpoch, homeAccount, restoring]);
   const roomSync = useRoomSync({
     roomId: spaceId,
     socket: socketClient,

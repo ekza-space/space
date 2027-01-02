@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Open My Space from Portal Hall for a permanent island on your Ekza profile. Place furniture, paint a mural and save changes across devices. A friend with the link can visit without signing in or waiting for you to come online. Only the owner can edit. One-hour planet rentals remain separate.
+
 ## 1.14.2 · Web · space.ekza.io · 2027-01-02 · [64eb89b](https://github.com/ekza-space/space/commit/64eb89b55f423329064eaa3e89ead212209201d8)
 
 - Web · The public hall has a descriptive browser title, a sitemap and links to the guides when JavaScript is unavailable.
