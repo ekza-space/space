@@ -5,6 +5,7 @@ import {
   chmodSync,
   existsSync,
   lstatSync,
+  linkSync,
   mkdtempSync,
   readFileSync,
   renameSync,
@@ -18,9 +19,11 @@ import { setImmediate } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
 import { compute } from "../gpu/compute.mjs";
+import { config } from "../gpu/compute-config.mjs";
 import { withSlot } from "../gpu/slot.mjs";
 import { MODEL } from "../teachers/model.mjs";
 
+const windows = process.platform === "win32";
 const digest = "d".repeat(64);
 const now = 1800000000;
 const title = "NGC27";
@@ -140,8 +143,13 @@ function fixture(t) {
 test("connect pins the installed model, resends the same pending key and displays a short-lived code only there", async (t) => {
   const f = fixture(t);
   await f.run(connect);
-  assert.equal(lstatSync(f.file).mode & 0o777, 0o600);
-  const { key } = JSON.parse(readFileSync(f.file, "utf8"));
+  if (!windows) assert.equal(lstatSync(f.file).mode & 0o777, 0o600);
+  const { key } = config(f.directory).load();
+  if (windows) {
+    const file = readFileSync(f.file, "utf8");
+    assert.equal(JSON.parse(file).format, "ekza.compute.dpapi.v1");
+    assert.ok(!file.includes(key) && !file.includes(digest));
+  }
   assert.equal(f.logs.join(" ").includes(key), false);
   assert.match(f.logs.join(" "), /NGC27 .*https:\/\/space\.ekza\.io\/compute .*ABCD-EF12-3456/);
   assert.ok(f.logs.join(" ").includes(digest));
@@ -158,7 +166,7 @@ test("connect pins the installed model, resends the same pending key and display
   assert.doesNotMatch(f.logs.join(" "), /ABCD-EF12-3456/);
   assert.deepEqual([...f.credentials], ["Bearer " + key]);
   await assert.rejects(f.run(["connect", "--name", "replacement"]), /Already configured/);
-  assert.equal(JSON.parse(readFileSync(f.file, "utf8")).key, key);
+  assert.equal(config(f.directory).load().key, key);
 });
 
 test("rejects unsafe settings, cloud models and expired or malformed pairing responses", async (t) => {
@@ -187,7 +195,29 @@ test("rejects unsafe settings, cloud models and expired or malformed pairing res
   assert.equal(f.credentials.size, 1);
 });
 
-test("a readable, malformed or symlinked config fails before any network call", async (t) => {
+test("Windows rejects plaintext, corrupted DPAPI, additional hard links and junctions before connecting", { skip: !windows }, async (t) => {
+  const f = fixture(t);
+  await f.run(connect);
+  const envelope = JSON.parse(readFileSync(f.file, "utf8"));
+  const plaintext = config(f.directory).load();
+  linkSync(f.file, f.file + ".other");
+  await assert.rejects(f.run(["status"]), /device.json/);
+  rmSync(f.file + ".other");
+  writeFileSync(f.file, JSON.stringify(plaintext));
+  await assert.rejects(f.run(["status"]), /device.json/);
+  const damaged = Buffer.from(envelope.payload, "base64");
+  damaged[damaged.length - 1] ^= 1;
+  writeFileSync(f.file, JSON.stringify({ ...envelope, payload: damaged.toString("base64") }));
+  await assert.rejects(f.run(["status"]), /device.json/);
+  const junction = join(temp(t), "linked");
+  symlinkSync(f.directory, junction, "junction");
+  assert.throws(() => config(junction), /device.json/);
+  assert.throws(() => config(join(junction, "child")), /device.json/);
+  assert.ok(!existsSync(join(f.directory, "child")));
+  assert.equal(f.remote.length, 1);
+});
+
+test("a readable, malformed or symlinked config fails before any network call", { skip: windows }, async (t) => {
   const f = fixture(t);
   await f.run(connect);
   chmodSync(f.file, 0o644);
@@ -363,16 +393,17 @@ test("the public bundle starts without operator credentials; the older operator 
     const [major, minor] = process.versions.node.split(".").map(Number);
     if (
       !entry.includes("guide-worker") &&
-      ["linux", "darwin"].includes(process.platform) &&
+      ["linux", "darwin", "win32"].includes(process.platform) &&
       (major > 22 || (major === 22 && minor >= 13))
     ) {
       const home = temp(t);
-      const file = join(home, "ekza-compute.mjs");
+      const file = join(home, "Ekza Тест GPU.mjs");
       writeFileSync(file, code);
       const output = execFileSync(process.execPath, [file, "--help"], {
-        env: { PATH: process.env.PATH, HOME: home },
+        env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, SystemRoot: process.env.SystemRoot },
       });
       assert.match(String(output), /connect .*--port/);
+      assert.match(String(output), /Windows/);
     }
   }
 });
