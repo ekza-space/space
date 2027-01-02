@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 1.28.0 · Web · Unreleased
+## 1.28.0 · Web · space.ekza.io · 2027-01-02 · [4e5f5c4](https://github.com/ekza-space/space/commit/4e5f5c42e856d7a22a5536acd3e3253b0d1ddd56)
 
 - Web · Choose Walk trails in Games or the bird library to explore the Altai ridge and river on foot in BirdVerse 0.7. Stop for a closer look through binoculars and add photos to the same eight-species library.
 
