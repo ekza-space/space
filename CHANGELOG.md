@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 1.29.0 · Web · Unreleased
+## 1.29.0 · Web · space.ekza.io · 2027-01-02 · [860017c](https://github.com/ekza-space/space/commit/860017ce41edc0f60890d5fc1355ad610e791efe)
 
 - Web · Open the BirdVerse workshop in Ekza Hub from Games or the bird library. Look for approved community birds as you walk the trails. Your photos, eagle story and walking distances carry over from BirdVerse 0.7.
 
