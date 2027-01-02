@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.19.1 · Web · space.ekza.io · 2027-01-02 · [e7582e8](https://github.com/ekza-space/space/commit/e7582e88d62216d84abe099a6206d1fdd9f08885)
+
 - Web · Fix the bundled font on the Ekza Compute sign-in and device screens.
 
 ## 1.19.0 · Web · space.ekza.io · 2027-01-02 · [ff64425](https://github.com/ekza-space/space/commit/ff644251bd9c6ef09136cdc4c194281a54a95fbd)
