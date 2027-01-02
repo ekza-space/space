@@ -67,11 +67,12 @@ export type GamePresence = { status: RoomStatus; players: number; retry: () => v
 export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }: Props) {
   const planetId = room === "1" ? parsePlanet(hash) : undefined;
   const home = room === "1" && import.meta.env.MODE !== "guest" ? homeRoute(hash) : undefined;
-  const invite = home?.kind === "visit" ? home.invite : undefined;
+  const friend = home?.kind === "friend";
+  const invite = home?.kind === "visit" || (friend && accountId) ? home.invite : undefined;
   const planet = useMemo(() => {
-    if (invite) return new PlanetSession(1, invite);
+    if (invite) return new PlanetSession(1, invite, friend);
     return planetId !== undefined ? new PlanetSession(planetId) : null;
-  }, [planetId, invite]);
+  }, [planetId, invite, friend]);
   const id = parseGame(hash, room);
   const arcade = useMemo(() => (id ? new ArcadeSession(id) : null), [id]);
   useEffect(() => {
@@ -184,17 +185,17 @@ export function useSpaceGame({ accountId, room, hash, go, nickname, ...player }:
         {teacher && <TeacherPanel key={teacher.topic} teacher={teacher} {...controls}/>}</>,
       world: <AcademyWorld session={academy} room={studio} avatar={player.avatar} club={hash === "#club"} />,
     };
-  if (home && home.kind !== "visit") return {
+  if (home && !invite) return {
     key: "my-space", external: true,
     hud: (_presence: GamePresence, report: (phase: "ready" | "loading") => void) =>
-      <HomeEntrance invalid={home.kind === "invalid"} go={go} report={report} />,
+      <HomeEntrance friend={friend} invalid={home.kind === "invalid"} go={go} report={report} />,
     world: null,
   };
   if (planet) {
     return {
       key: hash,
       planet,
-      presenceId: invite ? "1/home/" + invite : planet.id ? "1/planet/" + planet.id : undefined,
+      presenceId: invite ? (friend ? "1/visit/" : "1/home/") + invite : planet.id ? "1/planet/" + planet.id : undefined,
       arrive: planet.arrive,
       hud: (presence: GamePresence) => (
         <PlanetHud key={hash} session={planet} go={go} presence={presence} enabled={player.enabled} />

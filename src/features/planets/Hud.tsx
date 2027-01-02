@@ -1,3 +1,4 @@
+import { FriendsButton } from "../friends/Friends";
 import { homeHash } from "../my-space/model";
 import { tr } from "../../i18n";
 import {
@@ -211,7 +212,9 @@ function Studio({ session, go, presence, enabled }: Props) {
   const back = home ? "" : "#planets";
   const link = location.origin + "/space/1" + (home ? homeHash(home) : planetHash(session.id));
   const failed = presence.status === "failed" || presence.status === "offline" || presence.status === "superseded";
-  const unavailable = home && presence.status === "failed"
+  const unavailable = session.visit
+    ? tr("This island is closed to visits.")
+    : home && presence.status === "failed"
     ? tr("This invitation is unavailable. Ask your friend for the link again.")
     : tr("Space is reconnecting. Please retry.");
   const time = room?.until ? clock(room.until, now) : "";
@@ -248,7 +251,7 @@ function Studio({ session, go, presence, enabled }: Props) {
     if (home && !room?.mine) show(undefined);
   }, [home, room?.mine]);
   const input = useRef<HTMLInputElement>(null);
-  if (home && !room) return (
+  if (home && (!room || (session.visit && failed))) return (
     <div className="pr-ui pr-dialog">
       <div>
         <h2>{tr("My Space")}</h2>
@@ -279,6 +282,7 @@ function Studio({ session, go, presence, enabled }: Props) {
                 {presence.status === "online" && " · " + presence.players + (" " + tr("online"))}
               </small>
             </div>
+            {home && <FriendsButton/>}
             {home && !room?.mine ? (
               <button onClick={() => go("#my-space")}>{tr("My Space")}</button>
             ) : <button

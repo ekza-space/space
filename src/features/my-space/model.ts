@@ -20,6 +20,10 @@ export function validInvite(value: unknown): value is string {
 
 export function homeRoute(hash: string) {
   if (hash === "#my-space") return { kind: "mine" as const };
+  if (hash === "#visit" || hash.startsWith("#visit=")) {
+    const invite = hash.slice(7);
+    return validInvite(invite) ? { kind: "friend" as const, invite } : { kind: "invalid" as const };
+  }
   if (hash !== "#home" && !hash.startsWith("#home=")) return;
   const invite = hash.slice(6);
   return validInvite(invite) ? { kind: "visit" as const, invite } : { kind: "invalid" as const };

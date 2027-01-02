@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Find friends by name, @handle or number, exchange requests and visit each other's islands from Portal Hall or My Space. Control online visibility and friend visits independently. Removing a friend ends their current friend visit. Guest links remain separate.
+
 ## 1.15.1 · Web · space.ekza.io · 2027-01-02 · [5d582ed](https://github.com/ekza-space/space/commit/5d582ed9659ec22cf9830268a321d9baadb1e81e)
 
 - Web · Added the static site ownership file for Yandex Webmaster to monitor search indexing.

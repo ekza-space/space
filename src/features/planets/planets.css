@@ -349,3 +349,22 @@
   .pr-top {gap:6px;}
   .pr-top small {font-size:10px;}
 }
+
+.pr-top .pr-social {position:relative;display:grid;place-items:center;min-width:42px;padding:0;color:#afffec;}
+.pr-social strong {
+  position:absolute;
+  right:-4px;
+  top:-4px;
+  padding:4px;
+  min-width:18px;
+  border-radius:12px;
+  background:#ffcb87;
+  color:#271809;
+  font:750 11px/1 system-ui;
+}
+@media (max-width:460px) {
+  .pr-top:has(.pr-social) {left:calc(env(safe-area-inset-left) + 8px);right:calc(env(safe-area-inset-right) + 8px);}
+  .pr-top:has(.pr-social) > div {flex:1;min-width:0;}
+  .pr-top:has(.pr-social) strong {font-size:14px;}
+  .pr-top:has(.pr-social) button:last-child {font-size:12px;max-width:102px;padding:0 9px;}
+}

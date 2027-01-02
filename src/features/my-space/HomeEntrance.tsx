@@ -8,6 +8,7 @@ import "./entrance.css";
 type Props = {
   go: (hash: string) => void;
   invalid: boolean;
+  friend: boolean;
   report: (phase: "ready" | "loading") => void;
 };
 
@@ -44,7 +45,7 @@ function Island() {
   );
 }
 
-export default function HomeEntrance({ go, invalid, report }: Props) {
+export default function HomeEntrance({ go, invalid, report, friend }: Props) {
   const { account, connected, busy } = useEkza();
   const id = account?.account.id;
   const [attempt, retry] = useState(0);
@@ -56,7 +57,7 @@ export default function HomeEntrance({ go, invalid, report }: Props) {
     return () => window.removeEventListener("keydown", escape);
   }, [go]);
   useEffect(() => {
-    if (!id || !connected || invalid) return;
+    if (!id || !connected || invalid || friend) return;
     let active = true;
     setError("");
     void resolveMySpace(id).then(
@@ -66,14 +67,14 @@ export default function HomeEntrance({ go, invalid, report }: Props) {
         : tr("Could not open your space. Try again in a moment.")); },
     );
     return () => { active = false; };
-  }, [go, id, connected, invalid, attempt]);
+  }, [go, id, connected, invalid, attempt, friend]);
 
   return (
     <main className="home-entrance">
       <section>
         <button className="home-return" onClick={() => go("")}>← {tr("Portal Hall")}</button>
         <Island />
-        <h1>{tr("My Space")}</h1>
+        <h1>{friend ? tr("Visit a friend") : tr("My Space")}</h1>
         {invalid ? (
           <p role="alert">{tr("This invitation is unavailable. Ask your friend for the link again.")}</p>
         ) : id ? (
@@ -82,9 +83,9 @@ export default function HomeEntrance({ go, invalid, report }: Props) {
             <button className="home-retry" onClick={() => retry(n => n + 1)}>{tr("Retry")}</button>
           </> : <p role="status">{tr("Opening your space…")}</p>
         ) : <>
-          <p>{tr("Decorate your island, paint the wall and invite friends. Your space stays with your Ekza profile.")}</p>
+          <p>{friend ? tr("Sign in with the account your friend added.") : tr("Decorate your island, paint the wall and invite friends. Your space stays with your Ekza profile.")}</p>
           <HubSignIn />
-          {!busy && <button className="home-demo" onClick={() => go("#planets")}>{tr("Try a one-hour planet as a guest")} →</button>}
+          {!busy && !friend && <button className="home-demo" onClick={() => go("#planets")}>{tr("Try a one-hour planet as a guest")} →</button>}
         </>}
       </section>
     </main>

@@ -19,7 +19,7 @@ import {
   type PublicPlayer,
   type PlayerSettings,
 } from "../ekza/store";
-import { PlayerSearch } from "./PlayerSearch";
+import { ProfileFriends } from "../friends/Friends";
 import "./player-card.css";
 
 type Props = {
@@ -278,8 +278,10 @@ export default function PlayerCard({ target, self, avatar, name, online, close }
               <button className="pc-primary" type="button" onClick={() => edit(true)}>
                 {tr("Изменить профиль")}
               </button>
-              {data.tag && <PlayerSearch accountId={ownId} self={target} />}
+              {data.tag && <ProfileFriends close={close} />}
             </>}
+            {!self && data.tag && data.handle && data.tag !== account?.account.tag &&
+              <ProfileFriends close={close} peer={{ tag: data.tag, handle: data.handle, displayName: data.displayName || data.username }} />}
             {data.education && (
               <div className="pc-section">
                 <h3>Ekza Education</h3>

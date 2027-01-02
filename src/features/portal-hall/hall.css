@@ -333,3 +333,47 @@
   .hall-workshop {left:calc(43% + 3px)}
   .hall-workshop + .hall-compute {left:calc(43% - 3px)}
 }
+
+.hall-bar > .hall-social {
+  position:relative;
+  cursor:pointer;
+  justify-content:center;
+  padding:0 15px;
+  min-width:48px;
+}
+.hall-social svg {color:#b4ffed;}
+.hall-social strong, .pr-social strong {
+  position:absolute;
+  right:-4px;
+  top:-5px;
+  display:grid;
+  min-width:20px;
+  height:20px;
+  padding-inline:4px;
+  place-items:center;
+  border-radius:12px;
+  background:#ffcb87;
+  color:#271809;
+  box-shadow:0 0 0 2px #122338;
+  font:750 11px/1 system-ui;
+}
+@media (max-width:1280px) {
+  .hall-bar > .hall-social {padding:0;width:48px;}
+  .hall-social span {display:none;}
+}
+@media (min-width:1081px) and (max-width:1180px) {
+  .hall-avatar span {display:none;}
+  .hall-avatar {width:48px;justify-content:center;padding:0;}
+}
+@media (min-width:621px) and (max-width:704px) {
+  .hall-account bdi {max-width:64px;}
+}
+@media (max-width:380px) {
+  .hall-account bdi {max-width:52px;}
+}
+@media (max-width:348px) {
+  .hall-bar .hall-account:has(bdi) {width:48px;padding:0;}
+  .hall-account bdi {display:none;}
+  .hall-bar .hall-account:not(:has(bdi)) {padding:0 10px;}
+  .hall-account > svg {display:none;}
+}

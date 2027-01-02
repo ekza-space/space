@@ -1,4 +1,5 @@
 import type {PianoKeys,PianoStage} from "../world/types";
+import type { Action as FriendAction, Reply as FriendReply } from "../features/friends/session";
 import type { HomeAction } from "../features/my-space/model";
 import type { PlanetAction, PlanetResponse } from "../features/planets/model";
 import type { Socket } from "socket.io-client";
@@ -26,6 +27,8 @@ export const REALTIME_EVENTS = {
   requestRoomProgram: "request room program",
   roomProgramUpdate: "room program update",
   roomProgramState: "room program state",
+  friendsRequest: "friends request",
+  friendsChanged: "friends changed",
   homeRequest: "home request",
   homeChanged: "home changed",
   planetRequest: "planet request",
@@ -181,6 +184,7 @@ export type RoomProgramSyncPayload = {
 export type ServerToClientEvents = {
   "life frame": (payload: import("../features/life/shared").Frame) => void;
   [REALTIME_EVENTS.profileDeferred]: (retryAfterMs: number) => void;
+  [REALTIME_EVENTS.friendsChanged]: (changed: boolean) => void;
   [REALTIME_EVENTS.homeChanged]: (invite: string) => void;
   [REALTIME_EVENTS.planetChanged]: (id: number) => void;
   [REALTIME_EVENTS.sandboxBlock]: (block: SandboxPatch) => void;
@@ -205,6 +209,7 @@ export type ClientToServerEvents = {
   "life place": (payload: import("../features/life/shared").Placement) => void;
   "room asset": (chunk: { roomId: string; offset: number; total: number; data: string },
     ack: (response: { ok?: boolean; hash?: string; error?: string }) => void) => void;
+  [REALTIME_EVENTS.friendsRequest]: (payload: FriendAction & { accountId: string }, ack: (reply: FriendReply) => void) => void;
   [REALTIME_EVENTS.homeRequest]: (payload: HomeAction, ack: (reply: PlanetResponse | { invite: string }) => void) => void;
   [REALTIME_EVENTS.planetRequest]: (payload: { key: string; action: PlanetAction }, ack: (reply: PlanetResponse) => void) => void;
   [REALTIME_EVENTS.sandboxSync]: (ack: (reply: SandboxSnapshot | SandboxFailure) => void) => void;

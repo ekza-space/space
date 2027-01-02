@@ -1,4 +1,5 @@
 import { Invitation, Story } from "../nativity/Story";
+import { FriendsButton } from "../friends/Friends";
 import { HallAccount } from "./HallAccount";
 import { LightPicker } from "./LightPicker";
 import { LanguagePicker } from "../../i18n/LanguagePicker";
@@ -241,6 +242,7 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
   return <>
     {!map && <div className="hall-bar">
       {avatarPicker}
+      {!studio && <FriendsButton hall/>}
       {enabled && <div className="hall-pill hall-tools">
         <LanguagePicker />
         <LightPicker session={session} />

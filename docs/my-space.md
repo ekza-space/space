@@ -15,6 +15,21 @@ Can a player make a place worth coming back to, invite someone, and find the sam
 
 Guests can try the editor through **Planets**. Its one-hour demo studios have separate storage and their contents expire. The personal island stays with its owner.
 
+## Meet a friend
+
+1. Sign in to Space. Open **Friends** in Portal Hall or on your island. The header shows your @handle and permanent #number. Under the lock icon, turn on **Show my name, handle and number in search** if you want people to find you.
+2. Select **Find people** and search by name, @handle or #number. Check the number if names look alike, then choose **Add friend**. You can also open a signed-in player's card when you are together in a room.
+3. The other player can **Accept** or **Decline** under **Requests**. You can cancel outgoing requests there. A pending request gives no access to online status or a personal island.
+4. After acceptance, open **Friends** and choose **Visit**. To meet there, the owner opens **My Space**. Friends can explore even when the owner is away. Only the owner can edit.
+
+### Who can see me or visit?
+
+Under **Privacy**, you can hide your online status and close your island to friends independently. Both options for sharing with accepted friends start enabled. The open list refreshes about every ten seconds. One connected device is enough to count as online. Your friends list does not show which room a friend is in.
+
+Closing visits ends active visits made through Friends. Removing someone ends that connection and its visits for both players. A friend address requires a signed-in account and a current friendship on each visit. **The separate guest link from Invite still works for anyone who has it.** Keep it private if you need to be able to withdraw access.
+
+The room server stores friendships and settings across restarts. Each account can have up to 128 friends and 40 outstanding requests in each direction. See the [room server protocol](https://github.com/ekza-space/ekza-rust-server#friends-and-island-visits) for the event and permission checks.
+
 ## First milestone · A home and a visit
 
 - **One permanent home per Ekza profile.** From Portal Hall choose My Space. Sign in through Hub and resolve the home on first visit. A returning owner on another device gets the same address. No rental timer, wallet or purchase.
@@ -36,7 +51,7 @@ The web client opens the personal entrance at `/space/1#my-space`. A visit has a
 
 | Priority | Direction | First useful outcome |
 | --- | --- | --- |
-| P0 | Social presence | Find a friend by handle, request a connection and join a visit with consent. Add invitation rotation, block/report and private-by-default presence before public discovery. |
+| P0 | Visitor controls | Let owners rotate a guest link, block a visitor and report abuse. Review visibility defaults before opening a public directory of worlds. |
 | P0 | Creation | Let owners place portals to reviewed games. Store a catalog ID, recheck approval on launch and return to the same home. Explore environment presets and an opt-in directory of worlds. |
 | P0 | First visit on a slow connection | Measure cold starts on mobile and desktop. Render the sign-in and invitation screens while downloading the 3D engine. Load world assets in parallel with sign-in and show progress until the scene is playable. |
 | P0 | Reliability and insights | Track successful visits, save conflicts, reconnects, crashes, frame time and returns with minimal aggregated data. Exclude room links and message content. Keep children’s experiences and their data separate. |
@@ -45,7 +60,7 @@ The web client opens the personal entrance at `/space/1#my-space`. A visit has a
 | P2 | Economics | Keep settlement in test environments until there is sustained demand, reliable metering and an explicit dispute process. Evaluate creator attribution and paid compute separately. |
 | P2 | Federation | Test a second catalog operator and worker pool only after defining trust, revocation and failure handling across operators. |
 
-A public listing, a social graph, a new agent, payments and an open GPU marketplace each need independent review. None is required for a first home visit.
+A public listing of homes, a new agent, payments and an open GPU marketplace each need independent review. None is required for a first home visit.
 
 ## How to evaluate the first release
 

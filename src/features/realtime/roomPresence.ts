@@ -89,6 +89,9 @@ export function bindRoomPresence({
     if (reason.claimId !== undefined) {
       if (reason.claimId !== pending) return;
       reset("failed");
+    } else if (roster && roomId.startsWith("1/visit/") && reason.code === "invalid_room") {
+      // The owner revoked this live visit after our original claim.
+      reset("failed");
     }
     error(reason);
   };

@@ -7,7 +7,7 @@ import { createRoster } from "../../src/features/realtime/roster";
 import { REALTIME_EVENTS as events, type RealtimeSocket } from "../../src/realtime/protocol";
 import type { RemoteClients } from "../../src/world/types";
 
-function fixture(t: TestContext, timeoutMs = 10_000) {
+function fixture(t: TestContext, timeoutMs = 10_000, roomId = "17") {
   const page = Object.assign(new EventTarget(), { visibilityState: "visible", hasFocus: () => false });
   const cleanup: (() => void)[] = [];
   for (const key of ["document", "window"]) {
@@ -28,7 +28,7 @@ function fixture(t: TestContext, timeoutMs = 10_000) {
   socket.on(events.leaveSpace, (value) => leaves.push(value.claimId));
   let claim = 0;
   const binding = bindRoomPresence({
-    roomId: "17", socket: socket as unknown as RealtimeSocket, timeoutMs, presenceToken: "guest",
+    roomId, socket: socket as unknown as RealtimeSocket, timeoutMs, presenceToken: "guest",
     clients: (value) => renders.push(value),
     status: (value, initial) => {
       statuses.push(value);
@@ -39,7 +39,7 @@ function fixture(t: TestContext, timeoutMs = 10_000) {
   t.after(() => { binding.dispose(); cleanup.forEach((restore) => restore()); });
   const ready = (claimId: number) => {
     socket.emit(events.existingClients, { me: {}, peer: { nickname: "visitor" } });
-    socket.emit(events.presenceReady, { roomId: "17", claimId });
+    socket.emit(events.presenceReady, { roomId, claimId });
   };
   return { binding, socket, page, statuses, claims, leaves, renders, arrivals, ready };
 }
@@ -130,4 +130,17 @@ it("combines compact motion with profile swaps and legacy packets without rollin
     rotation: 0, position: [4, 5, 6] })!;
   assert.equal(legacy.peer.avatarHeightScale, 0.9);
   assert.equal(legacy.peer.motion, first.peer.motion);
+});
+
+it("drops a live friend roster when access is revoked without waiting for another claim", t => {
+  const roomId = "1/visit/" + "ab".repeat(16);
+  const f = fixture(t, 10_000, roomId);
+  f.ready(1);
+  f.socket.emit(events.roomError, { roomId: "1/home/other", code: "invalid_room" });
+  assert.equal(f.statuses[f.statuses.length - 1], "online");
+  f.socket.emit(events.roomError, { roomId, code: "invalid_room" });
+  assert.equal(f.statuses[f.statuses.length - 1], "failed");
+  assert.deepEqual(f.renders[f.renders.length - 1], {});
+  f.socket.emit(events.newUser, { id: "late", userData: { nickname: "stale" } });
+  assert.deepEqual(f.renders[f.renders.length - 1], {});
 });

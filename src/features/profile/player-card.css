@@ -223,21 +223,7 @@
   user-select: text;
 }
 .player-card input:focus-visible { outline: 2px solid #83fce7; }
-.player-card .pc-search {
-  border-top: 1px solid #ffffff20;
-  padding-top: 16px;
-  gap: 8px;
-}
-.pc-search > div, .pc-search li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.pc-search button { flex: none; font-size: 13px; }
-.pc-search button:disabled { opacity: .55; cursor: default; }
-.pc-search ul { max-height: 220px; overflow: auto; user-select: text; }
-.pc-search li { border-top: 1px solid #ffffff15; padding: 8px 0; }
-.pc-search bdi { font-weight: 700; }
-.pc-search > small, .pc-field small { margin-left: 0; font-size: 12px; }
+.pc-social { display: flex; flex-wrap: wrap; gap: 8px; }
+.pc-social button { flex: 1 1 auto; }
+.pc-field small { margin-left: 0; font-size: 12px; }
 .player-card [role=alert] { color: #ffb6a4; }

@@ -109,7 +109,7 @@ export class PlanetSession {
   private timeOffset = 0;
   private expiry?: ReturnType<typeof setTimeout>;
   private arrived = false;
-  constructor(readonly id: number, readonly invite?: string) {}
+  constructor(readonly id: number, readonly invite?: string, readonly visit = false) {}
   snapshot = () => this.view;
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);

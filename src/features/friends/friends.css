@@ -1,0 +1,118 @@
+.sf-dialog {
+  color-scheme: dark;
+  --sf-line: #b6d4ff24;
+  --sf-mint: #8dffe1;
+  --sf-muted: #b0c5d9;
+  width: min(94vw, 494px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid #c5e0ff35;
+  border-radius: 26px;
+  color: #f5faff;
+  background: #0e1d32;
+  box-shadow: 0 32px 110px #0007;
+  font: 500 14px/1.45 system-ui, sans-serif;
+  text-align: left;
+}
+.sf-dialog::backdrop {background:#06122499;backdrop-filter:blur(7px);}
+.sf-dialog > section {display:flex;flex-direction:column;max-height:min(720px,90dvh);}
+.sf-dialog :is(header,nav,.sf-summary,.sf-person,.sf-who,.sf-actions,.sf-toggle,.sf-search,.sf-feedback) {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.sf-dialog header {padding:20px 20px 16px;flex:none;background:linear-gradient(130deg,#1d4051,#152941 60%,#1d2845);}
+.sf-symbol,.sf-face {display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:50%;background:#a6fdee;color:#0b3346;}
+.sf-title {flex:1;min-width:0;}
+.sf-dialog h2 {margin:0;font:750 22px/1.16 system-ui;letter-spacing:-.03em;}
+.sf-dialog h3 {margin:10px 0;font:700 16px/1.28 system-ui;}
+.sf-dialog small {font-size:12px;color:var(--sf-muted);font-weight:550;}
+.sf-title small,.sf-who small,.sf-who bdi {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sf-dialog button {cursor:pointer;touch-action:manipulation;transition:background .16s, color .16s;}
+.sf-dialog button[disabled] {opacity:.55;cursor:default;}
+.sf-dialog :is(input,button):focus-visible {outline:2px solid var(--sf-mint);outline-offset:2px;}
+.sf-dialog button.sf-tool {
+  display:grid;place-items:center;
+  width:40px;height:40px;flex:none;
+  padding:0;border:1px solid var(--sf-line);
+  background:#d3edff0b;border-radius:50%;font-size:22px;line-height:1;
+}
+.sf-dialog button.sf-tool[aria-pressed=true] {color:var(--sf-mint);border-color:#97fbe599;}
+.sf-dialog nav {margin:0;gap:4px;padding:8px 18px;border-bottom:1px solid var(--sf-line);flex:none;}
+.sf-dialog nav button {
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  flex:1;min-height:40px;border-radius:14px;
+  font-size:13px;font-weight:700;color:var(--sf-muted);
+}
+.sf-dialog nav button[aria-pressed=true] {background:#25445a;color:var(--sf-mint);}
+.sf-dialog em {font-style:normal;font-size:11px;padding:1px 5px;background:#b8d5fa24;border-radius:8px;}
+.sf-dialog nav button:nth-child(2) em {background:#ffcb87;color:#271809;}
+.sf-dialog .sf-body {overflow:auto;overscroll-behavior:contain;padding:16px 21px 22px;min-height:0;}
+.sf-body button:not([class]),.sf-body :is(.sf-primary,.sf-danger) {
+  min-height:40px;
+  font-size:13px;font-weight:680;line-height:1.2;
+  padding:8px 13px;border-radius:13px;background:#253c55;color:#ecf6ff;
+}
+.sf-body button.sf-primary {color:#052e35;background:var(--sf-mint);}
+.sf-body button.sf-danger {color:#ffdcdb;background:#6c354a;}
+.sf-dialog .sf-actions .sf-tool {font-size:12px;}
+.sf-dialog .sf-summary,.sf-dialog .sf-feedback,.sf-dialog .sf-toggle,.sf-dialog .sf-person {justify-content:space-between;}
+.sf-summary strong,.sf-dialog .sf-status[data-online=true] {color:var(--sf-mint);}
+.sf-dialog .sf-feedback {border-radius:14px;background:#18384b;padding:12px;margin:0 0 12px;}
+.sf-dialog [role=alert] {color:#ffd2b0;}
+.sf-dialog .sf-empty {display:grid;justify-items:center;gap:10px;text-align:center;padding:12px 0 14px;}
+.sf-empty h3 {margin:4px 0 0;font-size:19px;}
+.sf-empty p,.sf-note {font-size:14px;color:var(--sf-muted);line-height:1.55;margin:9px 0 16px;}
+.sf-empty p {max-width:330px;margin:0 0 9px;}
+.sf-constellation {
+  display:grid;place-items:center;width:86px;height:86px;border-radius:50%;color:var(--sf-mint);
+  background:radial-gradient(circle,#428b9b66 44%,transparent 46% 56%,#86d2ff30 57% 58%,transparent 60%),
+    radial-gradient(circle at 17% 26%,#9efbe5 4px,transparent 5px),
+    radial-gradient(circle at 85% 72%,#c2afed 5px,transparent 6px),
+    radial-gradient(circle at 75% 15%,#ffcc94 3px,transparent 4px);
+}
+.sf-constellation svg {width:31px;height:31px;}
+.sf-dialog ul {padding:0;margin:6px 0;list-style:none;}
+.sf-dialog .sf-person {padding:14px 0;border-bottom:1px solid var(--sf-line);flex-wrap:wrap;}
+.sf-dialog li:last-child {border-bottom:none;}
+.sf-dialog .sf-who {flex:1 1 152px;min-width:0;}
+.sf-who>div {min-width:0;}
+.sf-who bdi {font-size:15px;font-weight:720;}
+.sf-face {width:39px;height:39px;font-size:17px;font-weight:770;position:relative;}
+.sf-face[data-color="1"] {background:#c9b9ff;}
+.sf-face[data-color="2"] {background:#ffcca0;}
+.sf-face[data-color="3"] {background:#a5d6ff;}
+.sf-face i {position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:#7c94a7;border:2px solid #0e1d32;}
+.sf-face i[data-online=true] {background:var(--sf-mint);}
+.sf-dialog .sf-actions {gap:6px;margin-left:auto;justify-content:flex-end;flex-wrap:wrap;overflow-wrap:anywhere;}
+.sf-search input {min-width:0;flex:1;min-height:46px;padding:0 12px;border:1px solid #8fc8e14f;border-radius:14px;background:#081628;color:#fff;font-size:16px;}
+.sf-search input::placeholder {font-size:13px;color:var(--sf-muted);}
+.sf-dialog .sf-search button {min-height:46px;}
+.sf-dialog .sf-toggle {padding:15px 0;border-block-start:1px solid var(--sf-line);cursor:pointer;}
+.sf-toggle input {appearance:none;flex:none;width:44px;height:26px;border-radius:14px;padding:3px;background:#496078;cursor:pointer;}
+.sf-toggle input::before {content:"";display:block;width:20px;height:20px;border-radius:50%;background:white;}
+.sf-toggle input:checked {background:var(--sf-mint);}
+.sf-toggle input:checked::before {transform:translateX(18px);background:#143749;}
+.sf-toggle input:disabled {opacity:.6;}
+@media (hover:hover) {
+  .sf-dialog button:hover:enabled {filter:brightness(1.16);}
+  .sf-dialog button.sf-tool:hover {background:#c4e3ff24;}
+}
+@media (max-width:420px) {
+  .sf-dialog {width:calc(100vw - 20px);border-radius:20px;}
+  .sf-dialog header {padding:13px;gap:7px;}
+  .sf-dialog nav {padding:6px;}
+  .sf-dialog nav button {font-size:12px;}
+  .sf-symbol {width:36px;height:36px;}
+  .sf-dialog .sf-body {padding:13px 15px 17px;}
+}
+@media (max-height:490px) {
+  .sf-dialog > section {max-height:94dvh;}
+  .sf-dialog header {padding:8px 14px;}
+  .sf-dialog nav {padding-block:3px;}
+  .sf-dialog .sf-body {padding-block:10px;}
+  .sf-constellation {display:none;}
+}

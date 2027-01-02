@@ -9,6 +9,7 @@ import { createGuideClient } from "../features/chat/guideClient";
 import { addressedDraft } from "../features/chat/mentions.mjs";
 import { HallSession } from "../features/portal-hall/navigation";
 import { useSceneSelection } from "./SceneSelector";
+import { FriendsProvider } from "../features/friends/Friends";
 import { PlayerLinks } from "../features/profile/PlayerLinks";
 import ChatPanel from "./ChatPanel";
 import MobileControls from "./MobileControls";
@@ -508,6 +509,8 @@ function EkzaWorld({ routeContext }: EkzaProps) {
   return (
     <EngineInputProvider>
       <PlayerLinks.Provider value={presenceActive ? showProfile : null}>
+        <FriendsProvider socket={socketClient} active={inHall || !!planet?.invite || !!profile}
+          location={pathname + hash} visit={to => navigate({ pathname: "/space/1", hash: to, search: spaceId === "1" ? search : "" }, { replace: true })}>
         {profile && <Suspense fallback={null}>
           <PlayerCard key={profile} target={profile} self={self}
             online={presenceActive && (self || !!peer)}
@@ -682,6 +685,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
             onApplyPreset={roomProgram.applyPreset}
           />
         )}
+        </FriendsProvider>
       </PlayerLinks.Provider>
     </EngineInputProvider>
   );
