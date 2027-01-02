@@ -1,8 +1,10 @@
 // Run against the exact generated www directory with an existing Playwright installation.
+import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { courses } from "../modules/islands/courses.mjs";
 const { chromium, webkit } = await import(process.env.EKZA_PLAYWRIGHT || "playwright");
+const forest = existsSync(new URL("../www/kids/forest.js", import.meta.url));
 const base = "https://kids.invalid/";
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch(engine === chromium ? { executablePath: process.env.EKZA_CHROME, args:["--enable-unsafe-swiftshader"] } : {});
@@ -23,7 +25,13 @@ for (const engine of [chromium, webkit]) {
     });
     const tap = selector => page.locator(selector).tap();
     const open = id => tap(".course[data-start=" + id + "]");
-    const back = () => tap("#leave");
+    const back = async () => {
+      if (forest && await page.locator("#stage[data-forest]").count()) {
+        const before = await page.locator("[data-kids]").getAttribute("data-kids");
+        assert.ok(await page.evaluate(() => window.kidsBack()));
+        await page.waitForFunction(prev => document.querySelector("[data-kids]")?.dataset.kids !== prev, before);
+      } else await tap("#leave");
+    };
     const language = async code => {
       await tap("#language");
       await tap("[data-lang=" + code + "]");
@@ -49,16 +57,28 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await page.locator("iframe").count(), 0);
     }
     await open("piano");
-    await tap('[data-note="0"]');
-    await back();
-    await page.reload();
-    await tap(".resume");
-    assert.match(await page.locator(".piano-prompt").innerText(), /Ре/);
-    await tap('[data-note="2"]');
-    await page.locator(".piano-prompt strong").filter({hasText: "Ми"}).waitFor();
-    await tap('[data-note="4"]');
-    await page.locator(".piano-earned").waitFor();
-    await back();
+    if (forest) {
+      await tap('[data-place="free"]');
+      for (const n of [60,62,64,65,67,69,71]) await tap('[data-midi="' + n + '"]');
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("ekza.kids.local.v1/piano"))?.stars === 1);
+      await back();
+      await back();
+      await page.reload();
+      await tap(".resume");
+      await page.locator('[data-kids="home"]').waitFor();
+      await back();
+    } else {
+      await tap('[data-note="0"]');
+      await back();
+      await page.reload();
+      await tap(".resume");
+      assert.match(await page.locator(".piano-prompt").innerText(), /Ре/);
+      await tap('[data-note="2"]');
+      await page.locator(".piano-prompt strong").filter({hasText: "Ми"}).waitFor();
+      await tap('[data-note="4"]');
+      await page.locator(".piano-earned").waitFor();
+      await back();
+    }
     assert.equal((await page.locator("#progress").innerText()).trim(), "1");
     await language("zh");
     await open("counting-islands");
@@ -79,7 +99,10 @@ for (const engine of [chromium, webkit]) {
       }));
       assert.ok(fits, "tiles fit " + width + "x" + height);
       await open("piano");
-      assert.equal(await page.locator(".piano-white").count(), 7);
+      if (forest) {
+        await page.locator('[data-kids="home"]').waitFor();
+        assert.equal(await page.locator("[data-place]").count(), 6);
+      } else assert.equal(await page.locator(".piano-white").count(), 7);
       await back();
     }
     // No rendering or avatar assets on the flat library screen.
@@ -89,7 +112,7 @@ for (const engine of [chromium, webkit]) {
     await page.locator('#world[aria-busy="false"]').waitFor();
     assert.equal(await page.locator(".island-gate").count(), 6);
     await page.locator(".island-gate").nth(2).tap();
-    await page.locator(".piano-lesson").waitFor();
+    await page.locator(forest ? '[data-kids="home"]' : ".piano-lesson").waitFor();
     assert.equal(await page.locator("#earned .won").count(), 1);
     await back();
     await page.locator(".island-enter[data-game=piano]").waitFor();

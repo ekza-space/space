@@ -3,11 +3,14 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { build } from "esbuild";
 import { mobileKitten } from "./world/model.mjs";
+import { prepareForest } from "./modules/forest/prepare.mjs";
 import { prepare } from "./modules/islands/prepare.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const out = join(root, "www");
 await mkdir(out, { recursive: true });
+const basic = process.argv.includes("--basic-piano");
+await prepareForest(out, process.env.EKZA_FOREST_PIANO, basic);
 const { scriptHashes } = await prepare(out);
 const policy = [
   "default-src 'none'", "base-uri 'none'", "form-action 'none'",
@@ -19,6 +22,7 @@ const template = await readFile(join(root, "shell/index.html"), "utf8");
 await build({
   absWorkingDir: root, entryPoints: ["shell/app.js"], bundle: true,
   outfile: join(out, "app.js"), format: "iife", target: ["safari16", "chrome89"],
+  define: { __FOREST_PIANO__: String(!basic) },
   minify: true, legalComments: "eof", external: ["./Nunito.ttf"],
 });
 await build({

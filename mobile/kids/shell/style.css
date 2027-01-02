@@ -132,3 +132,15 @@ button:focus-visible { outline:3px solid #5533ce; outline-offset:3px }
 @media (min-width:1200px) { .lobby {padding-left:48px;padding-right:48px} }
 @keyframes float { 0%,100% { transform:translateY(0) rotate(7deg) } 50% { transform:translateY(-3%) rotate(4deg) } }
 @media(prefers-reduced-motion:reduce) { .mascot img {animation:none} .course {transition:none} }
+
+/* Forest Piano supplies its own device-safe bottom and navigation bar. */
+#lesson[data-forest] { padding:0; display:block; }
+#lesson[data-forest] .lesson-bar { display:none; }
+#stage[data-forest] {
+  --app-safe-top:var(--safe-t);
+  --app-safe-bottom:var(--safe-b);
+  --app-safe-left:var(--safe-l);
+  --app-safe-right:var(--safe-r);
+}
+#stage[data-forest] [data-kids] { font-family: Nunito, system-ui, sans-serif; }
+#stage > p[role="status"] { text-align:center; margin:15vh 16px; }

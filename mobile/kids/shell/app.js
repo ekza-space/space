@@ -200,8 +200,19 @@ function back() {
   return true;
 }
 leave.onclick = back;
-window.kidsBack = back;
+// Give a nested activity first refusal. Android Back has no DOM key event.
+window.kidsBack = () => {
+  if (stage.dataset.forest) {
+    const key = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    if (!window.dispatchEvent(key)) return true;
+  }
+  return back();
+};
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && back()) event.preventDefault();
+  if (event.key !== "Escape" || event.defaultPrevented) return;
+  if (stage.dataset.forest) {
+    // React's navigation listener on window consumes Escape inside the forest.
+    setTimeout(() => { if (!event.defaultPrevented && stage.dataset.forest) back(); }, 0);
+  } else if (back()) event.preventDefault();
 });
 renderHome();

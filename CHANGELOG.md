@@ -1,8 +1,11 @@
 # Ekza Space
 
-## Unreleased
+## Ekza Kids 1.1.0 · iOS build 3 and Android build 2 · 2027-01-02
 
-- Ekza Kids · iOS and Android · 1.1.0. Add local MIDI input for keyboards connected through the device. Notes are released on disconnect and when the app goes to the background.
+- Open Forest Piano from the shelf or the 3D island. Play 24 song lessons on one or two octaves, try ten activities and collect six animal friends. The game and sounds run offline.
+- Use touch or tap the keyboard icon for a compatible MIDI instrument. Held notes clear when the instrument disconnects or the app goes into the background.
+- Keep existing piano stars when updating. The new album and selected friend stay on the device.
+- Developers can use the [local module adapter](mobile/kids/README.md) or build the small public keyboard demo without the licensed content.
 
 ## 1.22.0 · Web · space.ekza.io · 2027-01-02 · [6303db4](https://github.com/ekza-space/space/commit/6303db437db1eaa0504ed51a33ee43ef70085845)
 
