@@ -249,6 +249,10 @@ em {
   max-width: 49ch;
   font-size: clamp(15px, 1.58vw, 18px);
 }
+.hero .pilot {
+  font-size: 14px;
+  color: var(--quiet);
+}
 .jump {
   color: var(--mint);
   margin-top: 14px;
@@ -781,4 +785,76 @@ footer a {
 }
 :lang(zh) {
   letter-spacing: normal;
+}
+
+.score {
+  margin: 20px 0;
+  padding: clamp(18px, 3vw, 32px) var(--pad);
+  background:
+    radial-gradient(ellipse at 0% 40%, #22503e77, transparent 70%), linear-gradient(115deg, #16231e, #191e1c);
+  border-color: #40594e;
+}
+.totals,
+.totals dl {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 4vw, 48px);
+  flex-wrap: wrap;
+}
+.medal {
+  position: relative;
+  border-radius: 50%;
+  border: 1px solid #78f3be77;
+  background: radial-gradient(#82ffca40, #11262160);
+  box-shadow: 0 0 0 7px #52ac8e12;
+}
+.medal img {
+  display: block;
+}
+.medal svg {
+  position: absolute;
+  bottom: -4px;
+  right: -7px;
+}
+.totals dl {
+  flex: 1;
+}
+.totals dl div {
+  min-width: 0;
+}
+.totals dt {
+  font-size: 14px;
+  color: #c0dace;
+}
+.totals dd {
+  font-size: clamp(28px, 5vw, 47px);
+  font-weight: 760;
+  letter-spacing: -0.05em;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.totals div + div dd,
+.device .metrics div:first-child dd {
+  color: var(--mint);
+}
+.score p {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.score details {
+  padding-top: 14px;
+  margin-top: 22px;
+  border-top: 1px solid #ffffff20;
+}
+@media (max-width: 680px) {
+  .medal {
+    display: none;
+  }
+  .totals dl {
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .totals dt {
+    font-size: 13px;
+  }
 }

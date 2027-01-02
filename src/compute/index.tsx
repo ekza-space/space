@@ -4,10 +4,11 @@ import { LanguagePicker } from "../i18n/LanguagePicker";
 import { language } from "../i18n";
 import { EkzaLogo } from "../features/tour/Brand";
 import { computeRequest, useComputeSession } from "../features/ekza/compute";
+import { Points } from "./Points";
 import { DevicePanel } from "./DevicePanel";
 import { Setup } from "./Setup";
 import { Orbit } from "./Orbit";
-import { phase, upsert, type Device, type Control } from "./connect";
+import { accountScore, type Score, phase, upsert, type Device, type Control } from "./connect";
 import { Icon, issue, now, Scope, t } from "./ui";
 import "@fontsource-variable/manrope";
 import "./compute.css";
@@ -32,6 +33,7 @@ function Workspace({
   showPair: (pair: boolean) => void;
 }) {
   const [devices, setDevices] = useState<Device[]>([]);
+  const [score, setScore] = useState<Score | null>(null);
   const [adding, add] = useState(pair);
   const [selected, select] = useState("");
   const [attempt, retry] = useState(0);
@@ -54,8 +56,13 @@ function Workspace({
       const controller = new AbortController();
       current.current = controller;
       try {
-        const data = await computeRequest<{ devices: Device[] }>(accountId, { action: "list" }, controller.signal);
+        const data = await computeRequest<{ devices: Device[]; points?: unknown }>(
+          accountId,
+          { action: "list" },
+          controller.signal,
+        );
         if (!controller.signal.aborted) {
+          setScore(accountScore(data.points));
           setDevices(data.devices.filter((d) => d.state !== "revoked" && d.state !== "pending"));
           setProblem("");
         }
@@ -92,9 +99,9 @@ function Workspace({
       if (action === "revoke")
         setNotice(
           t(
-            "Устройство отвязано. Выполните node ekza-compute.mjs disconnect и на компьютере.",
-            "Device unlinked. Also run node ekza-compute.mjs disconnect on the computer.",
-            "设备已解绑。请在电脑上再运行 node ekza-compute.mjs disconnect。",
+            "Очки сохранены. Завершите отвязку в локальной панели на компьютере.",
+            "Points kept. Finish unlinking in the computer’s local panel.",
+            "积分已保留。请在本机面板中完成解绑。",
           ),
         );
     } catch (e) {
@@ -127,7 +134,7 @@ function Workspace({
 
   return (
     <main>
-      {!hasDevices && (
+      {!hasDevices && !pair && !score?.total && (
         <section className="hero">
           <div>
             <span className="kicker">
@@ -139,9 +146,16 @@ function Workspace({
             </h1>
             <p>
               {t(
-                "Помогите котёнку отвечать в общем чате Ekza Space. Модель работает на вашем компьютере, а вы решаете, когда её включать.",
-                "Help Orbit Kitten reply in the Ekza Space public chat. Run the model on your computer, on your schedule.",
-                "帮助 Orbit Kitten 在 Ekza Space 公共聊天中回复消息。模型在你的电脑上运行，运行时间由你决定。",
+                "Помогите котёнку отвечать в общем чате Ekza Space. За каждый принятый результат вы получаете 1 очко Compute.",
+                "Help Orbit Kitten reply in the Ekza Space public chat. Earn 1 Compute point for each accepted result.",
+                "帮助 Orbit Kitten 在 Ekza Space 公共聊天中回复消息。每个已接受结果可获得 1 个 Compute 积分。",
+              )}
+            </p>
+            <p className="pilot">
+              {t(
+                "Сейчас задачи получает один одобренный компьютер. Новые устройства проходят проверку.",
+                "One approved computer handles jobs during this pilot. New devices require review.",
+                "试点期间只有一台已批准的电脑接收任务。新设备需审核。",
               )}
             </p>
             <button className="jump" onClick={() => change(true)}>
@@ -154,14 +168,16 @@ function Workspace({
       )}
       {accountId && (
         <section className="inventory" aria-label={t("Мои устройства", "My devices", "我的设备")}>
-          {(hasDevices || loading || problem || !connected) && (
+          {(hasDevices || !!score?.total || loading || problem || !connected) && (
             <div className="line">
               <h1>
-                {hasDevices
-                  ? t("Мои устройства", "My devices", "我的设备")
-                  : loading && connected
-                    ? t("Проверяем устройства…", "Checking devices…", "正在检查设备…")
-                    : t("Устройства", "Devices", "设备")}
+                {!hasDevices && score?.total
+                  ? t("Мой вклад", "My contribution", "我的贡献")
+                  : hasDevices
+                    ? t("Мои устройства", "My devices", "我的设备")
+                    : loading && connected
+                      ? t("Проверяем устройства…", "Checking devices…", "正在检查设备…")
+                      : t("Устройства", "Devices", "设备")}
               </h1>
               <div className="actions">
                 <button type="button" className="secondary" disabled={busy || !connected} onClick={refresh}>
@@ -196,6 +212,7 @@ function Workspace({
             problem && <p role="alert">{problem}</p>
           )}
           {notice && <p role="status">{notice}</p>}
+          {!loading && <Points score={score} stale={!!problem || !connected} />}
           {devices.map((d) => (
             <DevicePanel
               key={d.id}
@@ -231,7 +248,18 @@ function Workspace({
 
 function App() {
   const { connected, accountId, displayName, signOut } = useComputeSession();
-  const [pair, showPair] = useState(false);
+  const [intent, setIntent] = useState<"score" | "pair" | "setup">(() =>
+    location.hash === "#pair" ? "pair" : "setup",
+  );
+  const pair = intent === "pair" || (intent === "score" && !accountId);
+  const showPair = (open: boolean) => {
+    if (!open && location.hash === "#pair") history.replaceState(null, "", location.pathname + location.search);
+    setIntent(open ? "pair" : "setup");
+  };
+  useEffect(() => {
+    if (pair) reveal("setup");
+    else if (accountId && intent === "score") window.scrollTo(0, 0);
+  }, [accountId, pair, intent]);
   const space = "https://space.ekza.io/space/1?lang=" + language;
   return (
     <>
@@ -262,7 +290,7 @@ function App() {
             <button
               className="secondary auth"
               onClick={() => {
-                showPair(true);
+                if (!pair) setIntent("score");
                 reveal("setup");
               }}
             >
@@ -280,7 +308,11 @@ function App() {
       />
       <footer>
         <a href={space}>← Ekza Space</a>
-        <a href="https://github.com/ekza-space/space/blob/main/docs/compute/connect.md" target="_blank" rel="noreferrer">
+        <a
+          href="https://github.com/ekza-space/space/blob/main/docs/compute/connect.md"
+          target="_blank"
+          rel="noreferrer"
+        >
           {t("Документация", "Documentation", "文档")} ↗
         </a>
       </footer>

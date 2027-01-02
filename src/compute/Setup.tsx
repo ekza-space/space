@@ -10,7 +10,11 @@ const labels = [
   t("Запуск", "Start", "启动"),
 ];
 
-function Prepare({ windows, choose, next }: {
+function Prepare({
+  windows,
+  choose,
+  next,
+}: {
   windows: boolean;
   choose: (windows: boolean) => void;
   next: () => void;
@@ -18,15 +22,19 @@ function Prepare({ windows, choose, next }: {
   return (
     <>
       <div className="line">
-        <h2>{t("Подготовьте компьютер", "Prepare your computer", "准备电脑")}</h2>
-        <a className="primary" href="/ekza-compute.mjs" download="ekza-compute.mjs">
+        <h2>{t("Установите панель Compute", "Get the Compute panel", "安装 Compute 面板")}</h2>
+        <a className="primary" href="/ekza-compute.zip" download="ekza-compute.zip">
           <Icon name="download" />
-          {t("Скачать", "Download", "下载")} ekza-compute.mjs
+          {t("Скачать", "Download", "下载")} · ZIP
         </a>
       </div>
       <div className="platform" role="group" aria-label={t("Система компьютера", "Operating system", "操作系统")}>
-        <button type="button" aria-pressed={windows} onClick={() => choose(true)}>Windows</button>
-        <button type="button" aria-pressed={!windows} onClick={() => choose(false)}>macOS / Linux</button>
+        <button type="button" aria-pressed={windows} onClick={() => choose(true)}>
+          Windows
+        </button>
+        <button type="button" aria-pressed={!windows} onClick={() => choose(false)}>
+          macOS / Linux
+        </button>
       </div>
       <p>
         {windows
@@ -40,45 +48,72 @@ function Prepare({ windows, choose, next }: {
           Node.js 22.13+
         </a>
         {t(" и запустите ", " and start ", " 并启动 ")}
-        <a href={windows ? "https://ollama.com/download/windows" : "https://ollama.com/download"} target="_blank" rel="noreferrer">
+        <a
+          href={windows ? "https://ollama.com/download/windows" : "https://ollama.com/download"}
+          target="_blank"
+          rel="noreferrer"
+        >
           Ollama
         </a>
         .{" "}
         {windows
           ? t(
-              "В Проводнике откройте папку со скачанным файлом. Зажмите Shift и нажмите правой кнопкой по пустому месту. Выберите «Открыть в терминале» или «Открыть окно PowerShell здесь». Права администратора не нужны.",
-              "In File Explorer, open the download folder. Shift + right-click empty space and choose “Open in Terminal” or “Open PowerShell window here”. Run the commands as a standard user.",
-              "在文件资源管理器中打开下载文件所在的文件夹。按住 Shift 并右键单击空白处，选择“在终端中打开”或“在此处打开 PowerShell 窗口”。使用普通用户身份运行命令。",
+              "Распакуйте архив целиком и откройте Windows.cmd.",
+              "Extract the full ZIP and open Windows.cmd.",
+              "解压完整文件夹并打开 Windows.cmd。",
             )
           : t(
-              "Откройте терминал в папке со скачанным файлом.",
-              "Open a terminal in the folder containing the download.",
-              "在下载文件所在目录打开终端。",
+              "Распакуйте архив. На macOS откройте Mac.command, на Linux выполните sh Linux.sh в этой папке.",
+              "Extract the ZIP. Open Mac.command on macOS or run sh Linux.sh from the folder on Linux.",
+              "解压后在 macOS 打开 Mac.command，或在 Linux 的该文件夹运行 sh Linux.sh。",
             )}
       </p>
-      <h3>{t("Загрузите модель", "Download the model", "下载模型")}</h3>
-      <Copy value={"ollama pull " + model} />
-      <h3>{t("Получите код подключения", "Get a device code", "获取设备码")}</h3>
-      <Copy value={cli + " connect"} />
+      <p>
+        {t(
+          "В браузере откроется локальная панель. Установите модель, если её ещё нет, и нажмите «Получить код». Оставьте окно запуска открытым.",
+          "The local panel opens in your browser. Install the model if needed and choose “Get a device code”. Leave the launcher window open.",
+          "浏览器会打开本机面板。根据需要安装模型，选择“获取设备码”并保持启动窗口开启。",
+        )}
+      </p>
       <details>
-        <summary>
-          {t("Свой порт, номер GPU и имя", "Custom port, GPU index and name", "自定义端口、GPU 编号和名称")}
-        </summary>
+        <summary>{t("Запуск из терминала", "Use the command line", "命令行启动")}</summary>
         <p>
-          {t(
-            "При первом подключении вместо команды выше можно использовать такой вариант.",
-            "For the first connection you can use this example instead of the command above.",
-            "首次连接时，可用以下示例代替上一条命令。",
-          )}
+          <a href="/ekza-compute.mjs" download="ekza-compute.mjs">
+            ekza-compute.mjs ↓
+          </a>{" "}
+          {windows
+            ? t(
+                "· PowerShell в папке загрузки",
+                "· PowerShell in your download folder",
+                "· 在下载目录打开 PowerShell",
+              )
+            : null}
         </p>
-        <p>
-          {t(
-            "Параметр --gpu 0 передаёт процент общей загрузки первой карты NVIDIA. Для работы модели устройство выбирает Ollama.",
-            "--gpu 0 shares total utilization of the first NVIDIA card. Ollama selects the hardware for the model.",
-            "--gpu 0 会上报首块 NVIDIA 显卡的总负载。运行模型的设备由 Ollama 选择。",
-          )}
-        </p>
-        <Copy value={cli + " connect --port 11434 --gpu 0 --name Studio"} />
+        <Copy value={cli + " gui"} />
+        <h3>{t("Загрузите модель", "Download the model", "下载模型")}</h3>
+        <Copy value={"ollama pull " + model} />
+        <h3>{t("Получите код подключения", "Get a device code", "获取设备码")}</h3>
+        <Copy value={cli + " connect"} />
+        <details>
+          <summary>
+            {t("Свой порт, номер GPU и имя", "Custom port, GPU index and name", "自定义端口、GPU 编号和名称")}
+          </summary>
+          <p>
+            {t(
+              "При первом подключении вместо команды выше можно использовать такой вариант.",
+              "For the first connection you can use this example instead of the command above.",
+              "首次连接时，可用以下示例代替上一条命令。",
+            )}
+          </p>
+          <p>
+            {t(
+              "Параметр --gpu 0 передаёт процент общей загрузки первой карты NVIDIA. Для работы модели устройство выбирает Ollama.",
+              "--gpu 0 shares total utilization of the first NVIDIA card. Ollama selects the hardware for the model.",
+              "--gpu 0 会上报首块 NVIDIA 显卡的总负载。运行模型的设备由 Ollama 选择。",
+            )}
+          </p>
+          <Copy value={cli + " connect --port 11434 --gpu 0 --name Studio"} />
+        </details>
       </details>
       <button className="next primary" onClick={next}>
         {t("Ввести код", "Enter code", "输入设备码")}
@@ -97,12 +132,15 @@ function Run({ device, refresh }: { device: Device; refresh: () => void }) {
         <p>
           <strong>{device.name}</strong> ·{" "}
           {t(
-            "На этом же компьютере выполните команду. Orbit Kitten ответит на тестовое приветствие без доступа к чату. На сервер уйдёт только время в миллисекундах.",
-            "Run this command on the same computer. Orbit Kitten answers a sample greeting without accessing chat. The test only reports elapsed milliseconds.",
-            "在同一台电脑上运行以下命令。Orbit Kitten 将回答模拟问候，不会访问聊天。测试仅上报耗时（毫秒）。",
+            "В локальной панели нажмите «Запустить тест». Orbit Kitten ответит на тестовое приветствие без доступа к чату. На сервер уйдёт только время в миллисекундах.",
+            "Choose “Run test” in your local panel. Orbit Kitten answers a sample greeting without accessing chat. The test only reports elapsed milliseconds.",
+            "请在本机面板选择“运行测试”。Orbit Kitten 将回答模拟问候，不会访问聊天。测试仅上报耗时（毫秒）。",
           )}
         </p>
-        <Copy value={cli + " test"} />
+        <details>
+          <summary>{t("Через терминал", "Use the terminal", "使用终端")}</summary>
+          <Copy value={cli + " test"} />
+        </details>
         <button className="next secondary" onClick={refresh}>
           <Icon name="refresh" />
           {t("Проверить результат", "Check result", "检查结果")}
@@ -123,20 +161,36 @@ function Run({ device, refresh }: { device: Device; refresh: () => void }) {
       {state === "review" && (
         <p>
           {t(
-            "Задачи из общего чата поступят только после одобрения командой Ekza. Можно запустить обработчик заранее. Он дождётся допуска.",
-            "Public chat jobs require approval by the Ekza team. You can start the worker now and it will wait for approval.",
-            "公共聊天任务须经 Ekza 团队批准。可提前启动工作进程，等待审核。",
+            "Очки начисляются за принятые результаты после одобрения командой Ekza. В пилоте задачи получает один компьютер.",
+            "Points require accepted results after Ekza approval. One computer at a time serves the pilot.",
+            "经 Ekza 审核后，接受的任务结果即可获得积分。试点期间同一时间只有一台电脑处理任务。",
           )}
         </p>
       )}
-      <Copy value={cli + " start"} />
       <p>
-        {t(
-          "Оставьте терминал открытым. Чтобы остановить процесс, нажмите Ctrl+C.",
-          "Leave the terminal open. Press Ctrl+C to stop the process.",
-          "保持终端开启。按 Ctrl+C 可停止进程。",
-        )}
+        {state === "review"
+          ? t(
+              "В локальной панели выберите «Начать ожидание».",
+              "Choose “Start waiting” in the local panel.",
+              "请在本机面板选择“启动等待”。",
+            )
+          : t(
+              "Нажмите «Запустить» в локальной панели.",
+              "Choose “Start sharing” in the local panel.",
+              "请在本机面板选择“开始共享”。",
+            )}
       </p>
+      <details>
+        <summary>{t("Через терминал", "Use the terminal", "使用终端")}</summary>
+        <Copy value={cli + " start"} />
+        <p>
+          {t(
+            "Оставьте терминал открытым. Чтобы остановить процесс, нажмите Ctrl+C.",
+            "Leave the terminal open. Press Ctrl+C to stop the process.",
+            "保持终端开启。按 Ctrl+C 可停止进程。",
+          )}
+        </p>
+      </details>
       {state === "review" && (
         <details>
           <summary>{t("Как запросить допуск", "How to request approval", "如何申请批准")}</summary>

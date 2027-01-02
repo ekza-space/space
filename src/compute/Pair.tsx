@@ -25,9 +25,9 @@ export function Pair({ accountId, paired }: { accountId?: string; paired: (devic
         <h2>{t("Войдите в Ekza", "Sign in to Ekza", "登录 Ekza")}</h2>
         <p>
           {t(
-            "Сначала подтвердите вход. Код из терминала понадобится на следующем экране.",
-            "Confirm your sign-in first. You’ll enter the terminal code on the next screen.",
-            "请先确认登录。在下一页输入终端中的设备码。",
+            "После входа можно посмотреть свои очки и подключить устройство по коду.",
+            "Sign in to see your points or link a computer with a device code.",
+            "登录后可以查看积分或通过验证码添加设备。",
           )}
         </p>
         <HubSignIn />
@@ -71,9 +71,9 @@ export function Pair({ accountId, paired }: { accountId?: string; paired: (devic
         fail(
           unknownCode
             ? t(
-                "Код недействителен или уже использован. Запустите connect снова.",
-                "Invalid or used code. Run connect again.",
-                "验证码无效或已使用。请重新运行 connect。",
+                "Код недействителен или уже использован. Запросите новый код в локальной панели.",
+                "Invalid or used code. Request a new code in the local panel.",
+                "验证码无效或已使用。请在本机面板重新获取验证码。",
               )
             : issue(e),
         );
@@ -91,9 +91,9 @@ export function Pair({ accountId, paired }: { accountId?: string; paired: (devic
           <h2>{t("Проверьте устройство", "Review the device", "核对设备")}</h2>
           <p>
             {t(
-              "Сверьте имя и отпечаток модели с терминалом. Подключайте только свой компьютер.",
-              "Match the name and model digest with your terminal. Only link your own computer.",
-              "请核对终端中的设备名称和模型摘要。仅连接自己的电脑。",
+              "Сверьте имя и отпечаток модели с данными на компьютере. Подключайте только свой компьютер.",
+              "Match the name and model digest with the details on your computer. Only link your own computer.",
+              "请核对电脑上的设备名称和模型摘要。仅连接自己的电脑。",
             )}
           </p>
           <dl className="specs">
@@ -125,9 +125,9 @@ export function Pair({ accountId, paired }: { accountId?: string; paired: (devic
           {expired && (
             <p role="alert">
               {t(
-                "Срок кода истёк. Запустите connect ещё раз.",
-                "The code expired. Run connect again.",
-                "验证码已过期，请重新运行 connect。",
+                "Срок кода истёк. Запросите новый в локальной панели.",
+                "The code expired. Request a new code in the local panel.",
+                "验证码已过期，请在本机面板重新获取验证码。",
               )}
             </p>
           )}
@@ -143,15 +143,13 @@ export function Pair({ accountId, paired }: { accountId?: string; paired: (devic
       ) : (
         <>
           <h2>
-            <label htmlFor="device-code">
-              {t("Код из терминала", "Code from your terminal", "终端中的验证码")}
-            </label>
+            <label htmlFor="device-code">{t("Код устройства", "Device code", "设备验证码")}</label>
           </h2>
           <p id="pair-tip">
             {t(
-              "Введите 12 символов, которые показала команда connect. Не делитесь этим кодом.",
-              "Enter the 12 characters shown by connect. Keep this code private.",
-              "输入运行 connect 后显示的 12 个字符。请勿分享此验证码。",
+              "Введите 12 символов из панели Compute или терминала. Не делитесь этим кодом.",
+              "Enter the 12 characters from the Compute panel or terminal. Keep this code private.",
+              "请输入 Compute 面板或终端中显示的 12 个字符。请勿分享此验证码。",
             )}
           </p>
           <div className="actions">

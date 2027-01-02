@@ -89,8 +89,8 @@ export function issue(error: unknown) {
     case 404:
     case 410:
       return t(
-        "Код или устройство недоступны. Проверьте код или запустите connect снова.",
-        "Code or device unavailable. Check the code or run connect again.",
+        "Код или устройство недоступны. Проверьте код или получите новый в локальной панели.",
+        "Code or device unavailable. Check the code or get a new one in the local panel.",
         "验证码或设备不可用。请检查验证码或重新运行 connect。",
       );
     case 409:

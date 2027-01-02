@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pairingCode, claimRequest, phase, prefersPowerShell, upsert, type Device } from "../../src/compute/connect";
+import {
+  accountScore,
+  pairingCode,
+  claimRequest,
+  phase,
+  prefersPowerShell,
+  upsert,
+  type Device,
+} from "../../src/compute/connect";
 
 test("setup suggests PowerShell on Windows and leaves other browsers on terminal instructions", () => {
   assert.ok(prefersPowerShell("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"));
@@ -63,4 +71,22 @@ test("update a single device and remove revoked access", () => {
   const devices = upsert([second], first);
   assert.deepEqual(upsert(devices, paused), [paused, second]);
   assert.deepEqual(upsert(devices, { ...first, state: "revoked" }), [second]);
+});
+
+test("account points must be complete, safe server counters even after the last device is unlinked", () => {
+  for (const raw of [
+    null,
+    {},
+    2,
+    undefined,
+    { total: "8", today: 1 },
+    { total: 0, today: 1 },
+    { total: -1, today: -2 },
+    { total: 1.3, today: 0 },
+    { total: 2 ** 53, today: 0 },
+  ]) {
+    assert.equal(accountScore(raw), null);
+  }
+  assert.deepEqual(accountScore({ total: 0, today: 0 }), { total: 0, today: 0 });
+  assert.deepEqual(accountScore({ total: 5, today: 2, devices: [] }), { total: 5, today: 2 });
 });

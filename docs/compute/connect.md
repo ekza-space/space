@@ -2,7 +2,29 @@
 
 Ekza Compute owns device registration, permissions, capacity, jobs and accounting. Ekza identity authenticates the owner. Space is the first consumer. Hub remains the place for publishing content. A future catalog entry can reference a Compute profile without obtaining a device credential.
 
-## Windows quick start
+## Start with the graphical panel
+
+[Open your account](https://space.ekza.io/compute?lang=en) · [Download the desktop ZIP](https://space.ekza.io/ekza-compute.zip)
+
+During this pilot only one reviewed computer handles live Orbit Kitten requests at a time. Anyone can pair and run a local test. New devices wait for review and may receive no jobs. Joining does not enroll your GPU in paid work.
+
+1. Install [Node.js 22.13+](https://nodejs.org/en/download) and start [Ollama](https://ollama.com/download) on the GPU computer. The panel requires the standard local Ollama port 11434 for new installations. Keep it private.
+2. Extract the **whole** archive. Open the **Ekza Compute** folder. Launch **Windows.cmd** on Windows or **Mac.command** on macOS. On Linux, run `sh Linux.sh` in this folder. If your system restricts unsigned launchers or you installed Node elsewhere, use `node ekza-compute.mjs gui` with the same client. Keep the launcher window open.
+3. The panel opens locally in your browser. If it does not, open the private loopback link printed by the launcher **on the same computer**. Do not send anyone the link, configuration file or device code. Each launch uses a new local session. The account website cannot directly control this local process.
+4. If needed, approve the model download in the panel. This uses the [local Ollama pull API](https://docs.ollama.com/api/pull) for `gemma4:26b-a4b-it-q4_K_M` and requires several GB of storage. Name this computer. Optional NVIDIA telemetry shares whole-card utilization, including other programs. Ollama selects the hardware.
+5. Choose **Get a device code** and open **Enter code in Ekza**. Sign in, enter the code, compare the name and model digest, and confirm only your own device. The owner can also use a phone to approve the code at [Ekza Compute](https://space.ekza.io/compute?lang=en#pair). The local panel detects approval of the link.
+6. In the local panel, select **Run test**. When it passes, select **Start waiting** during review, or **Start sharing** once approved. See the approval instructions in your account. The same saved installation works with the command line. Run one worker at a time.
+7. **Pause** blocks new jobs. A website pause must be lifted from the website. **Stop** ends this panel’s worker. **Quit Compute** also closes the local server. Closing the browser tab alone leaves the process running. **Unlink** revokes the installation. After remote revocation, unlink locally too.
+
+## Compute points
+
+The signed-in [dashboard](https://compute.ekza.io) shows your all-time total, points since 00:00 UTC, and each linked device’s contribution. It updates every 15 seconds while visible. The local panel shows only this device’s counter. A dash means no reading. Sign into the same Ekza account to see totals on another device.
+
+Each accepted non-empty Orbit Kitten result earns one point, including operator probes. Local tests, errors, duplicate submissions, idle time and reported GPU load earn nothing. An accepted result does not guarantee delivery in chat. Points have no cash value, cannot be exchanged for tokens and do not interact with wallets or Devnet.
+
+The [room service](https://github.com/ekza-space/ekza-rust-server#ekza-compute-device-pilot) credits the account in the same transaction as the device counter. Revocation, expiry and device cleanup preserve the total. The initial import counts retained replies once. Earlier reply dates are unavailable, so only new results contribute to the daily counter. No message content is needed for scoring.
+
+## Windows command line
 
 1. Open [Ekza Compute](https://compute.ekza.io/?lang=en) and select **Windows**. Use the same signed-in console tab throughout setup. You can also use [Compute inside Space](https://space.ekza.io/compute).
 2. On a Windows 10 22H2 or Windows 11 x64 computer, install [Node.js 22.13 or later](https://nodejs.org/en/download) and [Ollama for Windows](https://ollama.com/download/windows). Start Ollama and check its [Windows requirements](https://docs.ollama.com/windows). This pilot requires GPU acceleration and a specific model. CPU-only generation will fail the local test.
@@ -11,7 +33,7 @@ Ekza Compute owns device registration, permissions, capacity, jobs and accountin
 
 Windows protects the entire device record under `%USERPROFILE%\.ekza\compute\device.json` using [Windows DPAPI](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.protecteddata.protect?view=netframework-4.8.1) for the current user. The agent calls built-in Windows PowerShell for this operation. If local policy blocks it, the agent will stop. The key is never saved as plaintext. Run every command from the same user profile. After reinstalling Windows or losing access to that profile, revoke the old device in Compute and pair again.
 
-## Connect a computer
+## Connect a computer from the terminal
 
 1. Open [Ekza Compute](https://compute.ekza.io), sign in with Ekza and download [ekza-compute.mjs](https://compute.ekza.io/ekza-compute.mjs) on your GPU computer. Use Windows, macOS or Linux with Node.js 22.13 or later and Ollama on loopback. Keep the Ollama port private.
 2. In the download directory, run the commands below. Skip the pull if you already have this exact model installed.
@@ -34,7 +56,7 @@ Windows protects the entire device record under `%USERPROFILE%\.ekza\compute\dev
 
 Use **Pause** to stop new jobs. Resume a website pause from your account. Local controls are `node ekza-compute.mjs pause` and `node ekza-compute.mjs resume`. To remove the installation, stop the agent and run `node ekza-compute.mjs disconnect`. If you lose the machine, revoke it from the console. After 30 days without device activity a new pairing is required. Run disconnect before changing model build, port or telemetry settings.
 
-There is no automatic admission, reward or payment. Only the reviewed pilot computer receives real requests. [Operator instructions](https://github.com/ekza-space/ekza-rust-server#ekza-compute-device-pilot) cover admission, backup and recovery.
+Admission requires review. There is no financial reward or payment. Only the reviewed pilot computer receives real requests. [Operator instructions](https://github.com/ekza-space/ekza-rust-server#ekza-compute-device-pilot) cover admission, backup and recovery.
 
 ## Public product
 

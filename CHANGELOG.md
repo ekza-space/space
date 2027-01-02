@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Web · Open a local GPU control panel on Windows, macOS or Linux. Download the model, link your device, run a test and control sharing from your browser.
+- Web · See your account’s Compute points in total and for today (UTC), plus the contribution of each linked device. Earn one point per accepted result, including operator probes. Points have no cash or token value.
 
 ## 1.21.1 · Web · space.ekza.io · 2027-01-02 · [9d8b733](https://github.com/ekza-space/space/commit/9d8b7335ca50dd0c0884b596d12d171ec2633271)
 

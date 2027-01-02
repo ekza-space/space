@@ -19,6 +19,25 @@ export type Device = {
   replies: number;
   digest: string;
 };
+export type Score = { total: number; today: number };
+
+// Only the authenticated account response has a permanent balance. The device
+// list is bounded and may no longer include unlinked computers.
+export function accountScore(raw: unknown): Score | null {
+  if (!raw || typeof raw !== "object" || !("total" in raw) || !("today" in raw)) return null;
+  const { total, today } = raw;
+  if (
+    typeof total !== "number" ||
+    typeof today !== "number" ||
+    !Number.isSafeInteger(total) ||
+    !Number.isSafeInteger(today) ||
+    today < 0 ||
+    total < today
+  )
+    return null;
+  return { total, today };
+}
+
 export type Control = "pause" | "resume" | "revoke";
 
 export function pairingCode(text: string) {

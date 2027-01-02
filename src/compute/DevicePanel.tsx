@@ -31,7 +31,10 @@ export function DevicePanel({
   const pause = state !== "paused";
   const actionable = state !== "expired" && state !== "revoked";
   const fields = [
-    [t("Ответы", "Replies", "回复"), device.replies.toLocaleString(locale)],
+    [
+      t("Очки устройства", "Device points", "设备积分"),
+      Number.isSafeInteger(device.replies) && device.replies >= 0 ? device.replies.toLocaleString(locale) : "—",
+    ],
     [
       t("Нагрузка GPU", "GPU load", "GPU 负载"),
       device.gpuPercent === null || !device.online ? "—" : device.gpuPercent.toLocaleString(locale) + "%",
@@ -77,6 +80,8 @@ export function DevicePanel({
       <details>
         <summary>{t("Устройство и команды", "Device and commands", "设备和命令")}</summary>
         <dl className="specs">
+          <dt>{t("Принято ответов", "Accepted results", "已接受的结果")}</dt>
+          <dd>{device.replies?.toLocaleString(locale) ?? "—"}</dd>
           <dt>ID</dt>
           <dd>{device.id}</dd>
           <dt>{t("Отпечаток", "Model digest", "模型摘要")}</dt>
