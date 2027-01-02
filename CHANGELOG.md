@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.21.1 · Web · space.ekza.io · 2027-01-02 · [9d8b733](https://github.com/ekza-space/space/commit/9d8b7335ca50dd0c0884b596d12d171ec2633271)
+
 - Web · The default Orbit avatar greets you on Welcome, walks to Meet your avatar and turns into Orbit Kitten once. Kitten stays with you until you return to Welcome.
 
 ## 1.21.0 · Web · space.ekza.io · 2027-01-02 · [dfc17ac](https://github.com/ekza-space/space/commit/dfc17ace897ce799660993651ccd92b053ffbe28)
