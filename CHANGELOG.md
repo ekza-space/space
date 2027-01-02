@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ekza Kids · iOS and Android · 1.1.0. Add local MIDI input for keyboards connected through the device. Notes are released on disconnect and when the app goes to the background.
+
 ## 1.21.1 · Web · space.ekza.io · 2027-01-02 · [9d8b733](https://github.com/ekza-space/space/commit/9d8b7335ca50dd0c0884b596d12d171ec2633271)
 
 - Web · The default Orbit avatar greets you on Welcome, walks to Meet your avatar and turns into Orbit Kitten once. Kitten stays with you until you return to Welcome.

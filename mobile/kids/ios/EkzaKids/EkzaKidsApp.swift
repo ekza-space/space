@@ -33,18 +33,25 @@ private struct Lessons: UIViewRepresentable {
         view.backgroundColor = .clear
         view.scrollView.contentInsetAdjustmentBehavior = .never
         view.scrollView.bounces = false
+        context.coordinator.midi.attach(to: view)
         context.coordinator.start(view)
         return view
     }
 
     func updateUIView(_ view: WKWebView, context: Context) {
+        context.coordinator.midi.setActive(phase == .active)
         view.setAllMediaPlaybackSuspended(phase != .active, completionHandler: nil)
+    }
+
+    static func dismantleUIView(_ view: WKWebView, coordinator: Library) {
+        coordinator.midi.detach()
     }
 }
 
 private final class Library: NSObject, WKURLSchemeHandler, WKNavigationDelegate {
     static let scheme = "ekzakids"
     static let home = URL(string: "ekzakids://app/index.html")!
+    let midi = MIDIWebBridge(document: Library.home)
     private let root = Bundle.main.resourceURL!.appendingPathComponent("www", isDirectory: true)
 
     func start(_ view: WKWebView) {
@@ -72,7 +79,12 @@ private final class Library: NSObject, WKURLSchemeHandler, WKNavigationDelegate 
         decisionHandler(allowed && !action.shouldPerformDownload ? .allow : .cancel)
     }
 
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        midi.reset()
+    }
+
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        midi.reset()
         webView.load(URLRequest(url: Self.home))
     }
 
