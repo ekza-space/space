@@ -18,12 +18,12 @@ test("Windows protects the entire record with CurrentUser and passes secrets onl
     const visible = JSON.stringify({ args, env: options.env });
     assert.ok(![record, input, payload, "ExecutionPolicy"].some((value) => visible.includes(value)));
     if (args.at(-1).includes("::Protect(")) {
-      assert.equal(options.input, input);
+      assert.equal(options.input, input + "\r\n");
       operations.push("seal");
       return payload;
     }
     assert.ok(args.at(-1).includes("::Unprotect("));
-    assert.equal(options.input, payload);
+    assert.equal(options.input, payload + "\r\n");
     operations.push("open");
     return input;
   });

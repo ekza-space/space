@@ -13,7 +13,7 @@ function command(operation) {
   return [
     "$ErrorActionPreference = 'Stop'",
     "Add-Type -AssemblyName System.Security",
-    "$data = [Convert]::FromBase64String([Console]::In.ReadToEnd())",
+    "$data = [Convert]::FromBase64String([Console]::In.ReadLine())",
     "$purpose = [Text.Encoding]::ASCII.GetBytes('ekza.compute.dpapi.v1')",
     "$scope = [Security.Cryptography.DataProtectionScope]::CurrentUser",
     "$out = [Security.Cryptography.ProtectedData]::" + operation + "($data, $purpose, $scope)",
@@ -39,12 +39,14 @@ export function windowsVault(root = process.env.SystemRoot, run = execFileSync) 
   function transform(operation, input) {
     try {
       return base64(
-        run(powershell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command(operation)], {
+        run(powershell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-InputFormat", "Text", "-Command", command(operation)], {
           windowsHide: true,
           timeout: 15000,
           maxBuffer: 8192,
           encoding: "utf8",
-          input: base64(input),
+          // One record per process. PowerShell must not wait for EOF on
+          // the redirected Windows pipe while the caller waits for exit.
+          input: base64(input) + "\r\n",
           stdio: ["pipe", "pipe", "pipe"],
           cwd: system,
           env: { SystemRoot: root, WINDIR: root, PATH: system },

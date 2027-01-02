@@ -31,6 +31,8 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
+      - name: Check Windows user protection before installing build tools
+        run: node scripts/testing/compute-windows-check.mjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Test DPAPI, enrollment, inference and revocation with simulated GPU and relay
         run: node --test scripts/testing/compute-connect.test.mjs scripts/testing/compute-windows-gpu.test.mjs scripts/testing/compute-windows-vault.test.mjs
