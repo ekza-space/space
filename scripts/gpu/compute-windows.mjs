@@ -12,7 +12,9 @@ const invalid = () =>
 function command(operation) {
   return [
     "$ErrorActionPreference = 'Stop'",
-    "Add-Type -AssemblyName System.Security",
+    // Resolve the framework assembly directly. Add-Type would autoload
+    // PowerShell modules, which can block on a restricted module path.
+    "[void][Reflection.Assembly]::Load('System.Security, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a')",
     "$data = [Convert]::FromBase64String([Console]::In.ReadLine())",
     "$purpose = [Text.Encoding]::ASCII.GetBytes('ekza.compute.dpapi.v1')",
     "$scope = [Security.Cryptography.DataProtectionScope]::CurrentUser",

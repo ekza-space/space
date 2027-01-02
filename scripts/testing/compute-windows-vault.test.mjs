@@ -15,6 +15,8 @@ test("Windows protects the entire record with CurrentUser and passes secrets onl
     assert.ok(!options.shell);
     assert.ok(args.includes("-NoProfile") && args.includes("-NonInteractive"));
     assert.match(args.at(-1), /DataProtectionScope\]::CurrentUser/);
+    assert.ok(args.at(-1).includes("[Reflection.Assembly]::Load('System.Security, Version=4.0.0.0"));
+    assert.ok(!args.at(-1).includes("Add-Type"));
     const visible = JSON.stringify({ args, env: options.env });
     assert.ok(![record, input, payload, "ExecutionPolicy"].some((value) => visible.includes(value)));
     if (args.at(-1).includes("::Protect(")) {
