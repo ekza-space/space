@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.26.1 · Web · Unreleased
+
+- Web · Keep your eagle's story and bird photos when you open BirdVerse 0.5.1 in the same browser. The expedition follows your Space language.
+
 ## 1.26.0 · Web · space.ekza.io · 2027-01-02 · [0f545e6](https://github.com/ekza-space/space/commit/0f545e6e3e93f9d592552d58ecd6a488b30ccccd)
 
 - Web · BirdVerse 0.5 opens in your Space language. Watch birds or raise an eagle in English, Russian or Simplified Chinese. Your pictures and story from 0.3 or 0.4 carry over in the same browser.

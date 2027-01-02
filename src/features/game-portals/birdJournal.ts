@@ -1,10 +1,12 @@
 import type { ApprovedGame } from "./registry";
 
-// During catalog rollout Space may still receive 0.4. Each reviewed release
-// reads its own slot first, and can only import from earlier releases.
-export const birdRelease = "5d5586e02666ce8dfeec42dccf7c251f7cd29fa8b2d843f8f978f6d2d8ff19b7";
+// During catalog rollout Space may still receive an earlier reviewed build.
+export const birdRelease = "20ba6aa9c7ea3b2599bbd926ce4ee0997dfd2c272c6b85aacd6c6238afa2a79b";
+const multilingualRelease = "5d5586e02666ce8dfeec42dccf7c251f7cd29fa8b2d843f8f978f6d2d8ff19b7";
 const altaiRelease = "096baa7507c438542d01869a44d5f0ef5a8f105272e38b3727ff51fe80471552";
 const originalRelease = "d459df14fa8c37d1fc60d193cd60227d0893d4a36f3cfe17fb7b9d2698397851";
+// Newest first. The original two-species slot is only a migration source.
+const reviewedReleases = [birdRelease, multilingualRelease, altaiRelease];
 export const birdIds = ["aquila-chrysaetos", "corvus-corax", "pica-pica", "falco-tinnunculus"] as const;
 export type BirdId = typeof birdIds[number];
 type Journal = Partial<Record<BirdId, { at: number; photo: string }>>;
@@ -12,7 +14,7 @@ type Entry = Pick<ApprovedGame, "id" | "source" | "releaseId" | "app">;
 
 export function isBirdVerse(entry: Entry) {
   return entry.id === "birdverse" && entry.source === "bird-verse/birdverse" &&
-    (entry.releaseId === birdRelease || entry.releaseId === altaiRelease) && !entry.app;
+    reviewedReleases.includes(entry.releaseId) && !entry.app;
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -93,16 +95,15 @@ const readLocal = (key: string) => localStorage.getItem(key);
 export function readBirdSave(entry: Entry, read = readLocal): unknown {
   if (!isBirdVerse(entry)) return null;
   try {
-    const releases = entry.releaseId === birdRelease
-      ? [birdRelease, altaiRelease, originalRelease]
-      : [altaiRelease, originalRelease];
-    for (const release of releases) {
+    // Never let an older build read a later checkpoint.
+    const releases = reviewedReleases.slice(reviewedReleases.indexOf(entry.releaseId));
+    for (const release of [...releases, originalRelease]) {
       const raw = read("ekza.portal.v1:" + release);
       if (raw === null) continue;
       if (!raw || raw.length > 65_536 || new TextEncoder().encode(raw).length > 65_536) return null;
       const data: unknown = JSON.parse(raw);
       if (release === entry.releaseId) return data;
-      return importPrevious(data, release === altaiRelease ? birdIds : ["aquila-chrysaetos", "corvus-corax"]);
+      return importPrevious(data, release === originalRelease ? ["aquila-chrysaetos", "corvus-corax"] : birdIds);
     }
     return null;
   } catch {
