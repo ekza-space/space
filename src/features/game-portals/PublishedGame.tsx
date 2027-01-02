@@ -5,7 +5,8 @@ import { SandboxGame } from "../../experiences/sandbox";
 import { language, tr } from "../../i18n";
 import { LearningGame } from "./LearningGame";
 import { discardNightshift, enterNightshift } from "./partyArena";
-import { fetchGame } from "./registry";
+import { fetchGame, type ApprovedGame } from "./registry";
+import { isBirdVerse, readBirdSave } from "./birdJournal";
 import type { GameRoute } from "./route";
 import { gameFetch, localMirror } from "./source";
 import "./published.css";
@@ -17,12 +18,13 @@ type Props = {
   nickname: string;
   report: (phase: "ready" | "loading") => void;
   leave: () => void;
+  openBirds?: () => void;
 };
 
-function saveSlot(entry: { releaseId: string }) {
+function saveSlot(entry: ApprovedGame) {
   const key = "ekza.portal.v1:" + entry.releaseId;
   let saved: unknown = null;
-  try { saved = JSON.parse(localStorage.getItem(key) || "null"); }
+  try { saved = isBirdVerse(entry) ? readBirdSave(entry) : JSON.parse(localStorage.getItem(key) || "null"); }
   catch { /* Optional local saves. */ }
   return { saved, save: (snapshot: unknown) => localStorage.setItem(key, JSON.stringify(snapshot)) };
 }
@@ -34,7 +36,7 @@ async function prepare(id: string, signal: AbortSignal, kids: boolean) {
   return { ...frameDocument(bytes), entry, arena, slot: entry.app ? undefined : saveSlot(entry), course: entry.app ? { ...entry, app: entry.app } : undefined };
 }
 
-export default function PublishedGame({ route, nickname, report, leave, childPortal }: Props) {
+export default function PublishedGame({ route, nickname, report, leave, childPortal, openBirds }: Props) {
   const kids = !!childPortal;
   const info = useRef<HTMLDialogElement>(null);
   const { start, session, closeSquad } = useFriends();
@@ -48,7 +50,8 @@ export default function PublishedGame({ route, nickname, report, leave, childPor
   }, []);
   const exit = () => {
     if (route.invite) discardNightshift(route.invite);
-    leave();
+    if (game && isBirdVerse(game.entry) && openBirds) openBirds();
+    else leave();
   };
   const [game, setGame] = useState<Awaited<ReturnType<typeof prepare>>>();
   const [phase, setPhase] = useState<"opening" | "ready" | "error">("opening");
@@ -93,7 +96,9 @@ export default function PublishedGame({ route, nickname, report, leave, childPor
     return () => window.clearTimeout(timer);
   }, [phase]);
 
-  const back = childPortal?.back ?? (game?.arena || route.id === "nightshift" ? tr("Back to Portal Hall") : tr("К списку игр"));
+  const back = childPortal?.back ?? (game && isBirdVerse(game.entry) && openBirds
+    ? tr("Bird library")
+    : game?.arena || route.id === "nightshift" ? tr("Back to Portal Hall") : tr("К списку игр"));
   return <section className="published-game" data-phase={phase} aria-label={game?.entry.title || route.id}>
     {game?.course && phase !== "error" && <LearningGame html={game.html}
       entry={game.course} onExit={leave} onStatus={setPhase} />}

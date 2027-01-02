@@ -21,7 +21,7 @@ import "./hall.css";
 
 type Go = (hash: string, room?: string) => void;
 type Props = {
-  session: HallSession; go: Go; enabled: boolean; mobile: boolean; games: boolean;
+  session: HallSession; go: Go; enabled: boolean; mobile: boolean; games: boolean | "birds";
   avatarPicker: React.ReactNode; studio: boolean; openProfile?: () => void;
 };
 
@@ -217,7 +217,7 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
     const onKey = (e: KeyboardEvent) => {
       if (story || e.defaultPrevented || e.repeat || e.altKey || e.metaKey || e.ctrlKey || !enabled || panel ||
         (e.target as HTMLElement)?.closest?.("input,textarea,[contenteditable=true]")) return;
-      if (games) { if (e.key === "Escape") go(""); return; }
+      if (games) { if (e.key === "Escape") go(games === "birds" ? "#games" : ""); return; }
       if (e.code === "KeyG" && !map && near) play(near);
       if (e.key === "Escape" && game) { setGame(undefined); setError(false); return; }
       if (e.key === "Escape" && map) session.map(false);
@@ -231,6 +231,7 @@ export default function HallHud({ session, go, enabled, mobile, games, avatarPic
   if (story) return <Story story={story} close={session.closeStory} />;
   if (games) return (
     <GameShelf
+      birds={games === "birds"}
       play={play}
       open={go}
       nightshift={() => enter("Nightshift")}

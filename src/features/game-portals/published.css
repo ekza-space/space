@@ -24,7 +24,7 @@
   font: 850 clamp(28px, 6vw, 58px)/1.1 system-ui, sans-serif;
 }
 .published-status p { color: #becfe6; }
-.published-status small, .published-grid small {
+.published-status small, .published-grid > button small {
   letter-spacing: .14em;
   font-size: 11px;
   font-weight: 800;
@@ -66,7 +66,7 @@
   gap: 12px;
   margin-top: 6px;
 }
-.published-grid button {
+.published-grid > button {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -81,7 +81,7 @@
   justify-content: space-between;
   cursor: pointer;
 }
-.published-grid button::before {
+.published-grid > button::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -93,10 +93,10 @@
   transform: rotate(-31deg);
   box-shadow: 0 0 0 13px #83faff14, 0 0 0 32px #83faff0d, 0 0 0 70px #83faff08;
 }
-.published-grid button[data-pier="true"] {
+.published-grid > button[data-pier="true"] {
   background: radial-gradient(ellipse at 79% 160%, #9a5e39, transparent 59%), linear-gradient(115deg,#161c31,#422c3f);
 }
-.published-grid button[data-pier="true"]::before {
+.published-grid > button[data-pier="true"]::before {
   height: 145%;
   width: 46%;
   top: -3%;
@@ -108,13 +108,13 @@
   box-shadow: none;
   mask-image: linear-gradient(black 42%, transparent 95%);
 }
-.published-grid button:hover, .published-control:hover { border-color: #84ffe8; }
-.published-grid button span { min-width: 0; display: grid; gap: 5px; text-shadow: 0 1px 5px #0e152c; }
-.published-grid small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.published-grid > button:hover, .published-control:hover { border-color: #84ffe8; }
+.published-grid > button span { min-width: 0; display: grid; gap: 5px; text-shadow: 0 1px 5px #0e152c; }
+.published-grid > button small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .published-grid [data-pier="true"] :is(small, svg) { color: #ffd48b; }
-.published-grid strong { font-size: clamp(20px, 3vw, 26px); line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; }
-.published-grid em { font-size: 13px; font-style: normal; color: #eff5ff; overflow-wrap: anywhere; }
-.published-grid svg { flex: none; color: #8dffe6; }
+.published-grid > button strong { font-size: clamp(20px, 3vw, 26px); line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; }
+.published-grid > button em { font-size: 13px; font-style: normal; color: #eff5ff; overflow-wrap: anywhere; }
+.published-grid > button svg { flex: none; color: #8dffe6; }
 .published-shelf :focus-visible, .published-game button:focus-visible { outline: 3px solid #9defff; outline-offset: 3px; }
 
 .published-info {

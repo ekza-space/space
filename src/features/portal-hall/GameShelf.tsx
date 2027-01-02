@@ -10,13 +10,26 @@ import { PublishedShelf } from "../game-portals/PublishedShelf";
 import "./shelf.css";
 
 type ShelfProps = {
+  birds: boolean;
   play: (id: Gate) => void;
   close: () => void;
   open: (hash: string) => void;
   nightshift: () => void;
 };
 
-export function GameShelf({ play, close, nightshift, open }: ShelfProps) {
+export function GameShelf({ play, close, nightshift, open, birds }: ShelfProps) {
+  if (birds) return (
+    <section className="arc-list bird-library" aria-label={tr("Bird library")}>
+      <div className="shelf-body">
+        <header>
+          <div><small>EKZA SPACE · BIRDVERSE</small><h1>{tr("Bird library")}</h1></div>
+          <LanguagePicker />
+          <button onClick={() => open("#games")}>← {tr("Games")}</button>
+        </header>
+        <PublishedShelf birds open={open} nightshift={nightshift} />
+      </div>
+    </section>
+  );
   return (
     <section className="arc-list" aria-label={tr("Portal games")}>
       <div className="shelf-body">

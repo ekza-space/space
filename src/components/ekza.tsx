@@ -328,7 +328,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
     else game?.arrive?.(arrivalPeers);
   }, [hall, arrivalPeers, inHall, game?.arrive]);
   const hallView = useSyncExternalStore(hall.subscribe, hall.snapshot);
-  const gamesOpen = inHall && hash === "#games";
+  const gamesOpen = inHall && (hash === "#games" || hash === "#birds");
   // The full-screen catalog can open directly or after an iframe game. In both
   // cases avoid creating an unseen renderer just to discard it on language change.
   // Visiting Games from a running hall keeps the existing scene and player pose.
@@ -535,7 +535,7 @@ function EkzaWorld({ routeContext }: EkzaProps) {
         {inHall && <Suspense fallback={null}>
           <HallHud avatarPicker={avatarPicker} studio={studio.active}
             openProfile={presenceActive && localClientId ? () => showProfile(localClientId) : undefined}
-            games={gamesOpen} session={hall} enabled={navigationEnabled === true} mobile={mobileUi}
+            games={gamesOpen && hash === "#birds" ? "birds" : gamesOpen} session={hall} enabled={navigationEnabled === true} mobile={mobileUi}
             go={(to, room = "1") => navigate({ pathname: "/space/" + room, search: room === spaceId ? search : "", hash: to },
               { replace: true, state: room !== "1" ? { fromHall: true } : null })} />
         </Suspense>}

@@ -1,0 +1,95 @@
+import { useEffect, useState } from "react";
+import { locale, tr } from "../../i18n";
+import { birdIds, readBirdJournal, type BirdId } from "./birdJournal";
+import type { ApprovedGame } from "./registry";
+import "./birds.css";
+
+// Field marks and labels are curated by Space. The frame supplies only photos and dates.
+const guide: Record<BirdId, { title: string; latin: string; mark: string; outline: string }> = {
+  "aquila-chrysaetos": {
+    title: tr("Golden eagle"), latin: "Aquila chrysaetos",
+    mark: tr("Look for broad wings with spread fingertips and a golden nape."),
+    outline: "M60 26Q57 15 64 19L65 26Q83 14 95 17L118 8 104 18 118 15 105 23 115 22 101 29 109 30Q96 35 89 32L68 38 73 50Q64 56 52 50L55 38 32 32Q24 35 10 30L18 29 4 22 14 23 1 15 15 18 2 8 26 17Q44 14 60 26Z",
+  },
+  "corvus-corax": {
+    title: tr("Common raven"), latin: "Corvus corax",
+    mark: tr("Check the wedge-shaped tail and the stout bill of this dark bird."),
+    outline: "M56 27Q56 19 61 19L63 14 65 26Q78 12 95 10L119 7 105 14 116 13 100 19 109 19 93 26Q84 36 68 36L72 48 61 56 51 48 55 36Q39 36 28 26L12 19 21 19 5 13 16 14 2 7 27 10Q44 12 56 27Z",
+  },
+  "pica-pica": {
+    title: tr("Eurasian magpie"), latin: "Pica pica",
+    mark: tr("Watch for white shoulders and a long tail with a green sheen."),
+    outline: "M57 22Q55 13 61 10L64 22Q82 2 102 7L114 11 103 11 111 15 101 15 106 18Q82 32 66 29L68 51 62 61 56 52 56 29Q39 32 15 18L20 15 10 15 18 11 7 11 20 7Q41 2 57 22Z",
+  },
+  "falco-tinnunculus": {
+    title: tr("Common kestrel"), latin: "Falco tinnunculus",
+    mark: tr("Find the pointed wings and the dark band near the tip of the tail."),
+    outline: "M56 26Q60 11 65 26L85 9Q90 5 118 4L94 18Q88 28 68 33L77 50Q61 60 45 50L54 33Q35 28 28 18L3 4Q30 5 36 9Z",
+  },
+};
+
+function Binoculars() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="6" cy="16" r="4.3"/><circle cx="18" cy="16" r="4.3"/>
+    <path d="M2 14l3-9h4l1 10m12-1-3-9h-4l-1 10m-4-4h4m-4 4h4M7 5V3m10 2V3"/>
+  </svg>;
+}
+
+type Props = { entry: ApprovedGame; open: (hash: string) => void; library?: boolean };
+
+export function BirdExpedition({ entry, open, library }: Props) {
+  const [journal, setJournal] = useState(() => readBirdJournal(entry));
+  useEffect(() => {
+    const refresh = () => setJournal(readBirdJournal(entry));
+    refresh();
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, [entry]);
+  const count = birdIds.filter(id => journal[id]).length;
+  const complete = count === birdIds.length;
+  const progress = count + " / " + birdIds.length;
+
+  return <div className="bird-expedition">
+    <div className="bird-postcard">
+      <small>{tr("Altai Mountains")} · {tr("Birdwatching")}</small>
+      <h2>{library ? complete ? tr("All birds identified") : tr("Birds of the Altai") : "BirdVerse"}</h2>
+      {library && <p>{complete ? tr("Return to the valley to take new photos.") :
+        tr("Photograph a bird and identify it by its markings to add it here.")}</p>}
+      <div className="bird-links">
+        <button type="button" className="bird-play" onClick={() => open("#game/birdverse")}>
+          <Binoculars/>{tr("Watch birds")}
+        </button>
+        {!library && <button type="button" className="bird-album" onClick={() => open("#birds")}>
+          {tr("Bird library")} <b>{progress}</b>
+        </button>}
+      </div>
+    </div>
+    {library && <>
+      <div className="bird-total">
+        <h2>{tr("Identified species")}</h2>
+        <progress value={count} max={birdIds.length} aria-label={tr("Identified species")} />
+        <b>{progress}</b>
+      </div>
+      <div className="bird-cards">
+        {birdIds.map((id, i) => {
+          const image = journal[id], bird = guide[id];
+          return <article key={id} data-found={!!image}>
+            {image ? <img src={image.photo} alt={bird.title} /> :
+              <div className="bird-mystery">
+                <svg viewBox="0 0 120 62" fill="currentColor" aria-hidden="true"><path d={bird.outline} /></svg>
+              </div>}
+            <div>
+              <small>{image ? new Date(image.at).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }) :
+                tr("Clue {0}", String(i + 1).padStart(2, "0"))}</small>
+              <h3>{image ? bird.title : tr("Unidentified")}</h3>
+              {image && <em>{bird.latin}</em>}
+              <p>{bird.mark}</p>
+            </div>
+          </article>;
+        })}
+      </div>
+      <p className="bird-storage">{tr("Virtual photos and progress are stored in this browser. The expedition is in Russian.")}</p>
+    </>}
+  </div>;
+}

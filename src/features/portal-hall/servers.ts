@@ -11,7 +11,7 @@ export const invitationLimit = 6600;
 function validFragment(hash: string, room: string) {
   if (room === "1" && (homeRoute(hash)?.kind === "visit" || parsePlanet(hash) !== undefined)) return true;
   if (!hash || parseGame(hash,room) || kidsRoute(hash, room)) return true;
-  if (room === "1" && (hash === "#games" || hash === "#life" || hash === "#life-solo" || gameRoute(hash) || hash === "#radar" || hash === "#duel" || hash === "#omoba")) return true;
+  if (room === "1" && (hash === "#games" || hash === "#birds" || hash === "#life" || hash === "#life-solo" || gameRoute(hash) || hash === "#radar" || hash === "#duel" || hash === "#omoba")) return true;
   if (room === "1" && (hash === "#forest" || courses.some(course => course.hash === hash))) return true;
   return room === "1" && (hash === "#garden" || /^#garden=[a-f0-9]{32}$/.test(hash));
 }

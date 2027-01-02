@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.24.0 · Web · Unreleased
+
+- Web · Watch birds in the Altai Mountains with BirdVerse. Photograph and identify four species, then return to the bird library in Games to see your pictures and clues. Existing BirdVerse 0.3 photographs and eagle progress carry over in the same browser.
+
 ## 1.23.0 · Web · space.ekza.io · 2027-01-02 · [ef3b055](https://github.com/ekza-space/space/commit/ef3b0553dc105c70202a8f5ac4335116273d98d6)
 
 - Web · Check your contributor level and private daily Compute credits, browse the all-time top 100 and choose whether to appear on the board.

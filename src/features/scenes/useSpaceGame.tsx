@@ -222,7 +222,7 @@ export function useSpaceGame({ accountId, room, hash, go, duelKey, nickname, ...
     external: true,
     returnGate: release.id === "nightshift" ? "Nightshift" as const : undefined,
     hud: (_presence: GamePresence, report: (phase: "ready" | "loading") => void) =>
-      <PublishedGame key={hash} report={report} route={release} nickname={nickname}
+      <PublishedGame key={hash} report={report} route={release} nickname={nickname} openBirds={() => go("#birds")}
         leave={() => go(release.id === "nightshift" ? "" : "#games")} />,
     world: null,
   };
