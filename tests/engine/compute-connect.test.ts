@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { pairingCode, claimRequest, phase, upsert, type Device } from "../../src/compute/connect";
+
+const pending: Device = {
+  id: "c".repeat(32),
+  digest: "d".repeat(64),
+  name: "GPU 1",
+  state: "pending",
+  approved: false,
+  testMs: null,
+  online: false,
+  expiresAt: 12345,
+  replies: 0,
+  lastSeen: null,
+  gpuPercent: null,
+};
+const code = "ab12 cd34-EF56";
+
+test("pairing accepts only twelve hex digits with optional spacing and dashes", () => {
+  assert.equal(pairingCode(code), "AB12CD34EF56");
+  assert.equal(pairingCode(" ABCD-1234-EF56\n"), "ABCD1234EF56");
+  for (const bad of ["", "AB12EF56", "ABCDEF1234567", "AB12-ZZZZ-EF56", "abcd.1234.ef56", "0xABCDEF123456"])
+    assert.equal(pairingCode(bad), "");
+});
+
+test("claim binds consent to the previewed device and requires an unexpired code", () => {
+  assert.equal(claimRequest(code, pending, false, 1), null);
+  assert.equal(claimRequest(code, pending, true, pending.expiresAt), null);
+  assert.equal(claimRequest(code, { ...pending, state: "active" }, true, 1), null);
+  assert.equal(claimRequest(code, { ...pending, digest: "" }, true, 1), null);
+  assert.equal(claimRequest("bad", pending, true, 1), null);
+  assert.deepEqual(claimRequest(code, pending, true, 1), {
+    action: "claim",
+    id: pending.id,
+    code: "AB12CD34EF56",
+    allowGuide: true,
+  });
+});
+
+test("a heartbeat alone never implies approval or completed local test", () => {
+  const d: Device = { ...pending, state: "active", approved: true, online: true, testMs: 125 };
+  assert.equal(phase(d, 1), "online");
+  assert.equal(phase(d, 12345), "expired");
+  assert.equal(phase({ ...d, online: false }, 1), "offline");
+  assert.equal(phase({ ...d, testMs: null }, 1), "test");
+  assert.equal(phase({ ...d, approved: false }, 1), "review");
+  assert.equal(phase({ ...d, state: "review" }, 1), "review");
+  assert.equal(phase({ ...d, state: "paused" }, 1), "paused");
+  assert.equal(phase({ ...d, state: "revoked" }, 1), "revoked");
+});
+
+test("update a single device and remove revoked access", () => {
+  const first: Device = { ...pending, state: "paired" };
+  const second = { ...first, id: "b".repeat(32) };
+  const paused: Device = { ...first, state: "paused" };
+  const devices = upsert([second], first);
+  assert.deepEqual(upsert(devices, paused), [paused, second]);
+  assert.deepEqual(upsert(devices, { ...first, state: "revoked" }), [second]);
+});

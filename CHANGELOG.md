@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Connect a Mac or Linux GPU in Ekza Compute with a one-time code and your Ekza account. Test Orbit Kitten locally, view device activity and pause or remove access. Serving live conversations requires separate review.
+
 ## 1.18.0 · Web · space.ekza.io · 2027-01-02 · [39f26fc](https://github.com/ekza-space/space/commit/39f26fc3c8e90daff55acfb9fe0285e64702715b)
 
 - Web · Pulse shows where visitors leave between ekza.io and a playable world, day-one and day-seven returns, island creation, invitations, GPU load and response times. Browser return counts use local dates without permanent visitor IDs.

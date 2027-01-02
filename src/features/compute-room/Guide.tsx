@@ -2,7 +2,7 @@ import { ComputerLink, UnlinkComputers, volunteerCommand } from "../teachers/Com
 import { MODEL } from "../../../scripts/teachers/model.mjs";
 import { Contribution, Admission } from "../teachers/Contribution";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { tr, locale } from "../../i18n";
+import { tr, locale, language } from "../../i18n";
 import { useEkza } from "../ekza/store";
 import { HubSignIn } from "../ekza/HubSignIn";
 import type { Education } from "../teachers/education";
@@ -118,6 +118,9 @@ export default function Guide({ pool, close }: { pool: Education; close: () => v
             ×
           </button>
         </header>
+        <a className="cr-download" href={"/compute?lang=" + language} target="_blank" rel="noopener noreferrer">
+          Ekza Compute · {tr("Connect a GPU to Orbit Kitten")} ↗
+        </a>
         <SharedGpu />
         <details className="cr-private">
           <summary>{tr("Личный GPU для Kepos")}</summary>

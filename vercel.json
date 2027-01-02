@@ -1,5 +1,15 @@
 {
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "compute.ekza.io" }],
+      "destination": "/compute",
+      "permanent": false
+    }
+  ],
   "rewrites": [
+    { "source": "/compute", "destination": "/compute.html" },
+    { "source": "/api/v1/compute/owner", "destination": "https://wss.ekza.io/api/v1/compute/owner" },
     {
       "source": "/api/v1/room-assets/:room([0-9]+)/:hash([0-9a-f]{64})",
       "destination": "https://wss.ekza.io/api/v1/room-assets/:room/:hash"
@@ -30,6 +40,20 @@
     }
   ],
   "headers": [
+    {
+      "source": "/(compute|compute.html)",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self' https://wss.ekza.io wss://wss.ekza.io; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'" }
+      ]
+    },
+    {
+      "source": "/ekza-compute.mjs",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" },
+        { "key": "Content-Disposition", "value": "attachment; filename=ekza-compute.mjs" }
+      ]
+    },
     {
       "source": "/(admin|admin/pulse|pulse.html)",
       "headers": [

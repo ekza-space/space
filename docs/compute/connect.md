@@ -2,6 +2,31 @@
 
 Ekza Compute owns device registration, permissions, capacity, jobs and accounting. Ekza identity authenticates the owner. Space is the first consumer. Hub remains the place for publishing content. A future catalog entry can reference a Compute profile without obtaining a device credential.
 
+## Connect a computer
+
+1. Open [Ekza Compute](https://space.ekza.io/compute), sign in with Ekza and download [ekza-compute.mjs](https://space.ekza.io/ekza-compute.mjs) on your GPU computer. Use macOS or Linux, Node.js 22.13 or later and Ollama on loopback. Keep the Ollama port private.
+2. In the download directory, run the commands below. Skip the pull if you already have this exact model installed.
+
+   ```sh
+   ollama pull gemma4:26b-a4b-it-q4_K_M
+   node ekza-compute.mjs connect --name Studio
+   ```
+
+   Add `--port 11434` with your local port if needed. Optional `--gpu 0` shares whole-card NVIDIA utilization, including other programs. Ollama selects the hardware. This pilot runs one Guide worker per OS user. Stop competing Guide workers and the shared GPU manager before testing or serving.
+3. Enter the device code only in your own console within ten minutes. Compare the name and model digest before allowing Orbit Kitten. If the code expires, repeat the same connect command. Your private credential stays in `~/.ekza/compute/device.json`. Never upload that file or pass a service key to the agent.
+4. Run the local check. It generates a synthetic greeting and reports only elapsed milliseconds. Start the agent and leave it running.
+
+   ```sh
+   node ekza-compute.mjs test
+   node ekza-compute.mjs start
+   ```
+
+5. Check the console or run `node ekza-compute.mjs status` in another terminal. **Review** means the machine is waiting without access to chat. **Active** means an operator has permitted this device to process real requests addressed to Orbit Kitten. A connected agent can be online during review. A missing GPU sample is unknown. The reply count records accepted results, including operator probes, and does not measure earnings.
+
+Use **Pause** to stop new jobs. Resume a website pause from your account. Local controls are `node ekza-compute.mjs pause` and `node ekza-compute.mjs resume`. To remove the installation, stop the agent and run `node ekza-compute.mjs disconnect`. If you lose the machine, revoke it from the console. After 30 days without device activity a new pairing is required. Run disconnect before changing model build, port or telemetry settings.
+
+There is no automatic admission, reward or payment. Only the reviewed pilot computer receives real requests. [Operator instructions](https://github.com/ekza-space/ekza-rust-server#ekza-compute-device-pilot) cover admission, backup and recovery.
+
 ## Public product
 
 - One web console, reachable directly and from the Space server room. Avoid separate enrollment flows for each entry point. The first release uses the Space website build, existing identity session and room service infrastructure. Keep the console and device protocol independent of the 3D client.
