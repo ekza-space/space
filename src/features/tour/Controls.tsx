@@ -33,16 +33,18 @@ export function Icon({ name, size = 19 }: { name: keyof typeof paths; size?: num
     </svg>
   );
 }
-export function Portrait() {
-  return <span aria-hidden="true" className="portrait" />;
+export function Portrait({ kitten }: { kitten: boolean }) {
+  return <span aria-hidden="true" className={kitten ? "portrait" : "portrait orbit"} />;
 }
 export function Chat({
   index,
+  kitten,
   guide,
   close,
   go,
 }: {
   index: number;
+  kitten: boolean;
   guide: ReturnType<typeof useGuide>;
   close: () => void;
   go: (stop: number) => void;
@@ -61,18 +63,18 @@ export function Chat({
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [history, thinking]);
   return (
-    <section className="glass chat" role="dialog" aria-label={t.ask}>
+    <section className="glass chat" role="dialog" aria-label={kitten ? t.ask : t.askOrbit}>
       <div className="chatHead">
-        <Portrait />
+        <Portrait kitten={kitten} />
         <div>
-          Orbit Kitten<small>{thinking ? t.thinking : available ? t.online : t.offline}</small>
+          {kitten ? "Orbit Kitten" : "Orbit"}<small>{thinking ? t.thinking : available ? t.online : t.offline}</small>
         </div>
         <button className="circle" aria-label={t.close} onClick={close}>
           <Icon name="close" />
         </button>
       </div>
       <div className="messages" ref={log} role="log">
-        <p>{t.chatIntro}</p>
+        <p>{kitten ? t.chatIntro : t.steps[0][2]}</p>
         {history.map((row, i) => (
           <p key={i} className={row.role}>
             {row.content}
@@ -91,7 +93,7 @@ export function Chat({
           </button>
         )}
       </div>
-      <div className="compose" role="group" aria-label={t.ask}>
+      <div className="compose" role="group" aria-label={kitten ? t.ask : t.askOrbit}>
         <input
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.nativeEvent.isComposing) send();

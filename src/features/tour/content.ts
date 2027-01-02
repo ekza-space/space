@@ -38,6 +38,7 @@ export const words = {
     walk: "Walk around",
     read: "Discover more",
     signin: "Create account",
+    askOrbit: "Ask Orbit",
     ask: "Ask Orbit Kitten",
     input: "Ask me anything about Ekza…",
     send: "Send",
@@ -59,7 +60,7 @@ export const words = {
       [
         "Welcome to",
         "Ekza Space",
-        "I’m Orbit Kitten, your guide. Come see how a character can travel from one world to the next.",
+        "I’m Orbit, your guide. Come see how a character can travel from one world to the next.",
         "How does Ekza work?",
       ],
       [
@@ -133,6 +134,7 @@ export const words = {
     walk: "Гулять",
     read: "Подробнее",
     signin: "Создать аккаунт",
+    askOrbit: "Спросить Орбита",
     ask: "Спросить котика",
     input: "Что хочешь узнать об Ekza?",
     send: "Отправить",
@@ -154,7 +156,7 @@ export const words = {
       [
         "Привет из",
         "Ekza Space",
-        "Я котик Орбит, твой проводник. Покажу, как один персонаж путешествует между разными мирами.",
+        "Я Орбит, твой проводник. Покажу, как один персонаж путешествует между разными мирами.",
         "Как устроена Ekza?",
       ],
       [
@@ -228,6 +230,7 @@ export const words = {
     walk: "自由漫步",
     read: "了解更多",
     signin: "创建账号",
+    askOrbit: "问问 Orbit",
     ask: "问问 Orbit 小猫",
     input: "想了解 Ekza 的什么？",
     send: "发送",
@@ -249,7 +252,7 @@ export const words = {
       [
         "欢迎来到",
         "Ekza Space",
-        "我是你的向导 Orbit 小猫。来看看一个角色如何从一个世界穿梭到另一个世界。",
+        "我是你的向导 Orbit。来看看一个角色如何从一个世界穿梭到另一个世界。",
         "Ekza 是什么？",
       ],
       [

@@ -34,6 +34,7 @@ const number = (n: number) => String(n).padStart(2, "0");
 
 function Tour() {
   const [index, visit] = useState(initialStop);
+  const [revealed, setRevealed] = useState(false);
   const [loaded, show] = useState(false);
   const [failed, fail] = useState(!gpu);
   const [panel, open] = useState<"lang" | "menu" | "chat" | null>(null);
@@ -46,6 +47,8 @@ function Tour() {
   const guide = useGuide(index, loaded);
   const { lang, select } = guide;
   const t = words[lang];
+  const kitten = failed ? index > 0 : revealed;
+  const askLabel = kitten ? t.ask : t.askOrbit;
   const last = t.steps.length - 1;
   const github = index === githubStop;
   const resource = index ? extra(lang)[index - 1] : spaceLink(lang);
@@ -201,6 +204,7 @@ function Tour() {
               onReach={visit}
               talking={panel === "chat"}
               onTalk={talk}
+              onKitten={setRevealed}
             />
           </SceneBoundary>
         )}
@@ -331,12 +335,12 @@ function Tour() {
               )}
               <button
                 className="pill ask"
-                aria-label={t.ask}
+                aria-label={askLabel}
                 aria-expanded={panel === "chat"}
                 onClick={() => open(panel === "chat" ? null : "chat")}
               >
-                <Portrait />
-                <span>{t.ask}</span>
+                <Portrait kitten={kitten} />
+                <span>{askLabel}</span>
                 <Icon name="chat" />
               </button>
             </footer>
@@ -384,7 +388,7 @@ function Tour() {
           </a>
         </nav>
       )}
-      {panel === "chat" && <Chat {...{ index, guide, close, go }} />}
+      {panel === "chat" && <Chat {...{ index, guide, close, go, kitten }} />}
     </main>
   );
 }

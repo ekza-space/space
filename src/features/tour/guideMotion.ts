@@ -9,9 +9,9 @@ const ease = (n: number) => {
 
 // All offsets are relative to the mixed skeletal pose. Never advance the
 // performance clock while walking between stops, reading or answering a question.
-export function choreography(stop: Stop, elapsed: number, direct = false) {
-  const period = stop === "identity" ? 11 : 8;
-  const t = elapsed % period;
+export function choreography(stop: Stop, elapsed: number, alreadyKitten = false) {
+  // The avatar change is a story beat, not a looping gesture.
+  const t = stop === "identity" ? elapsed : elapsed % 8;
   const beat = ease(t / 0.62) * ease((5.5 - t) / 0.8);
   const pulse = Math.sin(t * tau);
   const pose = {
@@ -31,16 +31,17 @@ export function choreography(stop: Stop, elapsed: number, direct = false) {
   };
   switch (stop) {
     case "welcome":
-      // The authored Hop and Hello clip handles the first greeting.
-      pose.tilt = 0.16 * ease((t - 3.5) / 0.55) * ease((5.9 - t) / 0.75);
+      pose.scan = 0;
+      // Orbit bobs in greeting and bows towards the visitor.
+      pose.lift = 0.21 * ease((t - 0.2) / 0.48) * ease((1.15 - t) / 0.47);
+      pose.lean = 0.24 * ease((t - 1) / 0.42) * ease((2.1 - t) / 0.54);
+      pose.turn = -0.22 * Math.sin(t * 3) * beat;
       break;
     case "identity": {
-      // On entry from the bridge, first rewind the guide to the blank avatar.
-      // Direct links open on Orbit. One continuous sweep reveals the new rig.
-      const rewind = direct && elapsed < period ? 0 : 1 - ease(t / 0.72);
-      pose.scan = rewind + ease((t - 1.65) / 1.65);
-      const reveal = ease((t - 3.15) / 0.32) * ease((4.8 - t) / 0.6);
-      const jump = Math.max(0, Math.min(1, (t - 3.23) / 0.68));
+      if (alreadyKitten) break;
+      pose.scan = ease((t - 0.85) / 1.55);
+      const reveal = ease((t - 2.3) / 0.32) * ease((4 - t) / 0.6);
+      const jump = Math.max(0, Math.min(1, (t - 2.4) / 0.68));
       pose.lift = 1.46 * jump * (1 - jump);
       pose.left = pose.right = 1.48 * reveal;
       pose.tilt = -0.22 * reveal;

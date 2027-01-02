@@ -20,14 +20,18 @@ plaza and climbs into the guest tour. No room is joined during the flight.
 
 The nine stops live in `src/features/tour`. Keep the station IDs synchronized
 with the homepage notes. Drag to turn the camera. Arrow keys, W/A/S/D, the
-progress markers and the menu move between exhibits. Click Kitten to ask a
+progress markers and the menu move between exhibits. Click the guide to ask a
 question. The final portal leaves the frame for the shared hall in the top
 window. Avatar selection and registration happen outside the guest tour.
 
-Open `/tour.html?tour=identity&lang=en` to see Orbit turn into Kitten. When
-arriving from another stop, Kitten first changes back into Orbit. The two
-avatars share a moving reveal plane on their own material instances.
-`TourGuide.tsx` plays the greeting clip and applies the timed joint offsets
+Orbit greets visitors on Welcome and walks to Meet your avatar in the default
+body. The transition to Kitten plays once on arrival or on a direct visit to
+`/tour.html?tour=identity&lang=en`. The chat portrait changes when the reveal
+finishes. Returning from a later stop keeps Kitten. Returning to Welcome resets
+the story. Reduced motion switches avatars without the sweep.
+
+The two avatars share a reveal plane on their own material instances.
+`TourGuide.tsx` blends their locomotion clips and applies timed joint offsets
 from `guideMotion.ts` after the animation mixer. `GuideEffects.tsx` follows
 the paw and renders the light patterns in one instanced draw. To add a cue,
 use the existing station ID. Check both direct links and travel along the

@@ -4,34 +4,40 @@ import { ids } from "../../src/features/tour/content";
 import { choreography } from "../../src/features/tour/guideMotion";
 
 describe("guest tour performances", () => {
-  it("opens a direct avatar link on Orbit and rewinds a returning guide first", () => {
-    const avatar = (time: number, direct = false) => choreography("identity", time, direct);
-    assert.equal(avatar(0, true).scan, 0);
-    assert.equal(avatar(0).scan, 1);
-    assert.equal(avatar(11, true).scan, 1);
-    for (const direct of [true, false]) {
-      assert.equal(avatar(1, direct).scan, 0);
-      let previous = 0;
-      for (let frame = 60; frame <= 204; frame++) {
-        const { scan, lift } = avatar(frame / 60, direct);
-        assert.ok(scan >= previous && scan <= 1);
-        if (scan < 0.99) assert.equal(lift, 0);
-        previous = scan;
-      }
-      assert.equal(previous, 1);
-      assert.ok(avatar(3.55, direct).lift > 0.3);
-      assert.equal(avatar(4, direct).lift, 0);
+  it("keeps Orbit on Welcome and reveals Kitten only once at the avatar stop", () => {
+    let previous = 0;
+    for (let frame = 0; frame <= 60 * 25; frame++) {
+      const t = frame / 60;
+      assert.equal(choreography("welcome", t).scan, 0);
+      const { scan, lift } = choreography("identity", t);
+      if (t <= 0.8) assert.equal(scan, 0);
+      if (t >= 2.4) assert.equal(scan, 1);
+      assert.ok(scan >= previous && scan <= 1);
+      if (scan < 1 || t >= 3.1) assert.equal(lift, 0);
+      previous = scan;
     }
+    assert.ok(choreography("identity", 2.75).lift > 0.3);
+    assert.ok(choreography("welcome", 1.5).lean > 0);
   });
 
-  it("gives each stop its own gesture and settles back to Kitten between loops", () => {
+  it("keeps Kitten on the return from a later stop until Welcome", () => {
+    for (const stop of ids.slice(1)) {
+      for (const t of [0, 0.55, 1.75, 2.75, 11]) {
+        const pose = choreography(stop, t, true);
+        assert.equal(pose.scan, 1);
+        assert.equal(pose.lift, 0);
+      }
+    }
+    assert.equal(choreography("welcome", 0, true).scan, 0);
+  });
+
+  it("gives each stop its own gesture and settles between performances", () => {
     const gestures = new Set<string>();
     for (const stop of ids) {
       const poses = [0.8, 1.5, 2, 4].map((time) => choreography(stop, time));
       gestures.add(JSON.stringify(poses.map(({ left, right, tilt, scan }) => [left, right, tilt, scan])));
-      const period = stop === "identity" ? 11 : 8;
-      const rest = choreography(stop, period - 0.01);
-      assert.equal(rest.scan, 1);
+      const rest = choreography(stop, 7.99);
+      assert.equal(rest.scan, stop === "welcome" ? 0 : 1);
       for (const offset of [
         rest.lift,
         rest.turn,
@@ -46,7 +52,7 @@ describe("guest tour performances", () => {
       }
       for (const pose of poses) {
         assert.ok(Object.values(pose).every(Number.isFinite));
-        if (stop !== "identity") assert.equal(pose.scan, 1);
+        if (stop !== "identity") assert.equal(pose.scan, rest.scan);
       }
     }
     assert.equal(gestures.size, ids.length);

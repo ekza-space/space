@@ -29,6 +29,7 @@ export type View = {
   reduced: boolean;
   talking: boolean;
   onTalk: () => void;
+  onKitten: (visible: boolean) => void;
   enter: () => void;
   ready: () => void;
   error: () => void;

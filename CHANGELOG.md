@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · The default Orbit avatar greets you on Welcome, walks to Meet your avatar and turns into Orbit Kitten once. Kitten stays with you until you return to Welcome.
+
 ## 1.21.0 · Web · space.ekza.io · 2027-01-02 · [dfc17ac](https://github.com/ekza-space/space/commit/dfc17ace897ce799660993651ccd92b053ffbe28)
 
 - Web · Connect a Windows GPU to Orbit Kitten with the same Ekza Compute download. Follow the Windows PowerShell instructions and optionally show NVIDIA utilization in your dashboard.

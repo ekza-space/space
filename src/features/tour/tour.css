@@ -360,6 +360,11 @@ footer {
     url(/avatars/defaults/thumbs/orbit-kitten.webp) center 12% / 230% auto no-repeat,
     linear-gradient(135deg, #7458bd, #c8afff);
 }
+.portrait.orbit:before {
+  background:
+    url(/avatars/defaults/thumbs/orbit.webp) center / cover no-repeat,
+    linear-gradient(135deg, #287286, #7d68cd);
+}
 .chat .messages .showStop {
   background: var(--mint);
   color: var(--ink);
