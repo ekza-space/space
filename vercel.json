@@ -44,7 +44,7 @@
       "source": "/(compute|compute.html)",
       "headers": [
         { "key": "Cache-Control", "value": "private, no-store" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self' https://wss.ekza.io wss://wss.ekza.io; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self' https://wss.ekza.io wss://wss.ekza.io; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'" }
       ]
     },
     {

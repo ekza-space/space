@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Web · Fix the bundled font on the Ekza Compute sign-in and device screens.
+
+## 1.19.0 · Web · space.ekza.io · 2027-01-02 · [ff64425](https://github.com/ekza-space/space/commit/ff644251bd9c6ef09136cdc4c194281a54a95fbd)
+
 - Web · Connect a Mac or Linux GPU in Ekza Compute with a one-time code and your Ekza account. Test Orbit Kitten locally, view device activity and pause or remove access. Serving live conversations requires separate review.
 
 ## 1.18.0 · Web · space.ekza.io · 2027-01-02 · [39f26fc](https://github.com/ekza-space/space/commit/39f26fc3c8e90daff55acfb9fe0285e64702715b)
