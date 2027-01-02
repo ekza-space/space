@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.15.1 · Web · space.ekza.io · 2027-01-02 · [5d582ed](https://github.com/ekza-space/space/commit/5d582ed9659ec22cf9830268a321d9baadb1e81e)
+
 - Web · Added the static site ownership file for Yandex Webmaster to monitor search indexing.
 
 ## 1.15.0 · Web · space.ekza.io · 2027-01-02 · [f03aae9](https://github.com/ekza-space/space/commit/f03aae98031da9835ac5b109994c610bcf06723a)
