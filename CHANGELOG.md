@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.18.0 · Web · space.ekza.io · 2027-01-02 · [39f26fc](https://github.com/ekza-space/space/commit/39f26fc3c8e90daff55acfb9fe0285e64702715b)
+
 - Web · Pulse shows where visitors leave between ekza.io and a playable world, day-one and day-seven returns, island creation, invitations, GPU load and response times. Browser return counts use local dates without permanent visitor IDs.
 
 ## 1.17.0 · Web · space.ekza.io · 2027-01-02 · [043cf70](https://github.com/ekza-space/space/commit/043cf70fe3dd3374edf9999b4098488c843f1a26)
