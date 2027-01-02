@@ -1,0 +1,38 @@
+name: Compute on Windows
+on:
+  push:
+    branches: [main, 'verify/compute-windows-*']
+    paths:
+      - '.github/workflows/compute-windows.yml'
+      - 'scripts/gpu/**'
+      - 'scripts/characters/**'
+      - 'scripts/teachers/model.mjs'
+      - 'scripts/testing/compute-connect.test.mjs'
+      - 'scripts/testing/compute-windows*.mjs'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-client:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.13.0', '24']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Check Windows user protection before installing build tools
+        run: node scripts/testing/compute-windows-check.mjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test DPAPI, enrollment, inference and revocation with simulated GPU and relay
+        run: node --test scripts/testing/compute-connect.test.mjs scripts/testing/compute-windows-gpu.test.mjs scripts/testing/compute-windows-vault.test.mjs

@@ -1,3 +1,5 @@
+export const website = "https://compute.ekza.io";
+
 // Device credentials go only to this origin. There are deliberately no
 // endpoint overrides, browser cookies, service credentials or redirects.
 const origin = "https://wss.ekza.io/api/v1/compute/";
@@ -35,7 +37,7 @@ export function deviceClient(key, request = fetch, now = Date.now) {
       if (!response.ok) {
         await response.body?.cancel();
         const message = [401, 403, 410].includes(response.status)
-          ? "Device access denied or expired. Check your connection at https://space.ekza.io/compute."
+          ? "Device access denied or expired. Check your connection at " + website + "."
           : response.status === 409
             ? "Already linked or not ready. Run status to check the device."
             : "Compute unavailable. Try again later.";

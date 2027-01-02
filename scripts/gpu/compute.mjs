@@ -1,17 +1,17 @@
 import { existsSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { ComputeError, deviceClient } from "./compute-client.mjs";
+import { ComputeError, deviceClient, website } from "./compute-client.mjs";
 import { config, validSettings } from "./compute-config.mjs";
 import { benchmark, inspect, start } from "./compute-run.mjs";
 import { gpuIndex } from "../characters/nvidia-load.mjs";
 import { slotDirectory } from "./slot.mjs";
 
 const command = "node ekza-compute.mjs ";
-const website = "https://space.ekza.io/compute";
 const help = [
-  "Ekza Compute · Orbit Kitten · macOS or Linux · Node.js 22.13+",
+  "Ekza Compute · Orbit Kitten · Windows, macOS or Linux · Node.js 22.13+",
   command + 'connect [--port 11434] [--gpu 0] [--name "My GPU"]',
   command + "status | test | start | pause | resume | disconnect",
+  "Press Ctrl+C once and wait for the worker to stop before closing the terminal.",
   "Connect pairs this computer. Test runs a local greeting and reports only elapsed milliseconds.",
   "Start serves public Orbit Kitten requests after approval. Keep it running to receive jobs.",
   "--gpu opts in to whole-device NVIDIA utilization samples. Ollama selects the hardware.",
@@ -71,7 +71,7 @@ async function pair(store, current, args, { log, request, now }) {
   try {
     const { code, expiresAt } = await client.pair(record);
     log("Device " + record.name + " · model digest " + record.digest);
-    log("Open " + website + " and enter " + code);
+    log("In your open Compute tab or at " + website + " enter " + code);
     log("Expires " + new Date(expiresAt * 1000).toISOString() + ". Do not share this code.");
     log("After linking, run " + command + "test");
   } catch (error) {
@@ -141,13 +141,13 @@ if (
     existsSync(process.argv[1]) &&
     import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href)
 ) {
-  process.umask(0o077);
+  if (process.platform !== "win32") process.umask(0o077);
   const stop = new AbortController();
-  for (const name of ["SIGINT", "SIGTERM"]) process.once(name, () => stop.abort());
+  for (const name of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(name, () => stop.abort());
   try {
     const [major, minor] = process.versions.node.split(".").map(Number);
-    if (!["darwin", "linux"].includes(process.platform) || major < 22 || (major === 22 && minor < 13))
-      throw new ComputeError("Use Node.js 22.13 or later on macOS or Linux.");
+    if (!["darwin", "linux", "win32"].includes(process.platform) || major < 22 || (major === 22 && minor < 13))
+      throw new ComputeError("Use Node.js 22.13 or later on Windows, macOS or Linux.");
     await compute(process.argv.slice(2), { signal: stop.signal });
   } catch (error) {
     const fallback =

@@ -1,6 +1,11 @@
 export const model = "gemma4:26b-a4b-it-q4_K_M";
 export const cli = "node ekza-compute.mjs";
 
+// This only chooses the initial instructions. The same file runs on every supported OS.
+export function prefersPowerShell(userAgent: string) {
+  return /\bWindows NT\b/i.test(userAgent);
+}
+
 export type Device = {
   id: string;
   name: string;

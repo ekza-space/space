@@ -2,9 +2,18 @@
 
 Ekza Compute owns device registration, permissions, capacity, jobs and accounting. Ekza identity authenticates the owner. Space is the first consumer. Hub remains the place for publishing content. A future catalog entry can reference a Compute profile without obtaining a device credential.
 
+## Windows quick start
+
+1. Open [Ekza Compute](https://compute.ekza.io/?lang=en) and select **Windows**. Use the same signed-in console tab throughout setup. You can also use [Compute inside Space](https://space.ekza.io/compute).
+2. On a Windows 10 22H2 or Windows 11 x64 computer, install [Node.js 22.13 or later](https://nodejs.org/en/download) and [Ollama for Windows](https://ollama.com/download/windows). Start Ollama and check its [Windows requirements](https://docs.ollama.com/windows). This pilot requires GPU acceleration and a specific model. CPU-only generation will fail the local test.
+3. Download **ekza-compute.mjs** from the console. Open its folder in File Explorer and use **Open in Terminal** or **Shift + right-click → Open PowerShell window here**. Run the commands below as your usual Windows user. No WSL, administrator privileges or execution policy changes are needed for the agent.
+4. Keep the terminal open while serving. Press **Ctrl+C** once and wait for the command to finish before closing it. Closing the window during generation can leave a slot reserved.
+
+Windows protects the entire device record under `%USERPROFILE%\.ekza\compute\device.json` using [Windows DPAPI](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.protecteddata.protect?view=netframework-4.8.1) for the current user. The agent calls built-in Windows PowerShell for this operation. If local policy blocks it, the agent will stop. The key is never saved as plaintext. Run every command from the same user profile. After reinstalling Windows or losing access to that profile, revoke the old device in Compute and pair again.
+
 ## Connect a computer
 
-1. Open [Ekza Compute](https://space.ekza.io/compute), sign in with Ekza and download [ekza-compute.mjs](https://space.ekza.io/ekza-compute.mjs) on your GPU computer. Use macOS or Linux, Node.js 22.13 or later and Ollama on loopback. Keep the Ollama port private.
+1. Open [Ekza Compute](https://compute.ekza.io), sign in with Ekza and download [ekza-compute.mjs](https://compute.ekza.io/ekza-compute.mjs) on your GPU computer. Use Windows, macOS or Linux with Node.js 22.13 or later and Ollama on loopback. Keep the Ollama port private.
 2. In the download directory, run the commands below. Skip the pull if you already have this exact model installed.
 
    ```sh

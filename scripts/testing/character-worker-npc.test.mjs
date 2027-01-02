@@ -251,7 +251,7 @@ test("optional NVIDIA reporting queries one card with fixed arguments and keeps 
   assert.throws(() => createWorker({ ...env, EKZA_NPC_GPU_INDEX: "0" }), /default local/);
   assert.throws(() => createWorker({ EKZA_NODE_KEY: "test", EKZA_NPC_GPU_INDEX: "0" }), /NPC slots/);
   const run = t.mock.fn(async () => ({ stdout: " 100\r\n" }));
-  assert.equal(await nvidiaLoad(15, run), 100);
+  assert.equal(await nvidiaLoad(15, run, { platform: "linux" }), 100);
   const [file, args, options] = run.mock.calls[0].arguments;
   assert.equal(file, "nvidia-smi");
   assert.deepEqual(args, ["--id=15", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"]);

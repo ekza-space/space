@@ -352,6 +352,26 @@ dialog p,
 .device details p a {
   font-weight: 660;
 }
+.platform {
+  display: inline-flex;
+  background: #101312;
+  border: 1px solid var(--line);
+  padding: 3px;
+  border-radius: 12px;
+  margin-top: 20px;
+}
+.platform button {
+  color: var(--text);
+  padding: 0 clamp(11px, 2vw, 18px);
+  border-radius: 8px;
+  font-size: 13px;
+  min-height: 38px;
+}
+.platform [aria-pressed="true"] {
+  background: #253b33;
+  color: var(--mint);
+  box-shadow: inset 0 0 0 1px #82f6c944;
+}
 .snippet {
   margin-top: 10px;
   padding: 4px 6px 4px 17px;
