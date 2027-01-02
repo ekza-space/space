@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5849CCEB0C8A6C05161E25D9 /* KeyboardInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = C971B507649C4E2EA4E15A78 /* KeyboardInput.swift */; };
+		6962C7929E0541BDBF9DDF0D /* MIDIWebBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 494CAFEAD1B1CF0510CEAFAF /* MIDIWebBridge.swift */; };
 		6C7F092AEE4515F21F6F8C79 /* EkzaKidsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 694C648E591479BF68A4AF83 /* EkzaKidsApp.swift */; };
 		A437E1C45D9DF4DFA3B792C4 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 774EAC31DE16F0CCB31BB3BC /* PrivacyInfo.xcprivacy */; };
 		C20AB954CB9759930544D70B /* www in Resources */ = {isa = PBXBuildFile; fileRef = 21968CBDF5A1C94261DD119E /* www */; };
@@ -15,9 +17,11 @@
 
 /* Begin PBXFileReference section */
 		21968CBDF5A1C94261DD119E /* www */ = {isa = PBXFileReference; lastKnownFileType = folder; name = www; path = ../www; sourceTree = SOURCE_ROOT; };
+		494CAFEAD1B1CF0510CEAFAF /* MIDIWebBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MIDIWebBridge.swift; sourceTree = "<group>"; };
 		6362E9E78584EA3E323F29FC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		694C648E591479BF68A4AF83 /* EkzaKidsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EkzaKidsApp.swift; sourceTree = "<group>"; };
 		774EAC31DE16F0CCB31BB3BC /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C971B507649C4E2EA4E15A78 /* KeyboardInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardInput.swift; sourceTree = "<group>"; };
 		FB474CEC96B99F2FCB483870 /* EkzaKids.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = EkzaKids.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -37,6 +41,7 @@
 				6362E9E78584EA3E323F29FC /* Assets.xcassets */,
 				694C648E591479BF68A4AF83 /* EkzaKidsApp.swift */,
 				774EAC31DE16F0CCB31BB3BC /* PrivacyInfo.xcprivacy */,
+				CE2172586026FBE66A8393E2 /* MIDI */,
 			);
 			path = EkzaKids;
 			sourceTree = "<group>";
@@ -47,6 +52,15 @@
 				FB474CEC96B99F2FCB483870 /* EkzaKids.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		CE2172586026FBE66A8393E2 /* MIDI */ = {
+			isa = PBXGroup;
+			children = (
+				C971B507649C4E2EA4E15A78 /* KeyboardInput.swift */,
+				494CAFEAD1B1CF0510CEAFAF /* MIDIWebBridge.swift */,
+			);
+			path = MIDI;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -122,6 +136,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				6C7F092AEE4515F21F6F8C79 /* EkzaKidsApp.swift in Sources */,
+				5849CCEB0C8A6C05161E25D9 /* KeyboardInput.swift in Sources */,
+				6962C7929E0541BDBF9DDF0D /* MIDIWebBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -190,7 +206,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ReleaseInfo.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Ekza Kids";
@@ -202,7 +218,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wotori.ekzakids;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
@@ -282,7 +298,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ReleaseInfo.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Ekza Kids";
@@ -294,7 +310,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wotori.ekzakids;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;

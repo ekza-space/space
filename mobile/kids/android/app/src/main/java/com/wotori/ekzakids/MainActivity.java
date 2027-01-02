@@ -3,6 +3,7 @@ package com.wotori.ekzakids;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.res.AssetManager;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -16,6 +17,8 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 
+import com.wotori.midikeys.WebMidiBridge;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Collections;
@@ -23,8 +26,9 @@ import java.util.Collections;
 public final class MainActivity extends Activity {
     private static final String HOME = "https://kids.invalid/index.html";
     private WebView lessons;
+    private WebMidiBridge midi;
 
-    @SuppressLint("SetJavaScriptEnabled") // Bundled lessons only. No network or native JS interface.
+    @SuppressLint("SetJavaScriptEnabled") // Bundled lessons only. No network or unrestricted JS interface.
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         FrameLayout screen = new FrameLayout(this);
@@ -42,7 +46,6 @@ public final class MainActivity extends Activity {
         setContentView(screen);
 
         CookieManager.getInstance().setAcceptCookie(false);
-        lessons.setWebViewClient(new Library(getAssets()));
         lessons.setDownloadListener((url, agent, disposition, mime, size) -> {});
         lessons.setOnLongClickListener(view -> true);
         WebSettings settings = lessons.getSettings();
@@ -52,6 +55,8 @@ public final class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setDomStorageEnabled(true);
         settings.setJavaScriptEnabled(true);
+        midi = new WebMidiBridge(lessons, HOME);
+        lessons.setWebViewClient(new Library(getAssets(), midi));
         lessons.loadUrl(HOME);
 
         if (Build.VERSION.SDK_INT >= 33) {
@@ -73,6 +78,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        midi.pause();
         lessons.onPause();
         super.onPause();
     }
@@ -80,9 +86,11 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         lessons.onResume();
+        midi.resume();
     }
 
     @Override protected void onDestroy() {
+        midi.destroy();
         ((FrameLayout) lessons.getParent()).removeView(lessons);
         lessons.destroy();
         super.onDestroy();
@@ -92,7 +100,15 @@ public final class MainActivity extends Activity {
     // Always return a response, including for errors. Null would delegate to the network.
     private static final class Library extends WebViewClient {
         private final AssetManager assets;
-        Library(AssetManager assets) { this.assets = assets; }
+        private final WebMidiBridge midi;
+        Library(AssetManager assets, WebMidiBridge midi) {
+            this.assets = assets;
+            this.midi = midi;
+        }
+
+        @Override public void onPageStarted(WebView view, String url, Bitmap icon) {
+            midi.stop();
+        }
 
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
