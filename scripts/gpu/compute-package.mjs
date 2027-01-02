@@ -37,12 +37,14 @@ const guide = `Ekza Compute · Orbit Kitten
 Install Node.js 22.13+ from https://nodejs.org and start Ollama from https://ollama.com.
 Extract the entire folder. Open Windows.cmd (Windows) or Mac.command (macOS).
 On Linux open a terminal in this folder and run sh Linux.sh.
+Open Model library to check local models. Orbit Kitten requires Gemma 4 26B Q4 (about 18 GB).
 Keep the terminal open while sharing. Never share the local URL or pairing code.
 Instructions and account access at https://space.ekza.io/compute?lang=en
 
 Установите Node.js 22.13+ с https://nodejs.org и запустите Ollama с https://ollama.com.
 Распакуйте всю папку. Откройте Windows.cmd в Windows или Mac.command в macOS.
 На Linux откройте терминал в этой папке и выполните sh Linux.sh.
+Проверьте «Библиотеку моделей». Для Orbit Kitten нужна Gemma 4 26B Q4 (около 18 ГБ).
 Оставьте терминал открытым на время работы. Никому не передавайте адрес локальной панели и код привязки.
 Инструкция и вход в аккаунт на https://space.ekza.io/compute?lang=ru
 `;

@@ -19,6 +19,10 @@ export function personalBuild(model = MODEL) {
   throw Error("Unsupported personal GPU model.");
 }
 
+export function isMlx(details) {
+  return details?.runner === "mlx" && details.family === "gemma4" && details.quantization_level === "nvfp4";
+}
+
 function probeSignal(signal) {
   const timeout = AbortSignal.timeout(6000);
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -62,11 +66,7 @@ export function privateGpu({ port = 11434, contextSize = 4096, model = MODEL, gu
   const baseURL = "http://127.0.0.1:" + port;
   async function check(signal) {
     const { details } = await inspectLocalModel({ origin: baseURL, ...build, signal: probeSignal(signal) });
-    if (
-      build === mlxBuild &&
-      (details?.runner !== "mlx" || details?.family !== "gemma4" || details?.quantization_level !== "nvfp4")
-    )
-      throw Error("Expected local text generation.");
+    if (build === mlxBuild && !isMlx(details)) throw Error("Expected local text generation.");
   }
   async function loaded() {
     const res = await fetch(baseURL + "/api/ps", { redirect: "error", signal: probeSignal() });

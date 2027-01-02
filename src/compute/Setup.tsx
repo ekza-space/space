@@ -70,9 +70,9 @@ function Prepare({
       </p>
       <p>
         {t(
-          "В браузере откроется локальная панель. Установите модель, если её ещё нет, и нажмите «Получить код». Оставьте окно запуска открытым.",
-          "The local panel opens in your browser. Install the model if needed and choose “Get a device code”. Leave the launcher window open.",
-          "浏览器会打开本机面板。根据需要安装模型，选择“获取设备码”并保持启动窗口开启。",
+          "В локальной панели откройте «Библиотеку моделей». Для Orbit Kitten нужна Gemma 4 · 26B Q4 (около 18 ГБ). Скачайте её, если она ещё не установлена, затем нажмите «Получить код». Оставьте окно запуска открытым.",
+          "Open the Model library in the local panel. Orbit Kitten requires Gemma 4 · 26B Q4 (about 18 GB). Download it if needed, then select “Get a device code”. Leave the launcher window open.",
+          "在本机面板打开“模型库”。Orbit Kitten 需要 Gemma 4 · 26B Q4（约 18 GB）。如尚未安装，请先下载，然后选择“获取设备码”。保持启动窗口开启。",
         )}
       </p>
       <details>

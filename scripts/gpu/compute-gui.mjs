@@ -5,6 +5,7 @@ import { win32 } from "node:path";
 import { once } from "node:events";
 import { createController } from "./compute-controller.mjs";
 import { modelSetup } from "./compute-model.mjs";
+import { modelLibrary, libraryStyles } from "./compute-library.mjs";
 import { dashboard, browser, styles } from "./compute-screen.mjs";
 
 function openBrowser(url) {
@@ -32,22 +33,29 @@ export async function launchGui(context, open = openBrowser) {
 
   async function dispatch(data) {
     const read = () => controller.act({ action: "status" });
-    if (data.action === "check") {
-      await model.check();
-    } else if (data.action === "pull") {
-      const current = await read();
-      if (current.error || current.configured || current.busy || data.confirm !== true || !model.pull())
-        return { ...current, error: "state" };
-    } else if (data.action === "cancel") {
+    if (data.action === "cancel") {
       await model.cancel();
-    } else if (data.action === "disconnect" && data.confirm !== true) {
-      return { ...(await read()), error: "state" };
-    } else if (data.action === "connect" && model.snapshot().model === "downloading") {
-      return { ...(await read()), error: "busy" };
-    } else {
-      return controller.act(data.action === "disconnect" ? { action: "disconnect" } : data);
+      return controller.snapshot();
     }
-    return read();
+    if (model.snapshot().fetching) {
+      if (data.action === "status") return controller.snapshot();
+      return controller.snapshot(data.action === "pull" ? "state" : "busy");
+    }
+    if (data.action === "check") {
+      const current = await read();
+      if (current.error === "config") return current;
+      await model.check(controller.modelTarget());
+      return controller.snapshot(current.error);
+    }
+    if (data.action === "pull") {
+      // Synchronous reservation prevents a simultaneous test/start in another tab.
+      const current = controller.snapshot();
+      if (current.running || current.busy || data.confirm !== true ||
+          !model.pull(data.item, controller.modelTarget())) return controller.snapshot("state");
+      return current;
+    }
+    if (data.action === "disconnect" && data.confirm !== true) return controller.snapshot("state");
+    return controller.act(data.action === "disconnect" ? { action: "disconnect" } : data);
   }
 
   const server = createServer({ requestTimeout: 10000, headersTimeout: 6000 }, async (req, res) => {
@@ -67,8 +75,8 @@ export async function launchGui(context, open = openBrowser) {
     if (closing || !host || req.headers.host !== host) return send(403);
     if (req.method === "GET") {
       if (req.url === "/") return send(200, "text/html", dashboard);
-      if (req.url === "/panel.css") return send(200, "text/css", styles);
-      if (req.url === "/panel.js") return send(200, "text/javascript", "(" + browser.toString() + ")()");
+      if (req.url === "/panel.css") return send(200, "text/css", styles + libraryStyles);
+      if (req.url === "/panel.js") return send(200, "text/javascript", "(" + browser.toString() + ")(" + modelLibrary.toString() + ")");
       return send(404);
     }
     if (
@@ -104,7 +112,8 @@ export async function launchGui(context, open = openBrowser) {
           "cancel",
           "quit",
         ].includes(data.action) ||
-        Object.keys(data).some((key) => !["action", "name", "index", "confirm"].includes(key))
+        (data.item !== undefined && (data.action !== "pull" || typeof data.item !== "string")) ||
+        Object.keys(data).some((key) => !["action", "name", "index", "confirm", "item"].includes(key))
       )
         return send(400);
       if (data.action === "quit") {

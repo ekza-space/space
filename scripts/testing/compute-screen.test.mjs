@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { setImmediate } from "node:timers/promises";
 import { launchGui } from "../gpu/compute-gui.mjs";
 import { MODEL } from "../teachers/model.mjs";
+import { modelSetup } from "../gpu/compute-model.mjs";
+import { personalBuild } from "../gpu/local.mjs";
 
 // Exercise the real loopback transport. No browser, real profile, Ollama or
 // external API is used. Keep the ephemeral grant out of logs and assertions.
@@ -109,12 +111,15 @@ test("panel assets are inert without a grant and controls require an exact local
 
 function mockDownload(t) {
   const requests = [];
+  const installed = new Set();
   let stream;
   const backend = async (target, init) => {
     const { origin, pathname } = new URL(target);
     assert.ok(origin === "http://127.0.0.1:11434");
     assert.equal(init.redirect, "error");
-    if (pathname === "/api/tags") return Response.json({ models: [] });
+    if (pathname === "/api/tags")
+      return Response.json({ models: [...installed].map((name) => ({ name, size: 12, digest: "a".repeat(64) })) });
+    if (pathname === "/api/show") return Response.json({ capabilities: ["completion"] });
     assert.equal(pathname, "/api/pull");
     assert.equal(init.method, "POST");
     requests.push({ data: JSON.parse(init.body), signal: init.signal });
@@ -131,11 +136,15 @@ function mockDownload(t) {
     ...api,
     requests,
     write: (text) => stream.enqueue(new TextEncoder().encode(text)),
-    finish: () => stream.close(),
+    installed,
+    finish: (install = false) => {
+      if (install) installed.add(requests.at(-1).data.model);
+      stream.close();
+    },
   }));
 }
 
-test("download needs confirmation, uses one fixed local model and handles split progress records", async (t) => {
+test("quick download needs confirmation, uses the Orbit model and handles split progress records", async (t) => {
   const { send, act, requests, write, finish } = await mockDownload(t);
   assert.equal((await act("pull", { confirm: true })).error, "state");
   assert.equal((await act("check")).model, "missing");
@@ -157,7 +166,7 @@ test("download needs confirmation, uses one fixed local model and handles split 
   assert.equal(progress.downloaded, 15);
   write('{"status":"succ');
   write('ess"}');
-  finish();
+  finish(true);
   await setImmediate();
   assert.equal((await act("status")).model, "ready");
 });
@@ -217,4 +226,110 @@ test("the GUI requires confirmation to revoke and clear an installation", async 
   assert.equal((await act("disconnect", { confirm: true })).configured, false);
   assert.equal(revocations, 1);
   assert.equal((await act("status")).device, null);
+});
+
+test("the library only downloads selected public tags and keeps pairing tied to Orbit", async (t) => {
+  const { act, requests, send, write, finish } = await mockDownload(t);
+  const initial = await act("check");
+  assert.deepEqual(initial.library.map(({ tag }) => tag), [MODEL, "gemma3:4b", "gemma4:26b"]);
+  for (const item of ["__proto__", "other", "gemma3:4b", "https://example.net", "gemma3:cloud", ""])
+    assert.equal((await act("pull", { item, confirm: true })).error, "state");
+  for (const input of [{ action: "check", item: "studio" }, { action: "pull", item: ["studio"], confirm: true }])
+    assert.equal((await send({ body: JSON.stringify(input) })).status, 400);
+  assert.equal((await act("pull", { item: "studio" })).error, "state");
+  assert.equal(requests.length, 0);
+  const active = await act("pull", { item: "studio", confirm: true });
+  assert.equal(active.model, "missing");
+  assert.equal(active.fetching, "studio");
+  assert.equal(active.library[1].state, "downloading");
+  for (const action of ["test", "start", "connect", "disconnect"])
+    assert.equal((await act(action)).error, "busy");
+  assert.equal((await act("pull", { item: "orbit", confirm: true })).error, "state");
+  assert.deepEqual(requests.map((r) => r.data), [{ model: "gemma3:4b", stream: true }]);
+  write('{"status":"success"}\n');
+  finish(true);
+  await setImmediate();
+  const after = await act("status");
+  assert.equal(after.fetching, undefined);
+  assert.equal(after.model, "missing");
+  assert.equal(after.library[1].state, "ready");
+  assert.equal((await act("pull", { item: "studio", confirm: true })).error, "state");
+  assert.equal(requests.length, 1);
+});
+
+test("cancel only changes the selected entry and success requires a verified local model", async (t) => {
+  const { act, requests, write, finish, installed } = await mockDownload(t);
+  installed.add(MODEL);
+  assert.equal((await act("check")).model, "ready");
+  const pull = () => act("pull", { item: "studio", confirm: true });
+  await pull();
+  const after = await act("cancel");
+  assert.equal(requests[0].signal.aborted, true);
+  assert.equal(after.model, "ready");
+  assert.equal(after.library[1].state, "missing");
+  await pull();
+  write('{"status":"success"}\n');
+  finish();
+  await setImmediate();
+  assert.equal((await act("status")).library[1].state, "incompatible");
+  await act("check");
+  installed.add("gemma3:4b"); // installed elsewhere after checking
+  await pull();
+  await setImmediate();
+  assert.equal((await act("status")).library[1].state, "ready");
+  assert.equal(requests.length, 2);
+});
+
+test("MLX requires Apple Silicon and the exact local personal build, runner and quantization", async () => {
+  const build = personalBuild("gemma4:26b");
+  const info = { runner: "mlx", family: "gemma4", quantization_level: "nvfp4" };
+  let details = info, digest = build.digest;
+  const calls = [];
+  const backend = async (target) => {
+    const { pathname, port } = new URL(target);
+    calls.push([pathname, port]);
+    if (pathname === "/api/show") return Response.json({ details, capabilities: ["completion"] });
+    return Response.json({ models: [
+      { name: build.model, size: 12, digest },
+      { name: "unrelated-private-model", size: 25 },
+    ] });
+  };
+  const make = (apple) => modelSetup(backend, new AbortController().signal, apple);
+  const other = make(false);
+  await other.check({ port: 11435 });
+  assert.equal(other.snapshot().library[2].state, "unsupported");
+  assert.equal(other.pull("mlx"), false);
+  assert.doesNotMatch(JSON.stringify(other.snapshot()), /unrelated-private/);
+  const mac = make(true);
+  const verify = async (state) => {
+    await mac.check({ port: 11435 });
+    assert.equal(mac.snapshot().library[2].state, state);
+  };
+  await verify("ready");
+  details = { ...info, runner: "llama" };
+  await verify("incompatible");
+  details = { ...info, quantization_level: "q4" };
+  await verify("incompatible");
+  details = info;
+  digest = "f".repeat(64);
+  await verify("incompatible");
+  assert.ok(calls.every(([path, port]) => port === "11435" && path !== "/api/pull"));
+});
+
+test("unavailable Ollama, saved digest mismatches and remote aliases cannot show installed", async () => {
+  let offline = true;
+  const library = modelSetup(async (target) => {
+    if (offline) throw Error("offline");
+    if (new URL(target).pathname === "/api/show")
+      return Response.json({ remote_host: "remote", capabilities: ["completion"] });
+    return Response.json({ models: [MODEL, "gemma3:4b"].map((name) => ({ name, digest: "e".repeat(64), size: 12 })) });
+  }, new AbortController().signal);
+  await library.check();
+  assert.equal(library.snapshot().model, "offline");
+  assert.equal(library.pull("studio"), false);
+  offline = false;
+  await library.check({ digest: "f".repeat(64) });
+  assert.equal(library.snapshot().model, "incompatible");
+  assert.equal(library.snapshot().library[1].state, "incompatible");
+  assert.equal(library.pull("orbit"), false);
 });

@@ -27,6 +27,7 @@ export const dashboard = `<!doctype html>
 <div id="buttons"></div>
 <div class="line bottom"><span>${MODEL}</span><button id="unlink" hidden></button></div>
 </section>
+<section id="library" class="panel" hidden></section>
 <p id="notice"></p>
 </main><footer><span id="privacy"></span><button id="quit"></button></footer></body></html>`;
 
@@ -83,7 +84,7 @@ strong{font-size:20px}strong span{font-size:15px;padding-left:6px;margin-left:2p
 
 // Sent as a standalone same-origin script. Keep the function self-contained
 // and use textContent for every server-provided value.
-export function browser() {
+export function browser(modelLibrary) {
   const $ = (id) => document.getElementById(id);
   const grant = location.hash.slice(1) || sessionStorage.getItem("grant");
   history.replaceState(null, "", "/");
@@ -120,6 +121,8 @@ export function browser() {
     }
     $("buttons").append(b);
   }
+
+  const renderLibrary = modelLibrary({ $, t, send, format });
 
   function render() {
     const { configured, device: d, running, code, model, downloaded } = latest;
@@ -287,6 +290,14 @@ export function browser() {
         );
         check();
         add(t("Скачать Ollama ↗", "Get Ollama ↗", "下载 Ollama ↗"), "https://ollama.com/download");
+      } else if (model === "incompatible") {
+        screen(
+          t("Проверьте модель", "Check the model", "请检查模型"),
+          t("Не удалось подтвердить локальную сборку. Проверьте её в Ollama и повторите проверку.",
+            "Could not verify this local build. Review it in Ollama and check again.",
+            "无法验证本地版本。请在 Ollama 中检查并重试。")
+        );
+        check();
       } else if (model === "failed") {
         screen(
           t("Модель не загрузилась", "Download failed", "下载失败"),
@@ -297,9 +308,9 @@ export function browser() {
         screen(
           t("Установите модель", "Install the model", "安装模型"),
           t(
-            "Для Orbit Kitten нужна Gemma 4. Загрузка займёт несколько гигабайт.",
-            "Orbit Kitten needs Gemma 4. This download uses several gigabytes.",
-            "Orbit Kitten 需要 Gemma 4。下载需要数 GB 流量。"
+            "Для Orbit Kitten нужна Gemma 4. Размер загрузки — около 18 ГБ.",
+            "Orbit Kitten needs Gemma 4. The download is about 18 GB.",
+            "Orbit Kitten 需要 Gemma 4。下载约为 18 GB。"
           )
         );
         add(t("Скачать через Ollama", "Download with Ollama", "使用 Ollama 下载"), "pull", true);
@@ -393,13 +404,15 @@ export function browser() {
         "title",
         busy === "test" ? t("Проверяем GPU…", "Testing GPU…", "测试 GPU…") : t("Подождите…", "Working…", "处理中…")
       );
-    document.querySelectorAll("button").forEach((el) => {
-      el.disabled = !!busy || quit;
+    document.querySelectorAll("#buttons button, #copy, #unlink, #quit").forEach((el) => {
+      const locked = latest.fetching && el.id !== "quit" && !(el.parentElement.id === "buttons" && model === "downloading");
+      el.disabled = !!busy || !!locked || quit;
     });
+    renderLibrary(latest, busy, quit);
   }
 
   let revision = 0;
-  async function send(action, poll = false) {
+  async function send(action, poll = false, item = "orbit") {
     if (waiting || quit || (poll && document.hidden)) return;
     if (
       action === "disconnect" &&
@@ -412,24 +425,32 @@ export function browser() {
       )
     )
       return;
-    if (
-      action === "pull" &&
-      !confirm(
-        t(
-          "Скачать модель на этот компьютер через Ollama?",
-          "Download the model to this computer with Ollama?",
-          "通过 Ollama 下载模型到本机？"
-        )
-      )
-    )
-      return;
+    if (action === "pull") {
+      const choice = latest.library?.find((row) => row.id === item);
+      if (!choice || choice.state !== "missing") return;
+      const size = choice.gb.toLocaleString(lang.value) + t(" ГБ", " GB", " GB");
+      const question = t(
+        "Скачать через Ollama на этот компьютер?",
+        "Download to this computer with Ollama?",
+        "通过 Ollama 下载到本机？"
+      );
+      const warning = latest.freeGB < choice.gb
+        ? "\n" + t(
+            "Места может не хватить. На диске стандартной папки Ollama свободно около ",
+            "Check disk space. Estimated free space on the default Ollama drive · ",
+            "可用空间可能不足。Ollama 默认磁盘剩余约 "
+          ) + latest.freeGB.toLocaleString(lang.value) + t(" ГБ.", " GB.", " GB。")
+        : "";
+      if (!confirm(choice.tag + " · ≈ " + size + warning + "\n\n" + question)) return;
+    }
     if (
       action === "quit" &&
-      (latest.running || latest.model === "downloading") &&
+      (latest.running || latest.fetching) &&
       !confirm(t("Остановить работу и выйти?", "Stop and quit?", "停止并退出？"))
     )
       return;
     const message = { action };
+    if (action === "pull") message.item = item;
     if (action === "pull" || action === "disconnect") message.confirm = true;
     if (action === "connect" && !latest.configured) {
       message.name = $("name").value.trim();
@@ -470,10 +491,10 @@ export function browser() {
         render();
         if (!quit) {
           if (!fault && !latest.configured && latest.model === "unknown") void send("check");
-          else if (latest.configured || latest.model === "downloading" || fault === "local")
+          else if (latest.configured || latest.fetching || fault === "local")
             timer = setTimeout(
               () => send("status", true),
-              latest.model === "downloading" ? 1200 : latest.code ? 3500 : 12000
+              latest.fetching ? 1200 : latest.code ? 3500 : 12000
             );
         }
       }

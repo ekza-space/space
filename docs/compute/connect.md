@@ -16,6 +16,20 @@ During this pilot only one reviewed computer handles live Orbit Kitten requests 
 6. In the local panel, select **Run test**. When it passes, select **Start waiting** during review, or **Start sharing** once approved. See the approval instructions in your account. The same saved installation works with the command line. Run one worker at a time.
 7. **Pause** blocks new jobs. A website pause must be lifted from the website. **Stop** ends this panel’s worker. **Quit Compute** also closes the local server. Closing the browser tab alone leaves the process running. **Unlink** revokes the installation. After remote revocation, unlink locally too.
 
+## Model library
+
+[Download the current panel](https://space.ekza.io/ekza-compute.zip) if your older copy has no **Model library**. Follow the launcher steps above. You can install a model before linking your account. The website cannot install weights on your computer.
+
+| Model card and terms | Approximate size | Use |
+| --- | ---: | --- |
+| [`gemma4:26b-a4b-it-q4_K_M`](https://ollama.com/library/gemma4:26b-a4b-it-q4_K_M) | 18 GB | Required for Orbit Kitten. Education checks a specific build of this tag separately. |
+| [`gemma3:4b`](https://ollama.com/library/gemma3:4b) | 3.4 GB | Local [character demos](../characters.md) and [residents](../resident-gpu.md). |
+| [`gemma4:26b`](https://ollama.com/library/gemma4:26b) | 16 GB | Personal Kepos on Apple Silicon only. Requires the reviewed MLX build. |
+
+Select **Check models** to refresh the list. Review the model card and free disk space. Choose **Download** on a missing entry and confirm the exact tag and size. Only one download runs at a time. **Cancel** stops the transfer. If it fails, check disk space, Ollama and your internet connection, then check models again. The launcher checks local text support after the download. It leaves installed tags in place and preserves the linked model digest.
+
+Stop the worker before downloading. Installing additional models does not switch the public worker or enroll the computer in any other service. The space warning uses the drive holding the default Ollama models folder when available. Check the actual destination if you use custom storage. Running a model also requires available memory.
+
 ## Compute points
 
 The signed-in [dashboard](https://compute.ekza.io) shows your all-time total, points since 00:00 UTC, and each linked device’s contribution. It updates every 15 seconds while visible. The local panel shows only this device’s counter. A dash means no reading. Sign into the same Ekza account to see totals on another device.

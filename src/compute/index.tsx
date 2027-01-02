@@ -244,6 +244,19 @@ function Workspace({
           refresh={refresh}
         />
       )}
+      <details className="scope">
+        <summary>{t("Библиотека моделей", "Model library", "模型库")}</summary>
+        <p>
+          {t(
+            "Локальная панель проверит модели Ollama и предложит скачать недостающие. Gemma 3 · 4B подходит для локальных персонажей, Gemma 4 · 26B MLX — для личного Kepos на Apple Silicon. Для общего чата нужна Gemma 4 · 26B Q4.",
+            "The local panel checks Ollama and offers missing models. Use Gemma 3 · 4B for local characters or Gemma 4 · 26B MLX for personal Kepos on Apple Silicon. Public chat requires Gemma 4 · 26B Q4.",
+            "本机面板检查 Ollama 并提供缺失模型的下载。Gemma 3 · 4B 适用于本地角色，Gemma 4 · 26B MLX 适用于 Apple Silicon 上的个人 Kepos。公共聊天需要 Gemma 4 · 26B Q4。",
+          )}
+        </p>
+        <a href="/ekza-compute.zip" download="ekza-compute.zip">
+          {t("Скачать панель", "Download panel", "下载面板")} · ZIP ↓
+        </a>
+      </details>
       <Scope />
     </main>
   );
@@ -312,7 +325,7 @@ function App() {
       <footer>
         <a href={space}>← Ekza Space</a>
         <a
-          href="https://github.com/ekza-space/space/blob/main/docs/compute/connect.md"
+          href="https://docs.ekza.io/infrastructure/compute"
           target="_blank"
           rel="noreferrer"
         >

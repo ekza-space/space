@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web · Download the new Ekza Compute desktop panel to check and install local Ollama models for Orbit Kitten, character demos and personal Kepos on Apple Silicon.
+
 ## 1.24.0 · Web · space.ekza.io · 2027-01-02 · [9c0b5d3](https://github.com/ekza-space/space/commit/9c0b5d3f942a4e19126af0994ba76ae9e0531bf5)
 
 - Web · Watch birds in the Altai Mountains with BirdVerse. Photograph and identify four species, then return to the bird library in Games to see your pictures and clues. Existing BirdVerse 0.3 photographs and eagle progress carry over in the same browser.

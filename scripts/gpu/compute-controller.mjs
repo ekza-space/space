@@ -230,5 +230,8 @@ export function createController({
   }
   if (signal?.aborted) lifetime.abort();
   else signal?.addEventListener("abort", close, { once: true });
-  return { act, close };
+  // The model library shares the installation's loopback port and pinned
+  // digest. Progress polls need only local state, never a remote heartbeat.
+  const modelTarget = () => ({ port: settings?.port, digest: settings?.digest });
+  return { act, close, snapshot, modelTarget };
 }
