@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 1.26.1 · Web · Unreleased
+## 1.26.1 · Web · space.ekza.io · 2027-01-02 · [2e418d9](https://github.com/ekza-space/space/commit/2e418d9dffa4210db37a9e3c78774bcbb1da5978)
 
 - Web · Keep your eagle's story and bird photos when you open BirdVerse 0.5.1 in the same browser. The expedition follows your Space language.
 
