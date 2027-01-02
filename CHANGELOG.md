@@ -4,6 +4,8 @@
 
 - Ekza Kids · iOS and Android · 1.1.0. Add local MIDI input for keyboards connected through the device. Notes are released on disconnect and when the app goes to the background.
 
+## 1.22.0 · Web · space.ekza.io · 2027-01-02 · [6303db4](https://github.com/ekza-space/space/commit/6303db437db1eaa0504ed51a33ee43ef70085845)
+
 - Web · Open a local GPU control panel on Windows, macOS or Linux. Download the model, link your device, run a test and control sharing from your browser.
 - Web · See your account’s Compute points in total and for today (UTC), plus the contribution of each linked device. Earn one point per accepted result, including operator probes. Points have no cash or token value.
 
