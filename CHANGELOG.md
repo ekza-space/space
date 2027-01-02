@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ekza Kids · iOS and Android · 0.1.0 (1) local builds. Open six offline activities from the game shelf or guide Orbit Kitten through their 3D portals. Learn letters, counting, memory, patterns, route planning and introductory piano with local progress and Russian, English or Simplified Chinese instructions.
+
 ## 1.18.0 · Web · space.ekza.io · 2027-01-02 · [39f26fc](https://github.com/ekza-space/space/commit/39f26fc3c8e90daff55acfb9fe0285e64702715b)
 
 - Web · Pulse shows where visitors leave between ekza.io and a playable world, day-one and day-seven returns, island creation, invitations, GPU load and response times. Browser return counts use local dates without permanent visitor IDs.

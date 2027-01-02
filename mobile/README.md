@@ -1,5 +1,7 @@
 # Ekza Space on phones
 
+For the standalone offline children’s app, see [Ekza Kids](kids/README.md).
+
 Before packaging a fresh checkout, run `npm ci` and `npm run mobile:offline` in the project root. The generated offline HTML is excluded from Git.
 
 The native **My worlds** library opens first. Three worlds work on the

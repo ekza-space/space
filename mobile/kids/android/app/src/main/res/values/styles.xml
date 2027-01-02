@@ -1,0 +1,9 @@
+<resources>
+    <color name="sky">#72d4ff</color>
+    <style name="KidsTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#8AD9FF</item>
+        <item name="android:statusBarColor">#8AD9FF</item>
+        <item name="android:navigationBarColor">#432F70</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

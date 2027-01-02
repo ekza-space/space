@@ -1,0 +1,22 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.wotori.ekzakids'
+    compileSdk 36
+    sourceSets.main.assets.srcDir '../../www'
+    defaultConfig {
+        applicationId 'com.wotori.ekzakids'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+    }
+}
+
+tasks.named('preBuild').configure {
+    doFirst {
+        if (!file('../../www/index.html').isFile()) {
+            throw new GradleException('Build the Ekza Kids offline content before assembling the app.')
+        }
+    }
+}
