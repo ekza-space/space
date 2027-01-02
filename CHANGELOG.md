@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.14.2 · Web · space.ekza.io · 2027-01-02 · [64eb89b](https://github.com/ekza-space/space/commit/64eb89b55f423329064eaa3e89ead212209201d8)
+
 - Web · The public hall has a descriptive browser title, a sitemap and links to the guides when JavaScript is unavailable.
 
 ## 1.14.1 · Web · space.ekza.io · 2027-01-01 · [9008188](https://github.com/ekza-space/space/commit/9008188933e7e877c3a25d9d9b9ad551add52858)
