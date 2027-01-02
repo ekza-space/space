@@ -2,6 +2,8 @@
 
 **Connect a GPU in Space** · [English](https://space.ekza.io/space/1?lang=en#compute-guide) · [Russian](https://space.ekza.io/space/1?lang=ru#compute-guide) · [Simplified Chinese](https://space.ekza.io/space/1?lang=zh#compute-guide)
 
+[Public device onboarding and rollout](connect.md) · [Local GPU sharing](shared-gpu.md)
+
 **RFC 01 · Target architecture · December 31, 2026**
 
 [Cloud fallback and Runpod](cloud.md) · [Agent economy and GPU payments](economy.md) · [Shared local GPU limit](shared-gpu.md) · [Milestones and results](rollout.md#shared-gpu) · [Local pilot](pilot.md). [Two physical GPUs](hardware.md#2026-12-31-drill) handled 24 test jobs. We confirmed 23 replies with no double counting. Losing a worker after generation caused one timeout. Production routing remains unchanged.
